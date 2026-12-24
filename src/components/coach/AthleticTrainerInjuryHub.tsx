@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  HeartPulse,
   Lock,
   Plus,
   ShieldCheck,
@@ -222,6 +221,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
 
   const isAthleticTrainer = activeTeam?.myRole === 'ATHLETIC_TRAINER';
   const [heatmapWindow, setHeatmapWindow] = useState<7 | 30>(7);
+  const [showAllRegions, setShowAllRegions] = useState<boolean>(false);
   const [clearanceExportDays, setClearanceExportDays] = useState<1 | 7 | 14 | 30>(1);
   const [stageFilter, setStageFilter] = useState<TeamInjuryRtpStage | 'ALL'>('ALL');
   const [selectedRegionFilter, setSelectedRegionFilter] = useState<InjuryBodyRegion | 'ALL'>(
@@ -622,41 +622,19 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
       }
     >
         {/* Top Bar */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start sm:justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3">
           <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase tracking-wider bg-ap-clay text-white">
-                <HeartPulse className="w-3.5 h-3.5" />
-                <span>Athletic Trainer Injury Hub</span>
-              </span>
-              {activeTeam && (
-                <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-info">
-                  {activeTeam.brand.shortName || activeTeam.brand.name}
-                </span>
-              )}
-              <span
-                data-testid="injury-hub-role-badge"
-                className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold inline-flex items-center gap-1 ${
-                  isAthleticTrainer ? 'ap-status-prime' : 'ap-card-inset'
-                }`}
-              >
-                <Lock className="w-3 h-3" />
-                <span>
-                  {isAthleticTrainer
-                    ? 'Athletic Trainer Clinical Access'
-                    : 'Coach RTP View · Clinical Notes Masked'}
-                </span>
-              </span>
-            </div>
             <h2 id={headingId} className="text-lg sm:text-xl font-extrabold tracking-tight">
-              Return-to-Play Board &amp; 13-Region Pain Heatmap
+              Injuries &amp; Recovery
             </h2>
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              Track Out / Modified / Limited / Cleared status, sync roster availability automatically, and surface 7d/30d overuse hot spots early.
+              {isAthleticTrainer
+                ? 'Recovery plans and private clinical notes.'
+                : 'Track Out / Modified / Limited status and recovery plans.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
             <select
               aria-label="Clearance CSV window"
               data-testid="injury-hub-clearance-range-select"
@@ -680,28 +658,30 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               <Download className="w-4 h-4" />
               <span>
                 {clearanceExportDays === 1
-                  ? 'Export Clearance CSV'
-                  : `Export ${clearanceExportDays}d CSV`}
+                  ? 'Export CSV'
+                  : `Export ${clearanceExportDays}d`}
               </span>
             </button>
             <button
               type="button"
               data-testid="injury-hub-new-case-btn"
               onClick={() => openNewCaseForm()}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-primary w-full sm:w-auto justify-center !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>Log Injury / RTP Case</span>
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Log Injury</span>
             </button>
-            <button
-              type="button"
-              data-testid="injury-hub-close-btn"
-              aria-label="Close Injury Hub"
-              onClick={onClose}
-              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!inline && (
+              <button
+                type="button"
+                data-testid="injury-hub-close-btn"
+                aria-label="Close Injury Hub"
+                onClick={onClose}
+                className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -730,7 +710,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl ap-card-inset px-3 py-2.5">
             <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
-              Active RTP Cases
+              Active cases
             </div>
             <div className="text-xl font-extrabold font-mono tabular-nums">
               {dashboard.activeCaseCount}
@@ -754,7 +734,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
           </div>
           <div className="rounded-xl ap-card-inset px-3 py-2.5">
             <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
-              SafeSport Watch
+              Needs check-in
             </div>
             <div className="text-xl font-extrabold font-mono tabular-nums">
               {dashboard.safeSportFlags.length}
@@ -771,7 +751,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold">
-                {editingCaseId ? 'Update Return-to-Play Case' : 'Create Injury / RTP Case'}
+                {editingCaseId ? 'Update Recovery Plan' : 'Log Injury'}
               </h3>
               <button
                 type="button"
@@ -843,7 +823,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   htmlFor={`${formId}-stage`}
                   className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
                 >
-                  RTP Stage
+                  Recovery stage
                 </label>
                 <select
                   id={`${formId}-stage`}
@@ -977,7 +957,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  Private clinical evaluation notes are restricted to the team&apos;s Athletic Trainer role. Coaches manage RTP stages, restrictions, and practice modifications only.
+                  Private clinical evaluation notes are restricted to the team&apos;s Athletic Trainer role. Coaches manage recovery stages, restrictions, and practice modifications only.
                 </span>
               </div>
             )}
@@ -993,96 +973,117 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   ? 'Saving…'
                   : editingCaseId
                     ? 'Save Case Updates'
-                    : 'Create RTP Case'}
+                    : 'Save Injury'}
               </button>
             </div>
           </form>
         )}
 
-        {/* 13-Region Pain Trend Heatmap */}
-        <section
-          data-testid="injury-pain-heatmap"
-          className="rounded-2xl ap-card p-3.5 sm:p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold">13-Region Pain Trend Heatmap</h3>
-              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                Combines athlete check-in pain flags ({heatmapWindow}d) + open injury cases. Click any region to filter or log.
-              </p>
-            </div>
-            <div
-              role="group"
-              aria-label="Pain heatmap window"
-              className="mr-pill-group text-2xs font-mono font-bold"
+        {/* Active Body Area Filter (hides zero-count regions by default) */}
+        {(() => {
+          const activeRegions = dashboard.regions.filter(
+            (reg) => reg.totalSignalCount > 0 || selectedRegionFilter === reg.region
+          );
+          const displayedRegions = showAllRegions ? dashboard.regions : activeRegions;
+          return (
+            <section
+              data-testid="injury-pain-heatmap"
+              className="rounded-2xl ap-card p-3.5 sm:p-4 space-y-2.5"
             >
-              <button
-                type="button"
-                data-testid="heatmap-window-7d"
-                aria-pressed={heatmapWindow === 7}
-                onClick={() => setHeatmapWindow(7)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
-              >
-                7d ({dashboard.totalPainFlags7d})
-              </button>
-              <button
-                type="button"
-                data-testid="heatmap-window-30d"
-                aria-pressed={heatmapWindow === 30}
-                onClick={() => setHeatmapWindow(30)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
-              >
-                30d ({dashboard.totalPainFlags30d})
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
-            {dashboard.regions.map((reg) => {
-              const isSelected = selectedRegionFilter === reg.region;
-              return (
-                <div
-                  key={reg.region}
-                  data-testid={`heatmap-region-${reg.region}`}
-                  className={`rounded-xl p-2.5 space-y-1.5 transition-colors ${heatTileClass(
-                    reg.heatLevel,
-                    isSelected
-                  )}`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedRegionFilter((prev) =>
-                          prev === reg.region ? 'ALL' : reg.region
-                        )
-                      }
-                      className="mr-action-quiet rounded-full px-2 py-0.5 text-left text-xs font-bold cursor-pointer truncate"
-                    >
-                      {reg.shortLabel}
-                    </button>
-                    <span className="font-mono text-2xs font-extrabold tabular-nums">
-                      {reg.totalSignalCount}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-1 text-2xs font-mono opacity-85">
-                    <span>
-                      {reg.activeCaseCount} case · {reg.checkInCount} flag
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Log ${reg.label} case`}
-                      onClick={() => openNewCaseForm({ bodyRegion: reg.region })}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10 font-bold inline-flex items-center justify-center cursor-pointer"
-                    >
-                      +
-                    </button>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <h3 className="text-sm font-bold">Body areas</h3>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                    {activeRegions.length} active
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="Pain heatmap window"
+                    className="mr-pill-group text-2xs font-mono font-bold"
+                  >
+                    <button
+                      type="button"
+                      data-testid="heatmap-window-7d"
+                      aria-pressed={heatmapWindow === 7}
+                      onClick={() => setHeatmapWindow(7)}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                    >
+                      7d ({dashboard.totalPainFlags7d})
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="heatmap-window-30d"
+                      aria-pressed={heatmapWindow === 30}
+                      onClick={() => setHeatmapWindow(30)}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                    >
+                      30d ({dashboard.totalPainFlags30d})
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="injury-toggle-body-regions-btn"
+                    aria-expanded={showAllRegions}
+                    onClick={() => setShowAllRegions((prev) => !prev)}
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-3 text-xs font-semibold cursor-pointer"
+                  >
+                    {showAllRegions ? 'Hide empty areas' : 'Filter by body area'}
+                  </button>
+                </div>
+              </div>
+
+              {displayedRegions.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                  {displayedRegions.map((reg) => {
+                    const isSelected = selectedRegionFilter === reg.region;
+                    return (
+                      <div
+                        key={reg.region}
+                        data-testid={`heatmap-region-${reg.region}`}
+                        className={`rounded-xl p-2.5 space-y-1 transition-colors ${heatTileClass(
+                          reg.heatLevel,
+                          isSelected
+                        )}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedRegionFilter((prev) =>
+                                prev === reg.region ? 'ALL' : reg.region
+                              )
+                            }
+                            className="mr-action-quiet rounded-full px-1.5 py-0.5 text-left text-xs font-bold cursor-pointer truncate"
+                          >
+                            {reg.shortLabel}
+                          </button>
+                          <span className="font-mono text-2xs font-extrabold tabular-nums">
+                            {reg.totalSignalCount}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 text-2xs font-mono opacity-85">
+                          <span>
+                            {reg.activeCaseCount} case · {reg.checkInCount} flag
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Log ${reg.label} case`}
+                            onClick={() => openNewCaseForm({ bodyRegion: reg.region })}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10 font-bold inline-flex items-center justify-center cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
         {/* Active RTP Board + Triage/SafeSport Rail */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -1093,7 +1094,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold">
-                Active Return-to-Play Board ({visibleCases.length})
+                Active Recovery Board ({visibleCases.length})
               </h3>
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', ...RTP_STAGE_ORDER] as const).map((stage) => {
@@ -1132,7 +1133,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               </div>
             ) : visibleCases.length === 0 ? (
               <div className="rounded-xl ap-card-inset p-4 text-xs text-ap-muted dark:text-ap-muted-dark">
-                No injury cases match this filter. Use &ldquo;Log Injury / RTP Case&rdquo; or click any 7-day soreness flag to start tracking RTP progression.
+                No injury cases match this filter. Use &ldquo;Log Injury&rdquo; or click any 7-day soreness flag to start a recovery plan.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1222,10 +1223,10 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                       </div>
                     )}
 
-                    {/* Quick 1-Tap RTP Progression */}
+                    {/* Quick 1-Tap Recovery Stage Progression */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                       <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                        Move RTP Stage:
+                        Move stage:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {RTP_STAGE_ORDER.map((stage) => {
@@ -1299,7 +1300,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                         }
                         className="ap-btn-secondary w-full !min-h-[44px] sm:!min-h-[36px] text-2xs font-bold cursor-pointer"
                       >
-                        Open RTP Case
+                        Start recovery plan
                       </button>
                     </div>
                   ))}
@@ -1313,14 +1314,14 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
             >
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt" />
-                <h3 className="text-sm font-bold">SafeSport Pattern Watch</h3>
+                <h3 className="text-sm font-bold">Needs check-in</h3>
               </div>
               <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                Longitudinal cardiac drift, HR recovery &amp; growth-plate traction flags (zero weight/BMI fields).
+                Longitudinal heart rate, recovery &amp; growth-plate flags (zero weight/BMI fields).
               </p>
               {dashboard.safeSportFlags.length === 0 ? (
                 <div className="rounded-xl ap-status-prime px-3 py-2 text-2xs font-semibold">
-                  All roster athletes clear on longitudinal SafeSport pattern watch.
+                  All roster athletes clear.
                 </div>
               ) : (
                 <div className="space-y-2">

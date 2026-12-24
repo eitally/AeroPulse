@@ -825,9 +825,9 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             >
               {(
                 [
-                  { id: 'LIVE', label: "Today's Practice", shortLabel: 'Timer' },
-                  { id: 'PLAN', label: 'Training Calendar', shortLabel: 'Cal' },
-                  { id: 'BUILDER', label: 'Build Workout', shortLabel: 'Build' },
+                  { id: 'LIVE', label: 'Timer' },
+                  { id: 'PLAN', label: 'Calendar' },
+                  { id: 'BUILDER', label: 'Build' },
                 ] as const
               ).map((tab) => {
                 const isSelected = activeTrainingSubView === tab.id;
@@ -844,8 +844,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                     }}
                     className="mr-segmented-btn min-h-[44px] sm:min-h-[34px]"
                   >
-                    <span className="md:hidden">{tab.shortLabel}</span>
-                    <span className="hidden md:inline">{tab.label}</span>
+                    {tab.label}
                   </button>
                 );
               })}

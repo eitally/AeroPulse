@@ -602,8 +602,14 @@ describe('Launch Readiness · UI/UX, Accessibility, Print & Static Pages Remedia
         onBannerMessage: () => {},
       })
     );
-    expect(rosterHtml).toContain('data-testid="roster-export-csv-btn"');
-    expect(rosterHtml).toContain('Export Roster CSV');
+    // Export Roster CSV moved inside More ▾ dropdown menu on Roster header
+    expect(rosterHtml).toContain('data-testid="roster-more-menu-btn"');
+    const rosterSectionSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/team/TeamRosterAndAuditSection.tsx'),
+      'utf8'
+    );
+    expect(rosterSectionSrc).toContain('data-testid="roster-export-csv-btn"');
+    expect(rosterSectionSrc).toContain('Export Roster CSV');
     expect(rosterHtml).toContain('min-w-[680px]');
     expect(rosterHtml).not.toContain('py-0.2');
     expect(rosterHtml).not.toContain('<option value="INVITED"');

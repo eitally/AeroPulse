@@ -750,13 +750,18 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             role="tab"
             data-testid="team-subview-readiness"
             aria-selected={activeTab === 'READINESS'}
+            aria-label={`Readiness — ${readinessAttentionCount} Check-in Flags`}
+            title="Check-in Flags"
             onClick={() => selectTab('READINESS')}
             className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
             <Activity className="w-3.5 h-3.5 hidden sm:inline" />
             <span>Readiness</span>
             {readinessAttentionCount > 0 && (
-              <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
+              <span
+                data-testid="team-readiness-badge-count"
+                className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
+              >
                 ({readinessAttentionCount})
               </span>
             )}
@@ -767,13 +772,18 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             role="tab"
             data-testid="team-subview-health"
             aria-selected={activeTab === 'HEALTH'}
+            aria-label={`Injuries — ${activeInjuryBadgeCount} active`}
+            title="Injuries"
             onClick={() => selectTab('HEALTH')}
             className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
             <HeartPulse className="w-3.5 h-3.5 hidden sm:inline text-[#B83A24] dark:text-[#D8FF2A]" />
             <span>Injuries</span>
             {activeInjuryBadgeCount > 0 && (
-              <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
+              <span
+                data-testid="team-injuries-badge-count"
+                className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
+              >
                 ({activeInjuryBadgeCount})
               </span>
             )}
@@ -846,42 +856,34 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
 
       {activeTab === 'ROSTER' && (
         <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-2.5 lg:space-y-0">
-          <div className="lg:col-span-8 space-y-2.5 md:space-y-3 min-w-0">
+          <div
+            className={`${pinnedAthleteId || hoveredAthleteId ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2.5 md:space-y-3 min-w-0`}
+          >
             {activeTeam?.seasons && activeTeam.seasons.length > 0 && (
               <div
                 data-testid="roster-active-season-bar"
-                className="hidden md:flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
+                className="hidden md:flex flex-wrap items-center gap-2 px-1 text-xs"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                    Season:
-                  </span>
-                  <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                    {(activeTeam.seasons.find((s) => s.isActive) || activeTeam.seasons[0]).label}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
-                      activeTeam.seasons.some((s) => s.isActive)
-                        ? 'ap-status-prime'
-                        : 'ap-status-caution'
-                    }`}
-                  >
-                    {activeTeam.seasons.some((s) => s.isActive) ? 'Active' : 'Inactive'}
-                  </span>
-                  {activeTeam.seasons.filter((s) => !s.isActive).length > 0 && (
-                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      · {activeTeam.seasons.filter((s) => !s.isActive).length} archived
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  data-testid="roster-manage-seasons-link"
-                  onClick={() => selectTab('SETTINGS')}
-                  className="text-2xs font-semibold ap-text-brand hover:underline cursor-pointer"
+                <span className="font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                  Season:
+                </span>
+                <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                  {(activeTeam.seasons.find((s) => s.isActive) || activeTeam.seasons[0]).label}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
+                    activeTeam.seasons.some((s) => s.isActive)
+                      ? 'ap-status-prime'
+                      : 'ap-status-caution'
+                  }`}
                 >
-                  Manage Seasons &amp; History →
-                </button>
+                  {activeTeam.seasons.some((s) => s.isActive) ? 'Active' : 'Inactive'}
+                </span>
+                {activeTeam.seasons.filter((s) => !s.isActive).length > 0 && (
+                  <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                    · {activeTeam.seasons.filter((s) => !s.isActive).length} archived
+                  </span>
+                )}
               </div>
             )}
             {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
@@ -1141,6 +1143,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     onOpenExternalSync={onOpenExternalSync}
                     onOpenPublicTeamHub={onOpenPublicTeamHub}
                     onOpenExpandToTrack={onOpenExpandToTrack}
+                    onManageSeasons={() => selectTab('SETTINGS')}
                     onHoverRosterMember={handleHoverRosterMember}
                     onSelectRosterMember={handleSelectRosterMember}
                     activeRosterMemberId={activeRosterMemberId}
@@ -1150,27 +1153,34 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             </div>
           </div>
 
-          <div className="hidden lg:block lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
-            <WorkspaceErrorBoundary fallbackTitle="Roster Athlete Dossier" restoreTab="coach">
-              <Suspense fallback={null}>
-                <DesktopLiveDossierRail
-                  athletes={scopedConnectedAthletes}
-                  activeTeam={activeTeam}
-                  hoveredAthleteId={hoveredAthleteId}
-                  pinnedAthleteId={pinnedAthleteId}
-                  complexityTier={complexityTier}
-                  onTogglePin={handleTogglePin}
-                  onInspectAthlete={onQuickInspectDrawer}
-                  onOpenMessaging={
-                    onOpenTeamMessages
-                      ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
-                      : undefined
-                  }
-                  title="Roster Dossier"
-                />
-              </Suspense>
-            </WorkspaceErrorBoundary>
-          </div>
+          {(pinnedAthleteId || hoveredAthleteId) && (
+            <div className="hidden lg:block lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+              <WorkspaceErrorBoundary fallbackTitle="Roster Athlete Dossier" restoreTab="coach">
+                <Suspense fallback={null}>
+                  <DesktopLiveDossierRail
+                    athletes={scopedConnectedAthletes}
+                    activeTeam={activeTeam}
+                    hoveredAthleteId={hoveredAthleteId}
+                    pinnedAthleteId={pinnedAthleteId}
+                    complexityTier={complexityTier}
+                    requireSelection={true}
+                    onClose={() => {
+                      setPinnedAthleteId(null);
+                      setHoveredAthleteId(null);
+                    }}
+                    onTogglePin={handleTogglePin}
+                    onInspectAthlete={onQuickInspectDrawer}
+                    onOpenMessaging={
+                      onOpenTeamMessages
+                        ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
+                        : undefined
+                    }
+                    title="Roster Dossier"
+                  />
+                </Suspense>
+              </WorkspaceErrorBoundary>
+            </div>
+          )}
         </div>
       )}
 
@@ -1247,7 +1257,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   </div>
                   <div className="pr-3 sm:px-3.5">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                      FERPA Photo Attestation
+                      Photo permission
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <span
@@ -1266,7 +1276,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   </div>
                   <div className="pl-3 sm:px-3.5 sm:last:pr-0">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                      SafeSport &amp; Guardian CC
+                      Parent copy
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs font-bold">
                       <span className={`px-2 py-0.5 rounded-full ${safeSportOn ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'}`}>

@@ -628,35 +628,57 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
   const activeMobileFilterCount =
     (selectedPod !== 'ALL' ? 1 : 0) + (athleteSearch.trim() ? 1 : 0);
 
+  const resolvedStopwatchLaunchPreset = useMemo<TracksideStopwatchLaunchPreset | null>(() => {
+    if (stopwatchLaunchPreset) return stopwatchLaunchPreset;
+    if (!activeWorkout) return null;
+    const validDists = [30, 60, 100, 200, 400, 800, 1000, 1600] as const;
+    const nearestDist = validDists.includes(repDistanceMeters as (typeof validDists)[number])
+      ? (repDistanceMeters as (typeof validDists)[number])
+      : 400;
+    return {
+      sessionType: 'WORKOUT',
+      workoutTitle: activeWorkout.name,
+      repCount,
+      repDistanceMeters: nearestDist,
+    };
+  }, [stopwatchLaunchPreset, activeWorkout, repCount, repDistanceMeters]);
+
   return (
-    <div data-testid="coach-practice-live-panel" className="space-y-2.5 md:space-y-4">
-      {/* Unified Today's Practice Header: 1-line Mobile Top Bar + Sheet / Full Desktop Toolbar */}
-      <div className="mr-open-surface mr-mobile-flat-card px-2.5 py-2 md:p-5 md:space-y-3.5">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="hidden md:block min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold">
-                {isActiveWorkoutToday
-                  ? `Today's Practice · ${todayIso}`
-                  : `Recent Workout · ${(activeWorkout?.date || '').slice(0, 10)}`}
+    <div data-testid="coach-practice-live-panel" className="space-y-2.5 md:space-y-3.5">
+      {/* Unified Today's Practice Header: Single Compact Bar (no stacked double tab rows) */}
+      <div className="mr-open-surface mr-mobile-flat-card px-2.5 py-2 md:px-4 md:py-3 md:space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <h2 className="hidden md:block text-sm sm:text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
+              {activeWorkout?.name || "Today's Practice"}
+            </h2>
+            <span className="hidden md:inline text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+              {isActiveWorkoutToday ? todayIso : (activeWorkout?.date || '').slice(0, 10)}
+            </span>
+
+            {/* Mobile (<768px) single summary pill replacing stacked Workout + Pod + Search controls */}
+            <button
+              type="button"
+              data-testid="mobile-practice-filter-btn"
+              onClick={() => setShowMobileFilterSheet(true)}
+              className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 min-w-0 max-w-full cursor-pointer flex-1"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+              <span className="truncate">
+                {activeWorkout?.name || 'Change workout / group'}
               </span>
-              {activeWorkout && (
-                <h2 className="text-sm sm:text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
-                  {activeWorkout.name}
-                </h2>
+              {activeMobileFilterCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none shrink-0">
+                  {activeMobileFilterCount}
+                </span>
               )}
-            </div>
-            {activeWorkout?.description && (
-              <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 line-clamp-1">
-                {activeWorkout.description}
-              </p>
-            )}
+            </button>
           </div>
 
           <div
             role="tablist"
             aria-label="Practice timing instrument"
-            className="mr-segmented-control min-w-0 shrink"
+            className="mr-segmented-control min-w-0 shrink-0"
           >
             <ActionTooltip tip="Time track intervals and repeats with our live oval chronometer and tap-to-split lane strips.">
               <button
@@ -668,10 +690,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
               >
                 <Timer className="w-3.5 h-3.5 shrink-0" />
-                <span className="md:hidden">{isXcOnlyTeam ? 'Timer' : 'Track'}</span>
-                <span className="hidden md:inline">
-                  {isXcOnlyTeam ? 'Practice Timer' : 'Track Timer'}
-                </span>
+                <span>{isXcOnlyTeam ? 'Timer' : 'Track'}</span>
               </button>
             </ActionTooltip>
             {!isXcOnlyTeam && (
@@ -685,8 +704,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span className="md:hidden">Field</span>
-                  <span className="hidden md:inline">Field Marks</span>
+                  <span>Field</span>
                 </button>
               </ActionTooltip>
             )}
@@ -699,44 +717,14 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 onClick={() => setPracticeSurface('ADVANCED_STOPWATCH')}
                 className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
               >
-                <span className="md:hidden">Waves</span>
-                <span className="hidden md:inline">Multi-Pod Waves</span>
+                <span>Waves</span>
               </button>
             </ActionTooltip>
           </div>
-
-          <button
-            type="button"
-            data-testid="mobile-practice-filter-btn"
-            onClick={() => setShowMobileFilterSheet(true)}
-            className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-            <span>Filter</span>
-            {activeMobileFilterCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none">
-                {activeMobileFilterCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Mobile (<768px) 1-line Today's Workout Summary */}
-        <div className="md:hidden flex items-center justify-between gap-2 pt-1.5 mt-1.5 border-t border-[var(--mr-wb-hairline)] text-xs min-w-0">
-          <span className="font-bold text-ap-ink dark:text-ap-chalk truncate min-w-0">
-            {activeWorkout?.name || "Today's Practice"}
-          </span>
-          <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums shrink-0">
-            {practiceSurface === 'FIELD'
-              ? `${selectedFieldCode} · ${filteredAthletes.length} ath`
-              : `${repCount}×${repDistanceMeters}m · ${
-                  selectedPod === 'ALL' ? `${filteredAthletes.length} ath` : selectedPod
-                }`}
-          </span>
         </div>
 
         {/* Desktop (md+) Workout Selector + Training Pod Filter */}
-        <div className="hidden md:flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
+        <div className="hidden md:flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06]">
           {practiceWorkouts.length > 0 ? (
             <label className="flex items-center gap-1.5 text-xs max-w-full min-w-0">
               <span className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark shrink-0">
@@ -939,7 +927,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             onOpenRosterModal={onOpenRosterModal}
             onOpenDelegateTiming={onOpenDelegateTiming}
             pendingTimingCount={pendingTimingCount}
-            launchPreset={stopwatchLaunchPreset}
+            launchPreset={resolvedStopwatchLaunchPreset}
             complexityTier={complexityTier}
           />
         </Suspense>

@@ -35,6 +35,7 @@ test.describe('Today v6 Redesign, Workout Block Editor & Full-Width Mobile', () 
     if (await didBtn.isVisible().catch(() => false)) {
       await didBtn.click();
     }
+    await page.getByTestId('checkin-log-sleep-or-pain-toggle').click();
     await page.getByTestId('checkin-rpe-8').click();
     await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toContainText('RPE 8/10');

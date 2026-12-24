@@ -133,13 +133,13 @@ test.describe('MEE-39: School Athlete & Parent Experience Simplification', () =>
     await expect(page.getByTestId('school-athlete-workouts-page')).toBeVisible();
     await expect(page.getByTestId('school-training-splits-card')).toBeVisible();
 
-    // Calendar bar shows Practice Timer (not Track-only "Time on Track") for XC-only team
+    // Calendar bar shows unified Live Timer button for XC-only team
     if (isMobile) {
       await page.getByRole('button', { name: 'Calendar', exact: true }).click();
     } else {
       await page.getByTestId('school-athlete-nav-calendar').click();
     }
-    await expect(page.getByTestId('calendar-bar-stopwatch-btn')).toContainText(/Practice Timer/i);
+    await expect(page.getByTestId('calendar-bar-stopwatch-btn')).toContainText(/Live Timer/i);
   });
 
   test('Editorial Parent Family Hub: single deduped unlinked notice, Message Coach button, unified alerts, and XC course badge', async ({

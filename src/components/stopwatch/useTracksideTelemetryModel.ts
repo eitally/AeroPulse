@@ -35,6 +35,7 @@ import {
   evaluateSquadLiveAutoRegulation,
   type RunnerLiveAutoRegInput,
 } from '../../physiology/trackLiveAutoRegulationEngine';
+import { formatPlainPresetLabel } from './tracksideStopwatchHelpers';
 
 export interface UseTracksideTelemetryModelParams {
   selfName: string;
@@ -153,15 +154,19 @@ export function useTracksideTelemetryModel(params: UseTracksideTelemetryModelPar
     const repCount = customRepOverride ?? baseWorkoutPreset.repCount;
     const repDistanceMeters = customDistOverride ?? baseWorkoutPreset.repDistanceMeters;
     const isOverridden = customRepOverride !== null || customDistOverride !== null;
+    const rawLabel =
+      sessionTitle && sessionTitle.trim()
+        ? sessionTitle.trim()
+        : isOverridden
+          ? `${repCount} × ${repDistanceMeters}m`
+          : baseWorkoutPreset.label;
     return {
       ...baseWorkoutPreset,
       repCount,
       repDistanceMeters,
-      label: isOverridden
-        ? `${repCount} x ${repDistanceMeters}m · Custom`
-        : baseWorkoutPreset.label,
+      label: formatPlainPresetLabel(rawLabel),
     };
-  }, [baseWorkoutPreset, customRepOverride, customDistOverride]);
+  }, [baseWorkoutPreset, customRepOverride, customDistOverride, sessionTitle]);
 
   const activeRacePreset = useMemo(
     () =>

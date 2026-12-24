@@ -61,8 +61,9 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
       await page.keyboard.press('Escape');
     });
 
-    // 3. Coach Workspace: District AD Overview modal (via top-level Desk tab) + Clipboard Watch Push Menu
+    // 3. Coach Workspace: District AD Overview modal (via Account ▾ -> Coach Desk) + Clipboard Watch Push Menu
     await page.goto('/?demo=1&sample=coach');
+    await page.getByTestId('header-account-menu-trigger').click();
     const deskBtn = page.getByTestId('coach-subtab-desk');
     await expect(deskBtn).toBeVisible({ timeout: 15000 });
     await deskBtn.click();
@@ -86,7 +87,7 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
     await page.getByTestId('coach-subtab-workouts').click();
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Export \/ (Print|More)/i }).click();
+    await page.getByTestId('clipboard-export-more-btn').click();
     await expect(page.getByTestId('clipboard-push-garmin')).toBeVisible();
     await expect(page.getByTestId('clipboard-push-wahoo')).toContainText('Wahoo ELEMNT');
     await expect(page.getByTestId('clipboard-push-coros')).toBeVisible();

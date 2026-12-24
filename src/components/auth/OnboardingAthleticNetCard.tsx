@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ClipboardPaste, Globe, Trophy } from '../icons/PhosphorIcons';
+import { CheckCircle2, ChevronDown, ClipboardPaste, Globe, Trophy } from '../icons/PhosphorIcons';
 import {
   parseOfficialResultsTextDeterministically,
   type ParsedOfficialRaceCandidate,
@@ -139,82 +139,91 @@ export const OnboardingAthleticNetCard: React.FC<OnboardingAthleticNetCardProps>
   };
 
   return (
-    <div
+    <details
       data-testid="onboarding-athleticnet-card"
-      className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-3"
+      className="bg-[var(--mr-wb-inset)] rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-1.5 group"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[34px] select-none">
+        <span className="flex items-center gap-2 min-w-0">
           <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-          <h2 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
-            Import Athletic.net / TFRRS Times
-          </h2>
+          <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+            Import past race times <span className="font-normal text-ap-muted dark:text-ap-muted-dark">(optional)</span>
+          </span>
+        </span>
+        <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform group-open:rotate-180 shrink-0" />
+      </summary>
+
+      <div className="pt-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+            From Athletic.net, TFRRS, MileSplit, or paste results
+          </span>
+          <button
+            type="button"
+            onClick={() => setPasteOpen((prev) => !prev)}
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs font-semibold ap-text-brand inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            <span>{pasteOpen ? 'Hide Paste' : 'Paste Results'}</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setPasteOpen((prev) => !prev)}
-          className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs font-semibold ap-text-brand inline-flex items-center gap-1 cursor-pointer"
-        >
-          <ClipboardPaste className="w-3.5 h-3.5" />
-          <span>{pasteOpen ? 'Hide Paste' : 'Paste Results'}</span>
-        </button>
-      </div>
 
-      <div className="flex flex-col sm:flex-row gap-2">
-        <input
-          type="url"
-          data-testid="onboarding-athleticnet-url-input"
-          value={profileUrl}
-          onChange={(e) => setProfileUrl(e.target.value)}
-          placeholder="https://www.athletic.net/athlete/.../track-and-field/"
-          aria-label="Athletic.net or TFRRS profile URL"
-          className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
-        />
-        <button
-          type="button"
-          data-testid="onboarding-athleticnet-fetch-btn"
-          disabled={loading || !profileUrl.trim()}
-          onClick={() => void handleFetchProfileUrl()}
-          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>{loading ? 'Importing…' : 'Import PRs'}</span>
-        </button>
-      </div>
-
-      {pasteOpen && (
-        <div className="space-y-2 pt-1">
-          <textarea
-            rows={3}
-            data-testid="onboarding-athleticnet-paste-textarea"
-            value={rawPaste}
-            onChange={(e) => setRawPaste(e.target.value)}
-            placeholder="Paste copied Athletic.net results (e.g. 1600m 4:34.12 · 3200m 9:54.80 · 5K 16:22.4)..."
-            className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="url"
+            data-testid="onboarding-athleticnet-url-input"
+            value={profileUrl}
+            onChange={(e) => setProfileUrl(e.target.value)}
+            placeholder="https://www.athletic.net/athlete/.../track-and-field/"
+            aria-label="Athletic.net or TFRRS profile URL"
+            className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           />
           <button
             type="button"
-            data-testid="onboarding-athleticnet-parse-btn"
-            disabled={!rawPaste.trim()}
-            onClick={handleParsePaste}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+            data-testid="onboarding-athleticnet-fetch-btn"
+            disabled={loading || !profileUrl.trim()}
+            onClick={() => void handleFetchProfileUrl()}
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
           >
-            Extract PRs &amp; Calibrate Paces
+            <Globe className="w-3.5 h-3.5" />
+            <span>{loading ? 'Importing…' : 'Import PRs'}</span>
           </button>
         </div>
-      )}
 
-      {statusMsg && (
-        <div
-          data-testid="onboarding-athleticnet-status"
-          className={`rounded-xl px-3 py-2 text-xs flex items-center gap-2 ${
-            importedRaces.length > 0 ? 'ap-status-prime' : 'ap-status-info'
-          }`}
-        >
-          {importedRaces.length > 0 && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-          <span>{statusMsg}</span>
-        </div>
-      )}
-    </div>
+        {pasteOpen && (
+          <div className="space-y-2 pt-1">
+            <textarea
+              rows={3}
+              data-testid="onboarding-athleticnet-paste-textarea"
+              value={rawPaste}
+              onChange={(e) => setRawPaste(e.target.value)}
+              placeholder="Paste copied Athletic.net results (e.g. 1600m 4:34.12 · 3200m 9:54.80 · 5K 16:22.4)..."
+              className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
+            />
+            <button
+              type="button"
+              data-testid="onboarding-athleticnet-parse-btn"
+              disabled={!rawPaste.trim()}
+              onClick={handleParsePaste}
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              Extract PRs &amp; Calibrate Paces
+            </button>
+          </div>
+        )}
+
+        {statusMsg && (
+          <div
+            data-testid="onboarding-athleticnet-status"
+            className={`rounded-xl px-3 py-2 text-xs flex items-center gap-2 ${
+              importedRaces.length > 0 ? 'ap-status-prime' : 'ap-status-info'
+            }`}
+          >
+            {importedRaces.length > 0 && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+            <span>{statusMsg}</span>
+          </div>
+        )}
+      </div>
+    </details>
   );
 };

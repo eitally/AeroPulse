@@ -203,6 +203,7 @@ test.describe('Sprint 0 Wave 0B — RT-10, RT-11, RT-13, RT-15 & RT-26 E2E', () 
       await expect(mobileToggleCoach).toBeVisible({ timeout: 15000 });
       await mobileToggleCoach.click();
     } else {
+      await page.getByTestId('header-account-menu-trigger').click();
       await expect(page.getByTestId('toggle-coach-workspace')).toBeVisible({ timeout: 15000 });
       await page.getByTestId('toggle-coach-workspace').click();
     }

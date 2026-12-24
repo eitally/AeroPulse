@@ -516,38 +516,16 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
           </a>
 
           <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0" aria-label="Primary actions">
-            <div className="flex items-center gap-1 text-xs sm:text-sm font-semibold tracking-tight">
-              <a
-                href="/for-athletic-directors"
-                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-                  isHeaderScrolled
-                    ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
-                    : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
-                }`}
-              >
-                Schools &amp; ADs
-              </a>
-              <a
-                href="#for-individual-athletes"
-                className={`hidden md:inline-flex min-h-[36px] items-center px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-                  isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
-                    : 'text-[#F6F3EC]/92 hover:bg-white/[0.10] hover:text-[#D8FF2A]'
-                }`}
-              >
-                Individual Athletes
-              </a>
-              <a
-                href="/docs/"
-                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 sm:px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-                  isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
-                    : 'text-[#F6F3EC]/92 hover:bg-white/[0.10] hover:text-[#D8FF2A]'
-                }`}
-              >
-                Docs
-              </a>
-            </div>
+            <a
+              href="/for-athletic-directors"
+              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
+                isHeaderScrolled
+                  ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                  : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
+              }`}
+            >
+              Schools &amp; ADs
+            </a>
 
             {onToggleDark && (
               <button
@@ -672,12 +650,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               data-season-edition={activeEdition.id}
               className="max-w-[760px] space-y-4 sm:space-y-5"
             >
-              {!activeBrand && (
-                <p className="font-sans text-sm font-bold tracking-tight text-[#D8FF2A]">
-                  Active season preview: {activeEdition.label}
-                </p>
-              )}
-
               <h1 className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.89] text-[46px] sm:text-[68px] xl:text-[86px] text-[#F6F3EC] max-w-[13ch]">
                 {activeBrand ? (
                   `Join ${activeBrand.name} on MeetReady`
@@ -700,7 +672,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
 
               <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[48ch]">
                 {activeBrand
-                  ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
+                  ? `Sign in to confirm your spot on ${/^coach\b/i.test(activeBrand.coachDisplayName.trim()) ? activeBrand.coachDisplayName.trim() : `Coach ${activeBrand.coachDisplayName.trim()}`}'s roster. You'll finish setup on the next screen.`
                   : activeEdition.heroSubhead}
               </p>
 
@@ -718,7 +690,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="button"
                   data-testid="hero-get-started-btn"
@@ -728,25 +700,14 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   Get Started Free →
                 </button>
                 {onEnterSampleDemo && (
-                  <>
-                    <button
-                      type="button"
-                      data-testid="explore-coach-sample-btn"
-                      onClick={() => onEnterSampleDemo('COACH')}
-                      className="min-h-[48px] px-5 py-2.5 rounded-full border border-[#F6F3EC]/45 bg-[#121413]/56 hover:bg-[#121413]/82 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
-                    >
-                      Explore Coach Sample
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="try-athlete-sample-btn"
-                      onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
-                      className="min-h-[48px] px-5 py-2.5 rounded-full border border-[#F6F3EC]/45 bg-[#121413]/56 hover:bg-[#121413]/82 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
-                      title="Preview full endurance training load and physiology analytics"
-                    >
-                      Explore Analytics
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    data-testid="explore-coach-sample-btn"
+                    onClick={() => onEnterSampleDemo('COACH')}
+                    className="min-h-[44px] px-2 py-2 rounded-full text-[#F6F3EC]/92 hover:text-[#D8FF2A] font-semibold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    Preview Coach Demo
+                  </button>
                 )}
               </div>
             </section>
@@ -946,7 +907,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                           {invitePreview?.membership?.squadGroup || 'Squad Roster'} ·{' '}
                           {activeBrand.joinCode}
                         </span>
-                        <span>Coach {activeBrand.coachDisplayName}</span>
+                        <span>
+                          {/^coach\b/i.test(activeBrand.coachDisplayName.trim())
+                            ? activeBrand.coachDisplayName.trim()
+                            : `Coach ${activeBrand.coachDisplayName.trim()}`}
+                        </span>
                       </div>
                       <div className="text-sm font-bold flex items-center justify-between gap-2">
                         <span>
@@ -1127,7 +1092,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 className="pt-3 border-t border-[#121413]/12 flex items-center justify-between gap-2 text-xs text-[#524F48]"
               >
                 <span>
-                  <strong className="text-[#121413]">No Advertising. Ever.</strong> · SafeSport &amp; FERPA
+                  <strong className="text-[#121413]">No ads, ever.</strong> · Family-safe privacy
                 </span>
                 <button
                   type="button"
@@ -1163,6 +1128,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             <span>· Track, Field &amp; Cross Country Platform</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-0 font-semibold -my-1.5 sm:my-0">
+            <a
+              href="/docs/"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
+            >
+              Docs
+            </a>
             <a
               href="/brand"
               onClick={(e) => {

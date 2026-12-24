@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import type { ConnectedAthleteRecord, TeamSummaryWithRole } from '../../types';
 import { getLocalDateIso, shiftIsoDate } from '../../physiology/trainingProductivityEngine';
-import { ShieldCheck, Users } from '../icons/PhosphorIcons';
+import { ShieldCheck, Users, X } from '../icons/PhosphorIcons';
 
 export interface DesktopLiveDossierRailProps {
   athletes: ConnectedAthleteRecord[];
@@ -13,6 +13,8 @@ export interface DesktopLiveDossierRailProps {
   onOpenMessaging?: (athleteMembershipId?: string) => void;
   complexityTier?: 'ESSENTIALS' | 'PRO';
   title?: string;
+  requireSelection?: boolean;
+  onClose?: () => void;
 }
 
 function resolveMemberIdFromAthlete(ath: ConnectedAthleteRecord): string {
@@ -34,6 +36,8 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
   onOpenMessaging,
   complexityTier = 'ESSENTIALS',
   title = 'Selected Athlete',
+  requireSelection = false,
+  onClose,
 }) => {
   const cleanTitle = title.replace(/^§\s*/, '');
   const todayIso = useMemo(() => getLocalDateIso(), []);
@@ -48,13 +52,14 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
       const hovered = athletes.find((a) => a.id === hoveredAthleteId);
       if (hovered) return hovered;
     }
+    if (requireSelection) return null;
     const flagged = athletes.find(
       (a) =>
         a.teamMemberStatus === 'INJURED' ||
         (a.sessionCheckIns || []).some((c) => c.painFlag)
     );
     return flagged || athletes[0];
-  }, [athletes, pinnedAthleteId, hoveredAthleteId]);
+  }, [athletes, pinnedAthleteId, hoveredAthleteId, requireSelection]);
 
   const membership = useMemo(() => {
     if (!targetAthlete || !activeTeam) return null;
@@ -126,6 +131,8 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
   const ctlVal = latestWellness ? Math.round(latestWellness.ctl) : 0;
   const tsbVal = latestWellness ? Math.round(latestWellness.ctl - latestWellness.atl) : 0;
 
+  if (requireSelection && !targetAthlete) return null;
+
   return (
     <aside
       data-testid="desktop-live-dossier-rail"
@@ -148,26 +155,38 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
         <span className="text-xs font-semibold tracking-tight ap-text-brand">
           {cleanTitle}
         </span>
-        {targetAthlete && (
-          <button
-            type="button"
-            data-testid="dossier-pin-btn"
-            aria-pressed={isPinned}
-            onClick={() => onTogglePin(targetAthlete.id)}
-            className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              isPinned
-                ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
-                : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
-            }`}
-          >
-            {isPinned ? 'Pinned ✓' : 'Pin (P)'}
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {targetAthlete && (
+            <button
+              type="button"
+              data-testid="dossier-pin-btn"
+              aria-pressed={isPinned}
+              onClick={() => onTogglePin(targetAthlete.id)}
+              className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                isPinned
+                  ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
+              }`}
+            >
+              {isPinned ? 'Pinned ✓' : 'Pin (P)'}
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              aria-label="Close athlete preview"
+              onClick={onClose}
+              className="mr-action-quiet rounded-full min-h-[30px] min-w-[30px] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {!targetAthlete ? (
         <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-4">
-          Hover or select an athlete row to inspect readiness, SafeSport guardian links, and RTP status.
+          Select an athlete row to view readiness, parent copy status, and recovery plans.
         </p>
       ) : (
         <>
@@ -269,12 +288,12 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             )}
           </div>
 
-          {/* SafeSport Guardian CC & FERPA Flags */}
+          {/* Parent copied & Photo permission */}
           <div className="border-t border-[var(--mr-wb-hairline)] pt-2.5 space-y-1.5 text-2xs">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
                 <Users className="w-3.5 h-3.5 shrink-0" />
-                <span>SafeSport Parent CC</span>
+                <span>Parent copied</span>
               </span>
               <span className="font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
                 {effectiveGuardianCount > 0
@@ -287,7 +306,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>FERPA Photo Release</span>
+                <span>Photo permission</span>
               </span>
               <span
                 className={`font-mono font-bold ${
@@ -307,9 +326,9 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 type="button"
                 data-testid="dossier-inspect-athlete-btn"
                 onClick={() => onInspectAthlete(targetAthlete.id)}
-                className="min-h-[34px] px-3.5 py-1.5 ap-btn-primary text-xs font-semibold cursor-pointer"
+                className="min-h-[34px] px-3.5 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer"
               >
-                Inspect Athlete →
+                View Profile →
               </button>
             )}
             {onOpenMessaging && (
@@ -319,7 +338,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 onClick={() => onOpenMessaging(targetMembershipId)}
                 className="min-h-[34px] px-3.5 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer"
               >
-                Parent-CC Note
+                Message
               </button>
             )}
           </div>

@@ -180,7 +180,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await enterSampleDemoMode(page);
       await page.waitForTimeout(400);
 
-      // Enter dedicated Coach Workspace Mode via header toggle
+      // Enter dedicated Coach Workspace Mode via Account ▾ menu
+      await page.getByTestId('header-account-menu-trigger').click();
       const coachToggle = page.getByTestId('toggle-coach-workspace');
       await expect(coachToggle).toBeVisible({ timeout: 10000 });
       await coachToggle.click();
@@ -189,7 +190,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await expect(coachView).toBeVisible({ timeout: 15000 });
 
       const nav = page.locator('nav[aria-label="Primary workspaces"]');
-      for (const label of ['Home', 'Training', 'Meets', 'Team']) {
+      for (const label of ['Home', 'Practice', 'Meets', 'Team']) {
         await expect(nav.getByRole('button', { name: label })).toBeVisible();
       }
 
@@ -215,7 +216,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await toggleDarkMode(page, false);
 
       // Return to personal Athlete Mode and verify 4-Pillar Athlete Nav
-      await coachToggle.click();
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('toggle-coach-workspace').click();
       await expect(coachView).not.toBeVisible();
       for (const label of ['Today', 'Calendar', 'Plans']) {
         await expect(nav.getByRole('link', { name: label })).toBeVisible();
@@ -227,7 +229,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await page.reload();
 
-      const heading = page.getByRole('heading', { name: 'Trackside Stopwatch' });
+      const heading = page.getByRole('heading', { name: 'Stopwatch' });
       await expect(heading).toBeVisible({ timeout: 15000 });
 
       // Add 2 walk-on athletes and record sample splits for clean Light & Dark captures
@@ -274,14 +276,16 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
         const openStopwatchBtn = page.getByTestId('calendar-bar-stopwatch-btn');
         await expect(openStopwatchBtn).toBeVisible({ timeout: 10000 });
         await openStopwatchBtn.click();
-        await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+        await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
           timeout: 10000,
         });
         await expect(page.getByText(/Offline/i).first()).toBeVisible();
 
-        // Switch to RACE mode (auto-enables Chute Bar), start gun, queue 2 Chute Taps, assign #1
+        // Switch to RACE mode via Setup ▾ (auto-enables Chute Bar), start gun, queue 2 Chute Taps, assign #1
+        await page.getByTestId('stopwatch-setup-toggle').click();
         await page.getByTestId('stopwatch-mode-race').click();
         await expect(page.getByTestId('stopwatch-mode-race')).toHaveAttribute('aria-checked', 'true');
+        await page.getByTestId('stopwatch-setup-toggle').click();
 
         await page.getByTestId('stopwatch-gun-btn').click();
         await page.waitForTimeout(300);
@@ -294,7 +298,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
         await page.getByTestId('runner-card-0').click();
         await expect(page.getByTestId('chute-pill-1')).not.toBeVisible();
 
-        // Switch to Matrix view & export CSV while STILL offline
+        // Switch to Matrix view via Setup ▾ & export CSV while STILL offline
+        await page.getByTestId('stopwatch-setup-toggle').click();
         await page.getByTestId('stopwatch-view-matrix').click();
         await expect(page.getByTestId('stopwatch-matrix-table')).toBeVisible();
 
@@ -430,24 +435,26 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       }
       await mobileDock.getByRole('button', { name: 'Practice' }).click();
       await page.getByTestId('practice-mode-advanced').click();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 10000,
       });
-      await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toBeVisible();
+      await expect(page.getByTestId('stopwatch-gun-btn')).toBeVisible();
+      await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toHaveCount(0);
 
       await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toBeVisible();
       await mobileDock.getByRole('button', { name: 'Calendar' }).click();
       await page.getByTestId('calendar-bar-stopwatch-btn').click();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 10000,
       });
       await expect(mobileDock).toHaveCount(0);
-      await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toBeVisible();
+      await expect(page.getByTestId('stopwatch-gun-btn')).toBeVisible();
+      await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toHaveCount(0);
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
 

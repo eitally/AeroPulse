@@ -3,7 +3,7 @@ import { expect, Page, test } from '@playwright/test';
 async function enterSampleDemoMode(page: Page, hash = '') {
   await page.goto(`/?demo=1${hash}`);
   if (hash === '#stopwatch') {
-    await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
       timeout: 15000,
     });
     return;
@@ -65,10 +65,11 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
       await enterSampleDemoMode(page, '#stopwatch');
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
 
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await page.getByTestId('stopwatch-toggle-env-physics').click();
       const envPanel = page.getByTestId('stopwatch-env-physics-panel');
       await expect(envPanel).toBeVisible();
@@ -167,10 +168,11 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
       await enterSampleDemoMode(page, '#stopwatch');
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
 
+      await page.getByTestId('stopwatch-setup-toggle').click();
       const toggleEnvBtn = page.getByTestId('stopwatch-toggle-env-physics');
       await expect(toggleEnvBtn).toBeVisible();
       expect((await toggleEnvBtn.boundingBox())?.height || 0).toBeGreaterThanOrEqual(44);

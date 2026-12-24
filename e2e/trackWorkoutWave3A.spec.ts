@@ -8,7 +8,7 @@ const EVIDENCE_DIR =
 
 async function enterSampleDemoStopwatch(page: Page) {
   await page.goto('/?demo=1#stopwatch');
-  await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
     timeout: 15000,
   });
 }
@@ -54,7 +54,7 @@ async function seedAutoRegStopwatchState(
     { timestamps: timestampsSecs, zCode: zoneCode }
   );
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
     timeout: 15000,
   });
 }
@@ -122,10 +122,12 @@ test.describe('THRESH Wave 3A: TRK-08 Live #stopwatch Auto-Regulated Coaching Cu
       });
       await toggleDarkMode(page, false);
 
-      // 1-tap Extend Rest +30s -> rest updates from 60 to 90
+      // 1-tap Extend Rest +30s -> rest updates from 60 to 90 (inside Setup ▾ drawer)
       await page.getByTestId('autoreg-extend-rest-btn').click();
+      await page.getByTestId('stopwatch-setup-toggle').click();
       const restSelect = page.getByLabel('Recovery Countdown');
       await expect(restSelect).toHaveValue('90');
+      await page.getByTestId('stopwatch-setup-toggle').click();
 
       const receipt = page.getByTestId('stopwatch-autoreg-receipt');
       await expect(receipt).toBeVisible();

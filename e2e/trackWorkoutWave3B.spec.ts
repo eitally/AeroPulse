@@ -9,7 +9,7 @@ const EVIDENCE_DIR =
 async function enterSampleDemoMode(page: Page, hash = '') {
   await page.goto(`/?demo=1${hash}`);
   if (hash === '#stopwatch') {
-    await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
       timeout: 15000,
     });
     return;
@@ -89,11 +89,13 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       await enterSampleDemoMode(page, '#stopwatch');
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
 
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await page.getByTestId('stopwatch-mode-race').click();
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await page.getByTestId('runner-card-0').click();
       await page.waitForTimeout(400);
       await page.getByTestId('runner-card-0').click();
@@ -107,6 +109,7 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       await expect(mintedList).toContainText(/THV-[A-F0-9]{4}-[A-F0-9]{4}/);
 
       // 3. Dedicated Coach Workspace -> Meets & Plan (Relay Optimizer & NFHS Top Times) + Team (CARA 3.0h Comp Day)
+      await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('toggle-coach-workspace').click();
       const coachView = page.getByTestId('coach-workspace-view');
       await expect(coachView).toBeVisible({ timeout: 10000 });
@@ -141,7 +144,8 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       // High School program must NOT display NCAA 20h CARA panel
       await expect(page.getByTestId('coach-cara-audit')).toHaveCount(0);
 
-      // Load Collegiate TFRRS preset via top-level Desk tab and confirm NCAA 20h CARA panel renders cleanly on Team tab
+      // Load Collegiate TFRRS preset via Account ▾ -> Coach Desk and confirm NCAA 20h CARA panel renders cleanly on Team tab
+      await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('coach-subtab-desk').click();
       await page.getByTestId('coach-open-external-sync-btn').click();
       await page.getByTestId('sync-quick-setup-tfrrs').click();
@@ -179,7 +183,9 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       });
 
       await enterSampleDemoMode(page, '#stopwatch');
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await page.getByTestId('stopwatch-mode-race').click();
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await page.getByTestId('runner-card-0').click();
       const mintBtn = page.getByTestId('stopwatch-mint-passports-btn');
       await mintBtn.scrollIntoViewIfNeeded();

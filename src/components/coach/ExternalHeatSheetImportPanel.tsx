@@ -105,10 +105,10 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
           <ClipboardPaste className="w-4 h-4 ap-text-brand shrink-0" />
           <div className="min-w-0">
             <h3 className="text-xs font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
-              Import Official Heat Sheet / Flight Program (Hy-Tek, AthleticLIVE, FinishLynx .evt)
+              Import heat sheet
             </h3>
             <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-              Paste Friday-night meet programs or upload a <span className="font-mono">lynx.evt</span> file to match your roster onto official heats, lanes, boxes/hips, flights &amp; call times.
+              Optional: paste a heat sheet from your timing app or upload a <span className="font-mono">.evt</span> file to match your roster to heats, lanes, and flights.
             </p>
           </div>
         </div>

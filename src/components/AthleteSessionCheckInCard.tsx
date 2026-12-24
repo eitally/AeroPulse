@@ -222,6 +222,9 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   const [painDrawerOpen, setPainDrawerOpen] = useState<boolean>(
     Boolean(existingToday?.painFlag)
   );
+  const [showSleepOrPain, setShowSleepOrPain] = useState<boolean>(
+    () => Boolean(existingToday?.painFlag)
+  );
   const [painArea, setPainArea] = useState<NonNullable<SessionCheckInRecord['painArea']>>(
     existingToday?.painArea || 'SHIN'
   );
@@ -377,6 +380,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
             setDidTodayWorkout(hasSyncedToday || existingToday.rpe > 0);
             setCustomLocationNote(existingToday.locationName || '');
             setPainDrawerOpen(Boolean(existingToday.painFlag));
+            setShowSleepOrPain(Boolean(existingToday.painFlag || existingToday.sleepQuality));
             if (existingToday.painArea) setPainArea(existingToday.painArea);
             setSorenessNote(existingToday.sorenessNote || '');
             setIsEditing(true);
@@ -411,107 +415,29 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         </div>
       </div>
 
-      {/* Garmin-Style 1-Line Vector Sleep Smiley Faces + Hours */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark block">
-            Sleep Quality
-          </span>
-          <div
-            className="grid grid-cols-5 gap-1.5"
-            role="group"
-            aria-label="Select last night sleep quality"
-          >
-            {SLEEP_QUALITY_OPTIONS.map((opt) => {
-              const active = sleepQuality === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  data-testid={`checkin-sleep-quality-${opt.value}`}
-                  aria-label={`Sleep quality ${opt.value} out of 5 (${opt.label})`}
-                  aria-pressed={active}
-                  title={`${opt.value}/5 · ${opt.label}`}
-                  onClick={() => setSleepQuality(opt.value)}
-                  className={`min-h-[44px] sm:min-h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                      : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  <SleepFaceSvg level={opt.value} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark block">
-            Hours Slept
-          </span>
-          <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Select sleep hours">
-            {SLEEP_HOURS_CHOICES.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                data-testid={opt.testId}
-                aria-pressed={sleepHours === opt.value}
-                onClick={() => setSleepHours(opt.value)}
-                className={`min-h-[44px] sm:min-h-9 rounded-full font-mono text-2xs font-bold cursor-pointer transition-colors ${
-                  sleepHours === opt.value
-                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                    : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Step 2: Confirm Today's Workout -> Reveals Today's Workout Effort (RPE) */}
-      <div className="space-y-2.5 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06]">
+      {/* Primary Action Row: 1 primary CTA + 1 collapsed disclosure for sleep, pain & clearance */}
+      <div className="space-y-3">
         {!didTodayWorkout && !hasSyncedToday ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="watchless-did-workout-btn"
               onClick={() => setDidTodayWorkout(true)}
-              className="ap-btn-primary w-full sm:w-auto text-xs font-bold cursor-pointer"
+              className="ap-btn-primary w-full sm:w-auto !min-h-[44px] sm:!min-h-[38px] text-xs font-bold cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>I Did Today&apos;s Workout</span>
             </button>
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="checkin-toggle-pain"
-                aria-pressed={painDrawerOpen}
-                onClick={() => setPainDrawerOpen((prev) => !prev)}
-                className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                  painDrawerOpen ? 'ap-status-strained' : 'ap-btn-secondary'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain'}</span>
-              </button>
-
-              {!painDrawerOpen && (
-                <button
-                  type="button"
-                  data-testid="checkin-submit-clear"
-                  disabled={isSaving}
-                  onClick={() => void submitCheckIn({ painFlag: false, applySwap: false })}
-                  className="ap-btn-secondary text-xs font-bold cursor-pointer disabled:opacity-50"
-                >
-                  <Zap className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isSaving ? 'Saving...' : 'Save Sleep'}</span>
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              data-testid="checkin-log-sleep-or-pain-toggle"
+              aria-expanded={showSleepOrPain}
+              onClick={() => setShowSleepOrPain((prev) => !prev)}
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] !px-3 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+            >
+              <span>{showSleepOrPain ? 'Hide sleep & pain' : 'Log sleep or pain'}</span>
+            </button>
           </div>
         ) : (
           <div className="space-y-2.5" data-testid="checkin-rpe-section">
@@ -561,15 +487,12 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
               <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  data-testid="checkin-toggle-pain"
-                  aria-pressed={painDrawerOpen}
-                  onClick={() => setPainDrawerOpen((prev) => !prev)}
-                  className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                    painDrawerOpen ? 'ap-status-strained' : 'ap-btn-secondary'
-                  }`}
+                  data-testid="checkin-log-sleep-or-pain-toggle"
+                  aria-expanded={showSleepOrPain}
+                  onClick={() => setShowSleepOrPain((prev) => !prev)}
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] !px-3 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
                 >
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain'}</span>
+                  <span>{showSleepOrPain ? 'Hide sleep & pain' : 'Log sleep or pain'}</span>
                 </button>
 
                 {!painDrawerOpen && (
@@ -584,7 +507,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                         logWatchless: !hasSyncedToday,
                       })
                     }
-                    className="ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50"
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     <Zap className="w-3.5 h-3.5 shrink-0" />
                     <span>{isSaving ? 'Saving...' : 'Save Check-In'}</span>
@@ -612,23 +535,115 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         )}
       </div>
 
-      {/* Embedded MD / PT / Injury Status Update (Lives inside Daily Check-In on Athlete Home) */}
-      {activeTeam && (
-        <div className="pt-2 border-t border-ap-frame/10 dark:border-white/10 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-              Have a doctor or PT return-to-play note?
-            </span>
+      {/* Collapsed Disclosure: Sleep Quality, Hours, Pain Flag & MD/PT Clearance */}
+      {(showSleepOrPain || painDrawerOpen) && (
+        <div
+          data-testid="checkin-sleep-pain-disclosure"
+          className="space-y-3.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark block">
+                Sleep Quality
+              </span>
+              <div
+                className="grid grid-cols-5 gap-1.5"
+                role="group"
+                aria-label="Select last night sleep quality"
+              >
+                {SLEEP_QUALITY_OPTIONS.map((opt) => {
+                  const active = sleepQuality === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      data-testid={`checkin-sleep-quality-${opt.value}`}
+                      aria-label={`Sleep quality ${opt.value} out of 5 (${opt.label})`}
+                      aria-pressed={active}
+                      title={`${opt.value}/5 · ${opt.label}`}
+                      onClick={() => setSleepQuality(opt.value)}
+                      className={`min-h-[44px] sm:min-h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                          : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
+                    >
+                      <SleepFaceSvg level={opt.value} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark block">
+                Hours Slept
+              </span>
+              <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Select sleep hours">
+                {SLEEP_HOURS_CHOICES.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    data-testid={opt.testId}
+                    aria-pressed={sleepHours === opt.value}
+                    onClick={() => setSleepHours(opt.value)}
+                    className={`min-h-[44px] sm:min-h-9 rounded-full font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                      sleepHours === opt.value
+                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                        : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              data-testid="checkin-injury-update-toggle"
-              aria-expanded={showInjuryUpdate}
-              onClick={() => setShowInjuryUpdate((v) => !v)}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
+              data-testid="checkin-toggle-pain"
+              aria-pressed={painDrawerOpen}
+              onClick={() => setPainDrawerOpen((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                painDrawerOpen ? 'ap-status-strained' : 'ap-btn-secondary'
+              }`}
             >
-              {showInjuryUpdate ? 'Close Clearance Form' : 'Share MD / PT Clearance'}
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain'}</span>
             </button>
+
+            {!painDrawerOpen && !didTodayWorkout && !hasSyncedToday && (
+              <button
+                type="button"
+                data-testid="checkin-submit-clear"
+                disabled={isSaving}
+                onClick={() => void submitCheckIn({ painFlag: false, applySwap: false })}
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0" />
+                <span>{isSaving ? 'Saving...' : 'Save Sleep'}</span>
+              </button>
+            )}
           </div>
+
+          {activeTeam && (
+            <div className="pt-2 border-t border-ap-frame/10 dark:border-white/10 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                  Have a doctor or PT return-to-play note?
+                </span>
+                <button
+                  type="button"
+                  data-testid="checkin-injury-update-toggle"
+                  aria-expanded={showInjuryUpdate}
+                  onClick={() => setShowInjuryUpdate((v) => !v)}
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
+                >
+                  {showInjuryUpdate ? 'Close Clearance Form' : 'Share MD / PT Clearance'}
+                </button>
+              </div>
 
           {injuryFeedback && (
             <div
@@ -809,9 +824,9 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
             </form>
           )}
         </div>
+          )}
+        </div>
       )}
-
-      {/* Conditional Safe-Sport Body-Area Picker & Auto Safety Swap Drawer */}
       {showSafetyPanel && (
         <div className="rounded-xl ap-card-inset p-3.5 space-y-3">
           {painDrawerOpen && (

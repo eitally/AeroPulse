@@ -48,22 +48,16 @@ describe('Track C Sprint 0 UI, Brand & Mobile Polish Guards', () => {
     expect(cardsSrc).toContain('min-h-[92px]');
     expect(cardsSrc).toContain('sm:hidden text-2xs font-mono text-ap-muted dark:text-ap-muted-dark leading-tight');
 
+    // Setup drawer collapses Cards/Matrix + Tools + filters by default (1 clean clock on mobile)
     const swSrc = readRel('src/components/TracksideStopwatchView.tsx');
-    const setupContainerStart = swSrc.indexOf("(!stopwatchRunning && stopwatchElapsedMs === 0) || mobileSetupExpanded");
-    const alwaysVisibleStart = swSrc.indexOf('Always-Visible Compact View Switcher & Tools Bar');
-    expect(setupContainerStart).toBeGreaterThan(-1);
-    expect(alwaysVisibleStart).toBeGreaterThan(setupContainerStart);
-
-    const collapsedSection = swSrc.slice(setupContainerStart, alwaysVisibleStart);
-    expect(collapsedSection).not.toContain('stopwatch-view-cards');
-    expect(collapsedSection).not.toContain('stopwatch-view-matrix');
-    expect(collapsedSection).not.toContain('stopwatch-tools-btn');
-
-    const alwaysVisibleSection = swSrc.slice(alwaysVisibleStart, swSrc.indexOf('{showToolsDrawer &&'));
-    expect(alwaysVisibleSection).toContain('stopwatch-view-cards');
-    expect(alwaysVisibleSection).toContain('stopwatch-view-matrix');
-    expect(alwaysVisibleSection).toContain('stopwatch-tools-btn');
+    const setupHudSrc = readRel('src/components/stopwatch/TracksideHudSetupControls.tsx');
+    expect(setupHudSrc).toContain('stopwatch-filters-toggle');
+    expect(setupHudSrc).toContain('stopwatch-filters-drawer');
+    expect(swSrc).toContain('data-testid="stopwatch-view-cards"');
+    expect(swSrc).toContain('data-testid="stopwatch-view-matrix"');
+    expect(swSrc).toContain('data-testid="stopwatch-tools-btn"');
     expect(swSrc).toContain('stopwatch-gun-btn');
+    expect(swSrc).not.toContain('stopwatch-mobile-thumb-bar');
     expect(swSrc).toContain('isFloatingFocusMode={false}');
     expect(swSrc).not.toContain('stopwatch-focus-mode-toggle');
   });

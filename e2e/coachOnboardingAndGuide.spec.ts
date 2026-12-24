@@ -70,10 +70,10 @@ test.describe('Simplified Coach Onboarding & Illustrated Coach Guide (Desktop & 
       expect(layoutMetrics.copyJoinHeight).toBeGreaterThanOrEqual(44);
     }
 
-    // Open Coach Guide from top-level Coach Desk tab (desktop) or Account sheet (mobile)
+    // Open Coach Guide from Coach Desk inside Account ▾ menu (desktop) or Account sheet (mobile)
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+    await page.getByTestId('header-account-menu-trigger').click();
     if (isMobile) {
-      await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('mobile-sheet-coach-desk').click();
     } else {
       await page.getByTestId('coach-subtab-desk').click();

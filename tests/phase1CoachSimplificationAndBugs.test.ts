@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -125,8 +127,14 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
     );
 
     expect(deskHtml).toContain('data-testid="coach-desk-drawer"');
-    expect(deskHtml).toContain('data-testid="coach-complexity-essentials"');
-    expect(deskHtml).toContain('data-testid="coach-complexity-pro"');
+    // Appearance & Pro Metrics collapsed behind disclosure by default
+    expect(deskHtml).toContain('data-testid="desk-appearance-metrics-toggle"');
+    const deskSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/coach/CoachDeskDrawer.tsx'),
+      'utf8'
+    );
+    expect(deskSrc).toContain('data-testid="coach-complexity-essentials"');
+    expect(deskSrc).toContain('data-testid="coach-complexity-pro"');
     expect(deskHtml).toContain('data-testid="coach-open-cohort-plan-builder"');
     expect(deskHtml).toContain('data-testid="coach-open-external-sync-btn"');
     expect(deskHtml).toContain('data-testid="coach-open-wizard-btn"');
@@ -420,7 +428,7 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
     expect(headerHtml).toContain('data-testid="coach-subtab-team_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-roster"');
     expect(headerHtml).toContain('>Home<');
-    expect(headerHtml).toContain('>Training<');
+    expect(headerHtml).toContain('>Practice<');
     expect(headerHtml).toContain('>Meets<');
     expect(headerHtml).toContain('>Team<');
     expect(headerHtml).toContain('data-testid="header-team-chat-count"');

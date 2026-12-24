@@ -106,9 +106,10 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       await calLaunchBtn.click();
 
       // Assert Trackside Stopwatch opens in WORKOUT mode with 'custom-plan' preset
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await expect(page.getByTestId('stopwatch-mode-workout')).toHaveAttribute(
         'aria-checked',
         'true'
@@ -175,9 +176,10 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
 
       await calLaunchBtn.click();
 
-      await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 15000,
       });
+      await page.getByTestId('stopwatch-setup-toggle').click();
       await expect(page.getByTestId('stopwatch-mode-workout')).toHaveAttribute(
         'aria-checked',
         'true'

@@ -16,20 +16,22 @@ test.describe('UX-03 Coach Clipboard Multi-Set Workout Builder & Event Groups', 
     page,
   }) => {
     await page.goto('/?demo=1');
+    await page.getByTestId('header-account-menu-trigger').click();
     const toggleCoach = page.getByTestId('toggle-coach-workspace');
     await expect(toggleCoach).toBeVisible({ timeout: 15000 });
     await toggleCoach.click();
 
-    await page.getByTestId('quick-ops-workouts-btn').click();
+    await page.getByTestId('coach-subtab-workouts').click();
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
 
-    // Select 800m / Mile event group
-    const midGroupChip = page.getByTestId('clipboard-group-MID_DISTANCE');
-    await midGroupChip.click();
-    await expect(midGroupChip).toHaveAttribute('aria-pressed', 'true');
+    // Select 800m / Mile event group via compact dropdown
+    const groupSelect = page.getByTestId('clipboard-group-select');
+    await groupSelect.selectOption('MID_DISTANCE');
+    await expect(groupSelect).toHaveValue('MID_DISTANCE');
 
-    // Open optional text-paste bar and paste multi-set workout
+    // Open More / Presets ▾ -> text-paste bar and paste multi-set workout
+    await page.getByTestId('clipboard-export-more-btn').click();
     await page.getByTestId('clipboard-toggle-shorthand').click();
     const prompt =
       '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown';
@@ -58,9 +60,9 @@ test.describe('UX-03 Coach Clipboard Multi-Set Workout Builder & Event Groups', 
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect(podPreview).toBeVisible();
 
-    // Stage in Trackside Stopwatch & verify Multi-Set banner
+    // Stage in Stopwatch & verify Multi-Set banner
     await page.getByTestId('clipboard-launch-stopwatch-btn').click();
-    await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
       timeout: 10000,
     });
     const strip = page.getByTestId('stopwatch-multiset-plan-strip');

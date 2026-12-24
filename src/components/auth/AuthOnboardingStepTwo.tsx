@@ -506,9 +506,9 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   ) : null;
 
   return (
-    <div className="space-y-5 relative z-10">
+    <div className="space-y-2.5 sm:space-y-3 relative z-10">
               {/* Verified Identity Badge */}
-              <div className="rounded-2xl ap-status-prime p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl ap-status-prime px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <div className="min-w-0">
@@ -531,7 +531,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleSwitchStravaAccount()}
-                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs font-mono cursor-pointer shrink-0"
+                  className="text-xs font-sans font-medium text-ap-ink/80 dark:text-ap-chalk/80 hover:text-ap-ink dark:hover:text-ap-chalk min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2 rounded-full cursor-pointer shrink-0 transition-colors"
                 >
                   Switch account
                 </button>
@@ -585,7 +585,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       </h2>
                       <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {isWalkOnParent
-                          ? 'Ask your coach for the 6-character Team Join Code (e.g. WGXC-26) to connect to meet schedules, bus times, weather alerts, and SafeSport CC — no student DOB or watch required.'
+                          ? 'Ask your coach for the 6-character Team Join Code (e.g. WGXC-26) to connect to meet schedules, bus times, weather alerts, and parent-copied updates — no student DOB or watch required.'
                           : 'Invited athletes and parents match automatically by email or coach QR link. Have a walk-on team code? Enter it here, or continue solo below.'}
                       </p>
                     </div>
@@ -694,7 +694,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   {activeBrand && setTeamJoinRole && (
                     <div
                       data-testid="step2-team-join-role-switcher"
-                      className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2"
+                      className="rounded-2xl bg-[var(--mr-wb-inset)] p-2.5 space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -823,7 +823,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3 flex items-start gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
                         <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
                         <span>
-                          <strong>FERPA Family Privacy:</strong> If your sign-in email already matches the Parent/Guardian email on your student&apos;s profile, you&apos;ll link automatically. Otherwise, your coach can confirm the link in 1 click to unlock personalized {isXcOnlyBrand ? 'race sheets' : 'heat sheets'} and SafeSport CC notes.
+                          <strong>Family Privacy:</strong> If your sign-in email already matches the parent email on your student&apos;s profile, you&apos;ll link automatically. Otherwise, your coach can confirm the link in 1 click to unlock {isXcOnlyBrand ? 'race sheets' : 'heat sheets'} and parent-copied notes.
                         </span>
                       </div>
                     </div>
@@ -832,15 +832,15 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   {!isSchoolTeamJoin && stravaSyncSection}
 
               {/* Athlete Profile & Youth Protection */}
-              <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-3.5">
+              <div className="bg-[var(--mr-wb-inset)] rounded-2xl px-3 py-2.5 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     Athlete Profile &amp; Eligibility
                   </h2>
                   {isMinorAthlete && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold ap-status-prime">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-sans font-semibold ap-status-prime">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Safe-Sport Minor Protection</span>
+                      <span>Parent Copy Protected</span>
                     </span>
                   )}
                 </div>
@@ -859,7 +859,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       value={athleteName}
                       onChange={(e) => setAthleteName(e.target.value)}
                       placeholder="e.g. Maya Lin"
-                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
 
@@ -875,7 +875,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         aria-label="Birth month (optional)"
                         value={birthMonth}
                         onChange={(e) => setBirthMonth(e.target.value)}
-                        className="w-28 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                        className="w-28 min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Month</option>
                         <option value="01">Jan</option>
@@ -899,7 +899,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         value={birthYear}
                         onChange={(e) => setBirthYear(e.target.value)}
                         placeholder={`e.g. ${currentYear - 17}`}
-                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                       />
                     </div>
                     {birthYear && !birthMonth && (
@@ -924,7 +924,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         data-testid="step2-athlete-grad-year"
                         value={joinGradYear}
                         onChange={(e) => setJoinGradYear(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Select grad year…</option>
                         {[0, 1, 2, 3, 4].map((offset) => {
@@ -950,7 +950,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                           data-testid="step2-athlete-event-group"
                           value={joinEventGroup}
                           onChange={(e) => setJoinEventGroup(e.target.value)}
-                          className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                          className="w-full min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                         >
                           <option value="">Not sure yet</option>
                           <option value="SPRINTS">Sprints</option>
@@ -988,10 +988,10 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   <div className="ap-status-caution rounded-xl p-3.5 space-y-2.5 text-xs">
                     <div className="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Scholastic Youth Protection Gate</span>
+                      <span>Youth Team Requirement</span>
                     </div>
                     <p className="text-ap-ink/85 dark:text-ap-chalk/85 text-2xs leading-relaxed">
-                      Under our U18 Safe-Sport youth privacy policy (with COPPA &lt;13 enforcement), athletes aged 13–17 join through an authorized school or club athletic team roster with parent/guardian consent.
+                      Athletes aged 13–17 join through an approved school or club team with parent/guardian permission. Accounts under 13 are blocked under COPPA.
                     </p>
                     {!showTeamCodeDrawer ? (
                       <div className="pt-1">
@@ -1037,7 +1037,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
                 {/* Parent / Guardian Email Requirement for Minor Athletes (13-17) */}
                 {!isUnder13 && isMinorAthlete && (
-                  <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+                  <div className="space-y-1 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                     <label
                       htmlFor={`${formId}-parent-email`}
                       className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark"
@@ -1047,61 +1047,89 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         *For Athletes Under 18
                       </span>
                     </label>
-                    <input
-                      id={`${formId}-parent-email`}
-                      type="email"
-                      disabled={deferParentEmail}
-                      value={parentGuardianEmail}
-                      onChange={(e) => setParentGuardianEmail(e.target.value)}
-                      placeholder="parent.guardian@example.com"
-                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk disabled:opacity-50"
-                    />
-                    <label className="flex items-start gap-2.5 text-xs text-ap-ink/85 dark:text-ap-chalk/85 cursor-pointer select-none min-h-[44px] sm:min-h-[28px] py-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
                       <input
-                        type="checkbox"
-                        data-testid="step2-defer-parent-email-checkbox"
-                        checked={deferParentEmail}
-                        onChange={(e) => onToggleDeferParentEmail(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 rounded accent-[#B83A24] dark:accent-[#D8FF2A] shrink-0"
+                        id={`${formId}-parent-email`}
+                        type="email"
+                        disabled={deferParentEmail}
+                        value={parentGuardianEmail}
+                        onChange={(e) => setParentGuardianEmail(e.target.value)}
+                        placeholder="parent.guardian@example.com"
+                        className="w-full min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs text-ap-ink dark:text-ap-chalk disabled:opacity-50"
                       />
-                      <span>
-                        I&apos;ll add my parent&apos;s email later (coach can share the link)
-                      </span>
-                    </label>
-                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      <label className="flex items-center gap-2 text-xs text-ap-ink/85 dark:text-ap-chalk/85 cursor-pointer select-none min-h-[44px] sm:min-h-[30px]">
+                        <input
+                          type="checkbox"
+                          data-testid="step2-defer-parent-email-checkbox"
+                          checked={deferParentEmail}
+                          onChange={(e) => onToggleDeferParentEmail(e.target.checked)}
+                          className="w-4 h-4 rounded accent-[#B83A24] dark:accent-[#D8FF2A] shrink-0"
+                        />
+                        <span className="leading-tight">
+                          Add parent&apos;s email later
+                        </span>
+                      </label>
+                    </div>
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
                       {deferParentEmail
-                        ? 'Summary telemetry stays paused (Load Only + Safe-Sport Weight Shield ON) until a parent or guardian approves via your coach link.'
-                        : 'We will dispatch an automated parent notification with full transparency on data safeguards and a 1-click consent link.'}
+                        ? 'Weight stays hidden and detailed data stays paused until a parent or guardian approves via your coach link.'
+                        : 'We will email your parent or guardian with clear privacy details and a 1-click approval link.'}
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* 2. Import Athletic.net / TFRRS Historical Times & Auto-Calibrate Training Paces */}
-              {!isUnder13 && (
-                <OnboardingAthleticNetCard
-                  onApplyBestSeedMark={(seedEventId, timeClock) => {
-                    setPrimarySport('Running');
-                    setSelectedSeedEventId(seedEventId);
-                    setRawSeedValue(timeClock);
-                  }}
-                />
+              {/* 2. Optional Race Import & Watch Settings (side-by-side when collapsed on desktop for above-fold Join CTA) */}
+              {(!isUnder13 || isSchoolTeamJoin) && (
+                <div className={isSchoolTeamJoin && !isUnder13 ? 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start' : 'space-y-2'}>
+                  {!isUnder13 && (
+                    <OnboardingAthleticNetCard
+                      onApplyBestSeedMark={(seedEventId, timeClock) => {
+                        setPrimarySport('Running');
+                        setSelectedSeedEventId(seedEventId);
+                        setRawSeedValue(timeClock);
+                      }}
+                    />
+                  )}
+                  {isSchoolTeamJoin && (
+                    <details
+                      data-testid="step2-optional-watch-accordion"
+                      className="bg-[var(--mr-wb-inset)] rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-1.5 group"
+                    >
+                      <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[34px] select-none">
+                        <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          GPS watch &amp; zones <span className="font-normal text-ap-muted dark:text-ap-muted-dark">(optional)</span>
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform group-open:rotate-180 shrink-0" />
+                      </summary>
+                      <div className="pt-3.5 space-y-4">
+                        {!status.stravaConnected && stravaSyncSection}
+                        {sportAndZonesSection}
+                        {sharingTierControl && (
+                          <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-4">{sharingTierControl}</div>
+                        )}
+                      </div>
+                    </details>
+                  )}
+                </div>
               )}
 
-              {/* 3. Primary Sport & Units + Optional Day-1 Seed Mark (or tucked inside watch accordion for school teams) */}
+              {/* 3. Primary Sport & Units + Optional Day-1 Seed Mark (non-school athletes) */}
               {!isSchoolTeamJoin && sportAndZonesSection}
 
-              {/* 3. Team Roster Consent & Safe-Sport Privacy (Only when joining a team) */}
+              {/* 3. Team Roster Consent & Privacy (Only when joining a team) */}
               {activeBrand && (
-                <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-3 ring-2 ring-ap-clay/45 dark:ring-ap-volt/45">
+                <div className="bg-[var(--mr-wb-inset)] rounded-2xl px-3 py-2 space-y-1 ring-2 ring-ap-clay/45 dark:ring-ap-volt/45">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                      <h2 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                         Joining {activeBrand.name} ({activeBrand.joinCode})
                       </h2>
                     </div>
                     <span className="text-2xs font-mono ap-text-brand font-bold">
-                      Coach {activeBrand.coachDisplayName}
+                      {/^coach\b/i.test(activeBrand.coachDisplayName.trim())
+                        ? activeBrand.coachDisplayName.trim()
+                        : `Coach ${activeBrand.coachDisplayName.trim()}`}
                     </span>
                   </div>
 
@@ -1121,11 +1149,11 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     />
                     <div>
                       <span>
-                        <strong>Safe-Sport Privacy Mode:</strong> Hide body weight &amp; W/kg on team views
+                        <strong>Hide Body Weight:</strong> Keep weight &amp; W/kg hidden on team views
                       </span>
                       {isMinorAthlete && (
                         <span className="block text-2xs ap-ink-emerald font-medium mt-0.5">
-                          Enforced &amp; locked ON for minor athletes to prevent RED-S &amp; weight-sensitive eating disorder risks.
+                          Locked ON for athletes under 18 to protect student health and safety.
                         </span>
                       )}
                     </div>
@@ -1135,32 +1163,10 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
               {/* If the athlete explicitly authenticated with Strava, keep Strava Sync Policy immediately visible */}
               {isSchoolTeamJoin && status.stravaConnected && stravaSyncSection}
-
-              {/* School Team Watchless Streamlining: Tuck optional watch/FTP/Sharing-Tier inside collapsed accordion */}
-              {isSchoolTeamJoin && (
-                <details
-                  data-testid="step2-optional-watch-accordion"
-                  className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 group"
-                >
-                  <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[32px] select-none">
-                    <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                      Have a GPS watch? Optional sync &amp; zone settings
-                    </span>
-                    <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform group-open:rotate-180 shrink-0" />
-                  </summary>
-                  <div className="pt-3.5 space-y-4">
-                    {!status.stravaConnected && stravaSyncSection}
-                    {sportAndZonesSection}
-                    {sharingTierControl && (
-                      <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-4">{sharingTierControl}</div>
-                    )}
-                  </div>
-                </details>
-              )}
                   </>
                   )}
 
-              <div className="text-center text-2xs text-ap-muted dark:text-ap-muted-dark pt-1 flex flex-wrap items-center justify-center gap-3">
+              <div className="text-center text-2xs text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-center gap-3">
                 <a
                   href="/privacy"
                   target="_blank"
@@ -1168,7 +1174,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   className="hover:text-ap-clay dark:hover:text-ap-volt inline-flex items-center gap-1"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 inline" />
-                  <span>Privacy Policy, COPPA &amp; Safe-Sport Shield</span>
+                  <span>Privacy &amp; Youth Safety</span>
                 </a>
                 <a
                   href="/procurement"
@@ -1176,11 +1182,11 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   rel="noopener noreferrer"
                   className="hover:text-ap-clay dark:hover:text-ap-volt"
                 >
-                  District NDPA &amp; Terms
+                  School Privacy &amp; Terms
                 </a>
               </div>
 
-              <div className="pt-1 flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setStep(1)}

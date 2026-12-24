@@ -15,6 +15,7 @@ test.describe('XC-First Program Mode & Fall XC -> Track Handoff (MEE-38)', () =>
     // 1. Switch Coach Demo into XC-Only mode from Coach Desk (no duplicative XC + Track / XC Only pill!)
     await expect(page.getByTestId('demo-program-mode-switcher')).toHaveCount(0);
     await expect(page.getByTestId('header-expand-to-track-btn')).toHaveCount(0);
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('coach-subtab-desk').click();
     await expect(page.getByTestId('desk-program-discipline-card')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('demo-program-mode-xc').click();
@@ -25,10 +26,9 @@ test.describe('XC-First Program Mode & Fall XC -> Track Handoff (MEE-38)', () =>
     await expect(page.getByTestId('demo-program-mode-switcher')).toHaveCount(0);
     await expect(page.getByTestId('header-expand-to-track-btn')).toHaveCount(0);
 
-    // Coach Home: XC squad filters replace Sprints/Field
+    // Coach Home: calm Needs Attention list (no Sprints/Field pill strip)
     const dossier = page.getByTestId('desktop-squad-hover-strip');
-    await expect(dossier).toContainText('Varsity');
-    await expect(dossier).toContainText('Frosh/Soph');
+    await expect(dossier).toContainText(/Needs Attention/i);
     await expect(dossier).not.toContainText('Sprints');
     await expect(dossier).not.toContainText('Field');
 
@@ -59,6 +59,7 @@ test.describe('XC-First Program Mode & Fall XC -> Track Handoff (MEE-38)', () =>
     await expect(page.getByTestId('staff-coverage-matrix')).toHaveCount(0);
 
     // 5. Guided "Expand to Track & Field" Wizard from Coach Desk with Batch Paste Sign-Up List & Co-Head Coach invite
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('coach-subtab-desk').click();
     await page.getByTestId('desk-expand-to-track-btn').click();
     await expect(page.getByTestId('expand-to-track-wizard-modal')).toBeVisible({ timeout: 10000 });

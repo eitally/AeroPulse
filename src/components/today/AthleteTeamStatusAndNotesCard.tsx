@@ -106,11 +106,11 @@ function sanitizeExternalMeetUrl(url?: string): string | null {
 }
 
 const ZERO_IMPACT_MODULATION_GUIDANCE: Record<Exclude<TeamInjuryRtpStage, 'CLEARED'>, string> = {
-  OUT: 'Hold all running and impact reps today. Stick to AT-cleared rest or supine mobility work only.',
+  OUT: 'Hold all running and jumping today. Stick to cleared rest or gentle mobility only.',
   MODIFIED:
-    'Zero-impact modulation: replace track/road impact with stationary bike spin, aqua jogging, or elliptical Z1/Z2.',
+    'Easy cross-training: swap running for stationary bike, pool running, or elliptical at an easy effort.',
   LIMITED:
-    'Sub-threshold modulation: cap intensity and volume strictly within your Athletic Trainer restrictions; stop immediately if pain spikes.',
+    'Keep effort and volume inside your trainer restrictions; stop right away if pain spikes.',
 };
 
 function rtpBannerClass(stage: TeamInjuryRtpStage): string {
@@ -294,7 +294,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
       setReplyText('');
       setStatusMessage(
         guardianCc
-          ? 'Note posted with SafeSport Guardian-CC visibility.'
+          ? 'Note posted — parent copied.'
           : 'Note posted to coach thread.'
       );
       return;
@@ -330,7 +330,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
       setReplyText('');
       setStatusMessage(
         guardianCc
-          ? 'Note posted with SafeSport Guardian-CC visibility.'
+          ? 'Note posted — parent copied.'
           : 'Note posted to coach thread.'
       );
     } catch (err) {
@@ -376,7 +376,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
           </p>
 
           <p className="text-2xs leading-snug opacity-90">
-            <strong className="font-bold">Zero-Impact Modulation Guidance:</strong>{' '}
+            <strong className="font-bold">Modified Plan:</strong>{' '}
             {ZERO_IMPACT_MODULATION_GUIDANCE[openRtpStage]}{' '}
             {openRtpCase.coachGuidance ? `(${openRtpCase.coachGuidance})` : ''}
           </p>
@@ -811,9 +811,9 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               <span>Coach Notes</span>
             </div>
             {activeTeam.brand.enableParentGuardianCc && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>SafeSport Guardian-CC Active</span>
+              <span className="inline-flex items-center gap-1 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                <span>Parent copied</span>
               </span>
             )}
           </div>

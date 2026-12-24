@@ -30,7 +30,8 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
       await didBtnDesk.click();
     }
 
-    // Athlete check-in exposes T&F pain chips & 1-10 dot-rail RPE inside Today Post-Session
+    // Athlete check-in exposes T&F pain chips & 1-10 dot-rail RPE behind "Log sleep or pain" disclosure
+    await page.getByTestId('checkin-log-sleep-or-pain-toggle').click();
     await page.getByTestId('checkin-toggle-pain').click();
     await expect(page.getByTestId('checkin-pain-QUAD')).toBeVisible();
     await expect(page.getByTestId('checkin-pain-SHOULDER')).toBeVisible();
@@ -40,9 +41,12 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toBeVisible({ timeout: 10000 });
 
-    // Switch to Coach Workspace -> defaults to Simple (Essentials) inside top-level Desk tab, supports Pro toggle
+    // Switch to Coach Workspace -> defaults to Simple (Essentials) inside Account ▾ -> Coach Desk -> Appearance & Metrics
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('toggle-coach-workspace').click();
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('coach-subtab-desk').click();
+    await page.getByTestId('desk-appearance-metrics-toggle').click();
     const simpleBtn = page.getByTestId('coach-complexity-essentials');
     const proBtn = page.getByTestId('coach-complexity-pro');
     await expect(simpleBtn).toBeVisible({ timeout: 15000 });
@@ -57,7 +61,7 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     await page.getByTestId('quick-ops-roll-call-btn').click();
     await expect(page.getByTestId('coach-daily-ops-panel')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('coach-back-to-home-btn').click();
-    await page.getByTestId('quick-ops-workouts-btn').click();
+    await page.getByTestId('coach-subtab-workouts').click();
     await page.getByTestId('practice-mode-field').click();
 
     const fieldSheet = page.getByTestId('trackside-field-events-sheet');
@@ -114,6 +118,7 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('mobile-sheet-coach-desk').click();
+    await page.getByTestId('desk-appearance-metrics-toggle').click();
     const simpleBtn = page.getByTestId('coach-complexity-essentials');
     await expect(simpleBtn).toBeVisible({ timeout: 15000 });
     const simpleBox = await simpleBtn.boundingBox();

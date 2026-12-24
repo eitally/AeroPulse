@@ -595,22 +595,20 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     'MR'
   )
     .replace(/[^A-Za-z0-9]/g, '')
-    .slice(0, 3)
+    .slice(0, 4)
     .toUpperCase();
-
-  const concurrentFieldItems = allQueueItems.filter((q) => q.kind === 'FIELD').slice(0, 2);
 
   return (
     <div data-testid="coach-meet-day-console" className="space-y-3 md:space-y-3.5 min-w-0 overflow-x-clip">
-      {/* Ambient Venue Pulse Ribbon — Concurrent Track & Field Awareness Without Clutter */}
-      <div
-        data-testid="meet-day-venue-pulse-ribbon"
-        className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs min-w-0"
-      >
-        <span className="font-mono text-2xs font-bold uppercase tracking-widest text-ap-muted-dark">
-          Live Venue
-        </span>
-        {runningTrackItem && (running || elapsedMs > 0) ? (
+      {/* Ambient Venue Pulse Ribbon — Shows live running clock without duplicating field rail tabs */}
+      {runningTrackItem && (running || elapsedMs > 0) && (
+        <div
+          data-testid="meet-day-venue-pulse-ribbon"
+          className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs min-w-0"
+        >
+          <span className="font-mono text-2xs font-bold uppercase tracking-widest text-ap-muted-dark">
+            Live Venue
+          </span>
           <button
             type="button"
             data-testid="meet-day-background-clock-pill"
@@ -631,26 +629,8 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               <span className="text-ap-muted-dark font-medium shrink-0">Return</span>
             )}
           </button>
-        ) : (
-          <span className="text-ap-muted-dark">Track clock ready</span>
-        )}
-        {concurrentFieldItems.map((fi) => (
-          <button
-            key={fi.id}
-            type="button"
-            onClick={() => {
-              setQueueFilter('ALL');
-              setSelectedQueueId(fi.id);
-            }}
-            className="mr-action-quiet rounded-full inline-flex items-center gap-1.5 text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] max-w-full cursor-pointer border-l border-white/15 pl-3 pr-2.5"
-          >
-            <span className="font-semibold">{fi.eventCode}</span>
-            <span className="text-ap-muted-dark truncate">
-              {fi.heatOrFlightLabel} ({fi.athletes.length})
-            </span>
-          </button>
-        ))}
-      </div>
+        </div>
+      )}
 
       {/* Slim Calendar-Free Active Meet Header */}
       <div className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass px-0.5 md:px-4 py-2 md:py-2.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0 flex flex-wrap items-center justify-between gap-2 min-w-0">
@@ -680,9 +660,11 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               {selectedMeet.title}
             </span>
           )}
-          <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
-            {formatMeetShortDate(selectedMeet.date)}
-          </span>
+          {meets.length <= 1 && (
+            <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
+              {formatMeetShortDate(selectedMeet.date)}
+            </span>
+          )}
           {selectedMeet.locationName && (
             <span className="text-xs text-ap-muted dark:text-ap-muted-dark font-medium truncate max-w-full">
               · {selectedMeet.locationName}

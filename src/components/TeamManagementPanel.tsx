@@ -76,6 +76,7 @@ interface TeamManagementPanelProps {
   onOpenExternalSync?: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
   onOpenExpandToTrack?: () => void;
+  onManageSeasons?: () => void;
   onHoverRosterMember?: (membershipId: string) => void;
   onSelectRosterMember?: (membershipId: string) => void;
   activeRosterMemberId?: string | null;
@@ -112,6 +113,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   onOpenExternalSync,
   onOpenPublicTeamHub,
   onOpenExpandToTrack,
+  onManageSeasons,
   onHoverRosterMember,
   onSelectRosterMember,
   activeRosterMemberId,
@@ -961,17 +963,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    <span>{showQuickImporter ? 'Hide Add / Import' : 'Add / Import'}</span>
-                  </button>
-                )}
-                {isActiveTeamCoach && onOpenClipboard && (
-                  <button
-                    type="button"
-                    onClick={onOpenClipboard}
-                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <CalendarPlus className="w-3.5 h-3.5 ap-text-brand" />
-                    <span>Clipboard</span>
+                    <span>{showQuickImporter ? 'Hide Add / Import' : '+ Add / Import'}</span>
                   </button>
                 )}
               </div>
@@ -1309,6 +1301,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               onBannerMessage={setBannerMessage}
               onHoverMember={onHoverRosterMember}
               onSelectMember={onSelectRosterMember}
+              onManageSeasons={onManageSeasons}
               activeMemberId={activeRosterMemberId}
             />
           )}

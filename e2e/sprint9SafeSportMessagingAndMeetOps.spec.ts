@@ -48,7 +48,8 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
     await expect(drawer).toHaveCount(0);
 
-    // Switch to Coach Workspace -> opens Staff channel & policy controls + Meet Packet Modal
+    // Switch to Coach Workspace via Account ▾ menu -> opens Staff channel & policy controls + Meet Packet Modal
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('toggle-coach-workspace').click();
     await chatBtn.click();
     await page.getByTestId('comms-audience-picker-btn').click();

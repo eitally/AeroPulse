@@ -53,8 +53,8 @@ test.describe('Athletic.net & TFRRS Team Sync + Safe-Sport Clean-Room Parent Hub
     await page.goto('/?demo=1#coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
+    await page.getByTestId('header-account-menu-trigger').click();
     if (isMobile) {
-      await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('mobile-sheet-coach-desk').click();
     } else {
       await page.getByTestId('coach-subtab-desk').click();

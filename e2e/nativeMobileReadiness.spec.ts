@@ -81,9 +81,10 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
       await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
       await page.getByTestId('mobile-dock-coach-roster').click();
     } else {
+      await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('toggle-coach-workspace').click();
       await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible({ timeout: 10000 });
-      await page.getByTestId('quick-ops-roster-btn').click();
+      await page.getByTestId('coach-subtab-roster').click();
     }
     await page.getByTestId('team-subview-settings').click();
     await page.getByTestId('panel-open-billing-btn').click();

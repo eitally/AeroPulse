@@ -225,6 +225,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   accountTriggerRef: controlledTriggerRef,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [mobileHelpExpanded, setMobileHelpExpanded] = useState(false);
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const internalMenuRef = useRef<HTMLDivElement>(null);
   const internalTriggerRef = useRef<HTMLButtonElement>(null);
@@ -445,50 +446,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </span>
             )}
 
-            {showCoachSwitchInHeader && (activeTab === 'coach' || (!isSchoolAthleteMode && !isParentMode)) && (
-              <button
-                type="button"
-                data-testid="toggle-coach-workspace"
-                aria-label={
-                  activeTab === 'coach'
-                    ? 'Return to My Training'
-                    : activeTeam
-                      ? `Open Coach Workspace (${activeTeam.brand.shortName || activeTeam.brand.name})`
-                      : 'Open Coach Workspace'
-                }
-                onClick={() => {
-                  if (activeTab !== 'coach' && activeViewedAthleteId !== 'SELF') {
-                    setActiveViewedAthleteId('SELF');
-                    setSelectedActivity(null);
-                  }
-                  setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
-                }}
-                className={`hidden md:inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  activeTab === 'coach'
-                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-semibold'
-                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
-                }`}
-                title={
-                  activeTab === 'coach'
-                    ? 'Switch back to your personal Athlete view'
-                    : 'Open Coach Workspace (Home, Training, Meets, Team & Desk)'
-                }
-              >
-                {activeTab === 'coach' ? (
-                  <>
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span className="lg:hidden">My View</span>
-                    <span className="hidden lg:inline">Athlete</span>
-                  </>
-                ) : (
-                  <>
-                    <Users className="w-3.5 h-3.5 ap-text-brand" />
-                    <span>Coach</span>
-                  </>
-                )}
-              </button>
-            )}
-
             {myTeams.length > 1 && Boolean(activeTeam) && activeTab !== 'coach' && (
               <div className="hidden xl:inline-flex items-center gap-1 rounded-full liquid-capsule-track px-2.5 py-1 shrink-0">
                 <span
@@ -542,7 +499,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
           </div>
 
-          {/* 2. Center: Primary Workspace Nav (Coach 5 tabs: Home|Training|Meets|Team|Desk · School Athlete: Home|Workouts|Meets|Calendar · Independent: Today|Calendar|Progress|Plans) */}
+          {/* 2. Center: Primary Workspace Nav (Coach 4 tabs: Home|Practice|Meets|Team · School Athlete: Home|Training|Meets|Calendar · Independent: Today|Activities|Calendar|Progress|Plans) */}
           <nav
             aria-label="Primary workspaces"
             className="hidden md:flex items-center justify-center gap-0.5 lg:gap-1.5 px-0.5 py-1 min-w-0 shrink"
@@ -551,10 +508,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               (
                 [
                   { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText, match: ['CLIPBOARD'] },
-                  { id: 'WORKOUTS', label: 'Training', icon: Target, match: ['WORKOUTS', 'TRAINING_PLAN', 'STOPWATCH'] },
+                  { id: 'WORKOUTS', label: 'Practice', icon: Target, match: ['WORKOUTS', 'TRAINING_PLAN', 'STOPWATCH'] },
                   { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy, match: ['TEAM_PLAN'] },
                   { id: 'ROSTER', label: 'Team', icon: Users, match: ['ROSTER'] },
-                  { id: 'DESK', label: 'Desk', icon: Sliders, match: ['DESK'] },
                 ] as const
               ).map((item) => {
                 const NavIcon = item.icon;
@@ -796,7 +752,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
 
-            {activeTeam && onOpenTeamMessages && (
+            {activeTeam && onOpenTeamMessages && !isParentMode && (
               <button
                 type="button"
                 data-testid="open-team-messages-btn"
@@ -901,8 +857,69 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     </div>
                   </div>
 
-                  {/* Minimalist Actions: Settings, Help & Sign Out */}
+                  {/* Minimalist Actions: Workspace Switch, Desk, Settings, Help & Sign Out */}
                   <div className="p-1.5 space-y-0.5">
+                    {showCoachSwitchInHeader &&
+                      (activeTab === 'coach' || (!isSchoolAthleteMode && !isParentMode)) && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="toggle-coach-workspace"
+                          aria-label={
+                            activeTab === 'coach'
+                              ? 'Return to My Training'
+                              : activeTeam
+                                ? `Open Coach Workspace (${activeTeam.brand.shortName || activeTeam.brand.name})`
+                                : 'Open Coach Workspace'
+                          }
+                          onClick={() => {
+                            if (activeTab !== 'coach' && activeViewedAthleteId !== 'SELF') {
+                              setActiveViewedAthleteId('SELF');
+                              setSelectedActivity(null);
+                            }
+                            setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="w-full min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5 font-medium">
+                            {activeTab === 'coach' ? (
+                              <ChevronLeft className="w-4 h-4 ap-text-brand" />
+                            ) : (
+                              <Users className="w-4 h-4 ap-text-brand" />
+                            )}
+                            <span>{activeTab === 'coach' ? 'Switch to Athlete' : 'Switch to Coach'}</span>
+                          </span>
+                        </button>
+                      )}
+
+                    {isCoachRoleView && onSelectCoachSubTab && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="coach-subtab-desk"
+                        aria-current={activeTab === 'coach' && coachSubTab === 'DESK' ? 'page' : undefined}
+                        onClick={() => {
+                          if (activeTab !== 'coach') setActiveTab('coach');
+                          onSelectCoachSubTab('DESK');
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className={`w-full min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer ${
+                          activeTab === 'coach' && coachSubTab === 'DESK'
+                            ? 'bg-black/[0.04] dark:bg-white/[0.08] font-semibold'
+                            : ''
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 font-medium">
+                          <Sliders className="w-4 h-4 ap-text-brand" />
+                          <span>Coach Desk</span>
+                        </span>
+                        {activeTab === 'coach' && coachSubTab === 'DESK' && (
+                          <span className="text-2xs font-mono ap-text-brand font-bold">Active</span>
+                        )}
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       role="menuitem"
@@ -978,7 +995,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               {/* Mobile (< 768px) Account & More Sheet */}
               <MobileBottomSheet
                 isOpen={isAccountMenuOpen && isMobileViewport}
-                onClose={() => setIsAccountMenuOpen(false)}
+                onClose={() => {
+                  setMobileHelpExpanded(false);
+                  setIsAccountMenuOpen(false);
+                }}
                 title={currentUser?.name || primaryAthleteDisplayName}
                 subtitle={
                   currentUser?.email ||
@@ -1122,7 +1142,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                         </button>
                       )}
 
-                    {activeTeam && onOpenTeamMessages && (
+                    {activeTeam && onOpenTeamMessages && !isParentMode && (
                       <button
                         type="button"
                         data-testid="mobile-sheet-team-messages"
@@ -1327,53 +1347,70 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                     <button
                       type="button"
-                      data-testid="mobile-sheet-page-guide"
-                      onClick={() => {
-                        setIsAccountMenuOpen(false);
-                        openPageFieldGuide();
-                      }}
+                      data-testid="mobile-sheet-help-guides-toggle"
+                      aria-expanded={mobileHelpExpanded}
+                      onClick={() => setMobileHelpExpanded((prev) => !prev)}
                       className="mr-mobile-divider-row w-full text-left cursor-pointer"
                     >
                       <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
                         <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-                        <span>Page Guide</span>
+                        <span>Help &amp; Guides</span>
                       </span>
-                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                        ?
-                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform ${
+                          mobileHelpExpanded ? 'rotate-180 ap-text-brand' : ''
+                        }`}
+                      />
                     </button>
 
-                    {!isSchoolAthleteView && (
-                      <button
-                        type="button"
-                        data-testid="mobile-sheet-reference-guide"
-                        onClick={() => {
-                          setIsAccountMenuOpen(false);
-                          onOpenGuide();
-                        }}
-                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
-                      >
-                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
-                          <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-                          <span>{isCoachRoleView ? 'Coach Reference Guide' : 'Training Guide'}</span>
-                        </span>
-                      </button>
-                    )}
+                    {mobileHelpExpanded && (
+                      <div className="pl-7 space-y-0.5 pb-1">
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-page-guide"
+                          onClick={() => {
+                            setMobileHelpExpanded(false);
+                            setIsAccountMenuOpen(false);
+                            openPageFieldGuide();
+                          }}
+                          className="min-h-[44px] w-full flex items-center justify-between px-3 rounded-full text-left text-sm text-ap-ink dark:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
+                        >
+                          <span>Page Guide</span>
+                          <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                            ?
+                          </span>
+                        </button>
 
-                    {onReplayQuickTour && (
-                      <button
-                        type="button"
-                        data-testid="replay-quick-tour-btn"
-                        onClick={() => {
-                          setIsAccountMenuOpen(false);
-                          onReplayQuickTour();
-                        }}
-                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
-                      >
-                        <span className="pl-7 text-ap-muted dark:text-ap-muted-dark">
-                          Replay Quick Tour
-                        </span>
-                      </button>
+                        {!isSchoolAthleteView && (
+                          <button
+                            type="button"
+                            data-testid="mobile-sheet-reference-guide"
+                            onClick={() => {
+                              setMobileHelpExpanded(false);
+                              setIsAccountMenuOpen(false);
+                              onOpenGuide();
+                            }}
+                            className="min-h-[44px] w-full flex items-center px-3 rounded-full text-left text-sm text-ap-ink dark:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <span>{isCoachRoleView ? 'Coach Reference Guide' : 'Training Guide'}</span>
+                          </button>
+                        )}
+
+                        {onReplayQuickTour && (
+                          <button
+                            type="button"
+                            data-testid="replay-quick-tour-btn"
+                            onClick={() => {
+                              setMobileHelpExpanded(false);
+                              setIsAccountMenuOpen(false);
+                              onReplayQuickTour();
+                            }}
+                            className="min-h-[44px] w-full flex items-center px-3 rounded-full text-left text-sm text-ap-muted dark:text-ap-muted-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <span>Replay Quick Tour</span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

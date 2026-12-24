@@ -31,6 +31,7 @@ import {
 } from './stopwatch/TracksideEnvAndWavePanels';
 import {
   TracksideHeaderBar,
+  TracksideModeRadioGroup,
   TracksideRecentSwapStrip,
   TracksideSetupFilterControls,
   TracksideWorkoutRepControls,
@@ -63,6 +64,7 @@ import {
   Lightning,
   Pause,
   Play,
+  ShareNetwork,
   SquaresFour,
   Table,
 } from './icons/PhosphorIcons';
@@ -444,6 +446,8 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
     setSessionType,
     setRaceEventLabel,
     setSessionTitle,
+    setCustomRepOverride,
+    setCustomDistOverride,
     setExtraPodAthletes,
     setHipOrLaneByRunnerId,
     setPinnedRunnerIds,
@@ -648,12 +652,12 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
   };
 
   return (
-    <div className="space-y-3 pb-36 md:pb-6 min-w-0 max-w-full overflow-x-clip">
+    <div className="space-y-3 pb-6 min-w-0 max-w-full overflow-x-clip">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
 
-      {/* 1. Unified Trackside Top Header & Sticky Control Deck */}
+      {/* 1. Unified Trackside Top Header & Sticky Single-Clock Control Deck */}
       <TracksideHeaderBar
         onOpenActivitiesTab={onOpenActivitiesTab}
         isOnline={isOnline}
@@ -664,16 +668,19 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         sessionType={sessionType}
         setSessionType={setSessionType}
         onClearFeedback={() => setSaveFeedbackMsg(null)}
+        activeLabel={sessionType === 'RACE' ? activeRacePreset.label : activeWorkoutPreset.label}
+        setupOpen={mobileSetupExpanded}
+        onToggleSetup={() => setMobileSetupExpanded((prev) => !prev)}
       />
 
       <section
-        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 mr-open-surface ap-card-clay-top p-3 sm:p-4 space-y-2.5 min-w-0`}
+        className={`relative ${showToolsDrawer || mobileSetupExpanded ? '' : 'sticky top-[52px] md:top-[60px]'} z-20 mr-open-surface ap-card-clay-top p-3 sm:p-4 space-y-2.5 min-w-0`}
       >
-        {/* HUD Row 1: High-Glare Seiko / Karoo Track Master Clock + Gun + Undo + Chute + Reset */}
+        {/* Single Master Clock + Gun + Undo (ALL viewports — zero duplicate mobile timer bar!) */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             data-testid="stopwatch-master-clock"
-            className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
+            className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-3.5 sm:px-6 py-1.5 sm:py-2.5 font-mono text-2xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
               stopwatchRunning
                 ? 'ring-2 ring-ap-clay/60 text-ap-clay dark:ring-[#D8FF2A]/60 dark:text-[#D8FF2A]'
                 : 'text-ap-ink dark:text-[#F6F3EC]'
@@ -683,89 +690,85 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end flex-1 sm:flex-initial">
-            {(!isMobileViewport || (!stopwatchRunning && stopwatchElapsedMs === 0)) && (
-              <>
-                <ActionTooltip
-                  tip={
-                    stopwatchRunning
-                      ? 'Pause the master stopwatch clock (Spacebar).'
-                      : stopwatchElapsedMs > 0
-                        ? 'Resume timing from the paused clock (Spacebar).'
-                        : 'Start the master stopwatch gun for all athletes (Spacebar).'
+            <ActionTooltip
+              tip={
+                stopwatchRunning
+                  ? 'Pause the master stopwatch clock (Spacebar).'
+                  : stopwatchElapsedMs > 0
+                    ? 'Resume timing from the paused clock (Spacebar).'
+                    : 'Start the master stopwatch gun for all athletes (Spacebar).'
+              }
+            >
+              <button
+                type="button"
+                data-testid="stopwatch-gun-btn"
+                onPointerDown={() => {
+                  if (stopwatchRunning && isMobileViewport) handleStartHudHoldPause();
+                }}
+                onPointerUp={cancelHudHoldPause}
+                onPointerLeave={cancelHudHoldPause}
+                onPointerCancel={cancelHudHoldPause}
+                onClick={(e) => {
+                  if (stopwatchRunning && isMobileViewport && e.detail > 0) {
+                    e.preventDefault();
+                    return;
                   }
-                >
-                  <button
-                    type="button"
-                    data-testid="stopwatch-gun-btn"
-                    onPointerDown={() => {
-                      if (stopwatchRunning && isMobileViewport) handleStartHudHoldPause();
-                    }}
-                    onPointerUp={cancelHudHoldPause}
-                    onPointerLeave={cancelHudHoldPause}
-                    onPointerCancel={cancelHudHoldPause}
-                    onClick={(e) => {
-                      if (stopwatchRunning && isMobileViewport && e.detail > 0) {
-                        e.preventDefault();
-                        return;
-                      }
-                      if (hudHoldPauseSucceededRef.current) {
-                        hudHoldPauseSucceededRef.current = false;
-                        return;
-                      }
-                      handleGunToggle();
-                    }}
-                    className={
-                      stopwatchRunning
-                        ? 'min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
-                        : 'ap-btn-primary rounded-full min-h-[44px] px-4 text-xs font-bold cursor-pointer'
-                    }
-                  >
-                    {stopwatchRunning ? (
-                      <>
-                        <Pause className="w-4 h-4" weight="fill" />
-                        <span>{isMobileViewport ? (isHoldingHudPause ? 'Hold to Pause...' : 'Hold to Pause') : 'Pause'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-4 h-4" weight="fill" />
-                        <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
-                      </>
-                    )}
-                  </button>
-                </ActionTooltip>
-
-                <ActionTooltip tip="Undo the most recent split or finish-chute tap (Shortcut: Z).">
-                  <button
-                    type="button"
-                    data-testid="stopwatch-undo-btn"
-                    onClick={handleUndo}
-                    disabled={tapHistory.length === 0}
-                    className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1 px-3.5 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <ArrowCounterClockwise className="w-4 h-4" weight="bold" />
-                    <span>Undo</span>
-                  </button>
-                </ActionTooltip>
-
-                {(showChuteBar || sessionType === 'RACE') && (
-                  <ActionTooltip tip="Rapid-fire Finish Chute: stamp finish times as runners cross, then tap each runner in order to assign them (Shortcut: C).">
-                    <button
-                      type="button"
-                      data-testid="stopwatch-chute-tap"
-                      onClick={handleChuteTap}
-                      className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-4 text-xs font-bold cursor-pointer"
-                    >
-                      <Lightning className="w-4 h-4 shrink-0" weight="fill" />
-                      <span>Chute</span>
-                      {chuteQueueSecs.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
-                          {chuteQueueSecs.length}
-                        </span>
-                      )}
-                    </button>
-                  </ActionTooltip>
+                  if (hudHoldPauseSucceededRef.current) {
+                    hudHoldPauseSucceededRef.current = false;
+                    return;
+                  }
+                  handleGunToggle();
+                }}
+                className={
+                  stopwatchRunning
+                    ? 'min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
+                    : 'ap-btn-primary rounded-full min-h-[44px] px-4 text-xs font-bold cursor-pointer'
+                }
+              >
+                {stopwatchRunning ? (
+                  <>
+                    <Pause className="w-4 h-4" weight="fill" />
+                    <span>{isMobileViewport ? (isHoldingHudPause ? 'Pausing…' : 'Hold Pause') : 'Pause'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4" weight="fill" />
+                    <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
+                  </>
                 )}
-              </>
+              </button>
+            </ActionTooltip>
+
+            <ActionTooltip tip="Undo the most recent split or finish-chute tap (Shortcut: Z).">
+              <button
+                type="button"
+                data-testid="stopwatch-undo-btn"
+                onClick={handleUndo}
+                disabled={tapHistory.length === 0}
+                className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1 px-3.5 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ArrowCounterClockwise className="w-4 h-4" weight="bold" />
+                <span>Undo</span>
+              </button>
+            </ActionTooltip>
+
+            {(showChuteBar || sessionType === 'RACE') && (
+              <ActionTooltip tip="Rapid-fire Finish Chute: stamp finish times as runners cross, then tap each runner in order (Shortcut: C).">
+                <button
+                  type="button"
+                  data-testid="stopwatch-chute-tap"
+                  onClick={handleChuteTap}
+                  className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-bold cursor-pointer"
+                >
+                  <Lightning className="w-4 h-4 shrink-0" weight="fill" />
+                  <span>Chute</span>
+                  {chuteQueueSecs.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
+                      {chuteQueueSecs.length}
+                    </span>
+                  )}
+                </button>
+              </ActionTooltip>
             )}
 
             {!stopwatchRunning && hasActiveSession && (
@@ -788,18 +791,6 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                 {confirmReset ? 'Confirm Reset' : 'Reset'}
               </button>
             )}
-
-            {(stopwatchRunning || stopwatchElapsedMs > 0) && (
-              <button
-                type="button"
-                data-testid="stopwatch-mobile-setup-toggle"
-                aria-expanded={mobileSetupExpanded}
-                onClick={() => setMobileSetupExpanded((prev) => !prev)}
-                className="md:hidden ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1 px-3.5 text-xs font-semibold cursor-pointer"
-              >
-                <span>{mobileSetupExpanded ? 'Hide Setup' : 'Setup'}</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -808,129 +799,173 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
           onClearChuteQueue={clearChuteQueue}
         />
 
-        {/* HUD Row 2: Preset + Recovery + Pod Select + View Switcher + Env/Tools */}
-        <div
-          className={`${
-            (!stopwatchRunning && stopwatchElapsedMs === 0) || mobileSetupExpanded
-              ? 'flex'
-              : 'hidden md:flex'
-          } flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]`}
-        >
-          <TracksideSetupFilterControls
-            sessionType={sessionType}
-            workoutPresetId={workoutPresetId}
-            setWorkoutPresetId={setWorkoutPresetId}
-            raceEventLabel={raceEventLabel}
-            setRaceEventLabel={setRaceEventLabel}
-            customPlanPreset={customPlanPreset}
-            restDurationSecs={restDurationSecs}
-            setRestDurationSecs={setRestDurationSecs}
-            selectedPodFilter={selectedPodFilter}
-            setSelectedPodFilter={setSelectedPodFilter}
-            runnerTelemetries={runnerTelemetries}
-            activePodKeys={activePodKeys}
-            hasAssignedEventGroups={hasAssignedEventGroups}
-            isCoachingTeam={isCoachingTeam}
-            selectedEventGroupFilter={selectedEventGroupFilter}
-            setSelectedEventGroupFilter={setSelectedEventGroupFilter}
-            injuredAthleteCount={injuredAthleteCount}
-            showInjuredAthletes={showInjuredAthletes}
-            setShowInjuredAthletes={setShowInjuredAthletes}
-            runnerSearchQuery={runnerSearchQuery}
-            setRunnerSearchQuery={setRunnerSearchQuery}
-            onlyOnTrack={onlyOnTrack}
-            setOnlyOnTrack={setOnlyOnTrack}
-            pinnedRunnerIds={pinnedRunnerIds}
-            showPinStrip={showPinStrip}
-            setShowPinStrip={setShowPinStrip}
-            showChuteBar={showChuteBar}
-            setShowChuteBar={setShowChuteBar}
-            showEnvPhysicsPanel={showEnvPhysicsPanel}
-            setShowEnvPhysicsPanel={setShowEnvPhysicsPanel}
-            hasCustomEnvOrLane={hasCustomEnvOrLane}
-            trackLane={trackLane}
-            lapLengthMeters={laneGeometry.lapLengthMeters}
-          />
-        </div>
+        {/* Compact Collapsed Setup Drawer: Mode, Delegate, Presets, Filters, View Switcher, Tools, Reps & Distances */}
+        {mobileSetupExpanded && (
+          <div data-testid="stopwatch-setup-drawer" className="space-y-2.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TracksideModeRadioGroup
+                compact
+                sessionType={sessionType}
+                setSessionType={setSessionType}
+                onClearFeedback={() => setSaveFeedbackMsg(null)}
+              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onOpenDelegateTiming && (
+                  <button
+                    type="button"
+                    data-testid="stopwatch-delegate-timing-btn"
+                    onClick={onOpenDelegateTiming}
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                    <span>Delegate</span>
+                    {pendingTimingCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs leading-none">
+                        {pendingTimingCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+                <div role="group" aria-label="Stopwatch Split Layout" className="mr-segmented-control shrink-0">
+                  <button
+                    type="button"
+                    data-testid="stopwatch-view-cards"
+                    aria-pressed={viewMode === 'CARDS'}
+                    onClick={() => setViewMode('CARDS')}
+                    className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${viewMode === 'CARDS' ? 'is-active' : ''}`}
+                  >
+                    <SquaresFour className="w-3.5 h-3.5" weight="duotone" />
+                    <span>Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="stopwatch-view-matrix"
+                    aria-pressed={viewMode === 'MATRIX'}
+                    onClick={() => setViewMode('MATRIX')}
+                    className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${viewMode === 'MATRIX' ? 'is-active' : ''}`}
+                  >
+                    <Table className="w-3.5 h-3.5" weight="duotone" />
+                    <span>Matrix</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  data-testid="stopwatch-tools-btn"
+                  aria-expanded={showToolsDrawer}
+                  onClick={() => setShowToolsDrawer((prev) => !prev)}
+                  className={`min-h-[44px] md:!min-h-[36px] px-3.5 rounded-full font-mono text-2xs font-semibold cursor-pointer shrink-0 ${
+                    showToolsDrawer ? 'ap-status-info font-bold' : 'ap-btn-secondary'
+                  }`}
+                >
+                  Tools ▾
+                </button>
+              </div>
+            </div>
 
-        {/* Always-Visible Compact View Switcher & Tools Bar (accessible on 390px while clock is running) */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
-          <div
-            role="group"
-            aria-label="Stopwatch Split Layout"
-            className="mr-segmented-control shrink-0"
-          >
-            <ActionTooltip tip="Large thumb-friendly runner cards — best for timing a live track workout or heat on phone/tablet.">
-              <button
-                type="button"
-                data-testid="stopwatch-view-cards"
-                aria-pressed={viewMode === 'CARDS'}
-                onClick={() => setViewMode('CARDS')}
-                className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${
-                  viewMode === 'CARDS' ? 'is-active' : ''
-                }`}
-              >
-                <SquaresFour className="w-3.5 h-3.5" weight="duotone" />
-                <span>Cards</span>
-              </button>
-            </ActionTooltip>
-            <ActionTooltip tip="Compact side-by-side split spreadsheet — best for comparing every rep/lap across the full squad at once.">
-              <button
-                type="button"
-                data-testid="stopwatch-view-matrix"
-                aria-pressed={viewMode === 'MATRIX'}
-                onClick={() => setViewMode('MATRIX')}
-                className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${
-                  viewMode === 'MATRIX' ? 'is-active' : ''
-                }`}
-              >
-                <Table className="w-3.5 h-3.5" weight="duotone" />
-                <span>Matrix</span>
-              </button>
-            </ActionTooltip>
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <TracksideSetupFilterControls
+                sessionType={sessionType}
+                workoutPresetId={workoutPresetId}
+                setWorkoutPresetId={setWorkoutPresetId}
+                raceEventLabel={raceEventLabel}
+                setRaceEventLabel={setRaceEventLabel}
+                customPlanPreset={customPlanPreset}
+                restDurationSecs={restDurationSecs}
+                setRestDurationSecs={setRestDurationSecs}
+                selectedPodFilter={selectedPodFilter}
+                setSelectedPodFilter={setSelectedPodFilter}
+                runnerTelemetries={runnerTelemetries}
+                activePodKeys={activePodKeys}
+                hasAssignedEventGroups={hasAssignedEventGroups}
+                isCoachingTeam={isCoachingTeam}
+                selectedEventGroupFilter={selectedEventGroupFilter}
+                setSelectedEventGroupFilter={setSelectedEventGroupFilter}
+                injuredAthleteCount={injuredAthleteCount}
+                showInjuredAthletes={showInjuredAthletes}
+                setShowInjuredAthletes={setShowInjuredAthletes}
+                runnerSearchQuery={runnerSearchQuery}
+                setRunnerSearchQuery={setRunnerSearchQuery}
+                onlyOnTrack={onlyOnTrack}
+                setOnlyOnTrack={setOnlyOnTrack}
+                pinnedRunnerIds={pinnedRunnerIds}
+                showPinStrip={showPinStrip}
+                setShowPinStrip={setShowPinStrip}
+                showChuteBar={showChuteBar}
+                setShowChuteBar={setShowChuteBar}
+                showEnvPhysicsPanel={showEnvPhysicsPanel}
+                setShowEnvPhysicsPanel={setShowEnvPhysicsPanel}
+                hasCustomEnvOrLane={hasCustomEnvOrLane}
+                trackLane={trackLane}
+                lapLengthMeters={laneGeometry.lapLengthMeters}
+              />
+            </div>
+
+            {showToolsDrawer && (
+              <TracksideToolsPanel
+                sessionType={sessionType}
+                sessionTitle={sessionTitle}
+                setSessionTitle={setSessionTitle}
+                wakeLockEnabled={wakeLockEnabled}
+                setWakeLockEnabled={setWakeLockEnabled}
+                wakeLockState={wakeLockState}
+                soundEnabled={soundEnabled}
+                setSoundEnabled={setSoundEnabled}
+                keyboardShortcutsEnabled={keyboardShortcutsEnabled}
+                setKeyboardShortcutsEnabled={setKeyboardShortcutsEnabled}
+                waveMode={waveMode}
+                setWaveMode={setWaveMode}
+                vdotPods={vdotPods}
+                activePodKeys={activePodKeys}
+                podWaveOffsetsSecs={podWaveOffsetsSecs}
+                stopwatchRunning={stopwatchRunning}
+                setPodWaveOffset={setPodWaveOffset}
+                triggerPodWaveNow={triggerPodWaveNow}
+                hasActiveSession={hasActiveSession}
+                confirmReset={confirmReset}
+                setConfirmReset={setConfirmReset}
+                onResetStopwatch={resetStopwatch}
+                onClearFeedback={() => setSaveFeedbackMsg(null)}
+              />
+            )}
+
+            {sessionType === 'WORKOUT' && !stopwatchRunning && (
+              <TracksideWorkoutRepControls
+                stopwatchRunning={stopwatchRunning}
+                restDurationSecs={restDurationSecs}
+                podsAwaitingNextRep={podsAwaitingNextRep}
+                repCount={activeWorkoutPreset.repCount}
+                repDistanceMeters={activeWorkoutPreset.repDistanceMeters}
+                setCustomRepOverride={setCustomRepOverride}
+                setCustomDistOverride={setCustomDistOverride}
+                startNextRepAll={startNextRepAll}
+                startNextRepForPod={startNextRepForPod}
+                playFeedback={playFeedback}
+                setLiveAnnouncement={setLiveAnnouncement}
+              />
+            )}
+
+            <TracksideEnvPhysicsPanel
+              showEnvPhysicsPanel={showEnvPhysicsPanel}
+              trackLane={trackLane}
+              setTrackLane={setTrackLane}
+              trackFacility={trackFacility}
+              setTrackFacility={setTrackFacility}
+              airTempF={airTempF}
+              setAirTempF={setAirTempF}
+              dewPointF={dewPointF}
+              setDewPointF={setDewPointF}
+              windSpeedMps={windSpeedMps}
+              setWindSpeedMps={setWindSpeedMps}
+              altitudeMeters={altitudeMeters}
+              setAltitudeMeters={setAltitudeMeters}
+              footwearClass={footwearClass}
+              setFootwearClass={setFootwearClass}
+              isStaggeredStart={isStaggeredStart}
+              setIsStaggeredStart={setIsStaggeredStart}
+              laneGeometry={laneGeometry}
+              activeEnvAdjustment={activeEnvAdjustment}
+            />
           </div>
-
-          <ActionTooltip tip="Open Stopwatch Tools: Session name, Screen Wake Lock, Beep sound, Keyboard shortcuts, Staggered/Pursuit wave starts, and Reset.">
-            <button
-              type="button"
-              data-testid="stopwatch-tools-btn"
-              aria-expanded={showToolsDrawer}
-              onClick={() => setShowToolsDrawer((prev) => !prev)}
-              className={`min-h-[44px] md:!min-h-[36px] px-3.5 rounded-full font-mono text-2xs font-semibold cursor-pointer shrink-0 ml-auto ${
-                showToolsDrawer ? 'ap-status-info font-bold' : 'ap-btn-secondary'
-              }`}
-            >
-              Tools ▾
-            </button>
-          </ActionTooltip>
-        </div>
-
-        {showToolsDrawer && (
-          <TracksideToolsPanel
-            sessionType={sessionType}
-            sessionTitle={sessionTitle}
-            setSessionTitle={setSessionTitle}
-            wakeLockEnabled={wakeLockEnabled}
-            setWakeLockEnabled={setWakeLockEnabled}
-            wakeLockState={wakeLockState}
-            soundEnabled={soundEnabled}
-            setSoundEnabled={setSoundEnabled}
-            keyboardShortcutsEnabled={keyboardShortcutsEnabled}
-            setKeyboardShortcutsEnabled={setKeyboardShortcutsEnabled}
-            waveMode={waveMode}
-            setWaveMode={setWaveMode}
-            vdotPods={vdotPods}
-            activePodKeys={activePodKeys}
-            podWaveOffsetsSecs={podWaveOffsetsSecs}
-            stopwatchRunning={stopwatchRunning}
-            setPodWaveOffset={setPodWaveOffset}
-            triggerPodWaveNow={triggerPodWaveNow}
-            hasActiveSession={hasActiveSession}
-            confirmReset={confirmReset}
-            setConfirmReset={setConfirmReset}
-            onResetStopwatch={resetStopwatch}
-            onClearFeedback={() => setSaveFeedbackMsg(null)}
-          />
         )}
 
         {activeEnvAdjustment.heatAbortTriggered && (
@@ -941,46 +976,27 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         )}
 
         {sessionType === 'WORKOUT' &&
-          (!stopwatchRunning || (restDurationSecs > 0 && podsAwaitingNextRep.length > 0)) && (
-          <TracksideWorkoutRepControls
-            stopwatchRunning={stopwatchRunning}
-            restDurationSecs={restDurationSecs}
-            podsAwaitingNextRep={podsAwaitingNextRep}
-            repCount={activeWorkoutPreset.repCount}
-            repDistanceMeters={activeWorkoutPreset.repDistanceMeters}
-            setCustomRepOverride={setCustomRepOverride}
-            setCustomDistOverride={setCustomDistOverride}
-            startNextRepAll={startNextRepAll}
-            startNextRepForPod={startNextRepForPod}
-            playFeedback={playFeedback}
-            setLiveAnnouncement={setLiveAnnouncement}
-          />
-        )}
+          stopwatchRunning &&
+          restDurationSecs > 0 &&
+          podsAwaitingNextRep.length > 0 && (
+            <TracksideWorkoutRepControls
+              stopwatchRunning={stopwatchRunning}
+              restDurationSecs={restDurationSecs}
+              podsAwaitingNextRep={podsAwaitingNextRep}
+              repCount={activeWorkoutPreset.repCount}
+              repDistanceMeters={activeWorkoutPreset.repDistanceMeters}
+              setCustomRepOverride={setCustomRepOverride}
+              setCustomDistOverride={setCustomDistOverride}
+              startNextRepAll={startNextRepAll}
+              startNextRepForPod={startNextRepForPod}
+              playFeedback={playFeedback}
+              setLiveAnnouncement={setLiveAnnouncement}
+            />
+          )}
 
         <TracksideMultiSetStrip
           sessionType={sessionType}
           customWorkoutSpec={customWorkoutSpec}
-        />
-        <TracksideEnvPhysicsPanel
-          showEnvPhysicsPanel={showEnvPhysicsPanel}
-          trackLane={trackLane}
-          setTrackLane={setTrackLane}
-          trackFacility={trackFacility}
-          setTrackFacility={setTrackFacility}
-          airTempF={airTempF}
-          setAirTempF={setAirTempF}
-          dewPointF={dewPointF}
-          setDewPointF={setDewPointF}
-          windSpeedMps={windSpeedMps}
-          setWindSpeedMps={setWindSpeedMps}
-          altitudeMeters={altitudeMeters}
-          setAltitudeMeters={setAltitudeMeters}
-          footwearClass={footwearClass}
-          setFootwearClass={setFootwearClass}
-          isStaggeredStart={isStaggeredStart}
-          setIsStaggeredStart={setIsStaggeredStart}
-          laneGeometry={laneGeometry}
-          activeEnvAdjustment={activeEnvAdjustment}
         />
       </section>
 

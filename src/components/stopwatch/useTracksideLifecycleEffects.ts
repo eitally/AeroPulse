@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { ConnectedAthleteRecord } from '../../types';
+import type { ConnectedAthleteRecord, TrackRepDistanceMeters } from '../../types';
 import {
   RACE_STOPWATCH_PRESETS,
   type RunnerSplitTelemetry,
@@ -36,6 +36,8 @@ export interface UseTracksideLifecycleEffectsParams {
   setSessionType: (next: 'WORKOUT' | 'RACE') => void;
   setRaceEventLabel: (label: string) => void;
   setSessionTitle: (title: string) => void;
+  setCustomRepOverride?: React.Dispatch<React.SetStateAction<number | null>>;
+  setCustomDistOverride?: React.Dispatch<React.SetStateAction<TrackRepDistanceMeters | null>>;
   setExtraPodAthletes: React.Dispatch<React.SetStateAction<VdotPodRosterInput[]>>;
   setHipOrLaneByRunnerId: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   setPinnedRunnerIds: React.Dispatch<React.SetStateAction<string[]>>;
@@ -65,6 +67,8 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     setSessionType,
     setRaceEventLabel,
     setSessionTitle,
+    setCustomRepOverride,
+    setCustomDistOverride,
     setExtraPodAthletes,
     setHipOrLaneByRunnerId,
     setPinnedRunnerIds,
@@ -302,6 +306,14 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
       if (matchedRacePreset) {
         setRaceEventLabel(matchedRacePreset.label);
       }
+    } else if (launchPreset.sessionType === 'WORKOUT') {
+      setSessionType('WORKOUT');
+      if (typeof launchPreset.repCount === 'number' && launchPreset.repCount > 0) {
+        setCustomRepOverride?.(launchPreset.repCount);
+      }
+      if (launchPreset.repDistanceMeters) {
+        setCustomDistOverride?.(launchPreset.repDistanceMeters);
+      }
     }
 
     const titleParts = [
@@ -311,6 +323,8 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     ].filter((part): part is string => Boolean(part && part.trim()));
     if (titleParts.length > 0) {
       setSessionTitle(titleParts.join(' · '));
+    } else if (launchPreset.workoutTitle && launchPreset.workoutTitle.trim()) {
+      setSessionTitle(launchPreset.workoutTitle.trim());
     }
 
     if (launchPreset.runners && launchPreset.runners.length > 0) {
@@ -372,6 +386,8 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     setSessionType,
     setRaceEventLabel,
     setSessionTitle,
+    setCustomRepOverride,
+    setCustomDistOverride,
     setExtraPodAthletes,
     setHipOrLaneByRunnerId,
     setPinnedRunnerIds,

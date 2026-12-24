@@ -99,7 +99,11 @@ describe('Sprint 3C Architecture Decomposition: Team, Auth & App Hook Modularity
     expect(teamDashboardHtml).toContain('Willow Glen High School XC');
     expect(teamDashboardHtml).toContain('data-testid="panel-open-public-hub-btn"');
     expect(teamDashboardHtml).toContain('data-testid="panel-open-billing-btn"');
-    expect(teamDashboardHtml).toContain('data-testid="team-audit-log-btn"');
+    // Compliance & Audit Log moved inside More ▾ menu on Roster header
+    expect(teamDashboardHtml).toContain('data-testid="roster-more-menu-btn"');
+    expect(readRel('src/components/team/TeamRosterAndAuditSection.tsx')).toContain(
+      'data-testid="team-audit-log-btn"'
+    );
     expect(teamDashboardHtml).toContain('Invite or Import Athletes');
 
     const previewBrand: TeamBrandConfig = {

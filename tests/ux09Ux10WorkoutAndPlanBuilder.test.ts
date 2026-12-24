@@ -207,8 +207,10 @@ describe('UX-09 & UX-10 · Visual Workout Builder, Export Actions & 15-Plan Peri
     const calendarSrc = readSrc('src/components/CalendarView.tsx');
     expect(calendarSrc).toContain('calendar-edit-planned-workout');
     expect(calendarSrc).toContain('calendar-clear-plan-block');
-    expect(calendarSrc).toContain('calendar-export-zwo');
+    expect(calendarSrc).toContain('CalendarWorkoutExportMenu');
     expect(calendarSrc).toContain('onUpdatePlannedEvent');
+    const exportMenuSrc = readSrc('src/components/calendar/CalendarWorkoutExportMenu.tsx');
+    expect(exportMenuSrc).toContain('calendar-export-zwo');
 
     const detectorPath =
       process.env.IMPECCABLE_DETECT_PATH ||

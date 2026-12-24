@@ -350,7 +350,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
       setDraftBody('');
       setStatusInfo(
         activeScope === 'DIRECT_TRANSPARENT'
-          ? 'Sent with SafeSport Guardian & Staff CC ✓'
+          ? 'Sent · Parent & staff copied ✓'
           : 'Message sent ✓'
       );
     };

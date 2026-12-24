@@ -75,6 +75,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
   onSend,
 }) => {
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -179,7 +180,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                 {hasMetadata && (
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xs font-mono">
                     {msg.guardianCcApplied && (
-                      <span className="ap-ink-emerald font-medium">Guardian CC ✓</span>
+                      <span className="ap-ink-emerald font-medium">Parent copied ✓</span>
                     )}
                     {(msg.emailFallbackCount || 0) > 0 && (
                       <span className="text-ap-muted dark:text-ap-muted-dark">
@@ -199,63 +200,90 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                   </div>
                 )}
 
-                <footer className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <button
-                      type="button"
-                      data-testid={`msg-ack-btn-${msg.id}`}
-                      onClick={() => onAck(msg.id)}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-mono font-semibold tabular-nums inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        alreadyAcked
-                          ? 'ap-status-prime'
-                          : 'bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-ap-ink dark:text-ap-chalk'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Got It ({ackCount})</span>
-                    </button>
-                    {isStaff && (
+                <footer className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
+                  <button
+                    type="button"
+                    data-testid={`msg-ack-btn-${msg.id}`}
+                    onClick={() => onAck(msg.id)}
+                    className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-full text-2xs font-mono font-semibold tabular-nums inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      alreadyAcked
+                        ? 'ap-status-prime'
+                        : 'bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-ap-ink dark:text-ap-chalk'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Got It ({ackCount})</span>
+                  </button>
+
+                  {(isStaff || !msg.flaggedForAdminReview) && (
+                    <div className="relative">
                       <button
                         type="button"
-                        data-testid={`msg-read-receipts-btn-${msg.id}`}
-                        aria-expanded={receiptOpen}
-                        onClick={() => setOpenReceiptMsgId(receiptOpen ? null : msg.id)}
-                        className={`mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer ${
-                          receiptOpen
-                            ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        data-testid={`msg-actions-menu-btn-${msg.id}`}
+                        aria-label="More message actions"
+                        aria-expanded={openMenuMsgId === msg.id}
+                        onClick={() =>
+                          setOpenMenuMsgId((prev) => (prev === msg.id ? null : msg.id))
+                        }
+                        className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] px-2 text-sm font-bold text-ap-muted dark:text-ap-muted-dark inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Users className="w-3.5 h-3.5" />
-                        <span>Receipts</span>
+                        ⋯
                       </button>
-                    )}
-                    {isStaff && (
-                      <button
-                        type="button"
-                        data-testid={`msg-copy-remind-btn-${msg.id}`}
-                        onClick={() => onCopyRemindMessage(msg)}
-                        className={`mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer ${
-                          copiedMsgId === msg.id
-                            ? 'ap-status-prime font-semibold'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>{copiedMsgId === msg.id ? 'Copied ✓' : 'Copy Remind'}</span>
-                      </button>
-                    )}
-                  </div>
-                  {!msg.flaggedForAdminReview && (
-                    <button
-                      type="button"
-                      data-testid={`msg-flag-btn-${msg.id}`}
-                      onClick={() => onFlag(msg.id)}
-                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-2.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Flag className="w-3.5 h-3.5" />
-                      <span>Flag</span>
-                    </button>
+
+                      {openMenuMsgId === msg.id && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 bottom-full mb-1 z-20 min-w-[168px] rounded-xl border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] shadow-lg p-1.5 space-y-0.5"
+                        >
+                          {isStaff && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid={`msg-read-receipts-btn-${msg.id}`}
+                              aria-expanded={receiptOpen}
+                              onClick={() => {
+                                setOpenReceiptMsgId(receiptOpen ? null : msg.id);
+                                setOpenMenuMsgId(null);
+                              }}
+                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                            >
+                              <Users className="w-3.5 h-3.5 shrink-0" />
+                              <span>Receipts</span>
+                            </button>
+                          )}
+                          {isStaff && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid={`msg-copy-remind-btn-${msg.id}`}
+                              onClick={() => {
+                                onCopyRemindMessage(msg);
+                                setOpenMenuMsgId(null);
+                              }}
+                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                            >
+                              <Copy className="w-3.5 h-3.5 shrink-0" />
+                              <span>{copiedMsgId === msg.id ? 'Copied ✓' : 'Copy Remind'}</span>
+                            </button>
+                          )}
+                          {!msg.flaggedForAdminReview && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              data-testid={`msg-flag-btn-${msg.id}`}
+                              onClick={() => {
+                                onFlag(msg.id);
+                                setOpenMenuMsgId(null);
+                              }}
+                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-left text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 inline-flex items-center gap-2 cursor-pointer"
+                            >
+                              <Flag className="w-3.5 h-3.5 shrink-0" />
+                              <span>Flag</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </footer>
 

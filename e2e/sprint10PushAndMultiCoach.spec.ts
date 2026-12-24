@@ -47,7 +47,7 @@ test.describe('Wave 4: Device Push Notifications & Multi-Coach Staff (Desktop & 
     await expect(pushBtn).toHaveAttribute('aria-pressed', 'false');
     await pushBtn.click();
     await expect(pushBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(pushBtn).toContainText('Push Alerts ON');
+    await expect(pushBtn).toContainText('Push ON');
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
     await expect(drawer).toHaveCount(0);
 
@@ -56,10 +56,10 @@ test.describe('Wave 4: Device Push Notifications & Multi-Coach Staff (Desktop & 
     await expect(lensSelect).toBeVisible();
     await expect(lensSelect).toHaveValue('ALL_TEAM');
     await lensSelect.selectOption('demo-mem-coach-thr');
-    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('10 / 10');
+    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('View full squad (10)');
     await lensSelect.selectOption('ALL_TEAM');
-    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('80 / 80');
-    await expect(page.getByTestId('coach-workspace-view')).toContainText(/\d+ Athletes Flagged/);
+    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('View full squad (80)');
+    await expect(page.getByTestId('coach-workspace-view')).toContainText(/\d+ flagged · \d+ total/);
     await page.getByTestId('quick-ops-roll-call-btn').click();
     await expect(page.getByTestId('coach-daily-ops-panel')).toContainText('1-Tap Roll Call (2/80 Present)');
     await page.getByTestId('coach-back-to-home-btn').click();

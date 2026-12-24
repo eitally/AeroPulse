@@ -136,14 +136,14 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={onAcceptJoinOffer}
-              className="ap-btn-primary text-xs cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-xs cursor-pointer"
             >
               Accept &amp; Join {pendingUrlJoinOffer.shortName}
             </button>
             <button
               type="button"
               onClick={onDismissJoinOffer}
-              className="mr-action-quiet text-xs"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-2.5 text-xs"
             >
               Dismiss
             </button>
@@ -329,7 +329,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-full bg-[var(--mr-wb-inset)] px-4 py-1.5 flex items-center justify-between gap-2"
+          className="rounded-full bg-[var(--mr-wb-inset)] pl-4 pr-1.5 py-1 flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[38px]"
         >
           <div className="flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark min-w-0">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
@@ -341,16 +341,16 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               <span>Sample Preview</span>
             </span>
             <span className="hidden sm:inline truncate">
-              · Illustrative telemetry — nothing is saved to your device or Strava.
+              · Demo data only, nothing saved.
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onExitSampleDemo(!isCoachMode)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[30px] !px-3.5 !py-1 !text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3.5 !py-1 !text-xs font-medium whitespace-nowrap cursor-pointer"
             >
-              {isCoachMode ? 'Start Free Pilot' : 'Connect Strava'}
+              {isCoachMode ? 'Start Free' : 'Connect Strava'}
             </button>
             <button
               type="button"

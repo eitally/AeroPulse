@@ -276,42 +276,72 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
             Hi {greetingName}
           </h1>
           {linkedChildren.length === 1 && (
-            <span
-              data-testid={`parent-linked-child-${linkedChildren[0].membershipId}`}
-              className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold"
-            >
-              {linkedChildren[0].invitedName}
-              {linkedChildren[0].squadGroup ? ` · ${linkedChildren[0].squadGroup}` : ''}
-            </span>
-          )}
-          {linkedChildren.length > 1 && (
-            <div className="mr-pill-group">
-              {linkedChildren.map((child) => (
-                <button
-                  key={child.membershipId}
-                  type="button"
-                  data-testid={`parent-linked-child-${child.membershipId}`}
-                  aria-pressed={activeChild?.membershipId === child.membershipId}
-                  onClick={() => setSelectedChildId(child.membershipId)}
-                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
-                >
-                  {child.invitedName}
-                </button>
-              ))}
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <span
+                data-testid={`parent-linked-child-${linkedChildren[0].membershipId}`}
+                className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold"
+              >
+                {linkedChildren[0].invitedName}
+                {linkedChildren[0].squadGroup ? ` · ${linkedChildren[0].squadGroup}` : ''}
+              </span>
+              <button
+                type="button"
+                data-testid="parent-link-another-child-btn"
+                onClick={() => {
+                  setShowAddChildForm((prev) => !prev);
+                  setAddChildFeedback(null);
+                }}
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+              >
+                <Plus className="w-3 h-3 shrink-0" />
+                <span>Add child</span>
+              </button>
             </div>
           )}
-          <button
-            type="button"
-            data-testid="parent-link-another-child-btn"
-            onClick={() => {
-              setShowAddChildForm((prev) => !prev);
-              setAddChildFeedback(null);
-            }}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3.5 text-xs font-semibold cursor-pointer"
-          >
-            <Plus className="w-3 h-3 ap-text-brand shrink-0" />
-            <span>Link Another Child</span>
-          </button>
+          {linkedChildren.length > 1 && (
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <div className="mr-pill-group">
+                {linkedChildren.map((child) => (
+                  <button
+                    key={child.membershipId}
+                    type="button"
+                    data-testid={`parent-linked-child-${child.membershipId}`}
+                    aria-pressed={activeChild?.membershipId === child.membershipId}
+                    onClick={() => setSelectedChildId(child.membershipId)}
+                    className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
+                  >
+                    {child.invitedName}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                data-testid="parent-link-another-child-btn"
+                onClick={() => {
+                  setShowAddChildForm((prev) => !prev);
+                  setAddChildFeedback(null);
+                }}
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+              >
+                <Plus className="w-3 h-3 shrink-0" />
+                <span>Add child</span>
+              </button>
+            </div>
+          )}
+          {linkedChildren.length === 0 && (
+            <button
+              type="button"
+              data-testid="parent-link-another-child-btn"
+              onClick={() => {
+                setShowAddChildForm((prev) => !prev);
+                setAddChildFeedback(null);
+              }}
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+            >
+              <Plus className="w-3 h-3 shrink-0" />
+              <span>Add child</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -343,7 +373,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
             className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-            <span>Fan Stopwatch</span>
+            <span>Live Timer</span>
           </a>
         </div>
       </div>
@@ -454,6 +484,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               hideUnlinkedNotice={true}
               hideStopwatchButton={true}
               hideHeader={true}
+              hideLatestSplits={true}
             />
           </Suspense>
         </div>

@@ -59,16 +59,18 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
       })
     );
 
+    const headerSrc = fs.readFileSync(path.join(ROOT, 'src/components/CockpitHeader.tsx'), 'utf8');
     expect(headerHtml).toContain('data-testid="coach-subtab-clipboard"');
     expect(headerHtml).toContain('data-testid="coach-subtab-workouts"');
     expect(headerHtml).toContain('data-testid="coach-subtab-team_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-roster"');
-    expect(headerHtml).toContain('data-testid="coach-subtab-desk"');
+    // Desk moved inside desktop Account ▾ menu (keeps header <= 4 controls outside tabs)
+    expect(headerSrc).toContain('data-testid="coach-subtab-desk"');
     expect(headerHtml).toContain('>Home<');
-    expect(headerHtml).toContain('>Training<');
+    expect(headerHtml).toContain('>Practice<');
     expect(headerHtml).toContain('>Meets<');
     expect(headerHtml).toContain('>Team<');
-    expect(headerHtml).toContain('>Desk<');
+    expect(headerSrc).toContain('Coach Desk');
 
     const dockHtml = renderToStaticMarkup(
       React.createElement(MobileDock, {
@@ -84,7 +86,6 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-team_plan"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-roster"');
     expect(dockHtml).not.toContain('data-testid="mobile-dock-coach-desk"');
-    const headerSrc = fs.readFileSync(path.join(ROOT, 'src/components/CockpitHeader.tsx'), 'utf8');
     expect(headerSrc).toContain('data-testid="mobile-sheet-coach-desk"');
   });
 
@@ -145,12 +146,13 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
       })
     );
 
-    // 1. Links to functional panels (streamlined 4-card strip without oversized stopwatch button)
+    // 1. Calm single-CTA practice header (duplicate Meet Day / Roster / Practice shortcuts removed)
     expect(html).toContain('data-testid="coach-quick-ops-strip"');
-    expect(html).toContain('data-testid="quick-ops-workouts-btn"');
+    expect(html).toContain('data-testid="coach-today-time-practice-btn"');
     expect(html).toContain('data-testid="quick-ops-roll-call-btn"');
-    expect(html).toContain('data-testid="quick-ops-meet-day-btn"');
-    expect(html).toContain('data-testid="quick-ops-roster-btn"');
+    expect(html).toContain('data-testid="coach-today-edit-plan-btn"');
+    expect(html).not.toContain('data-testid="quick-ops-meet-day-btn"');
+    expect(html).not.toContain('data-testid="quick-ops-roster-btn"');
 
     // 2. Alerts
     expect(html).toContain('data-testid="coach-home-alerts"');

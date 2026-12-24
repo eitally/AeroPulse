@@ -45,6 +45,10 @@ import {
   buildCopiedWeekBatchItems,
   buildReschedulePlannedEventPatch,
 } from './calendarDragAndWeekCopyUtils';
+import {
+  formatSimpleCalendarEventSubtitle,
+  plainEnglishRunningCopy,
+} from './calendarRoleMode';
 import type { PlannedEventBatchItem } from '../GoalsView';
 
 export interface CalendarMobileAgendaProps {
@@ -90,6 +94,8 @@ export interface CalendarMobileAgendaProps {
   handleSharePlannedWorkout: (ev: PlannedWorkoutEvent) => void;
   onWatchPushResult?: (message: string, pushed: boolean) => void;
   getSportIcon: (sport: SportCategory, className?: string) => React.ReactNode;
+  isSimpleReadOnlyMode?: boolean;
+  hideProMetrics?: boolean;
 }
 
 export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
@@ -117,7 +123,10 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
   handleSharePlannedWorkout,
   onWatchPushResult,
   getSportIcon,
+  isSimpleReadOnlyMode = false,
+  hideProMetrics = false,
 }) => {
+  const suppressProMetrics = isSimpleReadOnlyMode || hideProMetrics;
   const [copyWeekIndex, setCopyWeekIndex] = useState<number | null>(null);
   const [movingEventId, setMovingEventId] = useState<string | null>(null);
   const [moveTargetDate, setMoveTargetDate] = useState<string>('');
@@ -178,7 +187,9 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                 ‹
               </button>
               <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
-                W{focusedWeek.isoWeekNum} · {formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}
+                {isSimpleReadOnlyMode
+                  ? `W${focusedWeek.isoWeekNum}`
+                  : `W${focusedWeek.isoWeekNum} · ${formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}`}
               </span>
               <button
                 type="button"
@@ -295,36 +306,38 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                         {formatHeaderDate(week.days[week.days.length - 1]?.dateStr || todayIso)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {onBatchCreatePlannedEvents && (
+                    {!suppressProMetrics && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onBatchCreatePlannedEvents && (
+                          <button
+                            type="button"
+                            data-testid={`mobile-copy-week-btn-w${week.isoWeekNum}`}
+                            onClick={() =>
+                              setCopyWeekIndex((prev) =>
+                                prev === week.weekIndex ? null : week.weekIndex
+                              )
+                            }
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5 shrink-0" />
+                            <span>Copy Week</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          data-testid={`mobile-copy-week-btn-w${week.isoWeekNum}`}
                           onClick={() =>
-                            setCopyWeekIndex((prev) =>
-                              prev === week.weekIndex ? null : week.weekIndex
+                            onOpenCoachWithPrompt?.(
+                              `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                             )
                           }
-                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs whitespace-nowrap shrink-0 cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5 shrink-0" />
-                          <span>Copy Week</span>
+                          AI Coach
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenCoachWithPrompt?.(
-                            `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
-                          )
-                        }
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        AI Coach
-                      </button>
-                    </div>
+                      </div>
+                    )}
                   </div>
-                  {copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
+                  {!isSimpleReadOnlyMode && copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
                     <CalendarCopyWeekPopover
                       isoWeekNum={week.isoWeekNum}
                       sourceMondayIso={week.days[0].dateStr}
@@ -338,32 +351,34 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                       onClose={() => setCopyWeekIndex(null)}
                     />
                   )}
-                  <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] pt-2 border-t border-[var(--mr-wb-hairline)] text-2xs font-mono tabular-nums">
-                    <div className="pr-2">
-                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
-                      <strong className="text-ap-ink dark:text-ap-chalk">
-                        {week.totalDurationSecs > 0
-                          ? formatCompactDuration(week.totalDurationSecs)
-                          : '0m'}
-                      </strong>
+                  {!suppressProMetrics && (
+                    <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] pt-2 border-t border-[var(--mr-wb-hairline)] text-2xs font-mono tabular-nums">
+                      <div className="pr-2">
+                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
+                        <strong className="text-ap-ink dark:text-ap-chalk">
+                          {week.totalDurationSecs > 0
+                            ? formatCompactDuration(week.totalDurationSecs)
+                            : '0m'}
+                        </strong>
+                      </div>
+                      <div className="px-2">
+                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Load</span>
+                        <strong className="text-ap-ink dark:text-ap-chalk">{week.totalLoad}</strong>
+                      </div>
+                      <div className="px-2">
+                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">CTL</span>
+                        <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
+                          {eow ? Math.round(eow.ctl) : '—'}
+                        </strong>
+                      </div>
+                      <div className="pl-2">
+                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Form</span>
+                        <strong className="ap-ink-emerald">
+                          {tsbVal !== null ? (tsbVal > 0 ? `+${tsbVal}` : tsbVal) : '—'}
+                        </strong>
+                      </div>
                     </div>
-                    <div className="px-2">
-                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Load</span>
-                      <strong className="text-ap-ink dark:text-ap-chalk">{week.totalLoad}</strong>
-                    </div>
-                    <div className="px-2">
-                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">CTL</span>
-                      <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
-                        {eow ? Math.round(eow.ctl) : '—'}
-                      </strong>
-                    </div>
-                    <div className="pl-2">
-                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Form</span>
-                      <strong className="ap-ink-emerald">
-                        {tsbVal !== null ? (tsbVal > 0 ? `+${tsbVal}` : tsbVal) : '—'}
-                      </strong>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Mobile Daily Cards */}
@@ -402,7 +417,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             >
                               {formatHeaderDate(day.dateStr)}
                             </span>
-                            {showCellWellness && w && (
+                            {!isSimpleReadOnlyMode && showCellWellness && w && (
                               <div className="flex items-center gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                 {sleepH && <span>{sleepH}</span>}
                                 {w.restingHR > 0 && <span>{w.restingHR}bpm</span>}
@@ -414,23 +429,25 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                               </div>
                             )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleOpenBuilderForDate(
-                                day.dateStr,
-                                dayStripe ? dayStripe.primaryEvent : null
-                              )
-                            }
-                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>{dayStripe ? 'Edit' : 'Plan'}</span>
-                          </button>
+                          {!isSimpleReadOnlyMode && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenBuilderForDate(
+                                  day.dateStr,
+                                  dayStripe ? dayStripe.primaryEvent : null
+                                )
+                              }
+                              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>{dayStripe ? 'Edit' : 'Plan'}</span>
+                            </button>
+                          )}
                         </div>
 
                         {/* Planned Effort Stripe (Compact strip only when day also has completed sessions; avoids double-render with planned card below) */}
-                        {showDayEffortStripe && dayStripe && day.dayActivities.length > 0 && (
+                        {!isSimpleReadOnlyMode && showDayEffortStripe && dayStripe && day.dayActivities.length > 0 && (
                           <button
                             type="button"
                             onClick={() =>
@@ -493,8 +510,9 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                   <span className="truncate">{act.name}</span>
                                 </div>
                                 <span className="text-2xs font-mono font-extrabold shrink-0">
-                                  {formatCompactDuration(act.movingTimeSecs)} · Load{' '}
-                                  {act.trainingLoad}
+                                  {isSimpleReadOnlyMode
+                                    ? formatCompactDuration(act.movingTimeSecs)
+                                    : `${formatCompactDuration(act.movingTimeSecs)} · Load ${act.trainingLoad}`}
                                 </span>
                               </div>
                               <div className="p-2 flex items-center justify-between gap-3 text-2xs font-mono text-ap-ink dark:text-ap-chalk">
@@ -536,6 +554,30 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
 
                         {/* Explicitly Scheduled Planned Events */}
                         {day.dayPlanned.map((ev) => {
+                          if (isSimpleReadOnlyMode) {
+                            return (
+                              <div
+                                key={`mob-plan-${ev.id}`}
+                                data-testid={`calendar-planned-card-${ev.id}`}
+                                className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5 min-h-[44px] flex flex-col justify-center gap-0.5"
+                              >
+                                <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
+                                  {plainEnglishRunningCopy(ev.name)}
+                                </div>
+                                <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1 truncate">
+                                  <Clock className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">
+                                    {formatSimpleCalendarEventSubtitle(ev)}
+                                  </span>
+                                </div>
+                                {ev.description && (
+                                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark line-clamp-2 leading-snug">
+                                    {plainEnglishRunningCopy(ev.description)}
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          }
                           const trackSpec =
                             ev.sportCategory === 'Running'
                               ? inferTrackWorkoutSpecFromPlannedEvent(ev)

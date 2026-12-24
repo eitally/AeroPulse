@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Activity,
   Calendar,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   Globe,
   HelpCircle,
@@ -120,6 +122,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
     sunsetLabel12h = '6:30 PM',
   } = sessionAuth;
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
+  const [showAppearance, setShowAppearance] = useState<boolean>(false);
   const [schoolAccentHex, setSchoolAccentHex] = useState<string>(
     () =>
       readSavedSchoolAccent(activeTeam?.brand.teamId) ||
@@ -234,21 +237,12 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   : 'text-sm sm:text-base font-bold tracking-tight truncate'
               }
             >
-              Coach Desk &amp; Team Admin
+              Coach Desk
             </h2>
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
-              Setup, imports, design themes, school colors, season blocks, and governance
+              Setup, imports, coach guide, and appearance
             </p>
           </div>
-          {inline && onOpenProfileModal && (
-            <button
-              type="button"
-              onClick={onOpenProfileModal}
-              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-semibold cursor-pointer"
-            >
-              Open Full Personal Settings
-            </button>
-          )}
           {!inline && (
             <button
               type="button"
@@ -367,9 +361,35 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 </div>
               )}
 
+            {/* Closed-by-default Appearance & Metrics Disclosure */}
+            <div className="pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <button
+                type="button"
+                data-testid="desk-appearance-metrics-toggle"
+                aria-expanded={showAppearance}
+                onClick={() => setShowAppearance((prev) => !prev)}
+                className="w-full min-h-[48px] px-1 md:px-2 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] rounded-xl transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                    Appearance &amp; Metrics
+                  </div>
+                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                    Themes, school colors, text size, and pro metrics
+                  </div>
+                </div>
+                {showAppearance ? (
+                  <ChevronUp className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                )}
+              </button>
+
+              {showAppearance && (
+                <div className="pt-2 space-y-4">
             {/* 5 Curated Modern Design Themes Gallery (Full Parity with Athlete Settings) */}
             {onSelectDesignTheme && (
-              <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <div className="space-y-2">
                 <div>
                   <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                     Design Theme
@@ -563,6 +583,9 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 </div>
               </div>
             </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* RIGHT SURFACE: Season Planning, Imports & Program Governance */}
@@ -710,7 +733,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
                       <Shield className="w-4 h-4 ap-text-brand shrink-0" />
-                      <span className="truncate">Personal Settings, Zones, Gear &amp; Watches</span>
+                      <span className="truncate">Personal Settings</span>
                     </span>
                     <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       Settings

@@ -21,6 +21,7 @@ import {
 import { UnifiedWorkoutReviewStudio } from '../review/UnifiedWorkoutReviewStudio';
 import { AthleteTeamStatusAndNotesCard } from '../today/AthleteTeamStatusAndNotesCard';
 import { PracticeAttendanceCheckInCard } from '../today/PracticeAttendanceCheckInCard';
+import { plainEnglishRunningCopy } from '../calendar/calendarRoleMode';
 import {
   AlertTriangle,
   MapPin,
@@ -73,17 +74,20 @@ function formatDurationShort(secs?: number): string {
 }
 
 function humanizeWorkoutStep(rawStep: string): string {
-  return rawStep
-    .replace(/\b(\d+(?:\.\d+)?)m\b/g, '$1 min')
+  const converted = rawStep
+    .replace(/\b(\d+(?:\.\d+)?)m\b/g, (_m, val: string) =>
+      Number(val) <= 60 ? `${val} min` : `${val}m`
+    )
     .replace(/\b(\d+)%\s*Pace\b/gi, (_m, pctStr: string) => {
       const pct = Number(pctStr);
       if (pct <= 72) return 'Easy Jog';
-      if (pct <= 82) return 'Steady Aerobic';
-      if (pct <= 92) return 'Cruise Tempo';
-      if (pct <= 102) return 'Threshold Tempo';
-      if (pct <= 112) return '5K / VO2 Effort';
+      if (pct <= 82) return 'Steady Effort';
+      if (pct <= 92) return 'Tempo';
+      if (pct <= 102) return 'Tempo';
+      if (pct <= 112) return 'Fast 5K Effort';
       return 'Fast / Race Effort';
     });
+  return plainEnglishRunningCopy(converted);
 }
 
 function parseStructuredWorkoutSections(
@@ -286,13 +290,6 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk">
             {isXcOnlyTeam ? 'Cross Country Training & Splits' : 'Training Schedule & Splits'}
           </h1>
-          <button
-            type="button"
-            onClick={() => setActiveTab('calendar')}
-            className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] ap-text-brand font-semibold"
-          >
-            Full Calendar
-          </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -336,12 +333,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                             aria-hidden="true"
                           />
                           <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
-                            {ev.name}
+                            {plainEnglishRunningCopy(ev.name)}
                           </span>
                         </div>
                         {ev.description && (
                           <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate pl-4 mt-0.5">
-                            {ev.description}
+                            {plainEnglishRunningCopy(ev.description)}
                           </div>
                         )}
                       </div>
@@ -415,6 +412,56 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             )}
           </section>
         </div>
+
+        {Array.isArray(activeTeam.seasons) && activeTeam.seasons.length > 0 && (
+          <details
+            data-testid="athlete-season-history"
+            className="mr-open-surface p-4 space-y-2 text-xs"
+          >
+            <summary className="cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 font-bold text-ap-ink dark:text-ap-chalk">
+              <span>Team Season History ({activeTeam.seasons.length})</span>
+              <span className="font-mono text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                Current &amp; archived rosters
+              </span>
+            </summary>
+            <div className="pt-2 space-y-2 divide-y divide-[var(--mr-wb-hairline)]">
+              {activeTeam.seasons.map((season) => (
+                <div key={season.seasonId} className="pt-2 first:pt-0 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
+                      {season.label}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
+                        season.isActive
+                          ? 'ap-status-prime'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      {season.isActive ? 'ACTIVE' : 'HISTORICAL'} · {season.totalAthletes} athletes
+                    </span>
+                  </div>
+                  {season.rosterSnapshot.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {season.rosterSnapshot
+                        .filter((r) => r.role === 'ATHLETE')
+                        .slice(0, 12)
+                        .map((r) => (
+                          <span
+                            key={`${season.seasonId}-ath-${r.membershipId}`}
+                            className="rounded-full bg-[var(--mr-wb-inset)] px-2 py-0.5 text-2xs text-ap-muted dark:text-ap-muted-dark"
+                          >
+                            {r.invitedName}
+                            {r.eventGroup ? ` (${r.eventGroup})` : ''}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
     );
   }
@@ -512,41 +559,39 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   return (
                     <span
                       data-testid="school-athlete-meet-countdown"
+                      title={nextMeet.title}
                       className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold text-ap-ink dark:text-ap-volt"
                     >
                       {daysAway === 0
                         ? `Race Day · ${nextMeet.title}`
-                        : `D-${daysAway} · ${nextMeet.title}`}
+                        : daysAway === 1
+                          ? 'Meet tomorrow'
+                          : `Meet in ${daysAway} days`}
                     </span>
                   );
                 })()}
               </div>
               <h1 className="text-lg sm:text-xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk leading-tight">
-                {todayWorkout?.name || 'Rest / Recovery Day'}
+                {todayWorkout?.name
+                  ? plainEnglishRunningCopy(todayWorkout.name)
+                  : 'Rest / Recovery Day'}
               </h1>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {todayWorkout?.locationName && (
+            {todayWorkout?.locationName && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold inline-flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{todayWorkout.locationName}</span>
                 </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setActiveTab('school_workouts')}
-                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] ap-text-brand font-semibold whitespace-nowrap"
-              >
-                Week &amp; Splits
-              </button>
-            </div>
+              </div>
+            )}
           </div>
 
           {todayWorkout ? (
             <div className="space-y-2.5">
               {todayWorkout.description && (
                 <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                  {todayWorkout.description}
+                  {plainEnglishRunningCopy(todayWorkout.description)}
                 </p>
               )}
               {todayWorkout.workoutSyntax && (() => {
@@ -667,13 +712,6 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 {isXcOnlyTeam ? 'Next Race & Bus RSVP' : 'Next Meet & Bus RSVP'}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('school_meets')}
-              className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] ap-text-brand font-semibold shrink-0"
-            >
-              All {isXcOnlyTeam ? 'Races' : 'Meets'}
-            </button>
           </div>
 
           {nextMeet ? (
@@ -712,26 +750,20 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs">
-                        {item.officialHeat && (
-                          <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 font-semibold">
-                            Heat {item.officialHeat}
-                          </span>
-                        )}
-                        {item.officialLaneOrHip && (
-                          <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 font-semibold">
-                            {/^box\b/i.test(item.officialLaneOrHip)
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                        {[
+                          item.officialHeat ? `Heat ${item.officialHeat}` : '',
+                          item.officialLaneOrHip
+                            ? /^box\b/i.test(item.officialLaneOrHip)
                               ? item.officialLaneOrHip
                               : isXcOnlyTeam
                                 ? `Box ${item.officialLaneOrHip}`
-                                : item.officialLaneOrHip}
-                          </span>
-                        )}
-                        {item.seedMarkRaw && (
-                          <span className="text-ap-muted dark:text-ap-muted-dark">
-                            Seed {item.seedMarkRaw}
-                          </span>
-                        )}
+                                : item.officialLaneOrHip
+                            : '',
+                          item.seedMarkRaw ? `Seed ${item.seedMarkRaw}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </div>
                     </div>
                   ))}
@@ -795,56 +827,6 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           onTeamsUpdated={onTeamsUpdated}
           onLaunchDelegatedTiming={onLaunchDelegatedTiming}
         />
-
-        {Array.isArray(activeTeam.seasons) && activeTeam.seasons.length > 0 && (
-          <details
-            data-testid="athlete-season-history"
-            className="mr-open-surface p-4 space-y-2 text-xs"
-          >
-            <summary className="cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 font-bold text-ap-ink dark:text-ap-chalk">
-              <span>Team Season History ({activeTeam.seasons.length})</span>
-              <span className="font-mono text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                Current &amp; archived rosters
-              </span>
-            </summary>
-            <div className="pt-2 space-y-2 divide-y divide-[var(--mr-wb-hairline)]">
-              {activeTeam.seasons.map((season) => (
-                <div key={season.seasonId} className="pt-2 first:pt-0 space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                      {season.label}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
-                        season.isActive
-                          ? 'ap-status-prime'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {season.isActive ? 'ACTIVE' : 'HISTORICAL'} · {season.totalAthletes} athletes
-                    </span>
-                  </div>
-                  {season.rosterSnapshot.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {season.rosterSnapshot
-                        .filter((r) => r.role === 'ATHLETE')
-                        .slice(0, 12)
-                        .map((r) => (
-                          <span
-                            key={`${season.seasonId}-ath-${r.membershipId}`}
-                            className="rounded-full bg-[var(--mr-wb-inset)] px-2 py-0.5 text-2xs text-ap-muted dark:text-ap-muted-dark"
-                          >
-                            {r.invitedName}
-                            {r.eventGroup ? ` (${r.eventGroup})` : ''}
-                          </span>
-                        ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
       </div>
       </div>
     </div>

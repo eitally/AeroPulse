@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import express from 'express';
@@ -617,8 +619,14 @@ describe('Phase 3: Unified Comms Hub, Push→Email Fallback, Durable Chat Outbox
     expect(drawerHtml).toContain('comms-tab-workout-notes');
     expect(drawerHtml).toContain('messaging-scope-parents_only');
     expect(drawerHtml).toContain('messaging-scope-custom_subgroup');
-    expect(drawerHtml).toContain('Copy Remind');
-    expect(drawerHtml).toContain('Receipts');
+    // Per-message Copy Remind & Receipts moved inside ⋯ menu (msg-actions-menu-btn-*)
+    expect(drawerHtml).toContain('msg-actions-menu-btn-');
+    const feedSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/coach/messaging/TeamMessagingFeedAndComposer.tsx'),
+      'utf8'
+    );
+    expect(feedSrc).toContain('Copy Remind');
+    expect(feedSrc).toContain('Receipts');
 
     const eventsBarHtml = renderToStaticMarkup(
       React.createElement(CoachTeamEventsBar, {

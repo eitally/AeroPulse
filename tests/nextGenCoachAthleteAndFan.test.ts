@@ -114,12 +114,13 @@ describe('Public Ephemeral Fan View Routing', () => {
 describe('Coach Simplification, Roster Modal & Dual Athlete Views Static Verification', () => {
   it('simplifies Coach top nav to 4 tabs and removes oversized stopwatch CTA from Coach Home', () => {
     const header = fs.readFileSync('src/components/CockpitHeader.tsx', 'utf8');
-    expect(header).toContain("label: 'Training'");
+    expect(header).toContain("label: 'Practice'");
     expect(header).not.toContain("{ id: 'STOPWATCH', label: 'Timing'");
 
     const coachHome = fs.readFileSync('src/components/coach/CoachPracticeHome.tsx', 'utf8');
     expect(coachHome).not.toContain('quick-ops-stopwatch-btn');
-    expect(coachHome).toContain("Today&apos;s Practice");
+    expect(coachHome).toContain('coach-today-time-practice-btn');
+    expect(coachHome).toContain('Time Practice');
   });
 
   it('places athlete contacts and training pods inside TeamRosterMemberModal instead of bottom-of-page form', () => {
@@ -138,7 +139,9 @@ describe('Coach Simplification, Roster Modal & Dual Athlete Views Static Verific
 
     const landing = fs.readFileSync('src/components/auth/AuthLandingStepOne.tsx', 'utf8');
     const showcase = fs.readFileSync('src/components/auth/HomepagePillarShowcase.tsx', 'utf8');
-    expect(landing).toContain('try-athlete-sample-btn');
+    // Hero simplified to 1 primary CTA + 1 quiet Preview Coach Demo link
+    expect(landing).toContain('explore-coach-sample-btn');
+    expect(landing).not.toContain('try-athlete-sample-btn');
     expect(landing).not.toContain('try-school-athlete-sample-btn');
     expect(showcase).toContain('try-school-athlete-sample-btn');
     expect(showcase).toContain('open-fan-stopwatch-btn');

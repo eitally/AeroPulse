@@ -273,7 +273,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               },
               {
                 id: 'ON_TRACK',
-                label: `On Track (${digest.rows.filter((r) => r.attentionReason === 'ON_TRACK').length})`,
+                label: `Good to go (${digest.rows.filter((r) => r.attentionReason === 'ON_TRACK').length})`,
               },
             ] as const
           ).map((f) => {
@@ -316,7 +316,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono tabular-nums">
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
           <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-            7d Compliance
+            Weekly check-ins
           </div>
           <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {digest.teamCompliancePct}%
@@ -332,7 +332,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
         </div>
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
           <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-            Pain / Safety Swaps
+            Modified today
           </div>
           <div
             className={`text-lg font-extrabold ${
@@ -346,7 +346,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
         </div>
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
           <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-            High Strain / Stress
+            Tired / sore
           </div>
           <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {digest.highRpeCount}
@@ -410,7 +410,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                         : row.attentionReason === 'INJURED'
                           ? 'Injured'
                           : row.attentionReason === 'HIGH_RPE_STRAIN'
-                            ? 'High Strain'
+                            ? 'Tired / sore'
                             : row.attentionReason === 'HIGH_LIFE_STRESS'
                               ? 'High Stress'
                               : row.attentionReason === 'MISSED_KEY_SESSIONS'
@@ -419,7 +419,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                                   ? 'Medical Check'
                                   : readiness?.watchLight === 'AMBER_WATCH'
                                     ? 'Needs Review'
-                                    : 'On Track';
+                                    : 'Good to go';
 
                     // Only show sub-note when it adds distinct actionable info (eliminates duplicate status text)
                     const normSummary = (row.attentionSummary || '').trim();
@@ -460,8 +460,13 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                             >
                               {statusLabel}
                             </span>
-                            {row.checkInStreakDays > 0 && (
+                            {row.checkInStreakDays > 1 && row.attentionReason !== 'ON_TRACK' && (
                               <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
+                                {row.checkInStreakDays}d streak
+                              </span>
+                            )}
+                            {row.checkInStreakDays >= 3 && row.attentionReason === 'ON_TRACK' && (
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-black/[0.045] dark:bg-white/[0.07] text-ap-muted dark:text-ap-muted-dark tabular-nums">
                                 {row.checkInStreakDays}d streak
                               </span>
                             )}
@@ -503,7 +508,11 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                           />
                           <div className="text-right tabular-nums">
                             <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                              {row.completedCount7d}/{row.plannedCount7d} ({row.compliancePct}%)
+                              {row.plannedCount7d > 0
+                                ? `${row.completedCount7d}/${row.plannedCount7d} (${row.compliancePct}%)`
+                                : row.completedCount7d > 0
+                                  ? `${row.completedCount7d}/${row.completedCount7d} done`
+                                  : '0 logged'}
                             </div>
                             <div
                               data-testid={`digest-rpe-label-${row.athleteId}`}
@@ -615,7 +624,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
               <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                Workout Notes &amp; SafeSport Comments
+                Workout Notes
               </h3>
             </div>
             {isGuardianCcRequired && (
@@ -624,7 +633,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-mono font-semibold ap-status-prime"
               >
                 <ShieldCheck className="w-3 h-3" />
-                <span>Parent/Guardian CC Active</span>
+                <span>Parent copied</span>
               </span>
             )}
           </div>
@@ -684,7 +693,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                     </span>
                     {c.guardianCcApplied && (
                       <span className="px-2 py-0.5 rounded-full ap-status-info text-2xs">
-                        Guardian CC ✓
+                        Parent copied ✓
                       </span>
                     )}
                   </div>

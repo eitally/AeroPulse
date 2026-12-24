@@ -161,10 +161,10 @@ describe('Launch-Readiness Coach & Athlete End-to-End Loops', () => {
     );
     expect(statusHtml).toContain('data-testid="athlete-at-rtp-banner"');
     expect(statusHtml).toContain('MODIFIED');
-    expect(statusHtml).toContain('Zero-Impact Modulation Guidance');
+    expect(statusHtml).toContain('Modified Plan:');
     expect(statusHtml).not.toContain('CONFIDENTIAL_AT_PALPATION_NOTE');
     expect(statusHtml).toContain('data-testid="athlete-coach-notes-card"');
-    expect(statusHtml).toContain('SafeSport Guardian-CC Active');
+    expect(statusHtml).toContain('Parent copied');
     expect(statusHtml).toContain('data-testid="athlete-coach-note-reply-input"');
 
     const attHtml = renderToStaticMarkup(

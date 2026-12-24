@@ -164,7 +164,7 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
       })
     );
     expect(netHtml).toContain('onboarding-athleticnet-url-input');
-    expect(netHtml).toContain('Import Athletic.net / TFRRS Times');
+    expect(netHtml).toContain('Import past race times');
 
     expect(getOnboardingTourStorageKey('COACH')).toBe('meetready_inline_tour_seen_v1_coach');
     expect(getOnboardingTourStorageKey('ATHLETE')).toBe('meetready_inline_tour_seen_v1_athlete');

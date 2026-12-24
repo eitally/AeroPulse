@@ -143,7 +143,8 @@ describe('MEE-34 Go/No-Go 7 Surgical P0 Fixes', () => {
     expect(hubSrc).toContain('const canSubmitRsvp = isAthleteView || Boolean(activeSubject);');
     expect(hubSrc).toContain('data-testid="family-rsvp-error"');
     expect(hubSrc).toContain('role="alert"');
-    expect(hubSrc).toContain('canSubmitRsvp && ev.eventType === \'MEET\' && activeTeam.myRole === \'PARENT_FOLLOWER\'');
+    expect(hubSrc).toContain("const isParentRole = activeTeam.myRole === 'PARENT_FOLLOWER';");
+    expect(hubSrc).toContain("canSubmitRsvp && ev.eventType === 'MEET' && isParentRole");
   });
 
   it('Fix 6: Parent workspace isolation uses 2-tab nav, hides Pro switch, and auto-bypasses Coach Quick-Start for returning parents', () => {

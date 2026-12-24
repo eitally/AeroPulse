@@ -84,7 +84,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
   onGoToStepThree,
 }) => {
   const isHomeMeet = seedingAuthority === 'HOST_DUAL_MEET';
-  const [showPasteImporter, setShowPasteImporter] = useState<boolean>(!isHomeMeet);
+  const [showPasteImporter, setShowPasteImporter] = useState<boolean>(false);
   const [showVisualOval, setShowVisualOval] = useState<boolean>(initialShowVisualOval);
   const [rawText, setRawText] = useState<string>('');
   const [ignoredLines, setIgnoredLines] = useState<Set<string>>(() => new Set());
@@ -294,18 +294,13 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
       {/* Companion Clarity Banner + Step 2 Navigation */}
       <div className="rounded-xl liquid-glass p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-info">
-              TEAM COMPANION
-            </span>
-            <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-              {sportMode === 'CROSS_COUNTRY'
-                ? 'Official Race Sheets & Starting Boxes'
-                : 'Heats, Lanes & Field Flights'}
-            </h3>
-          </div>
+          <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            {sportMode === 'CROSS_COUNTRY'
+              ? 'Race Sheets & Starting Boxes'
+              : 'Heats, Lanes & Field Flights'}
+          </h3>
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-2xl">
-            Hy-Tek, Athletic.net, and FinishLynx remain the canonical meet execution source. Paste the official heat/race sheet below for either Away or Home meets, or auto-seed a simple Home dual.
+            Optional: paste a heat sheet from your timing app, or auto-seed a simple home dual.
           </p>
         </div>
 
@@ -367,13 +362,11 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
             data-testid="toggle-external-heat-import-btn"
             aria-expanded={showPasteImporter}
             onClick={() => setShowPasteImporter((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-              showPasteImporter ? 'ap-btn-primary' : 'ap-btn-secondary'
-            }`}
+            className="ap-btn-secondary min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
             <span>
-              {showPasteImporter ? 'Hide Canonical Sheet Importer' : 'Paste Canonical Heat Sheet'}
+              {showPasteImporter ? 'Hide importer' : 'Import heat sheet'}
             </span>
           </button>
         </div>

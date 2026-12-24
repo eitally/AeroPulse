@@ -84,36 +84,12 @@ export const OnboardingTooltipTour: React.FC<OnboardingTooltipTourProps> = ({
     return () => window.removeEventListener('mr:open-page-guide', handleOpenGuide);
   }, []);
 
-  // Clear manual page override and reset open state whenever the user navigates to another workspace tab
+  // Clear manual page override and close guide whenever navigating between tabs.
+  // Never auto-open on timer — guides open strictly from explicit user triggers.
   useEffect(() => {
     setOverridePageId(undefined);
-    setOpenReason('auto');
-    if (isDemoMode) {
-      setIsOpen(false);
-      return;
-    }
-    const storageKey = pageId
-      ? getPageFieldGuideStorageKey(pageId)
-      : getOnboardingTourStorageKey(role);
-    let timer = 0;
-    try {
-      const seen = localStorage.getItem(storageKey);
-      if (!seen) {
-        setIsOpen(false);
-        timer = window.setTimeout(() => {
-          setStepIdx(0);
-          setOpenReason('auto');
-          setIsOpen(true);
-        }, 180);
-      } else {
-        setIsOpen(false);
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return () => {
-      if (timer) window.clearTimeout(timer);
-    };
+    setOpenReason('manual');
+    setIsOpen(false);
   }, [pageId, role, isDemoMode]);
 
   // Replay Quick Tour trigger from Account menu or Settings

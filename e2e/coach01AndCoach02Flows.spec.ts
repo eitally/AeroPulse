@@ -54,6 +54,7 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     }
 
     // 1. Athlete logs RPE 7 + SHIN Pain Flag with Safety Swap inside Today Post-Session
+    await page.getByTestId('checkin-log-sleep-or-pain-toggle').click();
     await page.getByTestId('checkin-rpe-7').click();
     await page.getByTestId('checkin-toggle-pain').click();
     await page.getByTestId('checkin-pain-SHIN').click();
@@ -65,7 +66,8 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     await expect(summary).toContainText('SHIN');
     await expect(summary).toContainText(/Swapped .* to low-impact recovery/i);
 
-    // 2. Switch to Coach Workspace (Clipboard opens cleanly at 0px scroll; open Team -> Readiness for Squad Triage)
+    // 2. Switch to Coach Workspace via Account ▾ menu (Clipboard opens cleanly at 0px scroll; open Team -> Readiness for Squad Triage)
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('toggle-coach-workspace').click();
     await expect(page.getByTestId('clipboard-flagged-triage-btn')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('clipboard-flagged-triage-btn').click();
@@ -80,7 +82,8 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     await expect(digest).toBeVisible();
     await toggleDarkMode(page, false);
 
-    // 3. Open Cohort Plan Builder via top-level Coach Desk tab -> Rolling 2W -> 800m / Mile Cohort
+    // 3. Open Cohort Plan Builder via Account ▾ -> Coach Desk -> Rolling 2W -> 800m / Mile Cohort
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('coach-subtab-desk').click();
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     await page.getByTestId('coach-open-cohort-plan-builder').click();
@@ -115,6 +118,7 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
       await didWorkoutBtnMobile.click();
     }
 
+    await page.getByTestId('checkin-log-sleep-or-pain-toggle').click();
     const rpeBox = await page.getByTestId('checkin-rpe-5').boundingBox();
     expect(rpeBox?.height).toBeGreaterThanOrEqual(44);
     const painBtnBox = await page.getByTestId('checkin-toggle-pain').boundingBox();

@@ -1136,164 +1136,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       className="mr-open-surface mr-mobile-flat-card p-3 sm:p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-          <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
-            New Workout
-          </h2>
-          <input
-            type="date"
-            aria-label="Workout Date"
-            value={workoutDate}
-            onChange={(e) => setWorkoutDate(e.target.value)}
-            className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
-          />
-          <div className="mr-segmented-control text-xs font-semibold">
-            <button
-              type="button"
-              aria-pressed={clipboardSport === 'Running'}
-              onClick={() => setClipboardSport('Running')}
-              className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-            >
-              <Footprints className="w-3 h-3" />
-              <span>Track / Run</span>
-            </button>
-            <button
-              type="button"
-              data-testid="clipboard-sport-strength"
-              aria-pressed={clipboardSport === 'Strength'}
-              onClick={() => {
-                setClipboardSport('Strength');
-                if (audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
-                  setAudienceMode('ALL');
-                }
-                setLocationCategory('GYM_WEIGHTS');
-                setLocationName('Weight Room');
-                if (workoutTitle === 'Track Multi-Set') {
-                  setWorkoutTitle('Weight Room + Mobility');
-                }
-                setSets((prev) =>
-                  prev.map((s) => ({
-                    ...s,
-                    measureMode: 'TIME_MINS',
-                    durationMins: s.durationMins || 10,
-                    targetPctFtp: 78,
-                  }))
-                );
-              }}
-              className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-            >
-              <Dumbbell className="w-3 h-3" />
-              <span>Gym / Lift</span>
-            </button>
-            {isScholasticTrack && (
-              <button
-                type="button"
-                data-testid="clipboard-multisport-expander"
-                aria-expanded={showMultisportButtons}
-                onClick={() => setShowMultisportGroup((prev) => !prev)}
-                className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-              >
-                <span>{showMultisportButtons ? '− Multisport' : '+ Multisport'}</span>
-              </button>
-            )}
-            {showMultisportButtons && (
-              <>
-                <button
-                  type="button"
-                  aria-pressed={clipboardSport === 'Cycling'}
-                  onClick={() => {
-                    setClipboardSport('Cycling');
-                    if (audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
-                      setAudienceMode('ALL');
-                    }
-                  }}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-                >
-                  <Bike className="w-3 h-3" />
-                  <span>Cycling</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="clipboard-sport-swimming"
-                  aria-pressed={clipboardSport === 'Swimming'}
-                  onClick={() => {
-                    setClipboardSport('Swimming');
-                    if (audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
-                      setAudienceMode('ALL');
-                    }
-                    setLocationCategory('POOL_CROSS');
-                    setLocationName('Competition Pool');
-                    if (workoutTitle === 'Track Multi-Set' || workoutTitle === 'Triathlon T2 Brick') {
-                      setWorkoutTitle('Pool CSS Set');
-                    }
-                    setSets([
-                      {
-                        id: `swim-set-${Date.now()}`,
-                        repCount: 10,
-                        repDistanceMeters: 100,
-                        measureMode: 'DISTANCE_M',
-                        intensity: 'THRESHOLD_CV',
-                        restLabel: '15s rest',
-                        setRestAfterSecs: 0,
-                      },
-                    ]);
-                    setShowManualSetRows(true);
-                  }}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-                >
-                  <Waves className="w-3 h-3" />
-                  <span>Swim</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="clipboard-sport-multisport"
-                  aria-pressed={clipboardSport === 'Multisport'}
-                  onClick={() => {
-                    setClipboardSport('Multisport');
-                    if (audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
-                      setAudienceMode('ALL');
-                    }
-                    setLocationCategory('ROAD_CAMPUS');
-                    setLocationName('Transition / Loop');
-                    if (workoutTitle === 'Track Multi-Set' || workoutTitle === 'Pool CSS Set') {
-                      setWorkoutTitle('Triathlon T2 Brick');
-                    }
-                    setSets([
-                      {
-                        id: `brick-bike-${Date.now()}`,
-                        repCount: 1,
-                        repDistanceMeters: 800,
-                        measureMode: 'TIME_MINS',
-                        durationMins: 45,
-                        targetPctFtp: 88,
-                        intensity: 'SUB_THRESHOLD',
-                        restLabel: '2m T2',
-                        setRestAfterSecs: 0,
-                      },
-                      {
-                        id: `brick-run-${Date.now() + 1}`,
-                        repCount: 1,
-                        repDistanceMeters: 800,
-                        measureMode: 'TIME_MINS',
-                        durationMins: 20,
-                        targetPctFtp: 90,
-                        intensity: 'THRESHOLD_CV',
-                        restLabel: 'cooldown',
-                        setRestAfterSecs: 0,
-                      },
-                    ]);
-                    setShowManualSetRows(true);
-                  }}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-                >
-                  <Layers className="w-3 h-3" />
-                  <span>Tri Brick</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
+        <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+          New Workout
+        </h2>
         <div className="relative">
           <button
             type="button"
@@ -1306,31 +1151,96 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 setShowExportMenu((prev) => !prev);
               }
             }}
-            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 ap-text-brand" />
-            <span>{copiedSheet ? 'Copied Sheet' : 'Export / More'}</span>
+            <span>{copiedSheet ? 'Copied Sheet' : 'More / Presets'}</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
           </button>
 
           {showExportMenu && (
-            <div className="hidden md:block absolute right-0 mt-1.5 w-52 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
-              {[
-                { id: 'copy', label: 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />, onClick: handleCopySheet },
-                { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-3.5 h-3.5" />, onClick: handlePrintPodSheet },
-                { id: 'share', testId: 'clipboard-share-btn', label: 'Share Link / PNG', icon: <ShareNetwork className="w-3.5 h-3.5" />, onClick: handleShareWorkout },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={item.testId}
-                  onClick={() => { item.onClick(); setShowExportMenu(false); }}
-                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              ))}
+            <div className="hidden md:block absolute right-0 mt-1.5 w-60 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
+              <button
+                type="button"
+                data-testid="clipboard-presets-toggle"
+                aria-expanded={showQuickPresetsMenu}
+                onClick={() => { setShowQuickPresetsMenu((prev) => !prev); setShowExportMenu(false); }}
+                className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center justify-between gap-2 cursor-pointer"
+              >
+                <span>Quick Presets{activePresetLabel ? ` · ${activePresetLabel}` : ''}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="clipboard-toggle-shorthand"
+                aria-expanded={showShorthandBox}
+                onClick={() => { setShowShorthandBox((prev) => !prev); setShowExportMenu(false); }}
+                className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span>Paste Text</span>
+              </button>
+              <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
+                <div className="px-3 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Sport</div>
+                {([
+                  { id: 'Running' as const, label: 'Track / Run' },
+                  { id: 'Strength' as const, label: 'Gym / Lift', testId: 'clipboard-sport-strength' },
+                  ...(isScholasticTrack || showMultisportButtons
+                    ? [
+                        { id: 'Cycling' as const, label: 'Cycling' },
+                        { id: 'Swimming' as const, label: 'Swim', testId: 'clipboard-sport-swimming' },
+                        { id: 'Multisport' as const, label: 'Tri Brick', testId: 'clipboard-sport-multisport' },
+                      ]
+                    : []),
+                ]).map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    data-testid={sp.testId}
+                    aria-pressed={clipboardSport === sp.id}
+                    onClick={() => {
+                      setClipboardSport(sp.id);
+                      if (sp.id !== 'Running' && audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
+                        setAudienceMode('ALL');
+                      }
+                      if (sp.id === 'Strength') {
+                        setLocationCategory('GYM_WEIGHTS');
+                        setLocationName('Weight Room');
+                      } else if (sp.id === 'Swimming') {
+                        setLocationCategory('POOL_CROSS');
+                        setLocationName('Competition Pool');
+                      } else if (sp.id === 'Multisport') {
+                        setLocationCategory('ROAD_CAMPUS');
+                        setLocationName('Transition / Loop');
+                      }
+                      setShowExportMenu(false);
+                    }}
+                    className={`w-full min-h-[34px] px-3 rounded-full text-left font-semibold inline-flex items-center justify-between gap-2 cursor-pointer ${
+                      clipboardSport === sp.id
+                        ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                        : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk'
+                    }`}
+                  >
+                    <span>{sp.label}</span>
+                    {clipboardSport === sp.id && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                ))}
+              </div>
+              <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
+                {[
+                  { id: 'copy', label: 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />, onClick: handleCopySheet },
+                  { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-3.5 h-3.5" />, onClick: handlePrintPodSheet },
+                  { id: 'share', testId: 'clipboard-share-btn', label: 'Share Link / PNG', icon: <ShareNetwork className="w-3.5 h-3.5" />, onClick: handleShareWorkout },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={item.testId}
+                    onClick={() => { item.onClick(); setShowExportMenu(false); }}
+                    className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
               <CalendarWatchPushItems
                 options={{
                   name: workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout',
@@ -1343,180 +1253,168 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   dateIso: workoutDate,
                 }}
                 testIdPrefix="clipboard-push"
-                itemClassName="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                itemClassName="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
                 onAfterClick={() => setShowExportMenu(false)}
                 onPushResult={(msg) => setAssignFeedback(msg)}
               />
-              {(() => {
-                const buttons = [
-                  { id: 'fit', label: 'Download .FIT', onClick: handleExportFit, show: true },
-                  { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo, show: true },
-                  { id: 'erg', label: 'Download .ERG', onClick: handleExportErg, show: clipboardSport === 'Cycling' },
-                ]
-                  .filter((item) => item.show)
-                  .map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => { item.onClick(); setShowExportMenu(false); }}
-                      className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{item.label}</span>
-                    </button>
-                  ));
-                return complexityTier === 'ESSENTIALS' ? (
-                  <details data-testid="clipboard-watch-exports-details" className="pt-1 border-t border-[var(--mr-wb-hairline)]">
-                    <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
-                      Watch Exports (.FIT/.ZWO)
-                    </summary>
-                    <div className="space-y-1 pt-1">{buttons}</div>
-                  </details>
-                ) : (
-                  buttons
-                );
-              })()}
+              {complexityTier === 'ESSENTIALS' && (
+                <details data-testid="clipboard-watch-exports-details" className="pt-1 border-t border-[var(--mr-wb-hairline)]">
+                  <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
+                    Watch Exports (.FIT/.ZWO)
+                  </summary>
+                  <div className="space-y-1 pt-1">
+                    {[{ id: 'fit', label: 'Download .FIT', onClick: handleExportFit }, { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo }].map((item) => (
+                      <button key={item.id} type="button" onClick={() => { item.onClick(); setShowExportMenu(false); }} className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer">
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Audience & Event Group Chips */}
-      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
-        <div className="mr-segmented-control" role="group" aria-label="Target event group">
-          {audienceChips.map((chip) => {
-            const active = audienceMode === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                data-testid={`clipboard-group-${chip.id}`}
-                aria-pressed={active}
-                onClick={() => setAudienceMode(chip.id)}
-                className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {audienceMode === 'INDIVIDUAL' && connectedAthletes.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            {connectedAthletes.length > 10 && (
-              <input
-                type="search"
-                data-testid="clipboard-individual-search"
-                aria-label="Filter individual athletes"
-                value={individualSearch}
-                onChange={(e) => setIndividualSearch(e.target.value)}
-                placeholder={`Filter ${connectedAthletes.length} athletes by name...`}
-                className="w-full sm:w-64 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
-              />
-            )}
-            <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
-              {connectedAthletes
-                .filter((ath) => {
-                  const q = individualSearch.trim().toLowerCase();
-                  return !q || ath.name.toLowerCase().includes(q);
-                })
-                .map((ath) => {
-                  const selected = selectedAthleteIds.includes(ath.id);
-                  return (
-                    <button
-                      key={ath.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() =>
-                        setSelectedAthleteIds((prev) =>
-                          prev.includes(ath.id) ? prev.filter((x) => x !== ath.id) : [...prev, ath.id]
-                        )
-                      }
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-semibold cursor-pointer transition-colors ${
-                        selected
-                          ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
-                    >
-                      {ath.name}
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Quick Presets (Compact Mobile-Friendly Picker) + Optional Paste Shorthand */}
+      {/* Single Compact Row: Event Group Dropdown + Date + Time + Venue Dropdown */}
       {(() => {
-        const quickPresets = CLIPBOARD_RUNNING_QUICK_PRESETS.map((tpl) =>
-          tpl.label.includes('Off-Track')
-            ? {
-                ...tpl,
-                presetLocation:
-                  savedVenues.find((v) => v.category === 'XC_COURSE')?.name || tpl.presetLocation,
-              }
-            : tpl
-        );
+        const mergedPlaces = [
+          ...DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => ({ label: v.name, category: v.category, defaultTime: v.defaultTime })),
+          ...savedVenues
+            .filter((sv) => !DEFAULT_PRACTICE_VENUE_PRESETS.some((d) => d.name.trim().toLowerCase() === sv.name.trim().toLowerCase()))
+            .map((sv) => ({ label: sv.name, category: sv.category, defaultTime: sv.defaultTime })),
+        ];
+        const currentPlaceInList = mergedPlaces.some((p) => p.label.toLowerCase() === locationName.trim().toLowerCase());
         return (
-          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="mr-segmented-control" role="group" aria-label="Quick presets and shorthand tools">
-                <button
-                  type="button"
-                  data-testid="clipboard-presets-toggle"
-                  aria-expanded={showQuickPresetsMenu}
-                  aria-pressed={showQuickPresetsMenu || Boolean(activePresetLabel)}
-                  onClick={() => setShowQuickPresetsMenu((prev) => !prev)}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px] inline-flex items-center gap-1.5"
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2">
+              <label className="col-span-2 sm:col-span-3 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                <span>Group</span>
+                <select
+                  data-testid="clipboard-group-select"
+                  aria-label="Target event group"
+                  value={audienceMode}
+                  onChange={(e) => setAudienceMode(e.target.value as typeof audienceMode)}
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
-                  <span>
-                    Quick Presets{activePresetLabel ? ` · ${activePresetLabel}` : ''}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${showQuickPresetsMenu ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  data-testid="clipboard-toggle-shorthand"
-                  aria-expanded={showShorthandBox}
-                  aria-pressed={showShorthandBox}
-                  onClick={() => setShowShorthandBox((prev) => !prev)}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
+                  {audienceChips.map((chip) => (
+                    <option key={chip.id} value={chip.id}>{chip.label}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="sm:col-span-3 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                <span>Date</span>
+                <input
+                  type="date"
+                  aria-label="Workout Date"
+                  value={workoutDate}
+                  onChange={(e) => setWorkoutDate(e.target.value)}
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                />
+              </label>
+
+              <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                <span>Time</span>
+                <input
+                  type="time"
+                  data-testid="clipboard-time-input"
+                  aria-label="Practice Time"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                />
+              </label>
+
+              <label className="col-span-2 sm:col-span-4 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                <span>Venue</span>
+                <select
+                  data-testid="clipboard-venue-select"
+                  aria-label="Practice Venue"
+                  value={currentPlaceInList ? locationName : '__custom__'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '__custom__') return;
+                    const found = mergedPlaces.find((p) => p.label === val);
+                    if (found) {
+                      setLocationName(found.label);
+                      setLocationCategory(found.category);
+                      if (!scheduledTime && found.defaultTime) setScheduledTime(found.defaultTime);
+                    }
+                  }}
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
-                  Paste Text
-                </button>
-              </div>
+                  {mergedPlaces.map((p) => (
+                    <option key={p.label} value={p.label}>{p.label}</option>
+                  ))}
+                  {!currentPlaceInList && locationName.trim() && (
+                    <option value="__custom__">{locationName}</option>
+                  )}
+                </select>
+              </label>
             </div>
+
+            {audienceMode === 'INDIVIDUAL' && connectedAthletes.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {connectedAthletes.length > 10 && (
+                  <input
+                    type="search"
+                    data-testid="clipboard-individual-search"
+                    aria-label="Filter individual athletes"
+                    value={individualSearch}
+                    onChange={(e) => setIndividualSearch(e.target.value)}
+                    placeholder={`Filter ${connectedAthletes.length} athletes by name...`}
+                    className="w-full sm:w-64 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                  />
+                )}
+                <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+                  {connectedAthletes
+                    .filter((ath) => {
+                      const q = individualSearch.trim().toLowerCase();
+                      return !q || ath.name.toLowerCase().includes(q);
+                    })
+                    .map((ath) => {
+                      const selected = selectedAthleteIds.includes(ath.id);
+                      return (
+                        <button
+                          key={ath.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() =>
+                            setSelectedAthleteIds((prev) =>
+                              prev.includes(ath.id) ? prev.filter((x) => x !== ath.id) : [...prev, ath.id]
+                            )
+                          }
+                          className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-semibold cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                              : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                          }`}
+                        >
+                          {ath.name}
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
 
             {showQuickPresetsMenu && (
-              <div
-                data-testid="clipboard-presets-menu"
-                className="pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5"
-              >
-                {quickPresets.map((tpl) => {
+              <div data-testid="clipboard-presets-menu" className="pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                {CLIPBOARD_RUNNING_QUICK_PRESETS.map((tpl) => {
                   const selected = activePresetLabel === tpl.label;
                   return (
                     <button
                       key={tpl.label}
                       type="button"
                       aria-pressed={selected}
-                      data-testid={
-                        tpl.label.includes('Off-Track')
-                          ? 'clipboard-offtrack-preset-btn'
-                          : undefined
-                      }
+                      data-testid={tpl.label.includes('Off-Track') ? 'clipboard-offtrack-preset-btn' : undefined}
                       onClick={() => {
                         setActivePresetLabel(tpl.label);
                         setShorthandInput(tpl.text);
                         applyShorthandText(tpl.text);
-                        if (
-                          'presetLocation' in tpl &&
-                          tpl.presetLocation &&
-                          tpl.presetCategory &&
-                          tpl.presetTitle
-                        ) {
+                        if ('presetLocation' in tpl && tpl.presetLocation && tpl.presetCategory && tpl.presetTitle) {
                           setLocationName(tpl.presetLocation);
                           setLocationCategory(tpl.presetCategory);
                           setWorkoutTitle(tpl.presetTitle);
@@ -1524,10 +1422,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         }
                         setShowQuickPresetsMenu(false);
                       }}
-                      className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer transition-colors flex items-center justify-between gap-2 ${
-                        selected
-                          ? 'ap-nav-volt-active'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
+                      className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer flex items-center justify-between gap-2 ${
+                        selected ? 'ap-nav-volt-active' : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
                       <span className="truncate">{tpl.label}</span>
@@ -1559,317 +1455,52 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 </button>
               </div>
             )}
+
+            <details className="text-2xs">
+              <summary className="cursor-pointer font-semibold text-ap-muted dark:text-ap-muted-dark select-none py-1">
+                Warm-up, cooldown &amp; custom name
+              </summary>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2">
+                <label className="sm:col-span-5 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  <span>Session Name</span>
+                  <input
+                    type="text"
+                    value={titleManuallyEdited ? workoutTitle : builtWorkout.setsSummary || workoutTitle}
+                    onChange={(e) => { setTitleManuallyEdited(true); setWorkoutTitle(e.target.value); }}
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk"
+                  />
+                </label>
+                <label className="sm:col-span-3 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  <span className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" checked={includeWarmup} onChange={(e) => setIncludeWarmup(e.target.checked)} />
+                    <span>Warm-up</span>
+                  </span>
+                  <select disabled={!includeWarmup} value={warmupDistanceMeters} onChange={(e) => setWarmupDistanceMeters(Number(e.target.value))} className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50">
+                    {WARMUP_COOLDOWN_PRESETS.map((p) => <option key={`wu-${p.meters}`} value={p.meters}>{p.label}</option>)}
+                  </select>
+                </label>
+                <label className="sm:col-span-2 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  <span className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" checked={includeCooldown} onChange={(e) => setIncludeCooldown(e.target.checked)} />
+                    <span>Cooldown</span>
+                  </span>
+                  <select disabled={!includeCooldown} value={cooldownDistanceMeters} onChange={(e) => setCooldownDistanceMeters(Number(e.target.value))} className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50">
+                    {WARMUP_COOLDOWN_PRESETS.map((p) => <option key={`cd-${p.meters}`} value={p.meters}>{p.label}</option>)}
+                  </select>
+                </label>
+                <label className="sm:col-span-2 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  <span>Slot</span>
+                  <select value={sessionSlot} onChange={(e) => setSessionSlot(e.target.value as 'SINGLE' | 'AM' | 'PM')} className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs">
+                    <option value="SINGLE">Single</option>
+                    <option value="AM">AM Double</option>
+                    <option value="PM">PM Double</option>
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
         );
       })()}
-
-      {/* Always-Visible Editable Practice Location Bar (Track, Parks, Trails, Road) */}
-      {(() => {
-        const defaultPlaces = DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => ({
-          label: v.name,
-          category: v.category,
-          defaultTime: v.defaultTime,
-          isCustom: false,
-        }));
-        const mergedPlaces = [
-          ...defaultPlaces,
-          ...savedVenues
-            .filter(
-              (sv) =>
-                !defaultPlaces.some(
-                  (d) => d.label.trim().toLowerCase() === sv.name.trim().toLowerCase()
-                )
-            )
-            .map((sv) => ({
-              label: sv.name,
-              category: sv.category,
-              defaultTime: sv.defaultTime,
-              isCustom: true,
-            })),
-        ];
-        const trimmedLocation = locationName.trim();
-        const isAlreadySavedVenue =
-          !trimmedLocation ||
-          mergedPlaces.some(
-            (p) => p.label.trim().toLowerCase() === trimmedLocation.toLowerCase()
-          );
-
-        return (
-          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark shrink-0">
-                <MapPin className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Location</span>
-              </label>
-              <input
-                type="text"
-                data-testid="clipboard-quick-location-input"
-                aria-label="Practice Location Quick Field"
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="Type any park, trail, track, or gym..."
-                className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[36px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-              />
-              {!isAlreadySavedVenue && (
-                <button
-                  type="button"
-                  data-testid="clipboard-save-venue-btn"
-                  onClick={() => {
-                    const updated = saveTeamLocation(activeTeam?.brand.teamId, {
-                      name: trimmedLocation,
-                      category: locationCategory,
-                      defaultTime: scheduledTime,
-                    });
-                    setSavedVenues(updated);
-                  }}
-                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Save Location</span>
-                </button>
-              )}
-            </div>
-            <div className="mr-segmented-control" role="group" aria-label="Practice venue presets">
-              {mergedPlaces.map((place) => {
-                const isSelected =
-                  trimmedLocation.toLowerCase() === place.label.toLowerCase();
-                return (
-                  <div key={place.label} className="inline-flex items-center shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setLocationName(place.label);
-                        setLocationCategory(place.category);
-                        if (!scheduledTime && place.defaultTime) {
-                          setScheduledTime(place.defaultTime);
-                        }
-                      }}
-                      className="mr-segmented-btn min-h-[44px] md:min-h-[30px] text-2xs"
-                    >
-                      <span>{place.label}</span>
-                    </button>
-                    {place.isCustom && (
-                      <button
-                        type="button"
-                        aria-label={`Remove saved location ${place.label}`}
-                        onClick={() =>
-                          setSavedVenues(
-                            removeSavedTeamLocation(activeTeam?.brand.teamId, place.label)
-                          )
-                        }
-                        className="rounded-full min-h-[44px] min-w-[44px] md:min-h-[28px] md:min-w-[28px] px-1 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Title, Date, Time, Practice Location & Warm-up / Cooldown */}
-      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
-        <button
-          type="button"
-          onClick={() => setShowMetaDetailsMobile((prev) => !prev)}
-          className="w-full min-h-[44px] sm:min-h-[38px] md:rounded-full md:bg-[var(--mr-wb-inset)] px-1 md:px-4 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-        >
-          <span className="truncate font-mono text-2xs">
-            {titleManuallyEdited && workoutTitle.trim() ? workoutTitle : builtWorkout.setsSummary || workoutTitle} · {workoutDate}
-            {formatPracticeTime12h(scheduledTime) ? ` · ${formatPracticeTime12h(scheduledTime)}` : ''}
-            {locationName ? ` · ${locationName}` : ''}
-          </span>
-          <span className="inline-flex items-center gap-1 text-2xs text-ap-cobalt dark:text-ap-volt shrink-0">
-            <span>{showMetaDetailsMobile ? 'Hide Details' : 'Schedule, Time & Venue'}</span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform ${showMetaDetailsMobile ? 'rotate-180' : ''}`}
-            />
-          </span>
-        </button>
-
-        {showMetaDetailsMobile && (
-          <div className="space-y-2.5 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <label className="sm:col-span-5 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <span>Session Name</span>
-                <input
-                  type="text"
-                  value={titleManuallyEdited ? workoutTitle : builtWorkout.setsSummary || workoutTitle}
-                  onChange={(e) => {
-                    setTitleManuallyEdited(true);
-                    setWorkoutTitle(e.target.value);
-                  }}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-
-              <label className="sm:col-span-3 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <span>Date</span>
-                <input
-                  type="date"
-                  aria-label="Workout Date"
-                  value={workoutDate}
-                  onChange={(e) => setWorkoutDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-
-              <div className="sm:col-span-2 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeWarmup}
-                    onChange={(e) => setIncludeWarmup(e.target.checked)}
-                    className="rounded border-ap-frame/40"
-                  />
-                  <span>Warm-up</span>
-                </label>
-                <select
-                  aria-label="Warm-up distance"
-                  disabled={!includeWarmup}
-                  value={warmupDistanceMeters}
-                  onChange={(e) => setWarmupDistanceMeters(Number(e.target.value))}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50"
-                >
-                  {WARMUP_COOLDOWN_PRESETS.map((p) => (
-                    <option key={`wu-${p.meters}`} value={p.meters}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeCooldown}
-                    onChange={(e) => setIncludeCooldown(e.target.checked)}
-                    className="rounded border-ap-frame/40"
-                  />
-                  <span>Cooldown</span>
-                </label>
-                <select
-                  aria-label="Cooldown distance"
-                  disabled={!includeCooldown}
-                  value={cooldownDistanceMeters}
-                  onChange={(e) => setCooldownDistanceMeters(Number(e.target.value))}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50"
-                >
-                  {WARMUP_COOLDOWN_PRESETS.map((p) => (
-                    <option key={`cd-${p.meters}`} value={p.meters}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Practice Slot (Doubles), Call Time & Track / XC Venue */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-              <div className="sm:col-span-4 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <span>Session Slot (Doubles)</span>
-                <div
-                  role="group"
-                  aria-label="Daily session slot"
-                  className="mr-segmented-control text-2xs font-semibold"
-                >
-                  {(
-                    [
-                      { id: 'SINGLE', label: 'Single' },
-                      { id: 'AM', label: 'AM Double' },
-                      { id: 'PM', label: 'PM Double' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`clipboard-slot-${opt.id}`}
-                      aria-pressed={sessionSlot === opt.id}
-                      onClick={() => {
-                        setSessionSlot(opt.id);
-                        if (opt.id === 'AM' && (!scheduledTime || scheduledTime === '15:45')) {
-                          setScheduledTime('06:30');
-                        } else if (
-                          opt.id === 'PM' &&
-                          (!scheduledTime || scheduledTime === '06:30')
-                        ) {
-                          setScheduledTime('15:45');
-                        }
-                      }}
-                      className="mr-segmented-btn flex-1 min-h-[44px] md:min-h-[32px]"
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="sm:col-span-3 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  <span>Practice Time</span>
-                </span>
-                <input
-                  type="time"
-                  data-testid="clipboard-time-input"
-                  aria-label="Practice Time"
-                  value={scheduledTime}
-                  onChange={(e) => setScheduledTime(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-
-              <label className="sm:col-span-5 flex flex-col gap-1 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  <span>Practice Location (Track / XC Park / Gym)</span>
-                </span>
-                <input
-                  type="text"
-                  data-testid="clipboard-location-input"
-                  aria-label="Practice Location"
-                  value={locationName}
-                  onChange={(e) => setLocationName(e.target.value)}
-                  placeholder="e.g. School Track, Foothills XC Park, Weight Room"
-                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-2xs">
-              <span className="font-mono text-ap-muted dark:text-ap-muted-dark">Venues:</span>
-              {[...DEFAULT_PRACTICE_VENUE_PRESETS, ...savedVenues].map((venue) => {
-                const active = locationName.trim().toLowerCase() === venue.name.toLowerCase();
-                return (
-                  <button
-                    key={`${venue.category}-${venue.name}`}
-                    type="button"
-                    onClick={() => {
-                      setLocationName(venue.name);
-                      setLocationCategory(venue.category);
-                      if (!scheduledTime && venue.defaultTime) {
-                        setScheduledTime(venue.defaultTime);
-                      }
-                    }}
-                    className={`min-h-[44px] sm:min-h-[30px] px-3 py-0.5 rounded-full cursor-pointer ${
-                      active
-                        ? 'ap-nav-volt-active'
-                        : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                    }`}
-                  >
-                    {venue.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* Event-Group-Adaptive Prescription vs Distance Running Sets */}
       {prescriptionMode !== 'DISTANCE_PACE' && normalizeCoachEventGroup(audienceMode) ? (

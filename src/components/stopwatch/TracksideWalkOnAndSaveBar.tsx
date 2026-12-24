@@ -4,7 +4,6 @@ import {
   RACE_STOPWATCH_PRESETS,
   type RunnerSplitTelemetry,
 } from '../../hooks/useTracksideStopwatch';
-import { formatStopwatchClockMs } from '../../utils/stopwatchActivitySynthesizer';
 import type { VdotPodRosterInput } from '../../physiology/scholasticEngine';
 import type { StopwatchOutboxFlushResult } from '../../utils/stopwatchTeamSync';
 import { TracksideMeetPassportPanel } from '../track/TracksideMeetPassportPanel';
@@ -14,9 +13,6 @@ import {
   CheckCircle2,
   Copy,
   DownloadSimple,
-  Lightning,
-  Pause,
-  Play,
   Plus,
   ShareNetwork,
   Trophy,
@@ -98,16 +94,6 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
   isOnline,
   isFlushingOutbox,
   postSaveActionLabel,
-  stopwatchRunning,
-  stopwatchElapsedMs,
-  isHoldingPause,
-  setIsHoldingPause,
-  holdPauseTimerRef,
-  holdPauseSucceededRef,
-  showChuteBar,
-  setShowChuteBar,
-  chuteQueueSecs,
-  tapHistoryLength,
   onFlushStopwatchOutbox,
   onManualFlushOutbox: handleManualFlushOutbox,
   onAddWalkOn: handleAddWalkOn,
@@ -118,10 +104,6 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
   onSaveToThresh: handleSaveToThresh,
   onOpenActivitiesTab,
   onOpenRosterModal,
-  onGunToggle: handleGunToggle,
-  onChuteTap: handleChuteTap,
-  onUndo: handleUndo,
-  setLiveAnnouncement,
 }) => {
   return (
     <>
@@ -259,7 +241,9 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             data-testid="stopwatch-save-thresh"
             onClick={() => void handleSaveToThresh()}
             disabled={totalSplitCount === 0 || isSavingToThresh}
-            className="ap-btn-primary rounded-full min-h-[44px] inline-flex items-center gap-2 px-5 py-2 text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className={`${
+              totalSplitCount > 0 ? 'ap-btn-primary' : 'ap-btn-secondary'
+            } rounded-full min-h-[44px] inline-flex items-center gap-2 px-5 py-2 text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors`}
           >
             {sessionType === 'RACE' ? (
               <Trophy className="w-4 h-4 shrink-0" weight="duotone" />
@@ -339,132 +323,6 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
           </div>
         )}
       </section>
-
-      {/* Fixed bottom thumb-zone bar on phones (<768px) — replaces MobileDock while timing (RT-25) */}
-      <div
-        data-testid="stopwatch-mobile-thumb-bar"
-        role="region"
-        aria-label="Trackside thumb controls"
-        className="md:hidden fixed bottom-2 left-3 right-3 z-40 rounded-2xl liquid-glass-header px-2 py-2 grid grid-cols-3 gap-1.5"
-      >
-        <div
-          data-testid="stopwatch-mobile-thumb-clock"
-          className="col-span-3 flex items-center justify-between px-3 py-1 rounded-xl bg-[#121413] text-[#D8FF2A] font-mono text-xs font-extrabold tabular-nums"
-        >
-          <span className="text-2xs uppercase tracking-wider text-[#A39E93]">
-            {stopwatchRunning ? 'Running' : stopwatchElapsedMs > 0 ? 'Paused' : 'Ready'}
-          </span>
-          <span>{formatStopwatchClockMs(stopwatchElapsedMs)}</span>
-        </div>
-        <button
-          type="button"
-          data-testid="stopwatch-mobile-gun-btn"
-          aria-label={
-            stopwatchRunning
-              ? 'Hold 0.5 seconds to pause stopwatch'
-              : stopwatchElapsedMs > 0
-                ? 'Resume stopwatch'
-                : 'Start Gun'
-          }
-          onPointerDown={(e) => {
-            if (!stopwatchRunning) return;
-            if (typeof e.button === 'number' && e.button !== 0) return;
-            holdPauseSucceededRef.current = false;
-            setIsHoldingPause(true);
-            if (holdPauseTimerRef.current !== null) {
-              window.clearTimeout(holdPauseTimerRef.current);
-            }
-            holdPauseTimerRef.current = window.setTimeout(() => {
-              holdPauseTimerRef.current = null;
-              holdPauseSucceededRef.current = true;
-              setIsHoldingPause(false);
-              handleGunToggle();
-            }, 450);
-          }}
-          onPointerUp={() => {
-            if (holdPauseTimerRef.current !== null) {
-              window.clearTimeout(holdPauseTimerRef.current);
-              holdPauseTimerRef.current = null;
-            }
-            setIsHoldingPause(false);
-            if (stopwatchRunning && !holdPauseSucceededRef.current) {
-              setLiveAnnouncement('Hold Pause for 0.5s to prevent accidental stops');
-            }
-          }}
-          onPointerCancel={() => {
-            if (holdPauseTimerRef.current !== null) {
-              window.clearTimeout(holdPauseTimerRef.current);
-              holdPauseTimerRef.current = null;
-            }
-            setIsHoldingPause(false);
-          }}
-          onPointerLeave={() => {
-            if (holdPauseTimerRef.current !== null) {
-              window.clearTimeout(holdPauseTimerRef.current);
-              holdPauseTimerRef.current = null;
-            }
-            setIsHoldingPause(false);
-          }}
-          onClick={(e) => {
-            if (!stopwatchRunning) {
-              handleGunToggle();
-              return;
-            }
-            // Keyboard Enter/Space activation produces detail === 0
-            if (e.detail === 0) {
-              handleGunToggle();
-            }
-          }}
-          className={
-            stopwatchRunning
-              ? 'min-h-[52px] inline-flex items-center justify-center gap-1.5 px-3 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
-              : 'ap-btn-primary rounded-full min-h-[52px] px-3 text-xs font-bold cursor-pointer'
-          }
-        >
-          {stopwatchRunning ? (
-            <>
-              <Pause className="w-4 h-4 shrink-0" weight="fill" />
-              <span className="truncate">{isHoldingPause ? 'Pausing…' : 'Hold Pause'}</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4 shrink-0" weight="fill" />
-              <span className="truncate">{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
-          data-testid="stopwatch-mobile-chute-btn"
-          onClick={() => {
-            if (!showChuteBar && sessionType !== 'RACE') {
-              setShowChuteBar(true);
-            }
-            handleChuteTap();
-          }}
-          className="min-h-[52px] inline-flex items-center justify-center gap-1 px-3 rounded-full bg-[#121413] text-ap-volt text-xs font-bold cursor-pointer"
-        >
-          <Lightning className="w-4 h-4 shrink-0" weight="fill" />
-          <span>Chute</span>
-          {chuteQueueSecs.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
-              {chuteQueueSecs.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          data-testid="stopwatch-mobile-undo-btn"
-          onClick={handleUndo}
-          disabled={tapHistoryLength === 0}
-          className="ap-btn-secondary rounded-full min-h-[52px] inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-        >
-          <ArrowCounterClockwise className="w-4 h-4 shrink-0" weight="bold" />
-          <span>Undo</span>
-        </button>
-      </div>
     </>
   );
 };

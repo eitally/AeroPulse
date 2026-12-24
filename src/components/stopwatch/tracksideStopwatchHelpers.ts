@@ -8,6 +8,7 @@ import type {
   TeamSummaryWithRole,
   TrackFootwearClass,
   TrackLaneNumber,
+  TrackRepDistanceMeters,
   TrackWorkoutSpec,
   UnifiedActivity,
 } from '../../types';
@@ -39,11 +40,18 @@ export interface TracksideStopwatchLaunchPreset {
   eventCode?: string;
   heatLabel?: string;
   sessionType?: 'WORKOUT' | 'RACE';
+  workoutTitle?: string;
+  repCount?: number;
+  repDistanceMeters?: TrackRepDistanceMeters;
   runners?: Array<{
     membershipId?: string;
     athleteName: string;
     hipOrLane?: string;
   }>;
+}
+
+export function formatPlainPresetLabel(label: string): string {
+  return label.replace(/\bVO2max\b/gi, 'Hard repeats').replace(/\bVo2\b/gi, 'Hard effort');
 }
 
 export interface TracksideStopwatchViewProps {

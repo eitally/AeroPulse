@@ -24,16 +24,9 @@ test.describe('Meet Planner Simplification (MEE-37) — 3-Step Track & XC Flow',
     await page.getByTestId('step1-view-athlete').click();
     await expect(page.getByTestId('step1-by-athlete-grid')).toBeVisible();
 
-    // 2. Toggle Cross Country mode -> verify Varsity Top 7 / JV / Frosh/Soph buckets
-    await page.getByTestId('meet-sport-mode-xc').click();
-    await expect(page.getByTestId('xc-race-buckets-board')).toBeVisible();
-    await expect(page.getByTestId('xc-bucket-varsity')).toBeVisible();
-    await expect(page.getByTestId('xc-bucket-junior-varsity')).toBeVisible();
-    await expect(page.getByTestId('xc-bucket-frosh-soph')).toBeVisible();
-
-    // Switch back to Track & Field
-    await page.getByTestId('meet-sport-mode-track').click();
-    await expect(page.getByTestId('step1-by-athlete-grid')).toBeVisible();
+    // 2. Step 1 Track & XC mode toggle removed from toolbar (program discipline set on meet/team)
+    await expect(page.getByTestId('meet-sport-mode-xc')).toHaveCount(0);
+    await expect(page.getByTestId('meet-sport-mode-track')).toHaveCount(0);
 
     // 3. Slide-over Calendar Drawer opens with Month Calendar + Add Meet composer (with sport toggle)
     await page.getByTestId('meet-schedule-new-btn').click();
@@ -71,11 +64,14 @@ test.describe('Meet Planner Simplification (MEE-37) — 3-Step Track & XC Flow',
 
     await page.goto('/?demo=1&sample=coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('mobile-dock-coach-team_plan').click();
+    await page
+      .locator('nav[aria-label="Mobile primary workspaces"]')
+      .getByRole('button', { name: /Meets/i })
+      .click();
     await expect(page.getByTestId('meet-planner-step1')).toBeVisible({ timeout: 15000 });
 
-    for (const stepTestId of ['meets-subview-meetday', 'meet-step-2-btn', 'meets-subview-logistics']) {
-      await page.getByTestId(stepTestId).click();
+    for (const stepLabel of ['Step 1', 'Step 2', 'Step 3']) {
+      await page.getByRole('button', { name: stepLabel, exact: true }).click();
       await page.waitForTimeout(200);
       const overflow = await page.evaluate(() => ({
         scrollW: document.documentElement.scrollWidth,

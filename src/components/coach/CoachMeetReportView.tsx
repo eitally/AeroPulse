@@ -364,7 +364,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               onClick={() => onOpenImportOfficialResults(meet)}
               className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer"
             >
-              Sync Official FAT (Athletic.net)
+              Import Official Results (Athletic.net)
             </button>
           )}
           <button
@@ -480,8 +480,8 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
             No Results Recorded for {meet.title} Yet
           </div>
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
-            Time races or record field attempts on Meet Day (unofficial hand-timed) or sync official
-            FAT results from Athletic.net after the meet — everything appears here automatically.
+            Time races or record field attempts on Meet Day (unofficial hand-timed) or import official
+            results from Athletic.net after the meet — everything appears here automatically.
           </p>
         </section>
       ) : (

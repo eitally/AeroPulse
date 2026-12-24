@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CoachComplexityTier,
   CoachEventGroup,
@@ -18,10 +18,6 @@ import {
   ChevronRight,
   ClipboardText,
   MessageSquare,
-  Search,
-  Target,
-  Trophy,
-  Users,
 } from '../icons/PhosphorIcons';
 
 const CoachDailyOpsPanel = lazyWithRetry(
@@ -125,26 +121,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   const isXcOnlyTeam = activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY';
   const [homePane, setHomePane] = useState<'OVERVIEW' | 'ROLL_CALL'>('OVERVIEW');
   const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
-  const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
   const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
-  const [dossierSearch, setDossierSearch] = useState('');
-  const [dossierFilter, setDossierFilter] = useState<
-    'ALL' | 'FLAGGED' | 'DISTANCE' | 'SPRINTS' | 'FIELD' | 'VARSITY' | 'JV' | 'FROSH_SOPH'
-  >('ALL');
-  const hoverTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setDossierFilter('ALL');
-  }, [isXcOnlyTeam]);
-
-  const squadGroupByAthleteId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const m of activeTeam?.memberships || []) {
-      map.set(m.membershipId, m.squadGroup || '');
-      map.set(`team-mem-${m.membershipId}`, m.squadGroup || '');
-    }
-    return map;
-  }, [activeTeam?.memberships]);
 
   const athleteStatusById = useMemo(() => {
     const map = new Map<string, 'RED' | 'AMBER' | 'GREEN'>();
@@ -201,39 +178,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       .sort((a, b) => (a.status === 'RED' ? 0 : 1) - (b.status === 'RED' ? 0 : 1));
   }, [scopedConnectedAthletes, athleteStatusById]);
 
-  const filteredDossierAthletes = useMemo(() => {
-    const q = dossierSearch.trim().toLowerCase();
-    return scopedConnectedAthletes.filter((ath) => {
-      if (dossierFilter === 'FLAGGED') {
-        const st = athleteStatusById.get(ath.id) || 'GREEN';
-        if (st === 'GREEN') return false;
-      } else if (dossierFilter === 'VARSITY' || dossierFilter === 'JV' || dossierFilter === 'FROSH_SOPH') {
-        const sq = (squadGroupByAthleteId.get(ath.id) || '').toLowerCase();
-        const isFs = /\b(?:frosh|fresh|soph|f\/s|novice)\b/.test(sq);
-        const isJv = !isFs && /\b(?:jv|junior\s*varsity|dev|open)\b/.test(sq);
-        if (dossierFilter === 'FROSH_SOPH' && !isFs) return false;
-        if (dossierFilter === 'JV' && !isJv) return false;
-        if (dossierFilter === 'VARSITY' && (isFs || isJv)) return false;
-      } else if (dossierFilter === 'DISTANCE') {
-        if (ath.eventGroup !== 'DISTANCE' && ath.eventGroup !== 'MID_DISTANCE') return false;
-      } else if (dossierFilter === 'SPRINTS') {
-        if (ath.eventGroup !== 'SPRINTS' && ath.eventGroup !== 'HURDLES') return false;
-      } else if (dossierFilter === 'FIELD') {
-        if (
-          ath.eventGroup !== 'JUMPS' &&
-          ath.eventGroup !== 'POLE_VAULT' &&
-          ath.eventGroup !== 'THROWS' &&
-          ath.eventGroup !== 'MULTI'
-        ) {
-          return false;
-        }
-      }
-      if (!q) return true;
-      return `${ath.name} ${ath.eventGroup || ''} ${squadGroupByAthleteId.get(ath.id) || ''} ${ath.primaryGoalSummary || ''}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [scopedConnectedAthletes, dossierFilter, dossierSearch, athleteStatusById, squadGroupByAthleteId]);
+  const handleTogglePin = useCallback((athleteId: string) => {
+    setPinnedAthleteId((prev) => (prev === athleteId ? null : athleteId));
+  }, []);
 
   useEffect(() => {
     if (openRollCallSignal > 0) {
@@ -241,28 +188,6 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       onConsumedRollCallSignal?.();
     }
   }, [openRollCallSignal, onConsumedRollCallSignal]);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current !== null) {
-        window.clearTimeout(hoverTimerRef.current);
-      }
-    };
-  }, []);
-
-  const scheduleHoverAthlete = useCallback((athleteId: string) => {
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-    }
-    hoverTimerRef.current = window.setTimeout(() => {
-      setHoveredAthleteId(athleteId);
-      hoverTimerRef.current = null;
-    }, 140);
-  }, []);
-
-  const handleTogglePin = useCallback((athleteId: string) => {
-    setPinnedAthleteId((prev) => (prev === athleteId ? null : athleteId));
-  }, []);
   const meetSyncNudges = computeCoachMeetSyncNudges({
     activeTeam,
     teamEvents,
@@ -398,15 +323,24 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-time-practice-btn"
                   onClick={() => onOpenStopwatch('STOPWATCH')}
-                  className="ap-btn-primary rounded-full w-full md:w-auto !min-h-[44px] md:!min-h-[36px] px-5 text-sm md:text-xs font-bold cursor-pointer"
+                  className="ap-btn-primary rounded-full w-full md:w-auto !min-h-[44px] md:!min-h-[38px] px-5 text-sm md:text-xs font-bold cursor-pointer"
                 >
                   Time Practice
                 </button>
                 <button
                   type="button"
+                  data-testid="quick-ops-roll-call-btn"
+                  onClick={() => setHomePane('ROLL_CALL')}
+                  className="ap-btn-secondary rounded-full !min-h-[44px] md:!min-h-[38px] px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ClipboardText className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Take Roll Call</span>
+                </button>
+                <button
+                  type="button"
                   data-testid="coach-today-edit-plan-btn"
                   onClick={onOpenBuildWorkoutTab || onOpenWorkoutsTab}
-                  className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[36px] px-4 text-xs font-semibold cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] md:!min-h-[38px] px-4 text-xs font-semibold cursor-pointer"
                 >
                   Build / Edit
                 </button>
@@ -414,56 +348,6 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             </div>
           );
         })()}
-
-        <div className="hidden md:grid md:grid-cols-4 px-4 py-3 gap-2">
-          <button
-            type="button"
-            data-testid="quick-ops-workouts-btn"
-            onClick={onOpenWorkoutsTab}
-            className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-left inline-flex items-center gap-2 cursor-pointer flex-1 min-w-[140px]"
-          >
-            <Target className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-            <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
-              Today&apos;s Practice
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="quick-ops-roll-call-btn"
-            onClick={() => setHomePane('ROLL_CALL')}
-            className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-left inline-flex items-center gap-2 cursor-pointer flex-1 min-w-[140px]"
-          >
-            <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />
-            <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
-              Take Roll Call
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="quick-ops-meet-day-btn"
-            onClick={onOpenMeetDayTab}
-            className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-left inline-flex items-center gap-2 cursor-pointer flex-1 min-w-[140px]"
-          >
-            <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-            <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
-              Meet Day Hub
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="quick-ops-roster-btn"
-            onClick={onOpenRosterTab}
-            className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-left inline-flex items-center gap-2 cursor-pointer flex-1 min-w-[140px]"
-          >
-            <Users className="w-4 h-4 ap-text-brand shrink-0" />
-            <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
-              Roster &amp; Pods
-            </span>
-          </button>
-        </div>
       </section>
 
       {/* Mobile (<768px): Needs Attention / Flagged Athletes ONLY + View full squad link */}
@@ -509,7 +393,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                           {ath.name}
                         </span>
                         <span className="block text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-                          {status === 'RED' ? 'Pain / Modified' : 'Fatigue / Caution'}
+                          {status === 'RED' ? 'Pain / Modified' : 'Tired / Sore'}
                           {ath.eventGroup ? ` · ${ath.eventGroup.replace(/_/g, ' ')}` : ''}
                         </span>
                       </span>
@@ -553,113 +437,44 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         </section>
       )}
 
-      {/* Desktop (md+): Searchable Squad Dossier Selector */}
+      {/* Desktop (md+): Calm Needs Attention List (top 5 flagged rows + View full squad link) */}
       {scopedConnectedAthletes.length > 0 && (
         <section
           data-testid="desktop-squad-hover-strip"
-          className="hidden md:block mr-open-surface p-5 space-y-3.5"
+          aria-label="Athletes needing attention"
+          className="hidden md:block mr-open-surface p-5 space-y-2.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                Squad Dossier
+                Needs Attention
               </h2>
               <span className="font-mono text-xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                {filteredDossierAthletes.length} / {scopedConnectedAthletes.length}
+                {flaggedAthletes.length > 0
+                  ? `${flaggedAthletes.length} flagged · ${scopedConnectedAthletes.length} total`
+                  : `All ${scopedConnectedAthletes.length} good to go`}
               </span>
             </div>
-
-            <div className="relative flex-1 max-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                data-testid="squad-dossier-search"
-                aria-label="Search roster for Squad Dossier"
-                value={dossierSearch}
-                onChange={(e) => setDossierSearch(e.target.value)}
-                placeholder="Search roster…"
-                className="w-full h-[36px] pl-8.5 pr-3.5 rounded-full border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
-              />
-            </div>
+            <button
+              type="button"
+              data-testid="desktop-view-full-squad-btn"
+              onClick={onOpenRosterTab}
+              className="mr-action-quiet rounded-full min-h-[34px] px-3 text-xs font-semibold ap-text-brand cursor-pointer"
+            >
+              View full squad ({scopedConnectedAthletes.length}) →
+            </button>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter Squad Dossier athletes"
-            className="mr-pill-group flex-wrap"
-          >
-            {(isXcOnlyTeam
-              ? ([
-                  { id: 'ALL', label: 'All' },
-                  { id: 'FLAGGED', label: 'Flagged' },
-                  { id: 'VARSITY', label: 'Varsity' },
-                  { id: 'JV', label: 'JV' },
-                  { id: 'FROSH_SOPH', label: 'Frosh/Soph' },
-                ] as const)
-              : ([
-                  { id: 'ALL', label: 'All' },
-                  { id: 'FLAGGED', label: 'Flagged' },
-                  { id: 'DISTANCE', label: 'Distance' },
-                  { id: 'SPRINTS', label: 'Sprints' },
-                  { id: 'FIELD', label: 'Field' },
-                ] as const)
-            ).map((pill) => {
-              const active = dossierFilter === pill.id;
-              return (
-                <button
-                  key={pill.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDossierFilter(pill.id)}
-                  className="mr-pill-btn min-h-[44px] min-w-[44px] lg:min-h-[32px] px-3.5"
-                >
-                  {pill.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {filteredDossierAthletes.length === 0 ? (
-            <div className="border-t border-[var(--mr-wb-hairline)] py-3.5 flex items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
-              <span>No athletes match this filter.</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setDossierSearch('');
-                  setDossierFilter('ALL');
-                }}
-                className="mr-action-quiet rounded-full text-xs ap-text-brand cursor-pointer"
-              >
-                Reset
-              </button>
-            </div>
-          ) : (
-            <div className="max-h-48 overflow-y-auto pr-1 grid grid-cols-2 xl:grid-cols-3 gap-1.5">
-              {filteredDossierAthletes.map((ath) => {
+          <div className="mr-mobile-divider-list">
+            {flaggedAthletes.length > 0 ? (
+              flaggedAthletes.slice(0, 5).map(({ ath, status }) => {
                 const isPinned = pinnedAthleteId === ath.id;
-                const isHovered = hoveredAthleteId === ath.id;
-                const status = athleteStatusById.get(ath.id) || 'GREEN';
-                const statusDotClass =
-                  status === 'RED'
-                    ? 'bg-[#B83A24] dark:bg-[#F07A65]'
-                    : status === 'AMBER'
-                      ? 'bg-amber-500 dark:bg-amber-400'
-                      : 'bg-[#1E4D36] dark:bg-[#4ade80]';
-                const statusLabel =
-                  status === 'RED'
-                    ? 'Injured or pain flag'
-                    : status === 'AMBER'
-                      ? 'Fatigue or caution flag'
-                      : 'Cleared';
                 return (
                   <button
                     key={ath.id}
                     type="button"
                     data-testid={`squad-hover-chip-${ath.id}`}
                     aria-pressed={isPinned}
-                    title={`${ath.name} · ${statusLabel} (hover to preview, click to pin)`}
-                    onMouseEnter={() => scheduleHoverAthlete(ath.id)}
-                    onFocus={() => scheduleHoverAthlete(ath.id)}
                     onClick={() => {
                       if (typeof window !== 'undefined' && window.innerWidth < 1024 && onInspectAthlete) {
                         onInspectAthlete(ath.id);
@@ -667,31 +482,47 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                         handleTogglePin(ath.id);
                       }
                     }}
-                    className={`min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-full text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    className={`mr-mobile-divider-row w-full px-2 text-left transition-colors cursor-pointer ${
                       isPinned
-                        ? 'bg-[var(--ap-school-accent-tint)] text-ap-ink dark:text-ap-chalk font-semibold'
-                        : isHovered
-                          ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
-                          : 'bg-[var(--mr-wb-inset)]/45 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
+                        ? 'bg-[var(--ap-school-accent-tint)]'
+                        : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
                       <span
                         aria-hidden="true"
-                        className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          status === 'RED'
+                            ? 'bg-[#B83A24] dark:bg-[#F07A65]'
+                            : 'bg-amber-500 dark:bg-amber-400'
+                        }`}
                       />
-                      <span className="text-xs font-medium truncate">{ath.name}</span>
-                    </span>
-                    {isPinned && (
-                      <span className="font-mono text-2xs font-bold ap-text-brand shrink-0">
-                        Pinned
+                      <span className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                          {ath.name}
+                        </span>
+                        <span className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+                          {status === 'RED' ? 'Pain / Modified' : 'Tired / Sore'}
+                          {ath.eventGroup ? ` · ${ath.eventGroup.replace(/_/g, ' ')}` : ''}
+                        </span>
                       </span>
-                    )}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
                   </button>
                 );
-              })}
-            </div>
-          )}
+              })
+            ) : (
+              <div className="mr-mobile-divider-row px-2 text-xs text-ap-muted dark:text-ap-muted-dark">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full bg-[#1E4D36] dark:bg-[#4ade80] shrink-0"
+                  />
+                  <span>All {scopedConnectedAthletes.length} athletes are good to go today.</span>
+                </span>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -739,7 +570,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               <span className="inline-flex items-center gap-2.5 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
                 <span className="text-xs font-semibold text-ap-ink dark:text-ap-chalk leading-snug">
-                  {flaggedTriageCount} {flaggedTriageCount === 1 ? 'Athlete' : 'Athletes'} Flagged (Pain / High Strain)
+                  {flaggedTriageCount} {flaggedTriageCount === 1 ? 'Athlete' : 'Athletes'} Flagged (Pain / Tired)
                 </span>
               </span>
               <span className="text-xs font-semibold ap-text-brand shrink-0 ml-auto inline-flex items-center gap-1">
@@ -863,7 +694,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   >
                     {nudge.kind === 'CONNECT_ATHLETIC_NET'
                       ? 'Connect Page'
-                      : 'Sync Official Results'}
+                      : 'Import Official Results'}
                   </button>
                 )}
                 <button
@@ -928,91 +759,72 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       </section>
       </div>
 
-      {/* RIGHT STICKY DESKTOP RAIL: LIVE DOSSIER + MESSAGING */}
+      {/* RIGHT STICKY DESKTOP RAIL: LIVE DOSSIER (only after click) + COMPACT MESSAGING */}
       <div className="lg:col-span-4 space-y-4 mt-4 lg:mt-0 mr-sticky-rail min-w-0">
-        <div className="hidden lg:block">
-          <WorkspaceErrorBoundary fallbackTitle="Live Athlete Dossier" restoreTab="coach">
-            <Suspense fallback={null}>
-              <DesktopLiveDossierRail
-                athletes={scopedConnectedAthletes}
-                activeTeam={activeTeam}
-                hoveredAthleteId={hoveredAthleteId}
-                pinnedAthleteId={pinnedAthleteId}
-                complexityTier={complexityTier}
-                onTogglePin={handleTogglePin}
-                onInspectAthlete={onInspectAthlete}
-                onOpenMessaging={
-                  onOpenTeamMessages
-                    ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
-                    : undefined
-                }
-              />
-            </Suspense>
-          </WorkspaceErrorBoundary>
-        </div>
+        {pinnedAthleteId && (
+          <div className="hidden lg:block">
+            <WorkspaceErrorBoundary fallbackTitle="Live Athlete Dossier" restoreTab="coach">
+              <Suspense fallback={null}>
+                <DesktopLiveDossierRail
+                  athletes={scopedConnectedAthletes}
+                  activeTeam={activeTeam}
+                  hoveredAthleteId={null}
+                  pinnedAthleteId={pinnedAthleteId}
+                  complexityTier={complexityTier}
+                  requireSelection={true}
+                  onClose={() => setPinnedAthleteId(null)}
+                  onTogglePin={handleTogglePin}
+                  onInspectAthlete={onInspectAthlete}
+                  onOpenMessaging={
+                    onOpenTeamMessages
+                      ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
+                      : undefined
+                  }
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          </div>
+        )}
 
-      {/* 3. MESSAGING PREVIEW & CHANNEL LAUNCH */}
+      {/* 3. COMPACT MESSAGING PREVIEW */}
       <section
         data-testid="coach-home-messaging"
-        className="mr-open-surface mr-mobile-flat-card px-4 py-3.5 md:p-5 space-y-2.5 md:space-y-3"
+        className="mr-open-surface mr-mobile-flat-card px-4 py-3 md:px-4 md:py-3.5 space-y-1.5"
       >
-        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk tracking-tight">
-          {onOpenTeamMessages ? (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk tracking-tight inline-flex items-center gap-2 min-w-0">
+            <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
+            <span className="truncate">Team Messaging</span>
+          </h2>
+          {onOpenTeamMessages && (
             <button
               type="button"
               data-testid="coach-home-open-messaging-btn"
               aria-label="Open Team Messaging"
               onClick={() => onOpenTeamMessages('ALL_TEAM')}
-              className="group w-full min-h-[44px] md:min-h-[36px] px-1 md:px-2 py-1 flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] md:min-h-[32px] px-3 text-xs font-semibold ap-text-brand cursor-pointer shrink-0"
             >
-              <span className="flex items-center gap-2 min-w-0">
-                <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
-                <span className="truncate">Team Messaging</span>
-              </span>
-              <ChevronRight
-                className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark opacity-65 sm:opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 group-focus-visible:opacity-100 transition-[opacity,transform] shrink-0"
-                weight="bold"
-              />
+              Open Chat
             </button>
-          ) : (
-            <span className="flex items-center gap-2 min-h-[36px]">
-              <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
-              <span>Team Messaging</span>
-            </span>
           )}
-        </h2>
+        </div>
 
         {recentMessages.length === 0 ? (
-          <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-2">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
             No team messages yet.
           </p>
         ) : (
-          <div className="mr-mobile-divider-list">
-            {recentMessages.map((msg) => (
-              <button
-                key={msg.id}
-                type="button"
-                onClick={() => onOpenTeamMessages?.(msg.channelScope)}
-                className="mr-mobile-divider-row w-full md:px-2 text-left hover:bg-black/[0.025] dark:hover:bg-white/[0.035] items-start cursor-pointer"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono">
-                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                      {msg.senderName}
-                    </span>
-                    <span className="text-ap-muted dark:text-ap-muted-dark">
-                      · {formatMessageScopeLabel(msg.channelScope)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-ap-ink dark:text-ap-chalk line-clamp-1">
-                    {msg.body}
-                  </p>
-                </div>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
-                  {formatHomeTimestamp(msg.createdAt)}
-                </span>
-              </button>
-            ))}
+          <div className="text-xs text-ap-ink dark:text-ap-chalk flex items-baseline justify-between gap-2 min-w-0">
+            <p className="min-w-0 truncate">
+              <span className="font-semibold">{recentMessages[0].senderName}</span>
+              <span className="text-ap-muted dark:text-ap-muted-dark">
+                {' '}· {formatMessageScopeLabel(recentMessages[0].channelScope)}:{' '}
+              </span>
+              <span>{recentMessages[0].body}</span>
+            </p>
+            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+              {formatHomeTimestamp(recentMessages[0].createdAt)}
+            </span>
           </div>
         )}
       </section>

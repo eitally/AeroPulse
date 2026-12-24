@@ -160,12 +160,12 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
         <div className="flex items-center gap-2">
           <Users className="w-3.5 h-3.5 ap-text-brand" />
           <span className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-            Daily Roster Reconciliation · {workoutDate}
+            Roster coverage · {workoutDate}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 font-mono text-2xs tabular-nums">
           <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-            Affected by this workout: {analysis.draftSelectedCount}
+            Assigned: {analysis.draftSelectedCount}
           </span>
           <span className="text-ap-muted dark:text-ap-muted-dark">·</span>
           <span
@@ -179,7 +179,7 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
             {analysis.unassignedActive.length === 0 ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>100% active roster covered</span>
+                <span>Covers all {activeEligibleTotal} athletes</span>
               </>
             ) : (
               <>

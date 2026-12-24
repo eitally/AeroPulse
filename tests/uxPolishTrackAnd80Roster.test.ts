@@ -157,8 +157,9 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     expect(seasonalSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('80-athlete');
-    expect(landingSrc).toContain('Explore Coach Sample');
-    expect(landingSrc).toContain('Explore Analytics');
+    expect(landingSrc).toContain('Preview Coach Demo');
+    expect(landingSrc).toContain('explore-coach-sample-btn');
+    expect(landingSrc).not.toContain('try-athlete-sample-btn');
     expect(landingSrc).not.toContain('try-school-athlete-sample-btn');
     expect(pillarSrc).toContain('School Athlete Sample');
     expect(pillarSrc).toContain('try-school-athlete-sample-btn');
@@ -196,7 +197,8 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       'utf8'
     );
     expect(homeSrc).not.toContain('Quick Launch Panels');
-    expect(homeSrc).toContain('data-testid="squad-dossier-search"');
+    expect(homeSrc).toContain('Needs Attention');
+    expect(homeSrc).toContain('View full squad');
 
     const workspaceSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/CoachWorkspaceView.tsx'),

@@ -48,16 +48,16 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(spotlight).toBeVisible();
     await page.getByTestId('season-edition-xc').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'xc');
-    await expect(spotlight).toContainText('Offline Rapid Finish-Chute Queue');
+    await expect(spotlight).toContainText('Offline Finish-Line Timing');
     await page.getByTestId('season-edition-indoor').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'indoor');
-    await expect(spotlight).toContainText('Flat, Banked 200m & Altitude Conversions');
+    await expect(spotlight).toContainText('Indoor & Outdoor Time Equivalents');
     await page.getByTestId('season-edition-championship').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'championship');
-    await expect(spotlight).toContainText('HS State, Nationals & NCAA Benchmarks');
+    await expect(spotlight).toContainText('State, Nationals & College Standards');
     await page.getByTestId('season-edition-track').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'track');
-    await expect(spotlight).toContainText('0.01s Oval Splits & Live Field Pit Sheets');
+    await expect(spotlight).toContainText('Live Stopwatch & Field Event Sheets');
 
     // Ensure inline fake athlete telemetry preview is permanently gone from splash
     await expect(page.getByTestId('homepage-live-cockpit-preview')).toHaveCount(0);
@@ -68,13 +68,13 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     const bodyText = await page.evaluate(() => document.body.innerText);
     expect(bodyText).not.toContain('—');
 
-    // Hero copy & above-the-fold Option B Horizon Chapter Bar
-    await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Explore Coach Sample');
-    await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Explore Analytics');
+    // Hero copy & above-the-fold Option B Horizon Chapter Bar (1 primary CTA + 1 quiet link)
+    await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Preview Coach Demo');
+    await expect(page.getByTestId('try-athlete-sample-btn')).toHaveCount(0);
     await expect(page.getByTestId('hero-get-started-btn')).toContainText('Get Started Free');
     await expect(
       page.locator('section[aria-label="MeetReady Track, Field and Cross Country Overview"] button')
-    ).toHaveCount(3);
+    ).toHaveCount(2);
     await expect(
       page.locator('#for-school-athletes').getByTestId('try-school-athlete-sample-btn')
     ).toHaveText('School Athlete Sample');
@@ -109,7 +109,7 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     // Unified auth modal card: neutral Email address placeholder (zero .edu bias)
     const authCard = page.getByTestId('homepage-auth-card');
     await expect(authCard).toBeVisible();
-    await expect(authCard.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
+    await expect(authCard.getByTestId('no-ads-guarantee-card')).toContainText('No ads, ever. · Family-safe privacy');
     const emailInput = authCard.getByLabel('Email address');
     await expect(emailInput).toBeVisible();
     await expect(emailInput).toHaveAttribute('placeholder', 'Email address');
@@ -194,10 +194,7 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     // Verify logged-in Clay (Team) vs. Asphalt (Individual Athlete) workspace surface differentiation
     await page.getByTestId('explore-coach-sample-btn').click();
     await expect(page.locator('[data-workspace-surface="team"]')).toBeVisible({ timeout: 15000 });
-    await page.goto('/');
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    await page.getByTestId('try-athlete-sample-btn').click();
+    await page.goto('/?sample=athlete');
     await expect(page.locator('[data-workspace-surface="individual"]')).toBeVisible({
       timeout: 15000,
     });

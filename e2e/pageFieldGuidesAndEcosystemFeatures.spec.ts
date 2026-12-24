@@ -33,6 +33,7 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     if (isMobile) {
       await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-help-guides-toggle').click();
       await page.getByTestId('mobile-sheet-page-guide').click();
     } else {
       await page.getByTestId('page-guide-trigger-today').click();
@@ -54,6 +55,7 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
         .getByRole('button', { name: 'Calendar' })
         .click();
       await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-help-guides-toggle').click();
       await page.getByTestId('mobile-sheet-page-guide').click();
     } else {
       await page

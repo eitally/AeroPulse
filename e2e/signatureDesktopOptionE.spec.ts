@@ -20,13 +20,18 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     // 1. Coach Home Broadsheet & sticky Live Dossier Rail
     await page.goto('/?demo=1&sample=coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
+    // Right Live Dossier Rail stays collapsed until an athlete row is clicked
+    await expect(page.getByTestId('desktop-live-dossier-rail')).toHaveCount(0);
+    await page.getByTestId('desktop-squad-hover-strip').locator('[data-testid^="squad-hover-chip-"]').first().click();
     await expect(page.getByTestId('desktop-live-dossier-rail')).toBeVisible({ timeout: 15000 });
     await assertZeroHorizontalOverflow(page);
 
     const pinBtn = page.getByTestId('dossier-pin-btn');
-    await expect(pinBtn).toHaveAttribute('aria-pressed', 'false');
-    await pinBtn.click();
     await expect(pinBtn).toHaveAttribute('aria-pressed', 'true');
+    await pinBtn.click();
+    await expect(page.getByTestId('desktop-live-dossier-rail')).toHaveCount(0);
+    await page.getByTestId('desktop-squad-hover-strip').locator('[data-testid^="squad-hover-chip-"]').first().click();
+    await expect(page.getByTestId('dossier-pin-btn')).toHaveAttribute('aria-pressed', 'true');
 
     // Dark-mode smoke check on Coach Home
     await page.evaluate(() => document.documentElement.classList.add('dark'));
@@ -62,12 +67,14 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await page.getByTestId('meets-mode-meetday').click();
     await expect(page.getByTestId('coach-meet-day-console')).toBeVisible({ timeout: 15000 });
 
+    await page.getByTestId('meet-day-more-menu-btn').click();
     const kbToggle = page.getByTestId('chrono-kb-shortcuts-toggle');
     await expect(kbToggle).toHaveAttribute('aria-pressed', 'true');
     await kbToggle.click();
     await expect(kbToggle).toHaveAttribute('aria-pressed', 'false');
     await kbToggle.click();
     await expect(kbToggle).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('meet-day-more-menu-btn').click();
 
     await page.getByTestId('meet-day-gun-btn').click();
     await page.waitForTimeout(240);

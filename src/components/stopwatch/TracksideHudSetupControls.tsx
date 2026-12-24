@@ -14,6 +14,7 @@ import { formatTrackMark } from '../../physiology/scholasticEngine';
 import {
   EVENT_GROUP_FILTER_LABELS,
   REST_OPTIONS_SECS,
+  formatPlainPresetLabel,
 } from './tracksideStopwatchHelpers';
 import {
   ArrowsLeftRight,
@@ -100,19 +101,20 @@ interface HeaderBarProps {
   sessionType: 'WORKOUT' | 'RACE';
   setSessionType: (next: 'WORKOUT' | 'RACE') => void;
   onClearFeedback: () => void;
+  activeLabel?: string;
+  setupOpen?: boolean;
+  onToggleSetup?: () => void;
 }
 
 export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
   onOpenActivitiesTab,
   isOnline,
-  onOpenDelegateTiming,
-  pendingTimingCount,
-  sessionType,
-  setSessionType,
-  onClearFeedback,
+  activeLabel,
+  setupOpen = false,
+  onToggleSetup,
 }) => (
-  <div className="mr-open-surface px-2.5 sm:px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-    <div className="flex flex-wrap items-center gap-2 min-w-0">
+  <div className="mr-open-surface px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 min-w-0">
+    <div className="flex items-center gap-2 min-w-0">
       <button
         type="button"
         data-testid="stopwatch-back-to-log-btn"
@@ -122,42 +124,41 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
       >
         ←
       </button>
-      <h1 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight whitespace-nowrap shrink-0">
-        Trackside Stopwatch
-      </h1>
-      {!isOnline && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution shrink-0">
-          <WifiSlash className="w-3 h-3" weight="bold" />
-          <span>Offline</span>
-        </span>
-      )}
-    </div>
-    <div className="flex items-center gap-1.5 shrink-0">
-      {onOpenDelegateTiming && (
-        <ActionTooltip tip="Generate a zero-login QR code or link so a parent or assistant can record splits and send them to your approval queue.">
-          <button
-            type="button"
-            data-testid="stopwatch-delegate-timing-btn"
-            onClick={onOpenDelegateTiming}
-            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 text-xs font-sans font-bold cursor-pointer shrink-0"
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight whitespace-nowrap truncate">
+            Stopwatch
+          </h1>
+          {!isOnline && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution shrink-0">
+              <WifiSlash className="w-3 h-3" weight="bold" />
+              <span>Offline</span>
+            </span>
+          )}
+        </div>
+        {activeLabel && (
+          <p
+            data-testid="stopwatch-active-workout-label"
+            className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark truncate"
           >
-            <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
-            <span>Delegate</span>
-            {pendingTimingCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs leading-none">
-                {pendingTimingCount}
-              </span>
-            )}
-          </button>
-        </ActionTooltip>
-      )}
-      <TracksideModeRadioGroup
-        compact
-        sessionType={sessionType}
-        setSessionType={setSessionType}
-        onClearFeedback={onClearFeedback}
-      />
+            {activeLabel}
+          </p>
+        )}
+      </div>
     </div>
+    {onToggleSetup && (
+      <button
+        type="button"
+        data-testid="stopwatch-setup-toggle"
+        aria-expanded={setupOpen}
+        onClick={onToggleSetup}
+        className={`rounded-full min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1 px-3.5 text-xs font-semibold cursor-pointer shrink-0 ${
+          setupOpen ? 'ap-status-info font-bold' : 'ap-btn-secondary'
+        }`}
+      >
+        <span>Setup {setupOpen ? '▴' : '▾'}</span>
+      </button>
+    )}
   </div>
 );
 
@@ -256,7 +257,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
               value="custom-plan"
               className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
             >
-              Planned: {customPlanPreset.label}
+              Planned: {formatPlainPresetLabel(customPlanPreset.label)}
             </option>
           )}
           {WORKOUT_STOPWATCH_PRESETS.map((p) => (
@@ -265,7 +266,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
               value={p.id}
               className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
             >
-              {p.label}
+              {formatPlainPresetLabel(p.label)}
             </option>
           ))}
         </select>

@@ -209,7 +209,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
               <span>
                 {todayRecord.status === 'INJURED_MODIFIED'
                   ? 'Modified Attendance ✓'
-                  : `Checked In · ${todayRecord.distanceMeters ?? 0}m`}
+                  : 'Checked in ✓'}
               </span>
             </span>
           ) : (
@@ -281,9 +281,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
               <span>
                 {todayRecord.status === 'INJURED_MODIFIED'
                   ? `Modified Attendance ✓ · ${todayRecord.note || 'AT Modified'}`
-                  : `On-Site ✓ · ${todayRecord.venueName || targetVenue.name} · ${
-                      todayRecord.distanceMeters ?? 0
-                    }m`}
+                  : `Checked in ✓ · ${todayRecord.venueName || targetVenue.name}`}
               </span>
             </div>
           ) : (

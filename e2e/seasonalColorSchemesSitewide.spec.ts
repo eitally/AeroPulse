@@ -42,8 +42,8 @@ test.describe('Sitewide Seasonal Color Schemes (Homepage -> Workspace -> Appeara
     );
     expect(rootXcAccent.toUpperCase()).toBe('#1E4D36');
 
-    // 2. Enter Independent Athlete Demo ("Explore Analytics") -> verify .ap-surface-individual inherits XC (#1E4D36)
-    await page.getByTestId('try-athlete-sample-btn').click();
+    // 2. Enter Independent Athlete Demo -> verify .ap-surface-individual inherits XC (#1E4D36)
+    await page.goto('/?sample=athlete');
     const individualShell = page.locator('[data-workspace-surface="individual"]');
     await expect(individualShell).toBeVisible({ timeout: 15000 });
     await expect(page.locator('html')).toHaveAttribute('data-theme-source', 'seasonal');

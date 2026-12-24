@@ -526,11 +526,13 @@ describe('Field Daily Usability Improvements', () => {
         onLogoutAndClearData: async () => {},
       })
     );
-    expect(dualRoleCoachHeaderHtml).toContain('data-testid="toggle-coach-workspace"');
     const headerSrc = fs.readFileSync(
       path.join(process.cwd(), 'src/components/CockpitHeader.tsx'),
       'utf8'
     );
+    // Desktop Switch to Coach/Athlete moved inside Account ▾ dropdown (header <= 4 controls)
+    expect(dualRoleCoachHeaderHtml).toContain('data-testid="header-account-menu-trigger"');
+    expect(headerSrc).toContain('data-testid="toggle-coach-workspace"');
     expect(headerSrc).toContain('aria-label="Switch Active Athlete Profile (Mobile)"');
     expect(headerSrc).toContain('data-testid="mobile-sheet-toggle-coach-workspace"');
   });
@@ -606,7 +608,13 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     expect(checkInHtml).toContain('data-testid="watchless-did-workout-btn"');
-    expect(checkInHtml).toContain('data-testid="checkin-submit-clear"');
+    // Unlogged check-in collapses sleep/pain controls behind "Log sleep or pain" disclosure
+    expect(checkInHtml).toContain('data-testid="checkin-log-sleep-or-pain-toggle"');
+    const checkInSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/AthleteSessionCheckInCard.tsx'),
+      'utf8'
+    );
+    expect(checkInSrc).toContain('data-testid="checkin-submit-clear"');
 
     const closeoutWithActivityHtml = renderToStaticMarkup(
       React.createElement(EveningCloseoutCard, {
@@ -754,10 +762,10 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     expect(practiceHomeHtml).toContain('data-testid="coach-quick-ops-strip"');
-    expect(practiceHomeHtml).toContain("Today&#x27;s Practice");
+    expect(practiceHomeHtml).toContain('data-testid="coach-today-time-practice-btn"');
+    expect(practiceHomeHtml).toContain('Time Practice');
     expect(practiceHomeHtml).toContain('Roll Call');
-    expect(practiceHomeHtml).toContain('Meet Day Hub');
-    expect(practiceHomeHtml).toContain('Roster &amp; Pods');
+    expect(practiceHomeHtml).toContain('data-testid="coach-today-edit-plan-btn"');
     expect(practiceHomeHtml).toContain('Pending Splits (3)');
 
     expect(shouldDefaultExpandWorkoutLibrary(390)).toBe(false);
@@ -785,8 +793,8 @@ describe('Field Daily Usability Improvements', () => {
         onOpenStopwatchSubTab: () => {},
       })
     );
-    expect(mobileBuilderHtml).toContain('data-testid="clipboard-multisport-expander"');
-    expect(mobileBuilderHtml).toContain('+ Multisport');
+    // Multisport presets & sport modes moved inside collapsed "More / Presets" menu
+    expect(mobileBuilderHtml).toContain('More / Presets');
     expect(mobileBuilderHtml).not.toContain('data-testid="clipboard-sport-swimming"');
     expect(mobileBuilderHtml).not.toContain('data-testid="library-load-template-btn"');
     expect(mobileBuilderHtml).toMatch(/data-testid="toggle-workout-library-btn"[^>]*aria-expanded="false"/);

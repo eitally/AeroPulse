@@ -45,6 +45,12 @@ import {
   WorkoutSessionSlot,
 } from '../types';
 import { useOptionalTeamCoach } from '../contexts/TeamCoachContext';
+import { useOptionalSessionAuth } from '../contexts/SessionAuthContext';
+import {
+  formatSimpleCalendarEventSubtitle,
+  plainEnglishRunningCopy,
+  resolveCalendarRoleMode,
+} from './calendar/calendarRoleMode';
 import { formatDistance, formatPace } from '../utils/formatters';
 import { getLocalDateIso } from '../utils/dateIso';
 import {
@@ -52,7 +58,7 @@ import {
   sortPlannedEventsChronologically,
 } from '../utils/workoutScheduleUtils';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
-import { CalendarWatchPushItems } from './calendar/CalendarWatchPushItems';
+import { CalendarWorkoutExportMenu } from './calendar/CalendarWorkoutExportMenu';
 import { PageGuideTrigger } from './ui/PageGuideTrigger';
 import { VisualWorkoutBuilder } from './VisualWorkoutBuilder';
 import {
@@ -163,6 +169,8 @@ interface CalendarViewProps {
   onOpenTracksideStopwatch?: () => void;
   activeTeam?: TeamSummaryWithRole | null;
   isSampleDemoMode?: boolean;
+  hideToolbarPrimaryControls?: boolean;
+  hideProMetrics?: boolean;
 }
 
 
@@ -191,9 +199,20 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
   onOpenTracksideStopwatch,
   activeTeam: activeTeamProp,
   isSampleDemoMode = false,
+  hideToolbarPrimaryControls = false,
+  hideProMetrics = false,
 }) => {
   const teamCtx = useOptionalTeamCoach();
+  const sessionAuth = useOptionalSessionAuth();
   const effectiveActiveTeam = activeTeamProp ?? teamCtx?.activeTeam ?? null;
+  const { isParentMode, isSimpleReadOnlyMode, timerButtonLabel } = resolveCalendarRoleMode({
+    sessionIsParentMode: sessionAuth?.isParentMode,
+    sessionIsSchoolAthleteMode: sessionAuth?.isSchoolAthleteMode,
+    hasSessionContext: Boolean(sessionAuth),
+    activeTeamRole: effectiveActiveTeam?.myRole,
+    programDiscipline: effectiveActiveTeam?.brand?.programDiscipline,
+  });
+  const suppressProMetrics = isSimpleReadOnlyMode || hideProMetrics;
 
   const athleteOpenRtpCase = useMemo(() => {
     const cases = effectiveActiveTeam?.injuryCases || [];
@@ -1058,7 +1077,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             effectiveActiveTeam.myRole === 'ASSISTANT_COACH'
           }
           compact
-          label="Feed"
+          label={isParentMode ? 'Subscribe' : 'Feed'}
           testId="calendar-team-subscribe-btn"
         />
       </React.Suspense>
@@ -1115,38 +1134,44 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                   type="button"
                   data-testid="calendar-bar-stopwatch-btn"
                   onClick={onOpenTracksideStopwatch}
-                  aria-label={effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
+                  aria-label={timerButtonLabel}
                   className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
                 >
                   <Timer className="w-4 h-4 ap-text-brand" />
-                  <span className="sr-only">
-                    {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
-                  </span>
+                  <span className="sr-only">{timerButtonLabel}</span>
                 </button>
               )}
 
-              <button
-                type="button"
-                data-testid="calendar-mobile-tools-trigger"
-                aria-label="Filter and calendar options"
-                onClick={() => setIsMobileToolsOpen(true)}
-                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0 relative"
-              >
-                <Sliders className="w-4 h-4" />
-                {(activeSportFilter !== 'ALL' || calendarSearchQuery.trim() !== '') && (
-                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B83A24]" aria-hidden="true" />
-                )}
-              </button>
+              {isSimpleReadOnlyMode ? (
+                !hideToolbarPrimaryControls && renderTeamFeedControl()
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    data-testid="calendar-mobile-tools-trigger"
+                    aria-label="Filter and calendar options"
+                    onClick={() => setIsMobileToolsOpen(true)}
+                    className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0 relative"
+                  >
+                    <Sliders className="w-4 h-4" />
+                    {(activeSportFilter !== 'ALL' || calendarSearchQuery.trim() !== '') && (
+                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B83A24]" aria-hidden="true" />
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                data-testid="calendar-mobile-add-btn"
-                aria-label="Schedule workout"
-                onClick={() => handleOpenBuilderForDate(todayIso)}
-                className="ap-btn-primary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
-              >
-                <Plus className="w-4 h-4" weight="bold" />
-              </button>
+                  {!hideToolbarPrimaryControls && (
+                    <button
+                      type="button"
+                      data-testid="calendar-mobile-add-btn"
+                      aria-label="Schedule workout"
+                      onClick={() => handleOpenBuilderForDate(todayIso)}
+                      className="ap-btn-primary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
+                    >
+                      <Plus className="w-4 h-4" weight="bold" />
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
@@ -1196,14 +1221,16 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </h1>
-          <ChartInfoTooltip
-            title="Training Calendar & Activity Effort Zones"
-            subtitle="Weekly Load, Morning Readiness & Effort Skyline"
-            whatItMeasures="Combines weekly load totals with daily morning vitals and intra-workout effort zones (Z1–Z6+)."
-            benchmarks="Polarized weeks: 75–85% in Z1–Z2; 15–20% in Z4–Z6."
-            coachingAction="Keep easy days in Z1/Z2 green so key sessions hit Z4–Z6 targets."
-          />
-          {primaryObjective.hasGoal && (
+          {!isSimpleReadOnlyMode && (
+            <ChartInfoTooltip
+              title="Training Calendar & Activity Effort Zones"
+              subtitle="Weekly Load, Morning Readiness & Effort Skyline"
+              whatItMeasures="Combines weekly load totals with daily morning vitals and intra-workout effort zones (Z1–Z6+)."
+              benchmarks="Polarized weeks: 75–85% in Z1–Z2; 15–20% in Z4–Z6."
+              coachingAction="Keep easy days in Z1/Z2 green so key sessions hit Z4–Z6 targets."
+            />
+          )}
+          {!isSimpleReadOnlyMode && primaryObjective.hasGoal && (
             <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
               {primaryObjective.title} · {primaryObjective.weeksOut}w out ({primaryObjective.phase})
             </span>
@@ -1222,7 +1249,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         </div>
 
         <div data-tour-anchor="calendar-toolbar-actions" className="flex flex-wrap items-center gap-2 max-w-full">
-          <PageGuideTrigger pageId="calendar" className="!rounded-full sm:!min-h-[36px]" />
+          {!isSimpleReadOnlyMode && (
+            <PageGuideTrigger pageId="calendar" className="!rounded-full sm:!min-h-[36px]" />
+          )}
           {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
               type="button"
@@ -1231,17 +1260,16 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
-              <span>
-                {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
-              </span>
+              <span>{timerButtonLabel}</span>
             </button>
           )}
-          {renderSearchInput(false)}
-          {renderSportSelect(false)}
+          {!isSimpleReadOnlyMode && renderSearchInput(false)}
+          {!isSimpleReadOnlyMode && renderSportSelect(false)}
           {renderMonthSwitcher(false)}
 
           {/* Group 3: Secondary Tools & Views (Actions & View Popover) */}
-          <div className="mr-pill-group">
+          {!isSimpleReadOnlyMode && (
+            <div className="mr-pill-group">
             <div ref={actionsRef} className="relative">
               <button
                 type="button"
@@ -1311,17 +1339,20 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               )}
             </div>
           </div>
+          )}
 
-          {renderClearBlockControl(false)}
-          {renderTeamFeedControl()}
-          <button
-            type="button"
-            onClick={() => handleOpenBuilderForDate(todayIso)}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" weight="bold" />
-            <span>Schedule</span>
-          </button>
+          {!isSimpleReadOnlyMode && renderClearBlockControl(false)}
+          {!hideToolbarPrimaryControls && renderTeamFeedControl()}
+          {!isSimpleReadOnlyMode && !hideToolbarPrimaryControls && (
+            <button
+              type="button"
+              onClick={() => handleOpenBuilderForDate(todayIso)}
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" weight="bold" />
+              <span>Schedule</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1389,6 +1420,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           onWatchPushResult={(msg, pushed) =>
             setWatchPushBanner({ text: msg, tone: pushed ? 'ok' : 'warn' })
           }
+          isSimpleReadOnlyMode={isSimpleReadOnlyMode}
+          hideProMetrics={suppressProMetrics}
           onOpenCoachWithPrompt={onOpenCoachWithPrompt}
           onOpenTracksideStopwatch={onOpenTracksideStopwatch}
           onOpenBuilderForDate={handleOpenBuilderForDate}
@@ -1414,7 +1447,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             <div className="grid grid-cols-8 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/75 rounded-t-2xl text-[11.5px] font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
               <div className="px-3 py-2 border-r border-[var(--mr-wb-hairline)] flex items-center justify-between gap-1">
                 <span>Week</span>
-                <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden 2xl:inline">CTL · Form</span>
+                {!suppressProMetrics && (
+                  <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden 2xl:inline">CTL · Form</span>
+                )}
               </div>
               {WEEKDAYS.map((day) => (
                 <div
@@ -1451,7 +1486,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 return (
                   <div
                     key={week.weekIndex}
-                    className="grid grid-cols-8 min-h-[164px] bg-[var(--mr-wb-surface)] last:rounded-b-2xl"
+                    className={`grid grid-cols-8 ${isSimpleReadOnlyMode ? 'min-h-[120px]' : 'min-h-[164px]'} bg-[var(--mr-wb-surface)] last:rounded-b-2xl`}
                   >
                     {/* COLUMN 1 (LEFT): STREAMLINED WEEKLY SUMMARY COLUMN */}
                     <div
@@ -1469,7 +1504,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                             <span className="text-xs font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
                               W{week.isoWeekNum}
                             </span>
-                            {Number.isFinite(week.ramp7d) && (
+                            {!suppressProMetrics && Number.isFinite(week.ramp7d) && (
                               <span
                                 data-testid={`calendar-wk-ramp-${week.weekIndex}`}
                                 title={
@@ -1491,6 +1526,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               </span>
                             )}
                           </div>
+                          {!suppressProMetrics && (
                           <div className="flex items-center gap-2 text-[11px]">
                             {onBatchCreatePlannedEvents && (
                               <button
@@ -1521,9 +1557,10 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               Coach
                             </button>
                           </div>
+                          )}
                         </div>
 
-                        {copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
+                        {!isSimpleReadOnlyMode && copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
                           <div
                             className={`absolute left-2 z-40 w-[248px] ${
                               week.weekIndex === calendarWeeks.length - 1
@@ -1553,6 +1590,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                         )}
 
                         {/* 4 Core Weekly Metrics: Time (Done/Target), Load (Done/Target), CTL, Form */}
+                        {!suppressProMetrics && (
+                        <>
                         <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-2xs leading-tight">
                           <div className="flex flex-col min-w-0">
                             <span className="text-ap-muted dark:text-ap-muted-dark">Time</span>
@@ -1646,10 +1685,12 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                             </div>
                           </div>
                         )}
+                      </>
+                      )}
                       </div>
 
                       {/* Weekly Zone Classification & Mini Effort Distribution Bar */}
-                      {week.totalDurationSecs > 0 && (
+                      {!suppressProMetrics && week.totalDurationSecs > 0 && (
                         <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-2xs">
                             <span className="text-ap-muted dark:text-ap-muted-dark">Zones</span>
@@ -1715,7 +1756,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                 : undefined
                           }
                           onDragOver={(e) => {
-                            if (!onUpdatePlannedEvent) return;
+                            if (isSimpleReadOnlyMode || !onUpdatePlannedEvent) return;
                             if (draggingEventId || (e.dataTransfer && e.dataTransfer.types.length > 0)) {
                               e.preventDefault();
                               if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -1738,7 +1779,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               draggingEventId || getCalendarDragPayload(e.dataTransfer);
                             setDraggingEventId(null);
                             setDragOverDateStr(null);
-                            if (!draggedId || !onUpdatePlannedEvent) return;
+                            if (isSimpleReadOnlyMode || !draggedId || !onUpdatePlannedEvent) return;
                             const draggedEv = plannedEvents.find((p) => p.id === draggedId);
                             if (!draggedEv || draggedEv.date.slice(0, 10) === cell.dateStr) return;
                             void onUpdatePlannedEvent(
@@ -1779,24 +1820,29 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                 >
                                   {formatIntervalsDayHeader(cell.dateStr)}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleOpenBuilderForDate(
-                                      cell.dateStr,
-                                      plannedStripe ? plannedStripe.primaryEvent : null
-                                    )
-                                  }
-                                  aria-label={`Schedule or edit planned workout on ${cell.dateStr}`}
-                                  className="opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 inline-flex items-center justify-center rounded-full hover:bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-ap-volt transition-opacity cursor-pointer"
-                                  title={`Schedule or edit planned workout on ${cell.dateStr}`}
-                                >
-                                  <Plus className="w-3.5 h-3.5 xl:w-3 xl:h-3" />
-                                </button>
+                                {!isSimpleReadOnlyMode ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenBuilderForDate(
+                                        cell.dateStr,
+                                        plannedStripe ? plannedStripe.primaryEvent : null
+                                      )
+                                    }
+                                    aria-label={`Schedule or edit planned workout on ${cell.dateStr}`}
+                                    className="opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 inline-flex items-center justify-center rounded-full hover:bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-ap-volt transition-opacity cursor-pointer"
+                                    title={`Schedule or edit planned workout on ${cell.dateStr}`}
+                                  >
+                                    <Plus className="w-3.5 h-3.5 xl:w-3 xl:h-3" />
+                                  </button>
+                                ) : (
+                                  <span className="w-4" aria-hidden="true" />
+                                )}
                               </div>
 
                               {/* SMALL DIMENSIONAL DAILY PLANNED WORKOUT EFFORT SKYLINE (Compact stripe only when day also has completed sessions; avoids double-render with planned card below) */}
-                              {showDayEffortStripe &&
+                              {!isSimpleReadOnlyMode &&
+                                showDayEffortStripe &&
                                 plannedStripe &&
                                 cell.dayActivities.length > 0 && (
                                 <button
@@ -1877,7 +1923,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               )}
 
                               {/* Line 1 of Morning Wellness: Sleep duration + score + weight (shielded under Safe-Sport) */}
-                              {showCellWellness &&
+                              {!isSimpleReadOnlyMode &&
+                                showCellWellness &&
                                 w &&
                                 (sleepHm ||
                                   w.sleepScore > 0 ||
@@ -1918,7 +1965,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               )}
 
                               {/* Line 2 of Morning Wellness: Resting HR + HRV + Day Load */}
-                              {showCellWellness &&
+                              {!isSimpleReadOnlyMode &&
+                                showCellWellness &&
                                 w &&
                                 (w.restingHR > 0 || w.hrvRMSSD > 0 || dayLoadSum > 0) && (
                                 <div className="flex flex-wrap items-center justify-center gap-x-1 text-2xs font-mono tabular-nums leading-tight">
@@ -2022,7 +2070,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       </span>
                                     </div>
 
-                                    {cardDensity === 'intervals' && (
+                                    {!suppressProMetrics && cardDensity === 'intervals' && (
                                       <div className="font-mono text-[10.5px] tabular-nums text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-between gap-1 leading-tight">
                                         <span>
                                           {act.trainingLoad} TSS
@@ -2076,6 +2124,22 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
                               {/* Planned Workout Cards with Effort Stripe & Skyline */}
                               {cell.dayPlanned.map((ev) => {
+                                if (isSimpleReadOnlyMode) {
+                                  return (
+                                    <div
+                                      key={ev.id}
+                                      data-testid={`calendar-planned-card-${ev.id}`}
+                                      className="rounded-xl bg-[var(--mr-wb-inset)]/85 p-2 space-y-0.5"
+                                    >
+                                      <div className="text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
+                                        {plainEnglishRunningCopy(ev.name)}
+                                      </div>
+                                      <div className="text-[10.5px] font-mono text-ap-muted dark:text-ap-muted-dark truncate">
+                                        {formatSimpleCalendarEventSubtitle(ev)}
+                                      </div>
+                                    </div>
+                                  );
+                                }
                                 const evStripe = buildDayPlannedEffortStripe(
                                   cell.dateStr,
                                   [ev],
@@ -2191,10 +2255,12 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                         </div>
                                       )}
 
-                                      <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                                        <span>{formatCompactDuration(ev.plannedDurationSecs)}</span>
-                                        <span>Load ~{ev.plannedLoad}</span>
-                                      </div>
+                                        {!suppressProMetrics && (
+                                          <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                                            <span>{formatCompactDuration(ev.plannedDurationSecs)}</span>
+                                            <span>Load ~{ev.plannedLoad}</span>
+                                          </div>
+                                        )}
 
                                       {(ev.sportCategory === 'Running' &&
                                         Boolean(inferTrackWorkoutSpecFromPlannedEvent(ev))) ||
@@ -2243,74 +2309,21 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                               </button>
                                             )}
                                             {ev.workoutSyntax && (
-                                              <details className="relative inline-block">
-                                                <summary className="list-none inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 transition-opacity cursor-pointer select-none">
-                                                  <Download className="w-3 h-3" weight="bold" />
-                                                  <span>Export ▾</span>
-                                                </summary>
-                                                <div className="absolute right-0 bottom-full mb-1 z-30 w-44 rounded-xl liquid-glass p-1 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
-                                                  <CalendarWatchPushItems
-                                                    options={{
-                                                      name: ev.name,
-                                                      sport: ev.sportCategory,
-                                                      workoutSyntax: ev.workoutSyntax,
-                                                      description: ev.description,
-                                                      ftpWatts: athleteProfile?.ftp || athleteFtp || 280,
-                                                      lthrBpm: athleteProfile?.lthr || 170,
-                                                      thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm || 250,
-                                                      dateIso: ev.date.slice(0, 10),
-                                                    }}
-                                                    onPushResult={(msg, pushed) =>
-                                                      setWatchPushBanner({
-                                                        text: msg,
-                                                        tone: pushed ? 'ok' : 'warn',
-                                                      })
-                                                    }
-                                                  />
-                                                  <button
-                                                    type="button"
-                                                    data-testid="calendar-export-fit"
-                                                    onClick={() => handleExportPlannedFit(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
-                                                    title="Download Garmin .FIT workout file"
-                                                  >
-                                                    <Download className="w-3 h-3" weight="bold" />
-                                                    <span>.FIT</span>
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    data-testid="calendar-export-zwo"
-                                                    onClick={() => handleExportPlannedZwo(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
-                                                    title="Download Zwift .ZWO workout file"
-                                                  >
-                                                    <Download className="w-3 h-3" weight="bold" />
-                                                    <span>.ZWO</span>
-                                                  </button>
-                                                  {ev.sportCategory === 'Cycling' && (
-                                                    <button
-                                                      type="button"
-                                                      data-testid="calendar-export-erg"
-                                                      onClick={() => handleExportPlannedErg(ev)}
-                                                      className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
-                                                      title="Download TrainerRoad .ERG workout file"
-                                                    >
-                                                      <Download className="w-3 h-3" weight="bold" />
-                                                      <span>.ERG</span>
-                                                    </button>
-                                                  )}
-                                                  <button
-                                                    type="button"
-                                                    data-testid="calendar-share-workout"
-                                                    onClick={() => handleSharePlannedWorkout(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
-                                                    title="Share interactive preview or PNG card"
-                                                  >
-                                                    <ShareNetwork className="w-3 h-3" weight="bold" />
-                                                    <span>Share</span>
-                                                  </button>
-                                                </div>
-                                              </details>
+                                              <CalendarWorkoutExportMenu
+                                                event={ev}
+                                                athleteProfile={athleteProfile}
+                                                athleteFtp={athleteFtp}
+                                                onExportFit={handleExportPlannedFit}
+                                                onExportZwo={handleExportPlannedZwo}
+                                                onExportErg={handleExportPlannedErg}
+                                                onShare={handleSharePlannedWorkout}
+                                                onPushResult={(msg, pushed) =>
+                                                  setWatchPushBanner({
+                                                    text: msg,
+                                                    tone: pushed ? 'ok' : 'warn',
+                                                  })
+                                                }
+                                              />
                                             )}
                                           </div>
                                           {movingEventId === ev.id && onUpdatePlannedEvent && (

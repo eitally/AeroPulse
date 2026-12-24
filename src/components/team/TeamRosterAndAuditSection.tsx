@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -114,6 +115,7 @@ export interface TeamRosterAndAuditSectionProps {
   onBannerMessage: (msg: { tone: 'success' | 'info' | 'error'; text: string } | null) => void;
   onHoverMember?: (membershipId: string) => void;
   onSelectMember?: (membershipId: string) => void;
+  onManageSeasons?: () => void;
   activeMemberId?: string | null;
 }
 
@@ -136,9 +138,11 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   onBannerMessage,
   onHoverMember,
   onSelectMember,
+  onManageSeasons,
   activeMemberId,
 }) => {
   const [busyRosterMemberId, setBusyRosterMemberId] = useState<string | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [isGraduatingClass, setIsGraduatingClass] = useState(false);
   const [showAuditLog, setShowAuditLog] = useState(false);
   const [auditEntries, setAuditEntries] = useState<TeamAuditLogEntry[]>([]);
@@ -677,78 +681,147 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {isActiveTeamCoach && athleteCount > 0 && (
+        <div className="relative flex items-center gap-2">
           <button
             type="button"
-            data-testid="roster-print-ice-binder-btn"
-            onClick={() => {
-              const opened = openEmergencyIceBinderPrintWindow(activeTeam);
-              if (!opened) {
-                onBannerMessage({
-                  tone: 'error',
-                  text: 'Allow pop-ups to print the Emergency ICE Binder.',
-                });
-              }
-            }}
+            data-testid="roster-more-menu-btn"
+            aria-expanded={moreMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMoreMenuOpen((prev) => !prev)}
             className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <FileText className="w-3.5 h-3.5 ap-text-brand" />
-            <span>Print ICE Binder</span>
+            <span>More</span>
+            <ChevronDown className="w-3.5 h-3.5" />
           </button>
-        )}
-        {isActiveTeamCoach && filteredMemberships.length > 0 && (
-          <button
-            type="button"
-            data-testid="roster-export-csv-btn"
-            onClick={handleExportRosterCsv}
-            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 ap-text-brand" />
-            <span>Export Roster CSV</span>
-          </button>
-        )}
-        {canManageGovernance && (
-          <button
-            type="button"
-            data-testid="team-audit-log-btn"
-            onClick={() => void handleToggleAuditLog()}
-            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Lock className="w-3.5 h-3.5 ap-text-brand" />
-            <span>{showAuditLog ? 'Hide Audit Log' : 'Compliance & Audit Log'}</span>
-          </button>
-        )}
 
-        {activeTeam.myRole === 'HEAD_COACH' && targetGradYear !== null && (
-          <button
-            type="button"
-            data-testid="team-graduate-class-btn"
-            disabled={isGraduatingClass}
-            onClick={() => void handleGraduateClass(targetGradYear)}
-            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
-          >
-            {isGraduatingClass
-              ? 'Graduating…'
-              : `Graduate Class of ${targetGradYear}`}
-          </button>
-        )}
-
-        {isActiveTeamCoach &&
-          activeTeam.memberships.some(
-            (m) => m.status === 'INVITED' || m.status === 'OPENED'
-          ) && (
-            <button
-              type="button"
-              disabled={isSendingBulk}
-              onClick={() => handleResendPending('ALL_PENDING')}
-              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          {moreMenuOpen && (
+            <div
+              role="menu"
+              data-testid="roster-more-menu"
+              className="absolute right-0 top-full mt-1.5 z-30 min-w-[228px] rounded-2xl border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] shadow-xl p-1.5 space-y-0.5"
             >
-              <Send className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Nudge All Pending</span>
-            </button>
+              {isActiveTeamCoach && athleteCount > 0 && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="roster-print-ice-binder-btn"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    const opened = openEmergencyIceBinderPrintWindow(activeTeam);
+                    if (!opened) {
+                      onBannerMessage({
+                        tone: 'error',
+                        text: 'Allow pop-ups to print the Emergency ICE Binder.',
+                      });
+                    }
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Print ICE Binder</span>
+                </button>
+              )}
+              {isActiveTeamCoach && filteredMemberships.length > 0 && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="roster-export-csv-btn"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    handleExportRosterCsv();
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Export Roster CSV</span>
+                </button>
+              )}
+              {canManageGovernance && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="team-audit-log-btn"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    void handleToggleAuditLog();
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>{showAuditLog ? 'Hide Audit Log' : 'Compliance & Audit Log'}</span>
+                </button>
+              )}
+              {activeTeam.myRole === 'HEAD_COACH' && targetGradYear !== null && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="team-graduate-class-btn"
+                  disabled={isGraduatingClass}
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    void handleGraduateClass(targetGradYear);
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <span>
+                    {isGraduatingClass
+                      ? 'Graduating…'
+                      : `Graduate Class of ${targetGradYear}`}
+                  </span>
+                </button>
+              )}
+              {onManageSeasons && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="roster-manage-seasons-link"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    onManageSeasons();
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Manage Seasons &amp; History →</span>
+                </button>
+              )}
+              {athleteCount > 0 && staffRowCount > 0 && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="roster-include-staff-toggle"
+                  aria-pressed={includeStaffRows}
+                  onClick={() => {
+                    setIncludeStaffRows((prev) => !prev);
+                    setMoreMenuOpen(false);
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>
+                    {includeStaffRows ? 'Hide Staff Rows' : `Show Staff (${staffRowCount})`}
+                  </span>
+                </button>
+              )}
+              {isActiveTeamCoach &&
+                activeTeam.memberships.some(
+                  (m) => m.status === 'INVITED' || m.status === 'OPENED'
+                ) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={isSendingBulk}
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      handleResendPending('ALL_PENDING');
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-xl text-left text-xs font-medium text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                    <span>Nudge All Pending</span>
+                  </button>
+                )}
+            </div>
           )}
-      </div>
+        </div>
     </div>
 
     {showAuditLog && canManageGovernance && (
@@ -909,33 +982,6 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           </option>
         ))}
       </select>
-      {awaitingParentCount > 0 && (
-        <button
-          type="button"
-          aria-pressed={rosterAwaitingParentOnly}
-          onClick={() => setRosterAwaitingParentOnly((prev) => !prev)}
-          className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-mono font-semibold cursor-pointer ${
-            rosterAwaitingParentOnly ? 'ap-btn-primary' : 'ap-btn-secondary'
-          }`}
-        >
-          Awaiting Parent
-        </button>
-      )}
-      {athleteCount > 0 && staffRowCount > 0 && (
-        <button
-          type="button"
-          data-testid="roster-include-staff-toggle"
-          aria-pressed={includeStaffRows}
-          onClick={() => setIncludeStaffRows((prev) => !prev)}
-          className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-semibold cursor-pointer ${
-            includeStaffRows
-              ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
-              : 'ap-btn-secondary'
-          }`}
-        >
-          {includeStaffRows ? 'Athletes + Staff' : `+ Staff (${staffRowCount})`}
-        </button>
-      )}
     </div>
 
 
@@ -1289,7 +1335,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                   <td className="py-2 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                     {isActiveTeamCoach && (
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <ActionTooltip tip="Edit event group, training pod, status, FERPA photo release, and parent/emergency contacts.">
+                        <ActionTooltip tip="Edit event group, training pod, status, photo permission, and parent/emergency contacts.">
                           <button
                             type="button"
                             data-testid={`roster-edit-contacts-btn-${m.membershipId}`}

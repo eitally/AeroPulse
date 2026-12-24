@@ -191,17 +191,19 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     });
     await page.reload();
 
-    await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
       timeout: 15000,
     });
 
-    // MobileDock & Footer suppressed inside Stopwatch; dedicated bottom thumb bar is visible
+    // Single clean clock & gun button (duplicate bottom thumb bar removed); MobileDock & Footer suppressed
     await expect(page.locator('nav[aria-label="Mobile primary workspaces"]')).toHaveCount(0);
     await expect(page.locator('footer')).toHaveCount(0);
-    const thumbBar = page.getByTestId('stopwatch-mobile-thumb-bar');
-    await expect(thumbBar).toBeVisible();
+    await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toHaveCount(0);
+    const mobileGunBtn = page.getByTestId('stopwatch-gun-btn');
+    await expect(mobileGunBtn).toBeVisible();
 
-    // 4x800m preset + inline rep stepper & quick distance buttons
+    // Open Setup ▾ drawer for preset / rep stepper / distance pills
+    await page.getByTestId('stopwatch-setup-toggle').click();
     const presetSelect = page.getByLabel('Workout Preset');
     await presetSelect.selectOption('4x800');
     await expect(page.getByTestId('stopwatch-rep-count')).toHaveText('4 reps');
@@ -209,12 +211,12 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await expect(page.getByTestId('stopwatch-rep-count')).toHaveText('5 reps');
     await page.getByTestId('stopwatch-dist-400').click();
     await expect(page.getByTestId('stopwatch-dist-400')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('stopwatch-setup-toggle').click();
 
     // Add a runner and test 1-tap Start Gun + Hold-to-Pause protection against accidental tap
     await page.getByLabel('Walk-On Runner Name').fill('Maya Lin');
     await page.getByRole('button', { name: 'Add Runner' }).click();
 
-    const mobileGunBtn = page.getByTestId('stopwatch-mobile-gun-btn');
     await mobileGunBtn.click();
     await expect(mobileGunBtn).toContainText('Hold Pause');
 
@@ -229,6 +231,7 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await page.waitForTimeout(80);
     await runnerCard.click();
     await expect(runnerCard).not.toContainText('Tap Split');
+    await page.getByTestId('stopwatch-setup-toggle').click();
     await page.getByTestId('stopwatch-view-matrix').click();
     const matrix = page.getByTestId('stopwatch-matrix-table');
     await expect(matrix).toBeVisible();

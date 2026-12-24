@@ -531,8 +531,8 @@ describe('Sprint 3C · Coach Parity (GPS Practice Check-In, District AD Overview
       );
       expect(receiptHtml).toContain('One-time on-site distance check only');
       expect(receiptHtml).toContain('your GPS coordinates are never saved or tracked');
-      expect(receiptHtml).toContain('On-Site ✓');
-      expect(receiptHtml).toContain('18m');
+      expect(receiptHtml).toContain('Checked in ✓');
+      expect(receiptHtml).not.toContain('18m');
 
       const pendingTeam: TeamSummaryWithRole = {
         ...mockTeam,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   BellRinging,
@@ -158,9 +158,12 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
   onSendTestPush,
   onToggleDevicePush,
 }) => {
+  const [dismissed, setDismissed] = useState(false);
   const isNative = isNativeCapacitorApp();
   const nativeChannelLabel = getNativePlatform() === 'android' ? 'FCM' : 'APNs';
   const showIosWebHint = !isNative && iosStandaloneNeeded;
+
+  if (dismissed && !pushEnabled && !pushNotice) return null;
 
   const summaryText = pushNotice
     ? pushNotice
@@ -173,7 +176,7 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
           : 'Email fallback active';
 
   return (
-    <div className="shrink-0 min-h-[48px] px-4 py-1 bg-[#EDE9DF]/65 dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
+    <div className="shrink-0 min-h-[40px] px-4 py-1 bg-[#EDE9DF]/55 dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
       <div className="min-w-0 flex items-center gap-2 flex-1">
         {pushEnabled ? (
           <BellRinging
@@ -185,22 +188,22 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
         )}
         <span
           title={summaryText}
-          className="text-xs font-medium text-[#121413] dark:text-[#F6F3EC] truncate"
+          className="text-xs font-medium text-[#57544D] dark:text-[#A39E93] truncate"
         >
           {summaryText}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {pushEnabled && !isSampleDemo && (
           <button
             type="button"
             disabled={pushLoading}
             data-testid="send-test-push-btn"
             onClick={onSendTestPush}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-2.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
-            Test Alert
+            Test
           </button>
         )}
         <button
@@ -209,25 +212,30 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
           data-testid="toggle-device-push-btn"
           aria-pressed={pushEnabled}
           onClick={onToggleDevicePush}
-          className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
+          className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
             pushEnabled
               ? 'ap-status-prime'
-              : 'ap-btn-primary'
+              : 'mr-action-quiet ap-text-brand'
           }`}
         >
-          {pushEnabled ? (
-            <BellRinging className="w-3.5 h-3.5 shrink-0" weight="bold" />
-          ) : (
-            <Bell className="w-3.5 h-3.5 shrink-0" weight="bold" />
-          )}
           <span>
             {pushLoading
               ? 'Updating…'
               : pushEnabled
-                ? `Push Alerts ON${pushCount > 1 ? ` (${pushCount})` : ''}`
-                : 'Enable Device Push'}
+                ? `Push ON${pushCount > 1 ? ` (${pushCount})` : ''}`
+                : 'Enable push'}
           </span>
         </button>
+        {!pushEnabled && (
+          <button
+            type="button"
+            aria-label="Dismiss push alert notice"
+            onClick={() => setDismissed(true)}
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] text-[#57544D] dark:text-[#A39E93] inline-flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );

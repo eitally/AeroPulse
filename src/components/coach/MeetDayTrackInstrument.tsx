@@ -97,6 +97,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const [replayMs, setReplayMs] = useState<number | null>(null);
   const [isReplaying, setIsReplaying] = useState(false);
   const [showMobileOval, setShowMobileOval] = useState(false);
+  const [showMoreInstrumentActions, setShowMoreInstrumentActions] = useState(false);
   const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   const formatHundredthsClock = (ms: number) => {
     const safe = Math.max(0, Math.floor(ms));
@@ -851,28 +852,46 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 </ActionTooltip>
               )}
 
-              {onOpenFullStopwatch && (
-                <ActionTooltip tip="Open the full multi-pod stopwatch with finish chute, wave starts, and lane/weather physics.">
+              {(onOpenFullStopwatch || true) && (
+                <div className="relative">
                   <button
                     type="button"
-                    data-testid="meet-day-full-stopwatch-btn"
-                    onClick={onOpenFullStopwatch}
-                    className="mr-action-quiet rounded-full min-h-[44px] px-3.5 text-xs font-semibold cursor-pointer"
+                    data-testid="meet-day-more-menu-btn"
+                    aria-expanded={showMoreInstrumentActions}
+                    aria-label="More timing options"
+                    onClick={() => setShowMoreInstrumentActions((v) => !v)}
+                    className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] px-3 text-sm font-bold cursor-pointer inline-flex items-center justify-center"
                   >
-                    Full Stopwatch ↗
+                    ⋮
                   </button>
-                </ActionTooltip>
+                  {showMoreInstrumentActions && (
+                    <div className="absolute right-0 mt-1.5 z-30 min-w-[200px] rounded-xl bg-[var(--mr-wb-surface,#FFFFFF)] dark:bg-[#1A1C1B] border border-[var(--mr-wb-hairline-strong)] shadow-lg p-1.5 space-y-1">
+                      {onOpenFullStopwatch && (
+                        <button
+                          type="button"
+                          data-testid="meet-day-full-stopwatch-btn"
+                          onClick={() => {
+                            setShowMoreInstrumentActions(false);
+                            onOpenFullStopwatch();
+                          }}
+                          className="w-full text-left ap-btn-secondary rounded-full min-h-[40px] px-3 text-xs font-semibold cursor-pointer"
+                        >
+                          Full Stopwatch ↗
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="chrono-kb-shortcuts-toggle"
+                        aria-pressed={keyboardShortcutsEnabled}
+                        onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
+                        className="w-full text-left ap-btn-secondary rounded-full min-h-[40px] px-3 font-mono text-2xs font-bold cursor-pointer"
+                      >
+                        {keyboardShortcutLabel}
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
-
-              <button
-                type="button"
-                data-testid="chrono-kb-shortcuts-toggle"
-                aria-pressed={keyboardShortcutsEnabled}
-                onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
-                className="hidden md:inline-flex items-center justify-center whitespace-nowrap ap-btn-secondary rounded-full min-h-[44px] px-3.5 font-mono text-2xs font-bold cursor-pointer"
-              >
-                {keyboardShortcutLabel}
-              </button>
             </div>
           </div>
         </div>
@@ -988,9 +1007,13 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 <button
                   type="button"
                   data-testid="meet-day-save-next-btn"
-                  disabled={isSavingHeat}
+                  disabled={isSavingHeat || (effectiveIsPractice && totalRecordedRunners === 0)}
                   onClick={onSaveAndNext}
-                  className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className={`${
+                    effectiveIsPractice && totalRecordedRunners > 0
+                      ? 'ap-btn-primary'
+                      : 'ap-btn-secondary'
+                  } rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 py-1 text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
                 >
                   {isSavingHeat
                     ? 'Saving…'

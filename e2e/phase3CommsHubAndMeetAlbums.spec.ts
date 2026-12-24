@@ -37,12 +37,14 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await expect(page.getByTestId('comms-tab-announcements')).toBeVisible();
     await expect(page.getByTestId('comms-tab-workout-notes')).toBeVisible();
 
-    // 2. Whole Team message: open Got It Read Receipts popover + Copy Remind
+    // 2. Whole Team message: open ⋯ menu -> Got It Read Receipts popover + Copy Remind
+    await drawer.locator('[data-testid^="msg-actions-menu-btn-"]').first().click();
     const firstReceiptBtn = drawer.locator('[data-testid^="msg-read-receipts-btn-"]').first();
     await firstReceiptBtn.click();
     await expect(page.getByTestId('msg-read-receipts-popover')).toBeVisible();
     await expect(page.getByTestId('msg-read-receipts-popover')).toContainText('Acknowledged');
 
+    await drawer.locator('[data-testid^="msg-actions-menu-btn-"]').first().click();
     const firstCopyRemindBtn = drawer.locator('[data-testid^="msg-copy-remind-btn-"]').first();
     await firstCopyRemindBtn.click();
     await expect(drawer).toContainText('Copied');

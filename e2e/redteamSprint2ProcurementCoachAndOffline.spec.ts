@@ -42,7 +42,7 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     if (isMobile) {
       await page.getByTestId('coach-today-time-practice-btn').click();
     } else {
-      await page.getByTestId('quick-ops-workouts-btn').click();
+      await page.getByTestId('coach-subtab-workouts').click();
     }
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
@@ -59,7 +59,7 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     }
     await library.getByTestId('library-load-template-btn').first().click();
     if (isMobile) {
-      await page.getByRole('button', { name: /Export \/ More/i }).click();
+      await page.getByTestId('clipboard-export-more-btn').click();
       await page.getByTestId('mobile-clipboard-actions-sheet').getByRole('button', { name: /Save to Team Library/i }).click();
     } else {
       await page.getByTestId('clipboard-save-library-btn').click();
@@ -78,7 +78,7 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await expect(page.getByTestId('guardian-safety-alerts-banner')).toContainText('Maya Chen');
 
     // Post Guardian-CC Workout Comment
-    await expect(page.getByTestId('guardian-cc-badge')).toContainText('Parent/Guardian CC Active');
+    await expect(page.getByTestId('guardian-cc-badge')).toContainText('Parent copied');
     const note = 'Keep aerobic pace controlled on grass loop today.';
     await page.getByTestId('workout-comment-input').fill(note);
     await page.getByTestId('workout-comment-submit').click();
@@ -97,6 +97,7 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
         'GUARDIAN_SAFETY_ALERT_SENT'
       );
     } else {
+      await page.getByTestId('roster-more-menu-btn').click();
       await page.getByTestId('team-audit-log-btn').click();
       await expect(page.getByTestId('team-audit-log-panel')).toBeVisible();
       await expect(page.getByTestId('team-audit-log-panel')).toContainText(

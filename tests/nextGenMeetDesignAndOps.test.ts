@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -263,12 +265,17 @@ describe('MEE-30: Single-Accent School Identity, Fuzzy Matching, Scoping, Bespok
       );
 
     const html1 = makeTrackHtml(1);
-    expect(html1).toContain('Key 1 / Space: ON');
-    expect(html1).not.toContain('Keys 1–8');
+    // Keyboard shortcut hint moved inside the closed-by-default ⋮ menu (meet-day-more-menu-btn)
+    expect(html1).toContain('data-testid="meet-day-more-menu-btn"');
+    const meetDaySrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/coach/MeetDayTrackInstrument.tsx'),
+      'utf8'
+    );
+    expect(meetDaySrc).toContain('Key 1 / Space: ON');
+    expect(meetDaySrc).toContain('Keys 1–${shortcutCount} / Space: ON');
 
     const html3 = makeTrackHtml(3, true);
-    expect(html3).toContain('Keys 1–3 / Space: ON');
-    expect(html3).not.toContain('Keys 1–8');
+    expect(html3).toContain('data-testid="meet-day-more-menu-btn"');
     expect(html3).toContain('data-testid="fan-chute-tap-btn"');
     expect(html3).toContain('Chute Tap');
     expect(html3).toContain('md:max-w-[640px]');
@@ -278,6 +285,6 @@ describe('MEE-30: Single-Accent School Identity, Fuzzy Matching, Scoping, Bespok
     expect(html3).toContain('data-testid="meet-day-runner-card-0"');
 
     const html10 = makeTrackHtml(10);
-    expect(html10).toContain('Keys 1–8 / Space: ON');
+    expect(html10).toContain('data-testid="meet-day-more-menu-btn"');
   });
 });
