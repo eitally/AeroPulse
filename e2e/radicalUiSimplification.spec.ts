@@ -235,10 +235,15 @@ test.describe('Radical UI Simplification Guardrails (Desktop 1440×900 & Mobile 
       await expect(page.getByTestId('desktop-live-dossier-rail')).toHaveCount(0);
     }
 
-    // Stopwatch via Time Practice: 1 clock / Start Gun inside Practice > Timer, zero duplicate mobile bottom bar
+    // Stopwatch via Time Practice: 1 clock / Start Gun inside Practice > Track, clean 2-way Track | Field tablist (no Waves tab)
     await page.getByTestId('coach-today-time-practice-btn').click();
     const gunBtn = page.getByTestId('meet-day-gun-btn').or(page.getByTestId('stopwatch-gun-btn'));
     await expect(gunBtn).toBeVisible({ timeout: 10000 });
+    const practiceTablist = page.locator('[role="tablist"][aria-label="Practice timing instrument"]');
+    const practiceTabs = practiceTablist.getByRole('tab');
+    await expect(practiceTabs).toHaveCount(2);
+    await expect(practiceTabs).toHaveText([/Track/i, /Field/i]);
+    await expect(practiceTablist.getByRole('tab', { name: /Waves/i })).toHaveCount(0);
     await assertNoHorizontalOverflow(page, 'Coach Stopwatch');
     expect(await gunBtn.count()).toBe(1);
     await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toHaveCount(0);
@@ -260,6 +265,16 @@ test.describe('Radical UI Simplification Guardrails (Desktop 1440×900 & Mobile 
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
+
+    // XC-only Practice: 0 redundant mode tabs in header
+    await page.goto('/?sample=coach&program=xc');
+    await expect(page.getByTestId('coach-today-time-practice-btn')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('coach-today-time-practice-btn').click();
+    await expect(page.getByTestId('meet-day-gun-btn')).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.locator('[role="tablist"][aria-label="Practice timing instrument"] [role="tab"]')
+    ).toHaveCount(0);
+    await assertNoHorizontalOverflow(page, 'XC Practice Live');
 
     expect(errors).toEqual([]);
   });
@@ -371,9 +386,16 @@ test.describe('Mobile Trackside One-Hand Polish (390×844, touch)', () => {
     expect(liveCardsAboveDock).toBeGreaterThanOrEqual(4);
     await assertNoHorizontalOverflow(page, 'Mobile Practice Live');
 
-    // 2. Stopwatch (Waves): 0 stuck dark tooltips + >= 6 runner cards above y=788
-    await page.locator('button', { hasText: /Waves/i }).first().click();
+    // 2. Stopwatch (Waves & Finish Chute via ⋮ menu): 0 stuck dark tooltips + >= 6 runner cards above y=788
+    const practiceTablist = page.locator('[role="tablist"][aria-label="Practice timing instrument"]');
+    await expect(practiceTablist.getByRole('tab')).toHaveCount(2);
+    await expect(practiceTablist.getByRole('tab', { name: /Waves/i })).toHaveCount(0);
+    await page.getByTestId('meet-day-more-menu-btn').click();
+    const wavesMenuItem = page.getByTestId('meet-day-full-stopwatch-btn');
+    await expect(wavesMenuItem).toContainText(/Waves & Finish Chute/i);
+    await wavesMenuItem.click();
     await expect(page.getByTestId('runner-card-0')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('practice-mode-track')).toContainText(/Practice Timer/i);
     await page.waitForTimeout(400);
     const swCheck = await page.evaluate((dockTop) => {
       const tooltips = Array.from(document.querySelectorAll('[role="tooltip"]')).filter((el) => {

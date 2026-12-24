@@ -24,7 +24,7 @@ import type { StopwatchOutboxFlushResult, StopwatchSaveResult } from '../../util
 import { MeetDayTrackInstrument } from './MeetDayTrackInstrument';
 import { MobileBottomSheet } from '../MobileBottomSheet';
 import { ActionTooltip } from '../ui/ActionTooltip';
-import { Check, CheckCircle2, Search, SlidersHorizontal, Target, Timer } from '../icons/PhosphorIcons';
+import { CheckCircle2, Search, SlidersHorizontal, Target, Timer } from '../icons/PhosphorIcons';
 
 const PRACTICE_LIVE_CLOCK_STORAGE_KEY = 'meetready_practice_live_clock_v1';
 
@@ -675,52 +675,51 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             </button>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Practice timing instrument"
-            className="mr-segmented-control min-w-0 shrink-0"
-          >
-            <ActionTooltip tip="Time track intervals and repeats with our live oval chronometer and tap-to-split lane strips.">
-              <button
-                type="button"
-                role="tab"
-                data-testid="practice-mode-track"
-                aria-selected={practiceSurface === 'TRACK'}
-                onClick={() => setPracticeSurface('TRACK')}
-                className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
+          {practiceSurface === 'ADVANCED_STOPWATCH' ? (
+            <button
+              type="button"
+              data-testid="practice-mode-track"
+              onClick={() => setPracticeSurface('TRACK')}
+              className="ap-btn-secondary rounded-full min-h-[44px] md:min-h-[34px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              ← Practice Timer
+            </button>
+          ) : (
+            !isXcOnlyTeam && (
+              <div
+                role="tablist"
+                aria-label="Practice timing instrument"
+                className="mr-segmented-control min-w-0 shrink-0"
               >
-                <Timer className="w-3.5 h-3.5 shrink-0" />
-                <span>{isXcOnlyTeam ? 'Timer' : 'Track'}</span>
-              </button>
-            </ActionTooltip>
-            {!isXcOnlyTeam && (
-              <ActionTooltip tip="Record practice jumps, throws, and vault progressions with voice dictation and crossbar tracking.">
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="practice-mode-field"
-                  aria-selected={practiceSurface === 'FIELD'}
-                  onClick={() => setPracticeSurface('FIELD')}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
-                >
-                  <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>Field</span>
-                </button>
-              </ActionTooltip>
-            )}
-            <ActionTooltip tip="Switch to multi-pod staggered waves, finish chute queue, and lane/weather physics stopwatch.">
-              <button
-                type="button"
-                role="tab"
-                data-testid="practice-mode-advanced"
-                aria-selected={practiceSurface === 'ADVANCED_STOPWATCH'}
-                onClick={() => setPracticeSurface('ADVANCED_STOPWATCH')}
-                className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
-              >
-                <span>Waves</span>
-              </button>
-            </ActionTooltip>
-          </div>
+                <ActionTooltip tip="Time track intervals and repeats with our live oval chronometer and tap-to-split lane strips.">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="practice-mode-track"
+                    aria-selected={practiceSurface === 'TRACK'}
+                    onClick={() => setPracticeSurface('TRACK')}
+                    className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
+                  >
+                    <Timer className="w-3.5 h-3.5 shrink-0" />
+                    <span>Track</span>
+                  </button>
+                </ActionTooltip>
+                <ActionTooltip tip="Record practice jumps, throws, and vault progressions with voice dictation and crossbar tracking.">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="practice-mode-field"
+                    aria-selected={practiceSurface === 'FIELD'}
+                    onClick={() => setPracticeSurface('FIELD')}
+                    className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
+                  >
+                    <Target className="w-3.5 h-3.5 shrink-0" />
+                    <span>Field</span>
+                  </button>
+                </ActionTooltip>
+              </div>
+            )
+          )}
         </div>
 
         {/* Desktop (md+) Workout Selector + Training Pod Filter */}
@@ -936,7 +935,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         isOpen={showMobileFilterSheet}
         onClose={() => setShowMobileFilterSheet(false)}
         testId="mobile-practice-filter-sheet"
-        title="Practice Filter & Waves"
+        title="Practice Options"
         subtitle={activeWorkout?.name || "Today's Practice"}
         footer={
           <div className="flex items-center gap-2">
@@ -961,61 +960,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         }
       >
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-              Timing Instrument
-            </div>
-            <div className="mr-mobile-divider-list">
-              {(
-                [
-                  {
-                    id: 'TRACK' as const,
-                    label: isXcOnlyTeam ? 'Practice Timer' : 'Track Timer',
-                    desc: 'Live oval clock & tap-to-split lane rows',
-                  },
-                  ...(!isXcOnlyTeam
-                    ? [
-                        {
-                          id: 'FIELD' as const,
-                          label: 'Field Marks',
-                          desc: 'Jumps, throws & vault progression sheet',
-                        },
-                      ]
-                    : []),
-                  {
-                    id: 'ADVANCED_STOPWATCH' as const,
-                    label: 'Multi-Pod Waves',
-                    desc: 'Staggered waves, finish chute & lane physics',
-                  },
-                ]
-              ).map((opt) => {
-                const active = practiceSurface === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setPracticeSurface(opt.id);
-                      setShowMobileFilterSheet(false);
-                    }}
-                    className="mr-mobile-divider-row w-full text-left cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
-                        {opt.label}
-                      </div>
-                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                        {opt.desc}
-                      </div>
-                    </div>
-                    {active && <Check className="w-4 h-4 ap-text-brand shrink-0" weight="bold" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
+          <div className="space-y-3">
             {practiceWorkouts.length > 0 ? (
               <label className="flex flex-col gap-1 text-xs">
                 <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
@@ -1114,6 +1059,22 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
               </label>
             )}
           </div>
+
+          {practiceSurface !== 'ADVANCED_STOPWATCH' && (
+            <div className="pt-3 border-t border-[var(--mr-wb-hairline)]">
+              <button
+                type="button"
+                data-testid="practice-mode-advanced"
+                onClick={() => {
+                  setPracticeSurface('ADVANCED_STOPWATCH');
+                  setShowMobileFilterSheet(false);
+                }}
+                className="w-full min-h-[44px] rounded-full mr-action-quiet px-3 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center justify-center cursor-pointer"
+              >
+                Waves &amp; Finish Chute ↗
+              </button>
+            </div>
+          )}
         </div>
       </MobileBottomSheet>
     </div>

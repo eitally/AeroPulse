@@ -906,9 +906,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                         setShowMoreInstrumentActions(false);
                         onOpenFullStopwatch();
                       }}
-                      className="w-full text-left ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[40px] px-3 text-xs font-semibold cursor-pointer"
+                      className="w-full text-left ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[40px] px-3 text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >
-                      Full Stopwatch ↗
+                      Waves &amp; Finish Chute ↗
                     </button>
                   )}
                   <button

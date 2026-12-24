@@ -56,9 +56,12 @@ async function openCoachStopwatchSubTab(page: Page) {
     await expect(subTabBtn).toBeVisible({ timeout: 10000 });
     await subTabBtn.click();
   }
-  const advancedTab = page.getByTestId('practice-mode-advanced');
-  await expect(advancedTab).toBeVisible({ timeout: 10000 });
-  await advancedTab.click();
+  const moreMenuBtn = page.getByTestId('meet-day-more-menu-btn');
+  await expect(moreMenuBtn).toBeVisible({ timeout: 10000 });
+  await moreMenuBtn.click();
+  const wavesBtn = page.getByTestId('meet-day-full-stopwatch-btn');
+  await expect(wavesBtn).toBeVisible({ timeout: 10000 });
+  await wavesBtn.click();
   await expect(masterClock).toBeVisible({ timeout: 10000 });
 }
 

@@ -434,7 +434,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
       await mobileDock.getByRole('button', { name: 'Practice' }).click();
-      await page.getByTestId('practice-mode-advanced').click();
+      await page.getByTestId('meet-day-more-menu-btn').click();
+      await page.getByTestId('meet-day-full-stopwatch-btn').click();
       await expect(page.getByRole('heading', { name: 'Stopwatch' })).toBeVisible({
         timeout: 10000,
       });
