@@ -340,3 +340,124 @@ test.describe('Radical UI Simplification Guardrails (Desktop 1440×900 & Mobile 
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Mobile Trackside One-Hand Polish (390×844, touch)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('Practice Live, Stopwatch Waves, Meet Day, Meets Step 1, and Builder keep key controls above bottom dock (y=788)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'Mobile trackside layout test');
+    const DOCK_TOP = 788;
+    const errors = trackConsoleErrors(page);
+
+    // 1. Practice Live: Start Gun (count=1) + >= 4 runner tap cards above y=788
+    await page.goto('/?sample=coach');
+    await expect(page.getByTestId('coach-today-time-practice-btn')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('coach-today-time-practice-btn').click();
+    const liveGun = page.getByTestId('meet-day-gun-btn');
+    await expect(liveGun).toBeVisible({ timeout: 10000 });
+    expect(await liveGun.count()).toBe(1);
+    const liveGunBox = await liveGun.boundingBox();
+    expect(liveGunBox).not.toBeNull();
+    expect(liveGunBox!.y + liveGunBox!.height).toBeLessThanOrEqual(DOCK_TOP);
+    const liveCardsAboveDock = await page.evaluate((dockTop) => {
+      return Array.from(document.querySelectorAll('[data-testid^="meet-day-runner-card-"]')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= dockTop;
+      }).length;
+    }, DOCK_TOP);
+    expect(liveCardsAboveDock).toBeGreaterThanOrEqual(4);
+    await assertNoHorizontalOverflow(page, 'Mobile Practice Live');
+
+    // 2. Stopwatch (Waves): 0 stuck dark tooltips + >= 6 runner cards above y=788
+    await page.locator('button', { hasText: /Waves/i }).first().click();
+    await expect(page.getByTestId('runner-card-0')).toBeVisible({ timeout: 10000 });
+    await page.waitForTimeout(400);
+    const swCheck = await page.evaluate((dockTop) => {
+      const tooltips = Array.from(document.querySelectorAll('[role="tooltip"]')).filter((el) => {
+        const st = window.getComputedStyle(el);
+        return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity) > 0 && el.getBoundingClientRect().height > 0;
+      }).length;
+      const cardsAboveDock = Array.from(document.querySelectorAll('[data-testid^="runner-card-"]')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= dockTop;
+      }).length;
+      return { tooltips, cardsAboveDock };
+    }, DOCK_TOP);
+    expect(swCheck.tooltips).toBe(0);
+    expect(swCheck.cardsAboveDock).toBeGreaterThanOrEqual(6);
+    await assertNoHorizontalOverflow(page, 'Mobile Stopwatch Waves');
+
+    // 3. Meet Day: full meet name, compact event switcher, collapsed order of events, gun + lane above y=788
+    await page.getByTestId('mobile-dock-coach-team_plan').click();
+    const meetDayMode = page.getByTestId('meets-mode-meetday');
+    if (await meetDayMode.isVisible().catch(() => false)) {
+      await meetDayMode.click();
+    } else {
+      await page.getByRole('button', { name: /Meet Day/i }).first().click();
+    }
+    await expect(page.getByTestId('coach-meet-day-console')).toBeVisible({ timeout: 10000 });
+    const meetSelect = page.getByTestId('meet-day-meet-select');
+    await expect(meetSelect).toBeVisible();
+    const meetSelectBox = await meetSelect.boundingBox();
+    expect(meetSelectBox).not.toBeNull();
+    expect(meetSelectBox!.width).toBeGreaterThanOrEqual(300);
+    const eventsToggle = page.getByTestId('meet-day-mobile-events-toggle');
+    await expect(eventsToggle).toBeVisible();
+    await expect(page.getByTestId('meet-day-order-of-events')).toBeHidden();
+    await eventsToggle.click();
+    await expect(page.getByTestId('meet-day-order-of-events')).toBeVisible();
+    await eventsToggle.click();
+    await expect(page.getByTestId('meet-day-order-of-events')).toBeHidden();
+    const mdGunBox = await page.getByTestId('meet-day-gun-btn').boundingBox();
+    const mdLaneBox = await page.getByTestId('meet-day-runner-card-0').boundingBox();
+    expect(mdGunBox).not.toBeNull();
+    expect(mdLaneBox).not.toBeNull();
+    expect(mdGunBox!.y + mdGunBox!.height).toBeLessThanOrEqual(DOCK_TOP);
+    expect(mdLaneBox!.y + mdLaneBox!.height).toBeLessThanOrEqual(DOCK_TOP);
+    await assertNoHorizontalOverflow(page, 'Mobile Meet Day');
+
+    // 4. Meets Step 1: >= 3 athlete rows visible above y=788 & pinned Next CTA accessible
+    const planMode = page.getByTestId('meets-mode-plan');
+    if (await planMode.isVisible().catch(() => false)) {
+      await planMode.click();
+    } else {
+      await page.getByRole('button', { name: /Edit Plan/i }).click();
+    }
+    const nextBtn = page.getByTestId('step1-next-heats-btn');
+    await expect(nextBtn).toBeVisible({ timeout: 10000 });
+    expect(await nextBtn.count()).toBe(1);
+    const nextBox = await nextBtn.boundingBox();
+    expect(nextBox).not.toBeNull();
+    expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(DOCK_TOP);
+    const step1RowsVisible = await page.evaluate((limitY) => {
+      return Array.from(document.querySelectorAll('[data-testid^="step1-athlete-row-"]')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= limitY;
+      }).length;
+    }, Math.min(DOCK_TOP, nextBox!.y));
+    expect(step1RowsVisible).toBeGreaterThanOrEqual(3);
+    await assertNoHorizontalOverflow(page, 'Mobile Meets Step 1');
+
+    // 5. Practice Builder: clipboard-assign-workout-btn visible above y=788 before pods toggle
+    await page.getByTestId('mobile-dock-coach-workouts').click();
+    await page.getByTestId('training-subtab-builder').click();
+    const assignBtn = page.getByTestId('clipboard-assign-workout-btn');
+    await expect(assignBtn).toBeVisible({ timeout: 10000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const assignBox = await assignBtn.boundingBox();
+    expect(assignBox).not.toBeNull();
+    expect(assignBox!.y + assignBox!.height).toBeLessThanOrEqual(DOCK_TOP);
+    const assignBeforePods = await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="clipboard-assign-workout-btn"]');
+      const pods = document.querySelector('[data-testid="clipboard-toggle-pods"]');
+      return Boolean(btn && pods && (btn.compareDocumentPosition(pods) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    expect(assignBeforePods).toBe(true);
+    await assertNoHorizontalOverflow(page, 'Mobile Practice Builder');
+
+    expect(errors).toEqual([]);
+  });
+});

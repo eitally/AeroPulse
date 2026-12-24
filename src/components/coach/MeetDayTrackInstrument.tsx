@@ -327,21 +327,37 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           : `Keys 1–${shortcutCount}: OFF`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       {/* Trackside Instrument Stage: Complies with Selected Light / Dark Theme */}
       <div
         data-testid="meet-day-track-instrument"
-        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514] text-ap-ink dark:text-[#F7F5F0] border border-black/[0.08] dark:border-white/[0.12] p-3.5 sm:p-5 space-y-3.5 shadow-sm"
+        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514] text-ap-ink dark:text-[#F7F5F0] border border-black/[0.08] dark:border-white/[0.12] p-2.5 sm:p-5 space-y-2 sm:space-y-3.5 shadow-sm"
       >
-        <div className="grid grid-cols-1 md:grid-cols-[164px_1fr] gap-5 items-center">
-          {/* Tactile 60s Radial-Sweep Chronometer (0.01s Precision) */}
-          <div className="relative w-[132px] h-[132px] md:w-[152px] md:h-[152px] mx-auto md:mx-0 flex items-center justify-center shrink-0">
+        <div className="flex flex-wrap md:grid md:grid-cols-[164px_1fr] gap-x-2 gap-y-2 md:gap-x-5 md:gap-y-3 items-center">
+          {/* Event Heading (mobile: compact row 1; desktop: right column row 1) */}
+          <div className="w-full min-w-0 md:col-start-2 md:row-start-1 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-sm sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
+                {item.divisionLabel &&
+                item.divisionLabel.toLowerCase().startsWith(item.eventCode.toLowerCase())
+                  ? item.divisionLabel
+                  : `${item.eventCode} · ${item.divisionLabel}`}
+              </div>
+              <div className="text-2xs sm:text-xs leading-snug text-ap-muted dark:text-ap-muted-dark truncate">
+                {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
+                runner{item.athletes.length === 1 ? '' : 's'}
+              </div>
+            </div>
+          </div>
+
+          {/* Clock Readout: compact inline value on mobile (< md), 60s Radial-Sweep Chronometer on md+ */}
+          <div className="relative flex items-center justify-center shrink-0 md:col-start-1 md:row-start-1 md:row-span-3 md:w-[152px] md:h-[152px] md:mx-0">
             <svg
               width="132"
               height="132"
               viewBox="0 0 168 168"
               aria-hidden="true"
-              className="absolute inset-0 w-full h-full -rotate-90"
+              className="hidden md:block absolute inset-0 w-full h-full -rotate-90"
             >
               <circle
                 cx="84"
@@ -364,14 +380,14 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 strokeDashoffset={dashOffset.toFixed(1)}
               />
             </svg>
-            <div className="relative z-10 text-center">
+            <div className="relative z-10 md:text-center">
               <div
                 data-testid="meet-day-live-clock"
-                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-ap-ink dark:text-[#F7F5F0]"
+                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-ap-ink dark:text-[#F7F5F0] min-w-[58px] md:min-w-0"
               >
                 {formatHundredthsClock(effectiveElapsedMs)}
               </div>
-              <div className="mt-1 text-2xs font-semibold uppercase tracking-widest text-ap-muted dark:text-ap-muted-dark">
+              <div className="hidden md:block mt-1 text-2xs font-semibold uppercase tracking-widest text-ap-muted dark:text-ap-muted-dark">
                 {replayMs !== null
                   ? 'Replay'
                   : running
@@ -380,44 +396,20 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       ? 'Paused'
                       : 'Ready'}
               </div>
-              <div className="mt-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+              <div className="hidden md:block mt-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 {maxSplits === 1 ? '1 finish' : `${maxSplits} splits max`}
               </div>
             </div>
           </div>
 
-          {/* Right Side of Instrument: Heading + Enlarged Desktop 400m Oval + Controls */}
-          <div className="space-y-3 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-base sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
-                  {item.divisionLabel &&
-                  item.divisionLabel.toLowerCase().startsWith(item.eventCode.toLowerCase())
-                    ? item.divisionLabel
-                    : `${item.eventCode} · ${item.divisionLabel}`}
-                </div>
-                <div className="text-xs leading-snug text-ap-muted dark:text-ap-muted-dark sm:truncate">
-                  {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
-                  runner{item.athletes.length === 1 ? '' : 's'}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowMobileOval((v) => !v)}
-                className="md:hidden ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs font-mono font-bold shrink-0 cursor-pointer"
-              >
-                {showMobileOval ? 'Hide Oval' : 'Oval'}
-              </button>
-            </div>
-
-            {/* Custom 400m Stadium Oval Track SVG (Enlarged on desktop, collapsible on mobile) */}
-            <svg
-              data-testid="meet-day-oval-svg"
-              viewBox="0 0 380 148"
-              role="img"
-              aria-label={`Live 400m oval track view for ${item.eventCode}`}
-              className={`${showMobileOval ? 'block' : 'hidden md:block'} w-full max-w-[600px] md:max-w-[640px] max-h-[248px] h-auto`}
-            >
+          {/* Custom 400m Stadium Oval Track SVG (Enlarged on desktop, collapsible via ⋮ menu on mobile) */}
+          <svg
+            data-testid="meet-day-oval-svg"
+            viewBox="0 0 380 148"
+            role="img"
+            aria-label={`Live 400m oval track view for ${item.eventCode}`}
+            className={`${showMobileOval ? 'block order-last w-full' : 'hidden md:block'} md:order-none md:col-start-2 md:row-start-2 w-full max-w-[600px] md:max-w-[640px] max-h-[248px] h-auto`}
+          >
               {/* Outer 400m Mondo Clay Track Surface */}
               <rect
                 x={(OVAL_CX1 - trackOuterR).toFixed(1)}
@@ -745,161 +737,201 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               })}
             </svg>
 
-            {/* Primary Control Row: Strict 1 Primary Color + Quiet Neutral Secondary + Hover Tooltips */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-              <div className={onChuteTap ? 'col-span-2 sm:col-span-1 w-full sm:w-auto' : ''}>
-                <ActionTooltip
-                  tip={
-                    running
-                      ? 'Pause the live heat clock without clearing recorded splits.'
-                      : elapsedMs > 0
-                        ? 'Resume timing this heat from the paused clock.'
-                        : 'Fire the starting gun to begin timing all runners in this heat.'
-                  }
-                >
-                  <button
-                    type="button"
-                    data-testid="meet-day-gun-btn"
-                    onPointerDown={(e) => {
-                      lastGunPointerTypeRef.current = e.pointerType || '';
-                    }}
-                    onClick={() => {
-                      if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
-                        setConfirmTouchPause(true);
-                        triggerNativeHaptic('WARNING');
-                        if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
-                          window.clearTimeout(confirmTouchPauseTimerRef.current);
-                        }
-                        if (typeof window !== 'undefined') {
-                          confirmTouchPauseTimerRef.current = window.setTimeout(() => {
-                            setConfirmTouchPause(false);
-                            confirmTouchPauseTimerRef.current = null;
-                          }, 2500);
-                        }
-                        return;
-                      }
-                      if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
-                        window.clearTimeout(confirmTouchPauseTimerRef.current);
-                        confirmTouchPauseTimerRef.current = null;
-                      }
-                      setConfirmTouchPause(false);
-                      triggerNativeHaptic('MEDIUM');
-                      onToggleGun();
-                    }}
-                    className={`ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                      onChuteTap ? 'w-full sm:w-auto' : ''
-                    }`}
-                  >
-                    <Timer className="w-4 h-4" />
-                    <span>
-                      {running
-                        ? confirmTouchPause
-                          ? 'Tap again to Pause'
-                          : 'Pause Clock'
-                        : elapsedMs > 0
-                          ? 'Resume'
-                          : 'Start Gun'}
-                    </span>
-                  </button>
-                </ActionTooltip>
-              </div>
-
-              <ActionTooltip tip="Stop the clock and clear all unsaved splits for this heat (requires 2 taps when clock/splits are active).">
+          {/* Primary Control Row: Single-row inline with clock on mobile, right column row 3 on md+ */}
+          <div className="flex-1 min-w-0 flex flex-wrap md:flex-wrap items-center justify-end sm:justify-start gap-1.5 sm:gap-2 md:col-start-2 md:row-start-3">
+            <div className={onChuteTap ? 'w-full sm:w-auto' : 'shrink-0'}>
+              <ActionTooltip
+                tip={
+                  running
+                    ? 'Pause the live heat clock without clearing recorded splits.'
+                    : elapsedMs > 0
+                      ? 'Resume timing this heat from the paused clock.'
+                      : 'Fire the starting gun to begin timing all runners in this heat.'
+                }
+              >
                 <button
                   type="button"
-                  data-testid="meet-day-reset-btn"
-                  onClick={handleResetClick}
-                  className={`min-h-[44px] w-full sm:w-auto justify-center px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                    confirmReset
-                      ? 'ap-status-caution font-bold'
-                      : 'ap-btn-secondary'
+                  data-testid="meet-day-gun-btn"
+                  onPointerDown={(e) => {
+                    lastGunPointerTypeRef.current = e.pointerType || '';
+                  }}
+                  onClick={() => {
+                    if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
+                      setConfirmTouchPause(true);
+                      triggerNativeHaptic('WARNING');
+                      if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+                        window.clearTimeout(confirmTouchPauseTimerRef.current);
+                      }
+                      if (typeof window !== 'undefined') {
+                        confirmTouchPauseTimerRef.current = window.setTimeout(() => {
+                          setConfirmTouchPause(false);
+                          confirmTouchPauseTimerRef.current = null;
+                        }, 2500);
+                      }
+                      return;
+                    }
+                    if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+                      window.clearTimeout(confirmTouchPauseTimerRef.current);
+                      confirmTouchPauseTimerRef.current = null;
+                    }
+                    setConfirmTouchPause(false);
+                    triggerNativeHaptic('MEDIUM');
+                    onToggleGun();
+                  }}
+                  className={`ap-btn-primary rounded-full !min-h-[44px] px-3 sm:px-5 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer ${
+                    onChuteTap ? 'w-full sm:w-auto' : ''
                   }`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{confirmReset ? 'Tap again to confirm Reset' : 'Reset'}</span>
+                  <Timer className="w-4 h-4 shrink-0" />
+                  <span>
+                    {running ? (
+                      confirmTouchPause ? (
+                        <>
+                          <span className="sm:hidden">Tap to Pause</span>
+                          <span className="hidden sm:inline">Tap again to Pause</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Pause</span>
+                          <span className="hidden sm:inline">Pause Clock</span>
+                        </>
+                      )
+                    ) : elapsedMs > 0 ? (
+                      'Resume'
+                    ) : (
+                      'Start Gun'
+                    )}
+                  </span>
                 </button>
               </ActionTooltip>
+            </div>
 
-              {onChuteTap && (
-                <ActionTooltip tip="Finish chute: tap each time a runner crosses the line to queue exact times in order, then assign athlete names below.">
-                  <button
-                    type="button"
-                    data-testid="fan-chute-tap-btn"
-                    onClick={onChuteTap}
-                    className="ap-btn-secondary rounded-full min-h-[44px] w-full sm:w-auto justify-center px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                    <span>Chute Tap</span>
-                    {chuteQueueCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none">
-                        {chuteQueueCount}
-                      </span>
-                    )}
-                  </button>
-                </ActionTooltip>
-              )}
-
-              {onDelegateQr && (
-                <ActionTooltip tip="Show a zero-login QR pass so an assistant coach or parent volunteer can time this heat from their phone.">
-                  <button
-                    type="button"
-                    data-testid="meet-day-delegate-qr-btn"
-                    onClick={onDelegateQr}
-                    className="ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs font-semibold cursor-pointer"
-                  >
-                    Delegate (QR)
-                  </button>
-                </ActionTooltip>
-              )}
-
-              {(onOpenFullStopwatch || true) && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    data-testid="meet-day-more-menu-btn"
-                    aria-expanded={showMoreInstrumentActions}
-                    aria-label="More timing options"
-                    onClick={() => setShowMoreInstrumentActions((v) => !v)}
-                    className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] px-3 text-sm font-bold cursor-pointer inline-flex items-center justify-center"
-                  >
-                    ⋮
-                  </button>
-                  {showMoreInstrumentActions && (
-                    <div className="absolute right-0 mt-1.5 z-30 min-w-[200px] rounded-xl bg-[var(--mr-wb-surface,#FFFFFF)] dark:bg-[#1A1C1B] border border-[var(--mr-wb-hairline-strong)] shadow-lg p-1.5 space-y-1">
-                      {onOpenFullStopwatch && (
-                        <button
-                          type="button"
-                          data-testid="meet-day-full-stopwatch-btn"
-                          onClick={() => {
-                            setShowMoreInstrumentActions(false);
-                            onOpenFullStopwatch();
-                          }}
-                          className="w-full text-left ap-btn-secondary rounded-full min-h-[40px] px-3 text-xs font-semibold cursor-pointer"
-                        >
-                          Full Stopwatch ↗
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        data-testid="chrono-kb-shortcuts-toggle"
-                        aria-pressed={keyboardShortcutsEnabled}
-                        onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
-                        className="w-full text-left ap-btn-secondary rounded-full min-h-[40px] px-3 font-mono text-2xs font-bold cursor-pointer"
-                      >
-                        {keyboardShortcutLabel}
-                      </button>
-                    </div>
+            <ActionTooltip tip="Stop the clock and clear all unsaved splits for this heat (requires 2 taps when clock/splits are active).">
+              <button
+                type="button"
+                data-testid="meet-day-reset-btn"
+                onClick={handleResetClick}
+                className={`min-h-[44px] justify-center px-2.5 sm:px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  confirmReset
+                    ? 'ap-status-caution font-bold'
+                    : 'ap-btn-secondary'
+                }`}
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {confirmReset ? (
+                    <>
+                      <span className="sm:hidden">Confirm?</span>
+                      <span className="hidden sm:inline">Tap again to confirm Reset</span>
+                    </>
+                  ) : (
+                    'Reset'
                   )}
+                </span>
+              </button>
+            </ActionTooltip>
+
+            {onChuteTap && (
+              <ActionTooltip tip="Finish chute: tap each time a runner crosses the line to queue exact times in order, then assign athlete names below.">
+                <button
+                  type="button"
+                  data-testid="fan-chute-tap-btn"
+                  onClick={onChuteTap}
+                  className="ap-btn-secondary rounded-full min-h-[44px] w-full sm:w-auto justify-center px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Chute Tap</span>
+                  {chuteQueueCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none">
+                      {chuteQueueCount}
+                    </span>
+                  )}
+                </button>
+              </ActionTooltip>
+            )}
+
+            {onDelegateQr && (
+              <ActionTooltip tip="Show a zero-login QR pass so an assistant coach or parent volunteer can time this heat from their phone.">
+                <button
+                  type="button"
+                  data-testid="meet-day-delegate-qr-btn"
+                  onClick={onDelegateQr}
+                  className="hidden md:inline-flex items-center justify-center ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs font-semibold cursor-pointer"
+                >
+                  Delegate (QR)
+                </button>
+              </ActionTooltip>
+            )}
+
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                data-testid="meet-day-more-menu-btn"
+                aria-expanded={showMoreInstrumentActions}
+                aria-label="More timing options"
+                onClick={() => setShowMoreInstrumentActions((v) => !v)}
+                className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] px-2.5 text-sm font-bold cursor-pointer inline-flex items-center justify-center"
+              >
+                ⋮
+              </button>
+              {showMoreInstrumentActions && (
+                <div className="absolute right-0 mt-1.5 z-30 min-w-[200px] rounded-xl bg-[var(--mr-wb-surface,#FFFFFF)] dark:bg-[#1A1C1B] border border-[var(--mr-wb-hairline-strong)] shadow-lg p-1.5 space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileOval((v) => !v);
+                      setShowMoreInstrumentActions(false);
+                    }}
+                    className="md:hidden w-full text-left ap-btn-secondary rounded-full min-h-[44px] px-3 text-xs font-semibold cursor-pointer"
+                  >
+                    {showMobileOval ? 'Hide 400m Oval' : 'Show 400m Oval'}
+                  </button>
+                  {onDelegateQr && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreInstrumentActions(false);
+                        onDelegateQr();
+                      }}
+                      className="md:hidden w-full text-left ap-btn-secondary rounded-full min-h-[44px] px-3 text-xs font-semibold cursor-pointer"
+                    >
+                      Delegate (QR)
+                    </button>
+                  )}
+                  {onOpenFullStopwatch && (
+                    <button
+                      type="button"
+                      data-testid="meet-day-full-stopwatch-btn"
+                      onClick={() => {
+                        setShowMoreInstrumentActions(false);
+                        onOpenFullStopwatch();
+                      }}
+                      className="w-full text-left ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[40px] px-3 text-xs font-semibold cursor-pointer"
+                    >
+                      Full Stopwatch ↗
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="chrono-kb-shortcuts-toggle"
+                    aria-pressed={keyboardShortcutsEnabled}
+                    onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
+                    className="w-full text-left ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[40px] px-3 font-mono text-2xs font-bold cursor-pointer"
+                  >
+                    {keyboardShortcutLabel}
+                  </button>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Rolling MeetReady Split Tape Strip (compact header until first split pin drops) */}
+        {/* Rolling MeetReady Split Tape Strip (hidden on mobile until clock runs or first pin drops) */}
         <div
           data-testid="meet-day-finish-tape"
-          className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-1.5"
+          className={`pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-1.5 ${
+            tapePins.length === 0 && elapsedMs === 0 ? 'hidden md:block' : ''
+          }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             <span className="uppercase tracking-wider font-bold">Finish Tape · Split Spacing</span>
@@ -989,7 +1021,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 
       {/* Editorial Full-Bleed Lane Tap Strips (Open-Canvas Surface) */}
       <div className="mr-open-surface overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
               Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
@@ -1000,48 +1032,67 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {headerExtraControls}
-            {onSaveAndNext && (
-              <ActionTooltip tip="Save all recorded splits for this heat to athlete profiles and advance to the next scheduled event.">
-                <button
-                  type="button"
-                  data-testid="meet-day-save-next-btn"
-                  disabled={isSavingHeat || (effectiveIsPractice && totalRecordedRunners === 0)}
-                  onClick={onSaveAndNext}
-                  className={`${
-                    effectiveIsPractice && totalRecordedRunners > 0
-                      ? 'ap-btn-primary'
-                      : 'ap-btn-secondary'
-                  } rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 py-1 text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
-                >
-                  {isSavingHeat
-                    ? 'Saving…'
-                    : saveAndNextLabel ||
-                      (totalRecordedRunners > 0
-                        ? `Save ${totalRecordedRunners} & Next Event →`
-                        : 'Next Event →')}
-                </button>
-              </ActionTooltip>
-            )}
-          </div>
+          {(headerExtraControls || onSaveAndNext) && (
+            <div
+              className={`flex flex-wrap items-center gap-2 ${
+                !headerExtraControls && totalRecordedRunners === 0 ? 'hidden sm:flex' : ''
+              }`}
+            >
+              {headerExtraControls}
+              {onSaveAndNext && (
+                <ActionTooltip tip="Save all recorded splits for this heat to athlete profiles and advance to the next scheduled event.">
+                  <button
+                    type="button"
+                    data-testid="meet-day-save-next-btn"
+                    disabled={isSavingHeat || (effectiveIsPractice && totalRecordedRunners === 0)}
+                    onClick={onSaveAndNext}
+                    className={`${
+                      effectiveIsPractice && totalRecordedRunners > 0
+                        ? 'ap-btn-primary'
+                        : 'ap-btn-secondary'
+                    } ${
+                      totalRecordedRunners === 0 ? 'hidden sm:inline-flex' : 'inline-flex'
+                    } items-center justify-center rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 py-1 text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+                  >
+                    {isSavingHeat
+                      ? 'Saving…'
+                      : saveAndNextLabel ||
+                        (totalRecordedRunners > 0
+                          ? `Save ${totalRecordedRunners} & Next Event →`
+                          : 'Next Event →')}
+                  </button>
+                </ActionTooltip>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+        <div
+          className={
+            onRenameRunner
+              ? 'divide-y divide-black/[0.05] dark:divide-white/[0.06]'
+              : 'grid grid-cols-2 sm:grid-cols-1 gap-2 p-2 sm:p-0 sm:gap-0 sm:divide-y sm:divide-black/[0.05] sm:dark:divide-white/[0.06]'
+          }
+        >
           {item.athletes.map((ath, idx) => {
             const splits = splitsByRunner[ath.entryId] || [];
             const lastSplit = splits[splits.length - 1];
             const isFinished = splits.length >= maxSplits;
             const nextSplitLabel = splitLabels[splits.length] || `Split ${splits.length + 1}`;
+            const hasSplit = lastSplit !== undefined;
             return (
               <div
                 key={ath.entryId}
                 className={`flex items-stretch transition-colors ${
-                  isFinished
+                  !onRenameRunner
+                    ? `rounded-xl border sm:rounded-none sm:border-0 ${
+                        hasSplit ? 'col-span-2 sm:col-span-1 border-[var(--ap-school-accent)]/40' : 'border-[var(--mr-wb-hairline)]'
+                      }`
+                    : ''
+                } ${
+                  isFinished || hasSplit
                     ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)]'
-                    : lastSplit !== undefined
-                      ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)]'
-                      : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
+                    : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
                 }`}
               >
                 {onRenameRunner && (
@@ -1050,7 +1101,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     className="flex items-center gap-1.5 sm:gap-2 pl-3 sm:pl-4 pr-1 sm:pr-2 py-2.5 shrink-0"
                   >
                     <span
-                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold ${
+                      className={`min-w-[2rem] h-8 sm:min-w-[2.25rem] sm:h-9 px-1.5 rounded-full whitespace-nowrap shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold ${
                         lastSplit !== undefined
                           ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
                           : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
@@ -1089,16 +1140,20 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   data-testid={`meet-day-runner-card-${idx}`}
                   onClick={() => handleDebouncedRunnerTap(ath.entryId, isFinished)}
                   className={`flex-1 min-w-0 text-left ${
-                    onRenameRunner ? 'px-2 sm:px-4' : 'px-4'
-                  } py-3 min-h-[72px] flex items-center justify-between gap-3 select-none ${
+                    onRenameRunner
+                      ? 'px-2 sm:px-4 py-3 min-h-[72px] flex items-center justify-between gap-3'
+                      : hasSplit
+                        ? 'px-3 sm:px-4 py-2.5 sm:py-3 min-h-[60px] sm:min-h-[72px] flex items-center justify-between gap-2 sm:gap-3'
+                        : 'px-2.5 sm:px-4 py-2 sm:py-3 min-h-[56px] sm:min-h-[72px] flex flex-col justify-center sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3'
+                  } select-none ${
                     isFinished ? 'cursor-default' : 'cursor-pointer'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     {!onRenameRunner && (
                       <span
-                        className={`w-9 h-9 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold ${
-                          lastSplit !== undefined
+                        className={`min-w-[1.75rem] h-7 sm:min-w-[2.25rem] sm:h-9 px-1.5 rounded-full whitespace-nowrap shrink-0 inline-flex items-center justify-center font-mono text-2xs sm:text-xs font-extrabold ${
+                          hasSplit
                             ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
                             : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
                         }`}
@@ -1107,8 +1162,8 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       </span>
                     )}
                     <div className="min-w-0">
-                      <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-2">
-                        {!onRenameRunner && <span>{ath.name}</span>}
+                      <div className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-1.5 sm:gap-2">
+                        {!onRenameRunner && <span className="truncate">{ath.name}</span>}
                         {keyboardShortcutsEnabled && idx < 8 && !isFinished && (
                           <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark">
                             {idx + 1}
@@ -1117,13 +1172,13 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                         {isFinished && (
                           <span
                             data-testid={`meet-day-runner-finished-${idx}`}
-                            className="px-2 py-0.5 rounded-full bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] font-mono text-2xs font-bold uppercase"
+                            className="px-2 py-0.5 rounded-full bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] font-mono text-2xs font-bold uppercase shrink-0"
                           >
                             Finished
                           </span>
                         )}
                       </div>
-                      <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
+                      <div className="text-2xs sm:text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                         {!onRenameRunner && (ath.seedMark ? `Seed ${ath.seedMark}` : 'No seed')}
                         {onRenameRunner && splits.length === 0 && (ath.seedMark ? `Seed ${ath.seedMark}` : 'Ready to split')}
                         {splits.length > 0
@@ -1141,13 +1196,19 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0 flex flex-col items-end gap-0.5">
+                  <div
+                    className={`${
+                      !onRenameRunner && !hasSplit
+                        ? 'hidden sm:flex'
+                        : 'flex'
+                    } text-right shrink-0 flex-col items-end gap-0.5`}
+                  >
                     {lastSplit !== undefined ? (
                       <>
-                        <div className="font-mono tabular-nums text-2xl font-black text-ap-ink dark:text-ap-chalk leading-none">
+                        <div className="font-mono tabular-nums text-xl sm:text-2xl font-black text-ap-ink dark:text-ap-chalk leading-none">
                           {formatTrackSplitTime(lastSplit)}
                         </div>
-                        <span className="text-xs font-bold ap-text-brand">
+                        <span className="text-2xs sm:text-xs font-bold ap-text-brand">
                           {isFinished
                             ? `Done (${splits.length}/${maxSplits})`
                             : `${splits.length}/${maxSplits} · Next: ${nextSplitLabel}`}

@@ -154,16 +154,16 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
   return (
     <div
       data-testid="workout-daily-coverage-panel"
-      className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2.5 text-xs"
+      className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5 text-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Users className="w-3.5 h-3.5 ap-text-brand" />
-          <span className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Users className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+          <span className="hidden sm:inline font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Roster coverage · {workoutDate}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 font-mono text-2xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-2xs tabular-nums">
           <span className="font-semibold text-ap-ink dark:text-ap-chalk">
             Assigned: {analysis.draftSelectedCount}
           </span>
@@ -178,12 +178,12 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
           >
             {analysis.unassignedActive.length === 0 ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Covers all {activeEligibleTotal} athletes</span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3.5 h-3.5" />
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>{analysis.unassignedActive.length} unassigned</span>
               </>
             )}
@@ -203,20 +203,23 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
         />
       </div>
 
-      {/* Affected athletes preview */}
+      {/* Affected athletes preview (collapsed by default for compact trackside footprint) */}
       {analysis.coveredByDraft.length > 0 && (
-        <div className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-          <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-            Targeted now ({analysis.coveredByDraft.length}):{' '}
-          </span>
-          {analysis.coveredByDraft
-            .slice(0, 8)
-            .map((a) => `${a.name}${a.eventGroup ? ` (${a.eventGroup})` : ''}`)
-            .join(', ')}
-          {analysis.coveredByDraft.length > 8
-            ? ` +${analysis.coveredByDraft.length - 8} more`
-            : ''}
-        </div>
+        <details className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+          <summary className="cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk select-none">
+            Show {analysis.coveredByDraft.length} targeted athlete
+            {analysis.coveredByDraft.length === 1 ? '' : 's'}
+          </summary>
+          <div className="pt-1">
+            {analysis.coveredByDraft
+              .slice(0, 8)
+              .map((a) => `${a.name}${a.eventGroup ? ` (${a.eventGroup})` : ''}`)
+              .join(', ')}
+            {analysis.coveredByDraft.length > 8
+              ? ` +${analysis.coveredByDraft.length - 8} more`
+              : ''}
+          </div>
+        </details>
       )}
 
       {/* Unassigned athletes actionable reconciliation */}
@@ -257,21 +260,23 @@ export const WorkoutDailyCoveragePanel: React.FC<WorkoutDailyCoveragePanelProps>
       )}
 
       {/* Already covered + Injured/Excused exclusions */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
-        {analysis.coveredByExisting.length > 0 && (
-          <span>
-            Already assigned today: <strong className="font-mono">{analysis.coveredByExisting.length}</strong>{' '}
-            ({analysis.coveredByExisting.slice(0, 4).map((c) => c.name).join(', ')}
-            {analysis.coveredByExisting.length > 4 ? '…' : ''})
-          </span>
-        )}
-        {analysis.excusedOrInjured.length > 0 && (
-          <span>
-            Excluded (Injured / Excused):{' '}
-            {analysis.excusedOrInjured.map((e) => `${e.name} (${e.reason})`).join(', ')}
-          </span>
-        )}
-      </div>
+      {(analysis.coveredByExisting.length > 0 || analysis.excusedOrInjured.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
+          {analysis.coveredByExisting.length > 0 && (
+            <span>
+              Already assigned today: <strong className="font-mono">{analysis.coveredByExisting.length}</strong>{' '}
+              ({analysis.coveredByExisting.slice(0, 4).map((c) => c.name).join(', ')}
+              {analysis.coveredByExisting.length > 4 ? '…' : ''})
+            </span>
+          )}
+          {analysis.excusedOrInjured.length > 0 && (
+            <span>
+              Excluded (Injured / Excused):{' '}
+              {analysis.excusedOrInjured.map((e) => `${e.name} (${e.reason})`).join(', ')}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

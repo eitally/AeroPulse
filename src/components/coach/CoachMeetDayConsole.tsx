@@ -2,6 +2,9 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Trophy,
 } from '../icons/PhosphorIcons';
@@ -152,6 +155,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   const [queueFilter, setQueueFilter] = useState<'ALL' | 'TRACK' | 'FIELD'>('ALL');
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [completedHeatIds, setCompletedHeatIds] = useState<Record<string, boolean>>({});
+  const [showMobileEventList, setShowMobileEventList] = useState(false);
 
   // Concurrent-Safe Live Track Clock State (survives switching over to a Field Flight & reloads!)
   const [runningTrackHeatId, setRunningTrackHeatId] = useState<string | null>(() => {
@@ -318,6 +322,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   }, []);
 
   const handleSelectQueueItem = (item: MeetDayQueueItem) => {
+    setShowMobileEventList(false);
     if (item.id === activeItem?.id) return;
     setSaveFeedback(null);
     // CRITICAL CONCURRENCY SAFETY:
@@ -633,8 +638,8 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
       )}
 
       {/* Slim Calendar-Free Active Meet Header */}
-      <div className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass px-0.5 md:px-4 py-2 md:py-2.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0 flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+      <div className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass px-0.5 md:px-4 py-1.5 md:py-2.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
           <Trophy className="w-4 h-4 ap-text-brand shrink-0 hidden sm:inline" />
           {meets.length > 1 ? (
             <select
@@ -645,9 +650,10 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                 resetTimer();
                 setSelectedQueueId(null);
                 setSaveFeedback(null);
+                setShowMobileEventList(false);
                 onSelectMeet(e.target.value);
               }}
-              className="w-full sm:w-auto max-w-full min-w-0 truncate min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
+              className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
             >
               {meets.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -666,36 +672,41 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             </span>
           )}
           {selectedMeet.locationName && (
-            <span className="text-xs text-ap-muted dark:text-ap-muted-dark font-medium truncate max-w-full">
+            <span className="hidden sm:inline text-xs text-ap-muted dark:text-ap-muted-dark font-medium truncate max-w-full">
               · {selectedMeet.locationName}
             </span>
           )}
           {meetDelayMinutes > 0 && (
-            <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-status-caution">
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-status-caution">
               +{meetDelayMinutes}m Delay
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+        <div className="flex items-center justify-end gap-2 w-full sm:w-auto sm:ml-auto shrink-0">
+          {meetDelayMinutes > 0 && (
+            <span className="sm:hidden mr-auto px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution shrink-0">
+              +{meetDelayMinutes}m Delay
+            </span>
+          )}
           {safeLiveUrl && (
             <a
               href={safeLiveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
             >
               <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
           )}
           <button
             type="button"
             data-testid="meet-day-edit-plan-btn"
             onClick={onBackToPlanning}
-            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Edit Plan</span>
           </button>
         </div>
@@ -730,12 +741,67 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           </button>
         </section>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-5 items-start min-w-0">
+          {/* Mobile (< lg) Compact Active Event Switcher ("Active Event First") */}
+          {(() => {
+            const navItems = visibleQueueItems.length > 0 ? visibleQueueItems : queueItems;
+            const activeIdx = activeItem
+              ? navItems.findIndex((q) => q.id === activeItem.id)
+              : -1;
+            const hasPrev = activeIdx > 0;
+            const hasNext = activeIdx >= 0 && activeIdx < navItems.length - 1;
+            const activeSummary = activeItem
+              ? `${activeItem.eventCode} · ${activeItem.divisionLabel} · ${activeItem.heatOrFlightLabel} (${activeIdx + 1}/${navItems.length})`
+              : `Events (${navItems.length})`;
+            return (
+              <div className="lg:hidden flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  aria-label="Previous event"
+                  disabled={!hasPrev}
+                  onClick={() => {
+                    if (hasPrev) handleSelectQueueItem(navItems[activeIdx - 1]);
+                  }}
+                  className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] p-0 inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="meet-day-mobile-events-toggle"
+                  aria-expanded={showMobileEventList}
+                  onClick={() => setShowMobileEventList((v) => !v)}
+                  className="flex-1 min-w-0 ap-btn-secondary rounded-full min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
+                >
+                  <span className="truncate">{activeSummary}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                      showMobileEventList ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next event"
+                  disabled={!hasNext}
+                  onClick={() => {
+                    if (hasNext) handleSelectQueueItem(navItems[activeIdx + 1]);
+                  }}
+                  className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] p-0 inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            );
+          })()}
+
           {/* LEFT 40% (lg:col-span-5): Blend 1 Order of Events WITH Athlete Names per Event */}
           <section
             data-testid="meet-day-order-of-events"
             aria-label="Order of Events"
-            className="lg:col-span-5 min-w-0 mr-mobile-flat-card md:rounded-2xl md:liquid-glass overflow-hidden border-b border-[var(--mr-wb-hairline)] md:border-b-0"
+            className={`${
+              showMobileEventList ? 'block' : 'hidden lg:block'
+            } lg:col-span-5 min-w-0 mr-mobile-flat-card md:rounded-2xl md:liquid-glass overflow-hidden border-b border-[var(--mr-wb-hairline)] md:border-b-0`}
           >
             <div className="px-1 md:px-4 py-2.5 md:py-3 border-b border-[var(--mr-wb-hairline)] md:border-b-2 md:border-ap-ink md:dark:border-ap-chalk/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">

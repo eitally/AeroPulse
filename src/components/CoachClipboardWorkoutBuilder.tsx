@@ -1133,7 +1133,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   return (
     <section
       data-testid="coach-clipboard-builder"
-      className="mr-open-surface mr-mobile-flat-card p-3 sm:p-5 space-y-3.5"
+      className="mr-open-surface mr-mobile-flat-card p-2.5 sm:p-5 space-y-2.5 sm:space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -1287,16 +1287,16 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         ];
         const currentPlaceInList = mergedPlaces.some((p) => p.label.toLowerCase() === locationName.trim().toLowerCase());
         return (
-          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2 text-xs">
-            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2">
-              <label className="col-span-2 sm:col-span-3 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+          <div className="pt-2 sm:pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-1.5 sm:space-y-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-12 gap-1.5 sm:gap-2">
+              <label className="col-span-1 sm:col-span-3 sm:order-1 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark min-w-0">
                 <span>Group</span>
                 <select
                   data-testid="clipboard-group-select"
                   aria-label="Target event group"
                   value={audienceMode}
                   onChange={(e) => setAudienceMode(e.target.value as typeof audienceMode)}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 sm:px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   {audienceChips.map((chip) => (
                     <option key={chip.id} value={chip.id}>{chip.label}</option>
@@ -1304,30 +1304,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 </select>
               </label>
 
-              <label className="sm:col-span-3 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                <span>Date</span>
-                <input
-                  type="date"
-                  aria-label="Workout Date"
-                  value={workoutDate}
-                  onChange={(e) => setWorkoutDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-
-              <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                <span>Time</span>
-                <input
-                  type="time"
-                  data-testid="clipboard-time-input"
-                  aria-label="Practice Time"
-                  value={scheduledTime}
-                  onChange={(e) => setScheduledTime(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
-                />
-              </label>
-
-              <label className="col-span-2 sm:col-span-4 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+              <label className="col-span-1 sm:col-span-4 sm:order-4 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark min-w-0">
                 <span>Venue</span>
                 <select
                   data-testid="clipboard-venue-select"
@@ -1343,7 +1320,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       if (!scheduledTime && found.defaultTime) setScheduledTime(found.defaultTime);
                     }
                   }}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 sm:px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   {mergedPlaces.map((p) => (
                     <option key={p.label} value={p.label}>{p.label}</option>
@@ -1352,6 +1329,29 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     <option value="__custom__">{locationName}</option>
                   )}
                 </select>
+              </label>
+
+              <label className="col-span-1 sm:col-span-3 sm:order-2 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark min-w-0">
+                <span>Date</span>
+                <input
+                  type="date"
+                  aria-label="Workout Date"
+                  value={workoutDate}
+                  onChange={(e) => setWorkoutDate(e.target.value)}
+                  className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 sm:px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                />
+              </label>
+
+              <label className="col-span-1 sm:col-span-2 sm:order-3 flex flex-col gap-0.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark min-w-0">
+                <span>Time</span>
+                <input
+                  type="time"
+                  data-testid="clipboard-time-input"
+                  aria-label="Practice Time"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                />
               </label>
             </div>
 
@@ -1457,7 +1457,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             )}
 
             <details className="text-2xs">
-              <summary className="cursor-pointer font-semibold text-ap-muted dark:text-ap-muted-dark select-none py-1">
+              <summary className="cursor-pointer font-semibold text-ap-muted dark:text-ap-muted-dark select-none py-0.5 sm:py-1">
                 Warm-up, cooldown &amp; custom name
               </summary>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2">
@@ -1516,10 +1516,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           }}
         />
       ) : (
-      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="pt-2 sm:pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-1.5 sm:space-y-2">
+        <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold shrink-0">
+            <span className="hidden sm:inline text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold shrink-0">
               Working Sets ({sets.length})
             </span>
             <span className="text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk truncate">
@@ -1531,7 +1531,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               aria-expanded={showManualSetRows}
               onClick={() => setShowManualSetRows((prev) => !prev)}
-              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-2.5 sm:px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{showManualSetRows ? 'Hide Sets' : 'Edit Sets'}</span>
               <ChevronDown
@@ -1542,7 +1542,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               data-testid="clipboard-add-set-btn"
               onClick={handleAddSet}
-              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-2.5 sm:px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Set</span>
@@ -1790,7 +1790,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Optional Athlete Tweak Disclosure */}
       {activeTeam && activeTeam.memberships.some((m) => m.role === 'ATHLETE') && (
-        <details className="pt-2.5 border-t border-[var(--mr-wb-hairline)] md:border-t-0 md:rounded-xl md:ap-card-inset md:px-3 md:py-2 text-xs">
+        <details className="pt-1.5 sm:pt-2.5 border-t border-[var(--mr-wb-hairline)] md:border-t-0 md:rounded-xl md:ap-card-inset md:px-3 md:py-2 text-xs">
           <summary className="min-h-[44px] md:min-h-0 flex items-center cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk select-none">
             Individual Tweaks ({Object.keys(athleteOverrides).length} customized)
           </summary>
@@ -1837,7 +1837,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       )}
 
       {/* Primary Action Bar */}
-      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
+      <div className="pt-2 sm:pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             type="button"

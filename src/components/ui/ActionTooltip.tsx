@@ -48,8 +48,19 @@ export const ActionTooltip: React.FC<ActionTooltipProps> = ({ tip, children }) =
     });
   }, []);
 
+  const closeNow = useCallback(() => {
+    clearTimers();
+    setOpen(false);
+  }, [clearTimers]);
+
   const scheduleOpen = useCallback(
     (el: HTMLElement, delayMs: number) => {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(hover: none), (pointer: coarse)').matches
+      ) {
+        return;
+      }
       clearTimers();
       triggerElRef.current = el;
       if (delayMs === 0) {
@@ -78,8 +89,7 @@ export const ActionTooltip: React.FC<ActionTooltipProps> = ({ tip, children }) =
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        clearTimers();
-        setOpen(false);
+        closeNow();
       }
     };
     const onScrollOrResize = () => {
@@ -93,7 +103,7 @@ export const ActionTooltip: React.FC<ActionTooltipProps> = ({ tip, children }) =
       window.removeEventListener('scroll', onScrollOrResize, true);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [open, clearTimers, computeCoords]);
+  }, [open, closeNow, computeCoords]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
@@ -131,6 +141,18 @@ export const ActionTooltip: React.FC<ActionTooltipProps> = ({ tip, children }) =
         (childProps.onBlur as (ev: React.FocusEvent<HTMLElement>) => void)(e);
       }
       scheduleClose();
+    },
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (typeof childProps.onPointerDown === 'function') {
+        (childProps.onPointerDown as (ev: React.PointerEvent<HTMLElement>) => void)(e);
+      }
+      closeNow();
+    },
+    onClick: (e: React.MouseEvent<HTMLElement>) => {
+      if (typeof childProps.onClick === 'function') {
+        (childProps.onClick as (ev: React.MouseEvent<HTMLElement>) => void)(e);
+      }
+      closeNow();
     },
   });
 
