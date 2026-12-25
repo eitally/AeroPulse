@@ -118,7 +118,7 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
     await page.getByTestId('mobile-dock-coach-team_plan').click();
-    await page.getByRole('button', { name: /Open Meet Day/i }).click();
+    await page.getByTestId('mobile-open-meet-day-btn').click();
     await expect(page.getByTestId('coach-meet-day-console')).toBeVisible();
 
     const overflowCoach = await page.evaluate(() => ({
