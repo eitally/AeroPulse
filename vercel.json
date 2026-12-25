@@ -3,7 +3,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "dist/index.html"
+      "includeFiles": "{dist/index.html,docs/gtm/gtm-command-center.html,docs/gtm/assets/*.png}"
     }
   },
   "headers": [
@@ -39,6 +39,13 @@
       "source": "/(api|auth)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, private" }
+      ]
+    },
+    {
+      "source": "/founder/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store, private" }
       ]
     },
     {
@@ -126,6 +133,14 @@
     },
     {
       "source": "/auth/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/founder/gtm",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/founder/gtm/(.*)",
       "destination": "/api/index"
     },
     {
@@ -225,7 +240,7 @@
       "destination": "/for-athletic-directors.html"
     },
     {
-      "source": "/((?!api/|auth/|assets/|docs(?:/|$)|legal(?:/|$)|privacy(?:/|$)|terms(?:/|$)|subprocessors(?:/|$)|procurement(?:/|$)|support(?:/|$)|for-athletic-directors(?:/|$)|.*\\..*).*)",
+      "source": "/((?!api/|auth/|founder(?:/|$)|assets/|docs(?:/|$)|legal(?:/|$)|privacy(?:/|$)|terms(?:/|$)|subprocessors(?:/|$)|procurement(?:/|$)|support(?:/|$)|for-athletic-directors(?:/|$)|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

@@ -239,8 +239,12 @@
       </nav>
 
       <div style="display:flex;gap:8px;align-items:center;">
+        <span id="cloud-sync-pill" class="pill pill-pine mono hidden">CLOUD SYNCED</span>
         <button class="btn btn-sm" id="btn-export-backup" title="Export your checkboxes, Kanban positions, and CRM statuses to JSON">Backup JSON</button>
         <button class="btn btn-sm" id="btn-theme">Dark Mode</button>
+        <form id="founder-logout-form" method="POST" action="/founder/gtm/logout" class="hidden" style="margin:0;">
+          <button type="submit" class="btn btn-sm" title="Lock private founder session">Lock</button>
+        </form>
       </div>
     </div>
   </header>
@@ -423,10 +427,58 @@
       return { checkedPlan: {}, kanbanStatus: {}, crmStatus: {}, customCopy: {}, dark: false };
     }
 
+    const IS_HOSTED = window.location.protocol === 'http:' || window.location.protocol === 'https:';
     const state = loadState();
+    let cloudSaveTimer = null;
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
       updateKpis();
+      if (IS_HOSTED) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          fetch('/founder/gtm/state', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state }),
+          })
+            .then((r) => {
+              if (r.ok) {
+                const pill = document.getElementById('cloud-sync-pill');
+                if (pill) {
+                  pill.classList.remove('hidden');
+                  pill.textContent = 'CLOUD SYNCED';
+                }
+              }
+            })
+            .catch(() => {});
+        }, 450);
+      }
+    }
+
+    if (IS_HOSTED) {
+      document.getElementById('founder-logout-form')?.classList.remove('hidden');
+      fetch('/founder/gtm/state', { credentials: 'include' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.ok) {
+            document.getElementById('cloud-sync-pill')?.classList.remove('hidden');
+          }
+          if (data?.state && typeof data.state === 'object') {
+            Object.assign(state, data.state);
+            if (state.dark) document.documentElement.classList.add('dark');
+            else document.documentElement.classList.remove('dark');
+            document.getElementById('btn-theme').textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            renderPlan();
+            renderKanban();
+            renderCalendar();
+            renderCrm();
+            updateKpis();
+          }
+        })
+        .catch(() => {});
     }
 
     if (state.dark) document.documentElement.classList.add('dark');

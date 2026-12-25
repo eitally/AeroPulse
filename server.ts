@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { apiRouter } from './server/apiRouter.ts';
 import { captureServerException } from './server/observability.ts';
+import { founderGtmRouter } from './server/routers/founderGtmRouter.ts';
 import { ogPreviewRouter } from './server/routers/ogPreviewRouter.ts';
 import { strava64BitJsonReviver } from './server/stravaIdUtils.ts';
 
@@ -27,6 +28,7 @@ async function startServer() {
     })
   );
   app.use(apiRouter);
+  app.use(founderGtmRouter);
 
   const serveBuiltDist =
     process.env.NODE_ENV === 'production' || process.env.SERVE_BUILT_DIST === '1';

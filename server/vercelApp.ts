@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { apiRouter } from './apiRouter.ts';
 import { captureServerException } from './observability.ts';
+import { founderGtmRouter } from './routers/founderGtmRouter.ts';
 import { ogPreviewRouter } from './routers/ogPreviewRouter.ts';
 import { strava64BitJsonReviver } from './stravaIdUtils.ts';
 
@@ -17,6 +18,7 @@ app.use(
   })
 );
 app.use(apiRouter);
+app.use(founderGtmRouter);
 app.use(ogPreviewRouter);
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const statusCode =

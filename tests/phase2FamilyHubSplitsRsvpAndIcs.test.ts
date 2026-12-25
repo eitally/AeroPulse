@@ -437,6 +437,7 @@ describe('Phase 2: Honest Splits, Split Push, Public Hub Opt-In, Timed .ics & Fa
       originUrl: baseUrl,
     });
 
+    const futureMeetDate = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
     // Create PUBLIC_HUB event with delay, bus time & liveResultsUrl
     await upsertTeamEvent({
       callerSid: coachSid,
@@ -445,7 +446,7 @@ describe('Phase 2: Honest Splits, Split Push, Public Hub Opt-In, Timed .ics & Fa
       input: {
         eventType: 'MEET',
         title: 'CCS Championship Prelim',
-        date: '2026-12-12',
+        date: futureMeetDate,
         startTime: '15:30',
         endTime: '19:00',
         locationName: 'Gilroy Stadium',

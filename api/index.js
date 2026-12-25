@@ -1,6 +1,6 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express29 from "express";
+import express30 from "express";
 
 // server/apiRouter.ts
 import express27 from "express";
@@ -44537,7 +44537,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-10T00:08:40Z" ? "2026-12-10T00:08:40Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-25T16:20:59Z" ? "2026-12-25T16:20:59Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -44616,11 +44616,289 @@ apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
 apiRouter.use(merchRouter);
 
-// server/routers/ogPreviewRouter.ts
+// server/routers/founderGtmRouter.ts
+import crypto32 from "node:crypto";
 import fs10 from "node:fs";
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 import express28 from "express";
+var FOUNDER_COOKIE_NAME = "mr_founder_gtm_session";
+var FOUNDER_STATE_VAULT_KEY = "founder_gtm_state_v1";
+var FOUNDER_SESSION_TTL_SECS = 60 * 60 * 24 * 30;
+var MAX_STATE_BYTES = 256 * 1024;
+var SAFE_ASSET_RE = /^[a-z0-9._-]+\.png$/i;
+var unlockAttemptsByIp = /* @__PURE__ */ new Map();
+function getSigningSecret() {
+  return (process.env.SESSION_SECRET || process.env.TOKEN_VAULT_KEY || process.env.OAUTH_ENCRYPTION_KEY || process.env.CRON_SECRET || "dev-founder-gtm-fallback-secret").trim();
+}
+function getConfiguredFounderKeys() {
+  const keys = [];
+  const dedicated = (process.env.FOUNDER_GTM_KEY || "").trim();
+  const cronFallback = (process.env.CRON_SECRET || "").trim();
+  if (dedicated.length >= 8) keys.push(dedicated);
+  if (cronFallback.length >= 8 && !keys.includes(cronFallback)) keys.push(cronFallback);
+  return keys;
+}
+function getConfiguredFounderEmails() {
+  return String(process.env.FOUNDER_GTM_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
+}
+function signFounderCookieValue(expUnixSecs) {
+  const payload = `v1.${expUnixSecs}`;
+  const sig = crypto32.createHmac("sha256", getSigningSecret()).update(`founder-gtm:${payload}`).digest("base64url");
+  return `${payload}.${sig}`;
+}
+function verifyFounderCookieValue(rawValue) {
+  if (!rawValue) return false;
+  const parts = rawValue.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") return false;
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || Math.floor(Date.now() / 1e3) > exp) return false;
+  const expected = signFounderCookieValue(exp);
+  return timingSafeStringEqual(rawValue, expected);
+}
+function isHttpsRequest(req) {
+  const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "").split(",")[0].trim().toLowerCase();
+  return req.secure || proto === "https";
+}
+function setPrivateNoIndexHeaders(res, cacheControl = "no-store, private") {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+  res.setHeader("Cache-Control", cacheControl);
+}
+function resolveGtmDirectory() {
+  const __dirname = path4.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path4.resolve(process.cwd(), "docs", "gtm"),
+    path4.resolve(__dirname, "..", "..", "docs", "gtm"),
+    path4.resolve(__dirname, "..", "docs", "gtm"),
+    "/var/task/docs/gtm"
+  ];
+  for (const dir of candidates) {
+    if (fs10.existsSync(path4.join(dir, "gtm-command-center.html"))) {
+      return dir;
+    }
+  }
+  return null;
+}
+async function isAuthorizedFounderRequest(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  if (verifyFounderCookieValue(cookies[FOUNDER_COOKIE_NAME])) {
+    return true;
+  }
+  const claims = getVerifiedSessionClaims(req);
+  if (claims?.sub?.startsWith("usr_") && isCanonicalAuthenticatedClaims(claims)) {
+    try {
+      const user = await getUserById(claims.sub);
+      if (user) {
+        if (user.role === "admin") return true;
+        const allowlist = getConfiguredFounderEmails();
+        if (user.email && allowlist.includes(user.email.trim().toLowerCase())) {
+          return true;
+        }
+      }
+    } catch {
+    }
+  }
+  return false;
+}
+function renderFounderAccessGateHtml(errorMsg) {
+  const errHtml = errorMsg ? `<div role="alert" style="background:rgba(184,58,36,0.2);border:1px solid rgba(240,122,101,0.5);color:#FCA5A5;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:14px;">${escapeHtml(errorMsg)}</div>` : "";
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>MeetReady Founder GTM Access</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: #121413; color: #F6F3EC;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .box {
+      width: 100%; max-width: 420px; background: #1A1D1B;
+      border: 1px solid rgba(246,243,236,0.16); border-top: 4px solid #B83A24;
+      border-radius: 16px; padding: 28px;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    p { margin: 0 0 20px; font-size: 13.5px; color: #A39E93; line-height: 1.5; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #F6F3EC; }
+    input {
+      width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid rgba(246,243,236,0.22); background: #121413; color: #F6F3EC;
+      font-size: 14px; margin-bottom: 14px;
+    }
+    button {
+      width: 100%; min-height: 46px; border: none; border-radius: 10px;
+      background: #D8FF2A; color: #121413; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    button:hover { filter: brightness(0.95); }
+    .foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(246,243,236,0.12); font-size: 12px; color: #A39E93; text-align: center; }
+    a { color: #F07A65; text-decoration: none; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <div style="font-family:monospace;font-size:11px;font-weight:700;color:#D8FF2A;letter-spacing:0.08em;margin-bottom:8px;">PRIVATE FOUNDER WORKSPACE</div>
+    <h1>MeetReady GTM Command Center</h1>
+    <p>Enter your founder access key (FOUNDER_GTM_KEY or CRON_SECRET in Vercel) to unlock your Kanban board, calendar, 30-school CA CIF CRM, and 22 creative assets for 30 days on this device.</p>
+    ${errHtml}
+    <form method="POST" action="/founder/gtm/unlock">
+      <label for="gtm-key">Founder Access Key</label>
+      <input id="gtm-key" name="key" type="password" required autocomplete="current-password" placeholder="Paste founder access key" />
+      <button type="submit">Unlock Command Center</button>
+    </form>
+    <div class="foot">
+      Or sign in with an allowlisted founder email at <a href="/">meetready.app</a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+function createFounderGtmRouter() {
+  const router = express28.Router();
+  router.use("/founder/gtm/unlock", express28.urlencoded({ extended: false, limit: "16kb" }));
+  router.post("/founder/gtm/unlock", (req, res) => {
+    setPrivateNoIndexHeaders(res);
+    const clientIp = String(req.headers["x-forwarded-for"] || req.ip || "unknown").split(",")[0].trim();
+    const now = Date.now();
+    const tracker = unlockAttemptsByIp.get(clientIp);
+    if (tracker && now < tracker.resetAt && tracker.count >= 10) {
+      res.status(429).type("text/html; charset=utf-8").send(renderFounderAccessGateHtml("Too many unlock attempts. Please wait 15 minutes."));
+      return;
+    }
+    const configuredKeys = getConfiguredFounderKeys();
+    const submitted = String(req.body?.key || "").trim();
+    const matched = submitted.length >= 8 && configuredKeys.some((candidate) => timingSafeStringEqual(submitted, candidate));
+    if (!matched) {
+      const nextCount = tracker && now < tracker.resetAt ? tracker.count + 1 : 1;
+      unlockAttemptsByIp.set(clientIp, {
+        count: nextCount,
+        resetAt: tracker && now < tracker.resetAt ? tracker.resetAt : now + 15 * 60 * 1e3
+      });
+      res.status(401).type("text/html; charset=utf-8").send(
+        renderFounderAccessGateHtml(
+          configuredKeys.length === 0 ? "Founder access key is not configured on this server (set FOUNDER_GTM_KEY or CRON_SECRET)." : "Invalid founder access key. Please try again."
+        )
+      );
+      return;
+    }
+    unlockAttemptsByIp.delete(clientIp);
+    const expUnix = Math.floor(Date.now() / 1e3) + FOUNDER_SESSION_TTL_SECS;
+    const cookieVal = signFounderCookieValue(expUnix);
+    const secureFlag = isHttpsRequest(req) ? "; Secure" : "";
+    appendSetCookieHeader(
+      res,
+      `${FOUNDER_COOKIE_NAME}=${cookieVal}; HttpOnly; SameSite=Lax; Path=/founder/gtm; Max-Age=${FOUNDER_SESSION_TTL_SECS}${secureFlag}`
+    );
+    res.redirect(303, "/founder/gtm");
+  });
+  router.post("/founder/gtm/logout", (req, res) => {
+    setPrivateNoIndexHeaders(res);
+    const secureFlag = isHttpsRequest(req) ? "; Secure" : "";
+    appendSetCookieHeader(
+      res,
+      `${FOUNDER_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/founder/gtm; Max-Age=0${secureFlag}`
+    );
+    res.redirect(303, "/founder/gtm");
+  });
+  router.get(["/founder/gtm", "/founder/gtm/"], async (req, res) => {
+    setPrivateNoIndexHeaders(res);
+    if (!await isAuthorizedFounderRequest(req)) {
+      res.status(401).type("text/html; charset=utf-8").send(renderFounderAccessGateHtml());
+      return;
+    }
+    const gtmDir = resolveGtmDirectory();
+    if (!gtmDir) {
+      res.status(503).json({ ok: false, error: "GTM Command Center bundle not found on server." });
+      return;
+    }
+    try {
+      const rawHtml = fs10.readFileSync(path4.join(gtmDir, "gtm-command-center.html"), "utf8");
+      const hostedHtml = rawHtml.replace(
+        '"assetBasePath":"./assets"',
+        '"assetBasePath":"/founder/gtm/assets"'
+      );
+      res.status(200).type("text/html; charset=utf-8").send(hostedHtml);
+    } catch {
+      res.status(500).json({ ok: false, error: "Failed reading GTM Command Center." });
+    }
+  });
+  router.get("/founder/gtm/assets/:filename", async (req, res) => {
+    setPrivateNoIndexHeaders(res, "private, max-age=3600");
+    if (!await isAuthorizedFounderRequest(req)) {
+      res.status(401).json({ ok: false, error: "Founder authentication required." });
+      return;
+    }
+    const filename = String(req.params.filename || "").trim();
+    if (!SAFE_ASSET_RE.test(filename) || filename.includes("..") || filename.includes("/")) {
+      res.status(400).json({ ok: false, error: "Invalid asset filename." });
+      return;
+    }
+    const gtmDir = resolveGtmDirectory();
+    if (!gtmDir) {
+      res.status(503).json({ ok: false, error: "GTM assets directory unavailable." });
+      return;
+    }
+    const fullPath = path4.join(gtmDir, "assets", filename);
+    if (!fs10.existsSync(fullPath)) {
+      res.status(404).json({ ok: false, error: "Asset not found." });
+      return;
+    }
+    res.status(200).type("image/png").sendFile(fullPath);
+  });
+  router.get("/founder/gtm/state", async (req, res) => {
+    setPrivateNoIndexHeaders(res);
+    if (!await isAuthorizedFounderRequest(req)) {
+      res.status(401).json({ ok: false, error: "Founder authentication required." });
+      return;
+    }
+    try {
+      const saved = await loadTenantVaultAsync(
+        FOUNDER_STATE_VAULT_KEY,
+        null
+      );
+      res.status(200).json({ ok: true, state: saved || null });
+    } catch {
+      res.status(200).json({ ok: true, state: null });
+    }
+  });
+  router.put("/founder/gtm/state", async (req, res) => {
+    setPrivateNoIndexHeaders(res);
+    if (!await isAuthorizedFounderRequest(req)) {
+      res.status(401).json({ ok: false, error: "Founder authentication required." });
+      return;
+    }
+    const payload = req.body?.state;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      res.status(400).json({ ok: false, error: "Invalid state object." });
+      return;
+    }
+    const serialized = JSON.stringify(payload);
+    if (serialized.length > MAX_STATE_BYTES) {
+      res.status(413).json({ ok: false, error: "State payload exceeds 256 KB limit." });
+      return;
+    }
+    try {
+      await saveTenantVaultAsync(FOUNDER_STATE_VAULT_KEY, {
+        ...payload,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
+      res.status(200).json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false, error: "Failed saving founder GTM state." });
+    }
+  });
+  return router;
+}
+var founderGtmRouter = createFounderGtmRouter();
+
+// server/routers/ogPreviewRouter.ts
+import fs11 from "node:fs";
+import path5 from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
+import express29 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -44785,17 +45063,17 @@ function resolveDistIndexHtml(customPath) {
   if (customPath) {
     candidates.push(customPath);
   }
-  candidates.push(path4.resolve(process.cwd(), "dist", "index.html"));
+  candidates.push(path5.resolve(process.cwd(), "dist", "index.html"));
   try {
-    const dir = path4.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path4.resolve(dir, "../dist/index.html"));
-    candidates.push(path4.resolve(dir, "../../dist/index.html"));
+    const dir = path5.dirname(fileURLToPath2(import.meta.url));
+    candidates.push(path5.resolve(dir, "../dist/index.html"));
+    candidates.push(path5.resolve(dir, "../../dist/index.html"));
   } catch {
   }
   for (const candidate of candidates) {
     try {
-      if (fs10.existsSync(candidate) && fs10.statSync(candidate).isFile()) {
-        return fs10.readFileSync(candidate, "utf8");
+      if (fs11.existsSync(candidate) && fs11.statSync(candidate).isFile()) {
+        return fs11.readFileSync(candidate, "utf8");
       }
     } catch {
     }
@@ -44970,7 +45248,7 @@ function buildFieldPassOgMetadata(passCode, pass) {
   };
 }
 function createOgPreviewRouter(options = {}) {
-  const router = express28.Router();
+  const router = express29.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -45088,10 +45366,10 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express29();
+var app = express30();
 app.disable("x-powered-by");
 app.use(
-  express29.json({
+  express30.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {
@@ -45100,6 +45378,7 @@ app.use(
   })
 );
 app.use(apiRouter);
+app.use(founderGtmRouter);
 app.use(ogPreviewRouter);
 app.use((err, req, res, _next) => {
   const statusCode = typeof err === "object" && err !== null && "status" in err && typeof err.status === "number" ? err.status : 500;

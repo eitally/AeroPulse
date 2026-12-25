@@ -38,7 +38,7 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
         rewrites: Array<{ source: string; destination: string }>;
       };
 
-      expect(vercel.functions['api/index.js']?.includeFiles).toBe('dist/index.html');
+      expect(vercel.functions['api/index.js']?.includeFiles).toContain('dist/index.html');
 
       const rootHeaders = vercel.headers[0]?.headers ?? [];
       const hsts = rootHeaders.find((h) => h.key === 'Strict-Transport-Security');
