@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MeetReady Q1 2027 GTM Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --clay: #B83A24;
+      --clay-dark: #9E2E1A;
+      --chalk: #F6F3EC;
+      --surface: #FFFFFF;
+      --stone: #EDE9DF;
+      --asphalt: #121413;
+      --pine: #1E4D36;
+      --volt: #D8FF2A;
+      --muted: #57544D;
+      --border: rgba(18, 20, 19, 0.14);
+      --text: #121413;
+    }
+    html.dark {
+      --chalk: #121413;
+      --surface: #1A1D1B;
+      --stone: #151816;
+      --border: rgba(246, 243, 236, 0.14);
+      --text: #F6F3EC;
+      --muted: #A39E93;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--chalk);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .display { font-family: 'Barlow Condensed', 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.96; }
+
+    /* Top Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 4px solid var(--clay);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 0 20px; }
+    .hdr-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--stone); color: var(--text);
+    }
+    .pill-clay { background: rgba(184, 58, 36, 0.12); color: #9E2E1A; border-color: rgba(184, 58, 36, 0.3); }
+    html.dark .pill-clay { background: rgba(194, 63, 40, 0.22); color: #F07A65; border-color: rgba(240, 122, 101, 0.35); }
+    .pill-asphalt { background: #121413; color: #D8FF2A; border-color: rgba(216, 255, 42, 0.45); }
+    .pill-pine { background: rgba(30, 77, 54, 0.12); color: #1E4D36; border-color: rgba(30, 77, 54, 0.3); }
+    html.dark .pill-pine { background: rgba(30, 77, 54, 0.35); color: #86EFAC; border-color: rgba(134, 239, 172, 0.35); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tab-btn {
+      appearance: none; border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      padding: 9px 14px; border-radius: 8px; cursor: pointer;
+      min-height: 40px; transition: background 120ms, color 120ms;
+    }
+    .tab-btn:hover { background: var(--stone); color: var(--text); }
+    .tab-btn.active { background: var(--clay); color: #FFFFFF; }
+
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; transition: background 120ms, transform 100ms;
+    }
+    .btn:hover { background: var(--stone); }
+    .btn-primary { background: var(--clay); color: #FFFFFF; border-color: transparent; }
+    .btn-primary:hover { background: var(--clay-dark); }
+    .btn-volt { background: var(--volt); color: #121413; border-color: transparent; }
+    .btn-volt:hover { filter: brightness(0.95); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; min-height: 30px; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin: 20px 0;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .progress-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--stone); overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: var(--clay); transition: width 200ms; }
+
+    /* Filters */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 16px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="search"], input[type="text"] {
+      font-family: inherit; font-size: 13px; padding: 8px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      min-height: 38px;
+    }
+
+    /* Kanban */
+    .kanban-board {
+      display: grid; grid-template-columns: repeat(4, minmax(260px, 1fr));
+      gap: 14px; overflow-x: auto; padding-bottom: 16px; align-items: start;
+    }
+    .kanban-col {
+      background: var(--stone); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; min-height: 420px;
+    }
+    .kanban-col.drag-over { outline: 2px dashed var(--clay); }
+    .col-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .col-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+    .k-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+      border-top: 3px solid var(--clay); cursor: grab;
+    }
+    .k-card.asphalt { border-top-color: #121413; }
+    html.dark .k-card.asphalt { border-top-color: #D8FF2A; }
+    .k-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 11px; }
+    .k-title { font-size: 13px; font-weight: 700; line-height: 1.35; margin-bottom: 8px; }
+    .k-thumb {
+      width: 100%; height: 148px; object-fit: contain; background: var(--stone); padding: 6px; border-radius: 7px;
+      border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; display: block;
+    }
+    .k-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* Calendar Grid */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(145px, 1fr)); gap: 8px; overflow-x: auto; }
+    .cal-day-hdr { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--muted); padding: 4px 6px; }
+    .cal-cell {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; min-height: 115px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cal-date { font-size: 11px; font-weight: 800; color: var(--muted); }
+    .cal-item {
+      font-size: 11px; padding: 6px 7px; border-radius: 6px; cursor: pointer;
+      border-left: 3px solid var(--clay); background: var(--stone); line-height: 1.28;
+    }
+    .cal-item.asphalt { border-left-color: #121413; }
+    html.dark .cal-item.asphalt { border-left-color: #D8FF2A; }
+    .cal-item.done { opacity: 0.55; text-decoration: line-through; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--stone); }
+
+    /* Assets Grid */
+    .assets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .asset-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .asset-img-box { background: var(--stone); height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; padding: 10px; }
+    .asset-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+    .asset-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
+
+    /* Plan Checklist */
+    .phase-card { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--clay); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .task-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-top: 1px solid var(--border);
+    }
+    .task-row label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13.5px; line-height: 1.4; flex: 1; }
+    .task-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--clay); flex-shrink: 0; }
+    .task-row.checked label span { text-decoration: line-through; opacity: 0.6; }
+
+    /* Modal */
+    dialog {
+      border: 1px solid var(--border); border-radius: 14px; padding: 0;
+      background: var(--surface); color: var(--text); max-width: 780px; width: calc(100vw - 32px);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+    }
+    dialog::backdrop { background: rgba(18, 20, 19, 0.72); }
+    .modal-body { padding: 20px; max-height: 82vh; overflow-y: auto; }
+    textarea.copy-box {
+      width: 100%; min-height: 150px; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--stone); color: var(--text);
+      font-family: inherit; font-size: 13px; line-height: 1.5; resize: vertical;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 90;
+      background: #121413; color: #D8FF2A; border: 1px solid rgba(216, 255, 42, 0.4);
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transform: translateY(8px); transition: all 180ms;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+    @media (max-width: 900px) {
+      .kanban-board { grid-template-columns: repeat(1, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hdr-inner">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M 6 106 L 34 22 L 52 22 L 60.5 47.5 L 51 76 L 43 52 L 25 106 Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/>
+          <path d="M 48 106 L 76 22 L 94 22 L 122 106 L 103 106 L 85 52 L 67 106 Z" fill="#B83A24" fill-rule="evenodd" clip-rule="evenodd"/>
+        </svg>
+        <span>MeetReady GTM Command Center</span>
+        <span class="pill pill-clay mono">Q1 2027 · $0 ORGANIC</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="GTM views">
+        <button class="tab-btn active" data-tab="plan" role="tab">Project Plan</button>
+        <button class="tab-btn" data-tab="kanban" role="tab">Kanban Board</button>
+        <button class="tab-btn" data-tab="calendar" role="tab">12-Week Calendar</button>
+        <button class="tab-btn" data-tab="outreach" role="tab">CA CIF CRM (30)</button>
+        <button class="tab-btn" data-tab="assets" role="tab">Assets &amp; Automation</button>
+      </nav>
+
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-sm" id="btn-export-backup" title="Export your checkboxes, Kanban positions, and CRM statuses to JSON">Backup JSON</button>
+        <button class="btn btn-sm" id="btn-theme">Dark Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:4px;padding-bottom:48px;">
+    <!-- Live Progress & Goal KPIs -->
+    <section class="kpi-grid" aria-label="GTM Progress Overview">
+      <div class="card">
+        <div class="kpi-label">Phase 0 to 3 Milestones</div>
+        <div class="kpi-val mono" id="kpi-plan">0 / 20</div>
+        <div class="progress-bar"><div class="progress-fill" id="kpi-plan-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Campaign Posts Published</div>
+        <div class="kpi-val mono" id="kpi-posts">0 / 78</div>
+        <div class="progress-bar"><div class="progress-fill" id="kpi-posts-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">CA CIF Schools Contacted</div>
+        <div class="kpi-val mono" id="kpi-crm">0 / 30</div>
+        <div class="progress-bar"><div class="progress-fill" id="kpi-crm-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card" style="background:#121413;color:#F6F3EC;border-color:#2C312E;">
+        <div class="kpi-label" style="color:#D8FF2A;">90-Day North Star Target</div>
+        <div class="kpi-val mono" style="font-size:21px;margin-top:6px;">10 to 25 Teams · 250+ Solo</div>
+        <div style="font-size:12px;color:#A39E93;margin-top:6px;">~95 min/week with automation stack</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PROJECT PLAN -->
+    <section id="view-plan"></section>
+
+    <!-- TAB 2: KANBAN BOARD -->
+    <section id="view-kanban" class="hidden">
+      <div class="toolbar">
+        <div class="filters">
+          <select id="k-filter-week" aria-label="Filter by week"></select>
+          <select id="k-filter-channel" aria-label="Filter by channel"></select>
+          <select id="k-filter-pillar" aria-label="Filter by audience">
+            <option value="ALL">All Audiences</option>
+            <option value="Coaches & ADs">Coaches &amp; ADs (Clay)</option>
+            <option value="Individual Athletes">Individual Athletes (Asphalt)</option>
+            <option value="Parents & Fans">Parents &amp; Fans (Clay)</option>
+          </select>
+          <input type="search" id="k-filter-search" placeholder="Search posts, hooks, URLs..." />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-export-social-csv">Export Social CSV (Metricool / Buffer)</button>
+          <a class="btn" href="https://metricool.com" target="_blank" rel="noopener">Open Metricool</a>
+          <a class="btn" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">Open LinkedIn</a>
+          <a class="btn" href="https://business.facebook.com/" target="_blank" rel="noopener">Meta Business Suite</a>
+        </div>
+      </div>
+      <div class="kanban-board" id="kanban-board"></div>
+    </section>
+
+    <!-- TAB 3: 12-WEEK CALENDAR -->
+    <section id="view-calendar" class="hidden">
+      <div class="toolbar">
+        <div class="filters">
+          <button class="btn btn-primary cal-month-btn" data-month="2027-01">January 2027 (Preseason)</button>
+          <button class="btn cal-month-btn" data-month="2027-02">February 2027 (Rosters &amp; Trials)</button>
+          <button class="btn cal-month-btn" data-month="2027-03">March 2027 (Invitationals)</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Click any calendar item to copy ready-to-paste text, preview/download its asset, or mark Published.</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </section>
+
+    <!-- TAB 4: CA CIF 30-SCHOOL OUTREACH CRM -->
+    <section id="view-outreach" class="hidden">
+      <div class="toolbar">
+        <div class="filters">
+          <select id="crm-filter-batch" aria-label="Filter batch">
+            <option value="ALL">All Batches (30 Schools)</option>
+            <option value="W01">Batch 1: Week 1 (CIF-CCS Bay Area)</option>
+            <option value="W02">Batch 2: Week 2 (CIF-NCS East/North Bay)</option>
+            <option value="W03">Batch 3: Week 3 (CIF-SS / CS / SJS)</option>
+          </select>
+          <select id="crm-filter-status" aria-label="Filter status">
+            <option value="ALL">All Statuses</option>
+            <option value="Ready">Ready</option>
+            <option value="Verify Email">Verify Email</option>
+            <option value="Sent Day 1">Sent Day 1</option>
+            <option value="Followed Up">Followed Up</option>
+            <option value="Replied">Replied</option>
+            <option value="Pilot Active">Pilot Active</option>
+          </select>
+          <input type="search" id="crm-search" placeholder="Search school, city, coach, AD..." />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-export-crm-csv">Export GMass / YAMM CSV</button>
+          <a class="btn" href="https://mail.google.com" target="_blank" rel="noopener">Open Gmail</a>
+          <a class="btn" href="https://meetready.app/procurement" target="_blank" rel="noopener">Open /procurement</a>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>School &amp; League</th>
+              <th>Athletic Director</th>
+              <th>Track Coach</th>
+              <th>Status</th>
+              <th>1-Click Outreach</th>
+            </tr>
+          </thead>
+          <tbody id="crm-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: ASSETS & AUTOMATION -->
+    <section id="view-assets" class="hidden">
+      <div class="card" style="margin-bottom:18px;border-top:4px solid var(--clay);">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div>
+            <div class="mono" style="font-size:11px;font-weight:800;color:var(--clay);">AUTOMATION QUICK-SETUP PACK</div>
+            <h2 style="margin:4px 0 0;font-size:18px;">Copy-Paste Configs for Zero-Scroll Listening &amp; Weekly Briefs</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btn-copy-f5bot">Copy 12 F5Bot Reddit Keywords</button>
+            <button class="btn btn-volt" id="btn-copy-schedule">Copy Antigravity /schedule Prompt</button>
+            <button class="btn" id="btn-copy-vanity">Copy All Vanity URLs</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12.5px;">
+          <div style="background:var(--stone);padding:10px 12px;border-radius:8px;">
+            <strong>Social Scheduling ($0):</strong> Metricool Free / Buffer Free / Meta Business Suite (import CSV once a month).
+          </div>
+          <div style="background:var(--stone);padding:10px 12px;border-radius:8px;">
+            <strong>CA CIF Cold Email ($0 to $25):</strong> Google Sheets + GMass or YAMM with automatic Day-5 non-reply bump.
+          </div>
+          <div style="background:var(--stone);padding:10px 12px;border-radius:8px;">
+            <strong>Reddit Monitoring ($0):</strong> F5Bot emails you live whenever a coach or runner asks a high-intent question.
+          </div>
+          <div style="background:var(--stone);padding:10px 12px;border-radius:8px;">
+            <strong>FERPA Red Line:</strong> Zero Meta/TikTok/LinkedIn pixels on student routes. Use vanity URLs only.
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <select id="asset-filter-pillar" aria-label="Filter assets by pillar">
+            <option value="ALL">All 22 Creative Assets</option>
+            <option value="Coaches & ADs">Coaches &amp; ADs (Mondo Clay)</option>
+            <option value="Individual Athletes">Individual Athletes (Track Asphalt)</option>
+            <option value="Parents & Fans">Parents &amp; Fans (Mondo Clay)</option>
+            <option value="All Pillars">Swag &amp; Stickers</option>
+          </select>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Click any preview to enlarge, or click Download PNG to upload straight to LinkedIn, Instagram, or your printer.</div>
+      </div>
+      <div class="assets-grid" id="assets-grid"></div>
+    </section>
+  </main>
+
+  <!-- Detail / Lightbox Modal -->
+  <dialog id="detail-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--stone);">
+      <strong id="modal-title" style="font-size:15px;">Item Details</strong>
+      <button class="btn btn-sm" id="modal-close">Close</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const DATA = {"assetBasePath":"./assets","milestones":[{"phase":"Phase 0: Pre-Launch Ops & Automation (Dec 26 to Jan 3)","target":"Drop weekly execution from 4 hrs to ~95 min/week","tasks":[{"id":"p0-1","title":"Run 15-min phone smoke test on https://meetready.app (Magic Link, Google, Strava, Airplane Mode Stopwatch, Meet Companion)","est":"15m","linkLabel":"Open MeetReady","linkUrl":"https://meetready.app"},{"id":"p0-2","title":"Add SENTRY_DSN in Vercel Production env vars and redeploy so real-user errors alert you immediately","est":"10m","linkLabel":"Open Vercel","linkUrl":"https://vercel.com/dashboard"},{"id":"p0-3","title":"Verify inbound forwarding for procurement@, privacy@, and support@meetready.app + save W-9 & CA SDPC NDPA PDFs in one folder","est":"15m","linkLabel":"Check /procurement","linkUrl":"https://meetready.app/procurement"},{"id":"p0-4","title":"Create free Metricool or Buffer account, connect LinkedIn + Instagram, and import marketing-calendar-q1-2027.csv","est":"15m","linkLabel":"Open Metricool","linkUrl":"https://metricool.com"},{"id":"p0-5","title":"Load ca-cif-starter-prospect-list.csv into Google Sheets and attach GMass or YAMM on a dedicated outreach inbox (never Resend auth@)","est":"20m","linkLabel":"Open GMass","linkUrl":"https://www.gmass.co"},{"id":"p0-6","title":"Create free F5Bot account and add all 12 Reddit track & endurance keywords + 2 Google Alerts for CA clinics","est":"8m","linkLabel":"Open F5Bot","linkUrl":"https://f5bot.com"},{"id":"p0-7","title":"Create MeetReady Track & Endurance Club on Strava + order 100 matte clinic flyers & 100 die-cut 3x3 stickers with QR liner backing","est":"30m","linkLabel":"Open Strava Clubs","linkUrl":"https://www.strava.com/clubs"},{"id":"p0-8","title":"Run /schedule in Antigravity for Sunday 8:00 AM PST recurring weekly GTM prep & health check brief","est":"5m","linkLabel":"Copy Prompt","linkUrl":"#automation"}]},{"phase":"Phase 1: Preseason Setup & Clinics (Jan 4 to Jan 31 | W01 to W04)","target":"60 CA CIF contacts | 150+ demos | 3 to 5 Founding Teams | 50+ Solo Athletes","tasks":[{"id":"p1-1","title":"Publish Week 1 Launch Pack (Coach 5-Slide Carousel, LinkedIn Coach + AD posts, Individual Bone Load, r/trackandfield post)","est":"45m","linkLabel":"Open Kanban W01","linkUrl":"#kanban"},{"id":"p1-2","title":"Send CA CIF Batch #1 (10 CCS Bay Area schools) + Batch #2 (10 NCS East/North Bay schools) + Batch #3 (10 CIF-SS/CS/SJS anchors)","est":"60m","linkLabel":"Open Outreach CRM","linkUrl":"#outreach"},{"id":"p1-3","title":"Drop 25 to 50 clinic handout flyers at January California track coaching clinic or CIF league meeting","est":"45m","linkLabel":"Download Flyer","linkUrl":"#assets"},{"id":"p1-4","title":"Onboard first 3 to 5 founding high school coaches (10-min CSV roster import + practice stopwatch walkthrough)","est":"60m","linkLabel":"Open Live Demo","linkUrl":"https://meetready.app/demo"}]},{"phase":"Phase 2: Roster Launch, Time Trials & Interop (Feb 1 to Feb 28 | W05 to W08)","target":"120 CA/West Coast contacts | 450+ demos | 8 to 14 Founding Teams | 150+ Solo Athletes","tasks":[{"id":"p2-1","title":"Publish Individual Athlete 5-Slide Track Asphalt Carousel + r/CrossCountry pace-pod guide + Athletic Trainer RBAC spotlight","est":"45m","linkLabel":"Open Calendar","linkUrl":"#calendar"},{"id":"p2-2","title":"Expand outreach to Oregon (OSAA) & Washington (WIAA) track programs + Southern CA CIF-SS leagues","est":"60m","linkLabel":"Open Outreach CRM","linkUrl":"#outreach"},{"id":"p2-3","title":"Run FinishLynx .evt heat sheet test with founding teams ahead of opening dual meets (meetready.app/meet/new)","est":"30m","linkLabel":"Open Meet Parser","linkUrl":"https://meetready.app/meet/new"},{"id":"p2-4","title":"Confirm founding coaches print 4-up clipboards with meetready.app/go/clipboard footer QR for opening meets","est":"20m","linkLabel":"Open Live Demo","linkUrl":"https://meetready.app/demo"}]},{"phase":"Phase 3: Opening Invitationals & Viral Flywheel (Mar 1 to Mar 28 | W09 to W12)","target":"180 contacts | 1,000+ demos | 10 to 25 Founding Teams | 250 to 500+ Solo Athletes | 15+ Live Meets","tasks":[{"id":"p3-1","title":"Activate Saturday Meet Companion + Fan Stopwatch split cards at opening March invitationals","est":"45m","linkLabel":"Open Meet Demo","linkUrl":"https://meetready.app/meet/valley-classic-2026"},{"id":"p3-2","title":"Send warm follow-ups to opposing coaches spotted at founding-team dual meets and invitationals","est":"45m","linkLabel":"Open Outreach CRM","linkUrl":"#outreach"},{"id":"p3-3","title":"Publish 1 real Founding Coach case spotlight on LinkedIn + Instagram + r/AdvancedRunning Intervals.icu comparison","est":"45m","linkLabel":"Open Kanban","linkUrl":"#kanban"},{"id":"p3-4","title":"Convert active Founding Season coaches into Fall XC + 2027-28 $250/yr school POs before spring ASB budgets close","est":"60m","linkLabel":"Open AD Page","linkUrl":"https://meetready.app/ad"}]}],"kanbanItems":[{"id":"task-001","date":"2027-01-04","week":"W01","weekNum":1,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Carousel 4:5","title":"Every event. Every mark. Why 80% of HS track teams still time on clipboards","ctaUrl":"https://meetready.app/demo","asset":"ig-carousel-coach-01.png","carouselAssets":["ig-carousel-coach-01.png","ig-carousel-coach-02.png","ig-carousel-coach-03.png","ig-carousel-coach-04.png","ig-carousel-coach-05.png"],"estMinutes":20,"status":"this_week","copy":"Every event. Every mark. Why 80% of HS track teams still time on clipboards\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-002","date":"2027-01-05","week":"W01","weekNum":1,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Offline Track & Field platform for the 80% of HS athletes without GPS watches","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"this_week","copy":"Offline Track & Field platform for the 80% of HS athletes without GPS watches.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-003","date":"2027-01-05","week":"W01","weekNum":1,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"CA CIF Batch #1: 10 CCS/NCS Head Track Coaches + 5 ADs","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"this_week","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: CA CIF Batch #1: 10 CCS/NCS Head Track Coaches + 5 ADs\nTarget URL: https://meetready.app/demo"},{"id":"task-004","date":"2027-01-06","week":"W01","weekNum":1,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Your HRV says green. Your shins say stress fracture.","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"this_week","copy":"Your HRV says green. Your shins say stress fracture.\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-005","date":"2027-01-07","week":"W01","weekNum":1,"day":"Thu","channel":"Reddit","pillar":"Coaches & ADs","surface":"clay","format":"Text + Demo","title":"r/trackandfield: Free offline multi-runner stopwatch + pace pods for watchless teams","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":30,"status":"this_week","copy":"Title: r/trackandfield: Free offline multi-runner stopwatch + pace pods for watchless teams\n\nCoaching high school track, roughly 75% to 80% of athletes don't wear GPS watches and stadium cell reception collapses at big invitationals. I built MeetReady (https://meetready.app/demo) as an offline-first PWA to solve that:\n- 0.01s multi-runner stopwatch + Jumps/Vault/Throws flight sheets (works in Airplane Mode)\n- Shorthand workout builder that auto-scales Varsity/JV/Frosh pace pods + 4-up clipboards\n- Zero-login FinishLynx .evt heat sheet parser + bleacher Fan Stopwatch for parents\n- Built-in COPPA 13+ gate & automatic SafeSport Parent/Guardian CC\n\nAthletes & parents are $0 forever, and Founding Season is free for HS coaches this spring. Would love candid feedback on what still frustrates you most on meet day."},{"id":"task-006","date":"2027-01-07","week":"W01","weekNum":1,"day":"Thu","channel":"Strava Club","pillar":"Individual Athletes","surface":"asphalt","format":"Club Post","title":"Launch MeetReady Track & Endurance Club + Week 1 track workout share","ctaUrl":"https://meetready.app/share","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"this_week","copy":"Launch MeetReady Track & Endurance Club + Week 1 track workout share\n\nTry it live (zero login required): https://meetready.app/share"},{"id":"task-007","date":"2027-01-08","week":"W01","weekNum":1,"day":"Fri","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"Why public districts reject free consumer team apps (FERPA/COPPA/SafeSport in code)","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"this_week","copy":"Why public districts reject free consumer team apps (FERPA/COPPA/SafeSport in code).\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-008","date":"2027-01-09","week":"W01","weekNum":1,"day":"Sat","channel":"Instagram Story","pillar":"Coaches & ADs","surface":"clay","format":"Story 9:16","title":"Watchless 0.01s timing poll: paper clipboards vs upgrading this spring","ctaUrl":"https://meetready.app/demo","asset":"ig-story-watchless-stopwatch.png","carouselAssets":[],"estMinutes":10,"status":"this_week","copy":"Watchless 0.01s timing poll: paper clipboards vs upgrading this spring\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-009","date":"2027-01-11","week":"W02","weekNum":2,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Time 6 lanes and 3 pace pods with one thumb even in Airplane Mode","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Time 6 lanes and 3 pace pods with one thumb even in Airplane Mode\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-010","date":"2027-01-12","week":"W02","weekNum":2,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Write 8x400 @ 5K once and auto-scale Varsity JV Frosh pace pods in 10s","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Write 8x400 @ 5K once and auto-scale Varsity JV Frosh pace pods in 10s.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/demo"},{"id":"task-011","date":"2027-01-12","week":"W02","weekNum":2,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"CA CIF Batch #2: 10 Coaches + 5 ADs + Day-5 follow-ups to Batch #1","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: CA CIF Batch #2: 10 Coaches + 5 ADs + Day-5 follow-ups to Batch #1\nTarget URL: https://meetready.app/demo"},{"id":"task-012","date":"2027-01-13","week":"W02","weekNum":2,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Track Asphalt cockpit for solo runners tired of cardio-only paid subscriptions","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Track Asphalt cockpit for solo runners tired of cardio-only paid subscriptions\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-013","date":"2027-01-14","week":"W02","weekNum":2,"day":"Thu","channel":"Facebook Groups","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"Printable 4-up pace pod sheet tips + answer HS coach stopwatch questions","ctaUrl":"https://meetready.app/go/clipboard","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":30,"status":"backlog","copy":"Printable 4-up pace pod sheet tips + answer HS coach stopwatch questions\n\nTry it live (zero login required): https://meetready.app/go/clipboard"},{"id":"task-014","date":"2027-01-14","week":"W02","weekNum":2,"day":"Thu","channel":"Trackside Print","pillar":"Coaches & ADs","surface":"clay","format":"Flyer 5.5x8.5","title":"Order 100 matte 14pt clinic handout cards for Jan/Feb CA coaching clinics","ctaUrl":"https://meetready.app/clinic","asset":"print-clinic-flyer-5.5x8.5.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Order 100 matte 14pt clinic handout cards for Jan/Feb CA coaching clinics\n\nTry it live (zero login required): https://meetready.app/clinic"},{"id":"task-015","date":"2027-01-15","week":"W02","weekNum":2,"day":"Fri","channel":"LinkedIn","pillar":"Individual Athletes","surface":"asphalt","format":"Banner 1200x628","title":"Dual-engine physiology: separating cardio CTL from orthopedic bone impact","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"li-banner-solo-asphalt.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Dual-engine physiology: separating cardio CTL from orthopedic bone impact.\n\nMost endurance analytics apps only model cardiovascular load. MeetReady's Track Asphalt cockpit runs a dual-engine model:\n- Cardiovascular PMC (CTL / ATL / TSB) + 7-day Orthopedic Bone & Tendon Impact Guardrail\n- 400m to Marathon Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n- Fatigue-sliced durability curves after 1,500 kJ with automatic Kalman outlier quarantine\n- Morning Workout Morph for smart zero-impact swaps when bone impact spikes\n\nAlways free for individual athletes, zero ads, syncs with Strava & watches.\nTry the interactive cockpit: https://meetready.app/?demo=1&sample=independent"},{"id":"task-016","date":"2027-01-16","week":"W02","weekNum":2,"day":"Sat","channel":"Instagram Story","pillar":"Parents & Fans","surface":"clay","format":"Story 9:16","title":"Sneak peek: zero-login Saturday Meet Companion + Fan Stopwatch","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-story-meet-companion.png","carouselAssets":[],"estMinutes":10,"status":"backlog","copy":"Sneak peek: zero-login Saturday Meet Companion + Fan Stopwatch\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/valley-classic-2026\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-017","date":"2027-01-18","week":"W03","weekNum":3,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Most running apps forget High Jump Pole Vault Long Jump and Shot Put","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-field-events.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Most running apps forget High Jump Pole Vault Long Jump and Shot Put\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-018","date":"2027-01-19","week":"W03","weekNum":3,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Track & Field is not just distance running: all 8 event groups in one home","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-field-events.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Track & Field is not just distance running: all 8 event groups in one home.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-019","date":"2027-01-19","week":"W03","weekNum":3,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"CA CIF Batch #3: 10 Sac-Joaquin & Bay Area Coaches + 5 ADs","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: CA CIF Batch #3: 10 Sac-Joaquin & Bay Area Coaches + 5 ADs\nTarget URL: https://meetready.app/demo"},{"id":"task-020","date":"2027-01-20","week":"W03","weekNum":3,"day":"Wed","channel":"Reddit","pillar":"Individual Athletes","surface":"asphalt","format":"Text + Chart","title":"r/AdvancedRunning: Modeling tibial impact load separately from cardio CTL/ATL","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"li-banner-solo-asphalt.png","carouselAssets":[],"estMinutes":35,"status":"backlog","copy":"Title: r/AdvancedRunning: Modeling tibial impact load separately from cardio CTL/ATL\n\nOne gap I kept hitting in TrainingPeaks and Intervals.icu is that aerobic fitness recovers faster than tibial/tendon tissue. You can show green HRV and positive TSB while heading straight into a shin splint or bone stress reaction.\n\nI built a free Individual Athlete cockpit inside MeetReady (https://meetready.app/?demo=1&sample=independent) that tracks:\n1. Banister Cardio PMC (CTL/ATL/TSB)\n2. 7-day Orthopedic Impact Guardrail (flags >1.5x mechanical spikes even when cardio is green)\n3. Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n4. Fatigue-sliced durability after 1,500 kJ + Kalman outlier quarantine\n\nZero ads, free forever for solo athletes, syncs with Strava or .FIT/.GPX. Would love feedback from data-minded runners here."},{"id":"task-021","date":"2027-01-22","week":"W03","weekNum":3,"day":"Thu","channel":"Strava Club & FB","pillar":"Individual Athletes","surface":"asphalt","format":"Workout Share","title":"Weekly threshold track session + field-event sheet tips in FB sprint groups","ctaUrl":"https://meetready.app/share","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"Weekly threshold track session + field-event sheet tips in FB sprint groups\n\nTry it live (zero login required): https://meetready.app/share"},{"id":"task-022","date":"2027-01-23","week":"W03","weekNum":3,"day":"Fri","channel":"Instagram","pillar":"Parents & Fans","surface":"clay","format":"Single 4:5","title":"Zero-code family onboarding: parents auto-match by roster email","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Zero-code family onboarding: parents auto-match by roster email\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/valley-classic-2026\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-023","date":"2027-01-24","week":"W03","weekNum":3,"day":"Sat","channel":"Trackside Clinic","pillar":"Coaches & ADs","surface":"clay","format":"In-Person Print","title":"Distribute 25 to 50 clinic handout flyers at CA preseason coaches meeting","ctaUrl":"https://meetready.app/clinic","asset":"print-clinic-flyer-5.5x8.5.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Distribute 25 to 50 clinic handout flyers at CA preseason coaches meeting\n\nTry it live (zero login required): https://meetready.app/clinic"},{"id":"task-024","date":"2027-01-25","week":"W04","weekNum":4,"day":"Mon","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"Passing CA SDPC NDPA AB-1584 and SafeSport MAAPP review in one email","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Passing CA SDPC NDPA AB-1584 and SafeSport MAAPP review in one email.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-025","date":"2027-01-26","week":"W04","weekNum":4,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"CA CIF Batch #4: 10 Southern CA (CIF-SS) Coaches + 5 District ADs","ctaUrl":"https://meetready.app/ad","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: CA CIF Batch #4: 10 Southern CA (CIF-SS) Coaches + 5 District ADs\nTarget URL: https://meetready.app/ad"},{"id":"task-026","date":"2027-01-27","week":"W04","weekNum":4,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Dewpoint heat physics + oval GPS lane snapping for track repeats","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Dewpoint heat physics + oval GPS lane snapping for track repeats\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-027","date":"2027-01-28","week":"W04","weekNum":4,"day":"Thu","channel":"Facebook Groups","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"SafeSport Parent-CC checklist: removing 1-on-1 minor DM liability","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"SafeSport Parent-CC checklist: removing 1-on-1 minor DM liability\n\nTry it live (zero login required): https://meetready.app/ad"},{"id":"task-028","date":"2027-01-29","week":"W04","weekNum":4,"day":"Fri","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Month 1 Founding Season recap: what early CA coaches asked us to refine","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Month 1 Founding Season recap: what early CA coaches asked us to refine.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-029","date":"2027-01-30","week":"W04","weekNum":4,"day":"Sat","channel":"Instagram Story","pillar":"Coaches & ADs","surface":"clay","format":"Story 9:16","title":"Free Founding Season pilot link sticker ahead of February practices","ctaUrl":"https://meetready.app/demo","asset":"ig-story-watchless-stopwatch.png","carouselAssets":[],"estMinutes":10,"status":"backlog","copy":"Free Founding Season pilot link sticker ahead of February practices\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-030","date":"2027-02-01","week":"W05","weekNum":5,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Carousel 4:5","title":"Full team on day 1 of practice: zero clipboards and zero join codes","ctaUrl":"https://meetready.app/demo","asset":"ig-carousel-coach-01.png","carouselAssets":["ig-carousel-coach-01.png","ig-carousel-coach-02.png","ig-carousel-coach-03.png","ig-carousel-coach-04.png","ig-carousel-coach-05.png"],"estMinutes":20,"status":"backlog","copy":"Full team on day 1 of practice: zero clipboards and zero join codes\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-031","date":"2027-02-02","week":"W05","weekNum":5,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Why we killed team join codes for invited families with email auto-matching","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Why we killed team join codes for invited families with email auto-matching.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-032","date":"2027-02-02","week":"W05","weekNum":5,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"CA CIF Batch #5: 10 CIF-SS & San Diego Coaches + 5 ADs","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: CA CIF Batch #5: 10 CIF-SS & San Diego Coaches + 5 ADs\nTarget URL: https://meetready.app/demo"},{"id":"task-033","date":"2027-02-03","week":"W05","weekNum":5,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Carousel 4:5 (5 Slides)","title":"Fatigue-sliced durability: your real pace curve after 1500 kJ of work","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-carousel-solo-01.png","carouselAssets":["ig-carousel-solo-01.png","ig-carousel-solo-02.png","ig-carousel-solo-03.png","ig-carousel-solo-04.png","ig-carousel-solo-05.png"],"estMinutes":15,"status":"backlog","copy":"Fatigue-sliced durability: your real pace curve after 1500 kJ of work\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-034","date":"2027-02-04","week":"W05","weekNum":5,"day":"Thu","channel":"Reddit","pillar":"Coaches & ADs","surface":"clay","format":"Text + Demo","title":"r/CrossCountry: Organizing large HS rosters into pace pods without watches","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":30,"status":"backlog","copy":"Title: r/CrossCountry: Organizing large HS rosters into pace pods without watches\n\nCoaching high school track, roughly 75% to 80% of athletes don't wear GPS watches and stadium cell reception collapses at big invitationals. I built MeetReady (https://meetready.app/demo) as an offline-first PWA to solve that:\n- 0.01s multi-runner stopwatch + Jumps/Vault/Throws flight sheets (works in Airplane Mode)\n- Shorthand workout builder that auto-scales Varsity/JV/Frosh pace pods + 4-up clipboards\n- Zero-login FinishLynx .evt heat sheet parser + bleacher Fan Stopwatch for parents\n- Built-in COPPA 13+ gate & automatic SafeSport Parent/Guardian CC\n\nAthletes & parents are $0 forever, and Founding Season is free for HS coaches this spring. Would love candid feedback on what still frustrates you most on meet day."},{"id":"task-035","date":"2027-02-05","week":"W05","weekNum":5,"day":"Fri","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"Why Athletic Trainers need a dedicated RBAC role linked to meet lineups","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Why Athletic Trainers need a dedicated RBAC role linked to meet lineups.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-036","date":"2027-02-06","week":"W05","weekNum":5,"day":"Sat","channel":"Strava & IG Story","pillar":"Parents & Fans","surface":"clay","format":"Story 9:16","title":"First February time trial split-card showcase + Strava Club session","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-story-meet-companion.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"First February time trial split-card showcase + Strava Club session\n\nTry it live (zero login required): https://meetready.app/meet/valley-classic-2026"},{"id":"task-037","date":"2027-02-08","week":"W06","weekNum":6,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Spot shin splints and high-strain flags before Tuesday intervals","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Spot shin splints and high-strain flags before Tuesday intervals\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-038","date":"2027-02-09","week":"W06","weekNum":6,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Linking Athletic Trainer return-to-play clearance directly to meet entries","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Linking Athletic Trainer return-to-play clearance directly to meet entries.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/demo"},{"id":"task-039","date":"2027-02-09","week":"W06","weekNum":6,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"West Coast Batch #6: 10 OR (OSAA) & WA (WIAA) Coaches + 5 CA ADs","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: West Coast Batch #6: 10 OR (OSAA) & WA (WIAA) Coaches + 5 CA ADs\nTarget URL: https://meetready.app/demo"},{"id":"task-040","date":"2027-02-10","week":"W06","weekNum":6,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Morning Workout Morph: smart zero-impact swap when bone load spikes","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Morning Workout Morph: smart zero-impact swap when bone load spikes\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-041","date":"2027-02-11","week":"W06","weekNum":6,"day":"Thu","channel":"FB & Strava Club","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"60-second pre-practice soreness check-in workflow + Strava workout link","ctaUrl":"https://meetready.app/share","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"60-second pre-practice soreness check-in workflow + Strava workout link\n\nTry it live (zero login required): https://meetready.app/share"},{"id":"task-042","date":"2027-02-12","week":"W06","weekNum":6,"day":"Fri","channel":"LinkedIn","pillar":"Individual Athletes","surface":"asphalt","format":"Banner 1200x628","title":"Why MeetReady is Mondo Clay for teams and Track Asphalt for solo athletes","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"li-banner-solo-asphalt.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Why MeetReady is Mondo Clay for teams and Track Asphalt for solo athletes.\n\nMost endurance analytics apps only model cardiovascular load. MeetReady's Track Asphalt cockpit runs a dual-engine model:\n- Cardiovascular PMC (CTL / ATL / TSB) + 7-day Orthopedic Bone & Tendon Impact Guardrail\n- 400m to Marathon Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n- Fatigue-sliced durability curves after 1,500 kJ with automatic Kalman outlier quarantine\n- Morning Workout Morph for smart zero-impact swaps when bone impact spikes\n\nAlways free for individual athletes, zero ads, syncs with Strava & watches.\nTry the interactive cockpit: https://meetready.app/?demo=1&sample=independent"},{"id":"task-043","date":"2027-02-13","week":"W06","weekNum":6,"day":"Sat","channel":"Trackside Pilot","pillar":"Coaches & ADs","surface":"clay","format":"Field Support","title":"Support founding team time trial and collect real stopwatch UX feedback","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Support founding team time trial and collect real stopwatch UX feedback\n\nTry it live (zero login required): https://meetready.app/demo"},{"id":"task-044","date":"2027-02-15","week":"W07","weekNum":7,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Stop re-typing Saturday results on Sunday night: Hy-Tek Athletic.net FinishLynx sync","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-field-events.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Stop re-typing Saturday results on Sunday night: Hy-Tek Athletic.net FinishLynx sync\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-045","date":"2027-02-16","week":"W07","weekNum":7,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"We plug right into Athletic.net and FinishLynx instead of forcing another silo","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"We plug right into Athletic.net and FinishLynx instead of forcing another silo.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-046","date":"2027-02-16","week":"W07","weekNum":7,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"Batch #7: 10 CA/OR/WA Coaches + 5 ADs + founding pilot pre-meet check-in","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #7: 10 CA/OR/WA Coaches + 5 ADs + founding pilot pre-meet check-in\nTarget URL: https://meetready.app/demo"},{"id":"task-047","date":"2027-02-17","week":"W07","weekNum":7,"day":"Wed","channel":"Reddit","pillar":"Parents & Fans","surface":"clay","format":"Utility Post","title":"r/trackandfield: Free browser FinishLynx .evt heat sheet parser for parents","ctaUrl":"https://meetready.app/meet/new","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":30,"status":"backlog","copy":"Title: r/trackandfield: Free browser FinishLynx .evt heat sheet parser for parents\n\nCoaching high school track, roughly 75% to 80% of athletes don't wear GPS watches and stadium cell reception collapses at big invitationals. I built MeetReady (https://meetready.app/meet/new) as an offline-first PWA to solve that:\n- 0.01s multi-runner stopwatch + Jumps/Vault/Throws flight sheets (works in Airplane Mode)\n- Shorthand workout builder that auto-scales Varsity/JV/Frosh pace pods + 4-up clipboards\n- Zero-login FinishLynx .evt heat sheet parser + bleacher Fan Stopwatch for parents\n- Built-in COPPA 13+ gate & automatic SafeSport Parent/Guardian CC\n\nAthletes & parents are $0 forever, and Founding Season is free for HS coaches this spring. Would love candid feedback on what still frustrates you most on meet day."},{"id":"task-048","date":"2027-02-18","week":"W07","weekNum":7,"day":"Thu","channel":"Instagram","pillar":"Parents & Fans","surface":"clay","format":"Single 4:5","title":"Every parent asks on Saturday: what heat is my kid in?","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Every parent asks on Saturday: what heat is my kid in?\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/valley-classic-2026\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-049","date":"2027-02-19","week":"W07","weekNum":7,"day":"Fri","channel":"Facebook Groups","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"NFHS 4-event limit audit tip + zero-login FinishLynx Meet Companion link","ctaUrl":"https://meetready.app/meet/new","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"NFHS 4-event limit audit tip + zero-login FinishLynx Meet Companion link\n\nTry it live (zero login required): https://meetready.app/meet/new"},{"id":"task-050","date":"2027-02-20","week":"W07","weekNum":7,"day":"Sat","channel":"Instagram Story","pillar":"Parents & Fans","surface":"clay","format":"Story 9:16","title":"Paste any FinishLynx heat sheet at meetready.app/meet/new with zero login","ctaUrl":"https://meetready.app/meet/new","asset":"ig-story-meet-companion.png","carouselAssets":[],"estMinutes":10,"status":"backlog","copy":"Paste any FinishLynx heat sheet at meetready.app/meet/new with zero login\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/new\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-051","date":"2027-02-22","week":"W08","weekNum":8,"day":"Mon","channel":"Instagram","pillar":"Parents & Fans","surface":"clay","format":"Single 4:5","title":"Time your athlete from the bleachers and share a split card before FAT posts","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Time your athlete from the bleachers and share a split card before FAT posts\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/valley-classic-2026\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-052","date":"2027-02-23","week":"W08","weekNum":8,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"No advertising ever: student privacy as a permanent architectural promise","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"No advertising ever: student privacy as a permanent architectural promise.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-053","date":"2027-02-23","week":"W08","weekNum":8,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"Batch #8: 10 CA Coaches with opening March invitationals + 5 ADs","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #8: 10 CA Coaches with opening March invitationals + 5 ADs\nTarget URL: https://meetready.app/demo"},{"id":"task-054","date":"2027-02-24","week":"W08","weekNum":8,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Free forever for individual athletes: Strava sync PMC durability zero ads","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Free forever for individual athletes: Strava sync PMC durability zero ads\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-055","date":"2027-02-25","week":"W08","weekNum":8,"day":"Thu","channel":"Strava & Reddit","pillar":"Individual Athletes","surface":"asphalt","format":"Workout Share","title":"r/running + Strava Club: Spring 5K/1600m sharpening pace session","ctaUrl":"https://meetready.app/share","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":30,"status":"backlog","copy":"Title: r/running + Strava Club: Spring 5K/1600m sharpening pace session\n\nOne gap I kept hitting in TrainingPeaks and Intervals.icu is that aerobic fitness recovers faster than tibial/tendon tissue. You can show green HRV and positive TSB while heading straight into a shin splint or bone stress reaction.\n\nI built a free Individual Athlete cockpit inside MeetReady (https://meetready.app/share) that tracks:\n1. Banister Cardio PMC (CTL/ATL/TSB)\n2. 7-day Orthopedic Impact Guardrail (flags >1.5x mechanical spikes even when cardio is green)\n3. Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n4. Fatigue-sliced durability after 1,500 kJ + Kalman outlier quarantine\n\nZero ads, free forever for solo athletes, syncs with Strava or .FIT/.GPX. Would love feedback from data-minded runners here."},{"id":"task-056","date":"2027-02-26","week":"W08","weekNum":8,"day":"Fri","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Month 2 milestone update: heading into March meets with real HS tracks","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Month 2 milestone update: heading into March meets with real HS tracks.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-057","date":"2027-02-27","week":"W08","weekNum":8,"day":"Sat","channel":"Trackside Viral","pillar":"Coaches & ADs","surface":"clay","format":"Meet Loop","title":"Opening dual meets: 4-up clipboards (/go/clipboard) + Meet Companion QR live","ctaUrl":"https://meetready.app/go/clipboard","asset":"print-clinic-flyer-5.5x8.5.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Opening dual meets: 4-up clipboards (/go/clipboard) + Meet Companion QR live\n\nTry it live (zero login required): https://meetready.app/go/clipboard"},{"id":"task-058","date":"2027-03-01","week":"W09","weekNum":9,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Offline timing when stadium cell towers collapse under 2000 spectators","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Offline timing when stadium cell towers collapse under 2000 spectators\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-059","date":"2027-03-02","week":"W09","weekNum":9,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"What actually breaks at a 30-school Saturday invitational","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"What actually breaks at a 30-school Saturday invitational.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/meet/valley-classic-2026"},{"id":"task-060","date":"2027-03-02","week":"W09","weekNum":9,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Warm Email","title":"Batch #9: Opposing coaches from Week 8 founding-team meets","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #9: Opposing coaches from Week 8 founding-team meets\nTarget URL: https://meetready.app/demo"},{"id":"task-061","date":"2027-03-03","week":"W09","weekNum":9,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Speed Reserve pacing: why 400m speed changes your 800m and 1600m splits","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Speed Reserve pacing: why 400m speed changes your 800m and 1600m splits\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-062","date":"2027-03-04","week":"W09","weekNum":9,"day":"Thu","channel":"FB & Strava Club","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"Volunteer field-official pass guide + Strava Club track workout","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-field-events.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"Volunteer field-official pass guide + Strava Club track workout\n\nTry it live (zero login required): https://meetready.app/demo"},{"id":"task-063","date":"2027-03-05","week":"W09","weekNum":9,"day":"Fri","channel":"Instagram Story","pillar":"Parents & Fans","surface":"clay","format":"Story 9:16","title":"Hosting an invite tomorrow? Turn lynx.evt into a live parent hub in 30s","ctaUrl":"https://meetready.app/meet/new","asset":"ig-story-meet-companion.png","carouselAssets":[],"estMinutes":10,"status":"backlog","copy":"Hosting an invite tomorrow? Turn lynx.evt into a live parent hub in 30s\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/new\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-064","date":"2027-03-06","week":"W09","weekNum":9,"day":"Sat","channel":"Trackside Viral","pillar":"Parents & Fans","surface":"clay","format":"Meet Loop","title":"Saturday invitational Meet Companion + Fan Split Card sharing loop","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Saturday invitational Meet Companion + Fan Split Card sharing loop\n\nTry it live (zero login required): https://meetready.app/meet/valley-classic-2026"},{"id":"task-065","date":"2027-03-08","week":"W10","weekNum":10,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Delegated volunteer timing passes: 6-digit pass with zero student PII exposed","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-field-events.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Delegated volunteer timing passes: 6-digit pass with zero student PII exposed\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-066","date":"2027-03-09","week":"W10","weekNum":10,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Founding Coach spotlight: real Saturday meet time savings","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"Founding Coach spotlight: real Saturday meet time savings.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/demo"},{"id":"task-067","date":"2027-03-09","week":"W10","weekNum":10,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Warm Email","title":"Batch #10: Opposing coaches from Week 9 invites + their District ADs","ctaUrl":"https://meetready.app/ad","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #10: Opposing coaches from Week 9 invites + their District ADs\nTarget URL: https://meetready.app/ad"},{"id":"task-068","date":"2027-03-10","week":"W10","weekNum":10,"day":"Wed","channel":"Reddit","pillar":"Individual Athletes","surface":"asphalt","format":"Comparison Post","title":"r/AdvancedRunning: Free Intervals.icu/TrainingPeaks alternative with bone load","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"li-banner-solo-asphalt.png","carouselAssets":[],"estMinutes":35,"status":"backlog","copy":"Title: r/AdvancedRunning: Free Intervals.icu/TrainingPeaks alternative with bone load\n\nOne gap I kept hitting in TrainingPeaks and Intervals.icu is that aerobic fitness recovers faster than tibial/tendon tissue. You can show green HRV and positive TSB while heading straight into a shin splint or bone stress reaction.\n\nI built a free Individual Athlete cockpit inside MeetReady (https://meetready.app/?demo=1&sample=independent) that tracks:\n1. Banister Cardio PMC (CTL/ATL/TSB)\n2. 7-day Orthopedic Impact Guardrail (flags >1.5x mechanical spikes even when cardio is green)\n3. Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n4. Fatigue-sliced durability after 1,500 kJ + Kalman outlier quarantine\n\nZero ads, free forever for solo athletes, syncs with Strava or .FIT/.GPX. Would love feedback from data-minded runners here."},{"id":"task-069","date":"2027-03-11","week":"W10","weekNum":10,"day":"Thu","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Outlier quarantine: keeping one glitchy GPS spike from wrecking your PMC","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Outlier quarantine: keeping one glitchy GPS spike from wrecking your PMC\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-070","date":"2027-03-12","week":"W10","weekNum":10,"day":"Fri","channel":"LinkedIn","pillar":"Individual Athletes","surface":"asphalt","format":"Banner 1200x628","title":"Why solo runners are pairing Strava with MeetReady Track Asphalt analytics","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"li-banner-solo-asphalt.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Why solo runners are pairing Strava with MeetReady Track Asphalt analytics.\n\nMost endurance analytics apps only model cardiovascular load. MeetReady's Track Asphalt cockpit runs a dual-engine model:\n- Cardiovascular PMC (CTL / ATL / TSB) + 7-day Orthopedic Bone & Tendon Impact Guardrail\n- 400m to Marathon Speed Reserve & dewpoint heat pacing with oval GPS lane snapping\n- Fatigue-sliced durability curves after 1,500 kJ with automatic Kalman outlier quarantine\n- Morning Workout Morph for smart zero-impact swaps when bone impact spikes\n\nAlways free for individual athletes, zero ads, syncs with Strava & watches.\nTry the interactive cockpit: https://meetready.app/?demo=1&sample=independent"},{"id":"task-071","date":"2027-03-13","week":"W10","weekNum":10,"day":"Sat","channel":"Trackside Viral","pillar":"Coaches & ADs","surface":"clay","format":"In-Person Print","title":"Coaches hospitality table flyer drop at Saturday invitational","ctaUrl":"https://meetready.app/flyer","asset":"print-clinic-flyer-5.5x8.5.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Coaches hospitality table flyer drop at Saturday invitational\n\nTry it live (zero login required): https://meetready.app/flyer"},{"id":"task-072","date":"2027-03-15","week":"W11","weekNum":11,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Carousel 4:5","title":"What school athletes actually see: today's workout bus times heats verified PRs","ctaUrl":"https://meetready.app/demo","asset":"ig-carousel-coach-01.png","carouselAssets":["ig-carousel-coach-01.png","ig-carousel-coach-02.png","ig-carousel-coach-03.png","ig-carousel-coach-04.png","ig-carousel-coach-05.png"],"estMinutes":20,"status":"backlog","copy":"What school athletes actually see: today's workout bus times heats verified PRs\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-073","date":"2027-03-16","week":"W11","weekNum":11,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"U18 weight shielding + FERPA photo opt-outs: youth sports tech parents trust","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"U18 weight shielding + FERPA photo opt-outs: youth sports tech parents trust.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-074","date":"2027-03-16","week":"W11","weekNum":11,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Cold Email","title":"Batch #11: 10 mid-season CA/West Coast Coaches + 5 ADs prepping next-year POs","ctaUrl":"https://meetready.app/ad","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #11: 10 mid-season CA/West Coast Coaches + 5 ADs prepping next-year POs\nTarget URL: https://meetready.app/ad"},{"id":"task-075","date":"2027-03-17","week":"W11","weekNum":11,"day":"Wed","channel":"Instagram","pillar":"Parents & Fans","surface":"clay","format":"Single 4:5","title":"Bus departure times 1-tap RSVP and rolling lightning delays in one Family Hub","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Bus departure times 1-tap RSVP and rolling lightning delays in one Family Hub\n\nMeetReady's Universal Meet Companion turns any FinishLynx heat sheet into a live mobile hub in 30 seconds:\n- Live heats and lane assignments for home & visiting schools\n- Rolling weather, lightning, and bus delay alerts\n- Standside Fan Stopwatch with shareable split cards\n\nFree forever for parents and fans. Zero login required on meet day.\nLink in bio: https://meetready.app/meet/valley-classic-2026\n\n#TrackMom #TrackDad #TrackMeet #HighSchoolTrack #MeetDay #MeetReady"},{"id":"task-076","date":"2027-03-18","week":"W11","weekNum":11,"day":"Thu","channel":"FB & Strava Club","pillar":"Coaches & ADs","surface":"clay","format":"Community Post","title":"Mid-season sharpening pace pods + weekly Strava Club track workout","ctaUrl":"https://meetready.app/share","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"Mid-season sharpening pace pods + weekly Strava Club track workout\n\nTry it live (zero login required): https://meetready.app/share"},{"id":"task-077","date":"2027-03-19","week":"W11","weekNum":11,"day":"Fri","channel":"Instagram Story","pillar":"Coaches & ADs","surface":"clay","format":"Story 9:16","title":"Free Founding Season spots still open for Spring 2027","ctaUrl":"https://meetready.app/demo","asset":"ig-story-watchless-stopwatch.png","carouselAssets":[],"estMinutes":10,"status":"backlog","copy":"Free Founding Season spots still open for Spring 2027\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-078","date":"2027-03-20","week":"W11","weekNum":11,"day":"Sat","channel":"Trackside Viral","pillar":"Parents & Fans","surface":"clay","format":"Meet Loop","title":"Saturday invitational split-card and Meet Companion share push","ctaUrl":"https://meetready.app/meet/valley-classic-2026","asset":"ig-parent-meet-companion.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Saturday invitational split-card and Meet Companion share push\n\nTry it live (zero login required): https://meetready.app/meet/valley-classic-2026"},{"id":"task-079","date":"2027-03-22","week":"W12","weekNum":12,"day":"Mon","channel":"Instagram","pillar":"Coaches & ADs","surface":"clay","format":"Single 4:5","title":"Mid-season check: hours saved skipping Sunday-night split spreadsheets","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Mid-season check: hours saved skipping Sunday-night split spreadsheets\n\nRun full team practices and Saturday invitationals from one offline-ready screen:\n- 0.01s multi-runner oval stopwatch + live Jumps, Vault & Throws sheets\n- Auto-scaled Varsity, JV & Frosh pace pods\n- Parent/Guardian CC team chat + Athletic Trainer injury handoffs\n- Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches.\nTap the link in bio to test the live Coach demo (https://meetready.app/demo).\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady"},{"id":"task-080","date":"2027-03-23","week":"W12","weekNum":12,"day":"Tue","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Banner 1200x628","title":"Q1 Founding Season retrospective: real coach lessons from Spring 2027","ctaUrl":"https://meetready.app/demo","asset":"li-banner-coach-platform.png","carouselAssets":[],"estMinutes":25,"status":"backlog","copy":"Q1 Founding Season retrospective: real coach lessons from Spring 2027.\n\nRoughly 80% of high school track and cross country athletes do not wear a GPS watch. We built MeetReady around how real high school programs actually operate:\n- Offline 0.01s multi-runner stopwatch plus live Jump, Vault & Throw sheets\n- Shorthand workout builder that auto-scales Varsity, JV, and Frosh pace pods\n- Built-in Hy-Tek, Athletic.net & FinishLynx sync so Sunday-night re-entry disappears\n- SafeSport Parent/Guardian CC messaging and zero-code roster email matching\n\nAlways free for athletes & parents. Free Founding Season Pilot for coaches this spring ($250/yr flat school PO afterward).\nClick through the live demo (zero signup): https://meetready.app/demo"},{"id":"task-081","date":"2027-03-23","week":"W12","weekNum":12,"day":"Tue","channel":"Direct Outreach","pillar":"Coaches & ADs","surface":"clay","format":"Renewal & Ref","title":"Batch #12: Convert founding coaches to Fall XC + 2027-28 $250/yr PO + peer intros","ctaUrl":"https://meetready.app/ad","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":60,"status":"backlog","copy":"Use CA CIF Outreach CRM tab for 1-click personalized emails for: Batch #12: Convert founding coaches to Fall XC + 2027-28 $250/yr PO + peer intros\nTarget URL: https://meetready.app/ad"},{"id":"task-082","date":"2027-03-24","week":"W12","weekNum":12,"day":"Wed","channel":"Instagram","pillar":"Individual Athletes","surface":"asphalt","format":"Single 4:5","title":"Racing Spring 5K/10K/Marathon? Track cardio fitness + bone durability free","ctaUrl":"https://meetready.app/?demo=1&sample=independent","asset":"ig-solo-bone-load.png","carouselAssets":[],"estMinutes":15,"status":"backlog","copy":"Racing Spring 5K/10K/Marathon? Track cardio fitness + bone durability free\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Track Asphalt cockpit pairs Banister CTL/ATL/TSB with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo paywall. Zero ads. Always free for individual athletes.\nExplore the live sample cockpit via the link in bio (https://meetready.app/?demo=1&sample=independent).\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady"},{"id":"task-083","date":"2027-03-25","week":"W12","weekNum":12,"day":"Thu","channel":"Reddit","pillar":"Coaches & ADs","surface":"clay","format":"Feedback Post","title":"r/trackandfield: Lessons learned timing real HS track practices & meets","ctaUrl":"https://meetready.app/demo","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":30,"status":"backlog","copy":"Title: r/trackandfield: Lessons learned timing real HS track practices & meets\n\nCoaching high school track, roughly 75% to 80% of athletes don't wear GPS watches and stadium cell reception collapses at big invitationals. I built MeetReady (https://meetready.app/demo) as an offline-first PWA to solve that:\n- 0.01s multi-runner stopwatch + Jumps/Vault/Throws flight sheets (works in Airplane Mode)\n- Shorthand workout builder that auto-scales Varsity/JV/Frosh pace pods + 4-up clipboards\n- Zero-login FinishLynx .evt heat sheet parser + bleacher Fan Stopwatch for parents\n- Built-in COPPA 13+ gate & automatic SafeSport Parent/Guardian CC\n\nAthletes & parents are $0 forever, and Founding Season is free for HS coaches this spring. Would love candid feedback on what still frustrates you most on meet day."},{"id":"task-084","date":"2027-03-26","week":"W12","weekNum":12,"day":"Fri","channel":"LinkedIn","pillar":"Coaches & ADs","surface":"clay","format":"Square 1200x1200","title":"Locking in 2027-28 Track & XC school POs before spring ASB budgets close","ctaUrl":"https://meetready.app/ad","asset":"li-square-ad-compliance.png","carouselAssets":[],"estMinutes":20,"status":"backlog","copy":"Locking in 2027-28 Track & XC school POs before spring ASB budgets close.\n\nPublic school Athletic Directors and District IT teams need tools built for K-12 reality from day one:\n- Zero advertising and zero third-party ad pixels on student routes. Ever.\n- COPPA \u003c13 hard age gate and verifiable U18 parent consent\n- Server-enforced SafeSport MAAPP Parent/Guardian CC (blocks un-CC'd minor comments in code)\n- U18 body-weight shielding, FERPA photo-release opt-out flags, and Athletic Trainer RBAC\n- Countersigned W-9, CA SDPC NDPA (AB-1584 / SOPIPA), and flat $250/yr Net-30 school PO ($2,000/yr district-wide)\n\nFull AD overview & procurement packet: https://meetready.app/ad"},{"id":"task-085","date":"2027-03-27","week":"W12","weekNum":12,"day":"Sat","channel":"Quarterly Review","pillar":"All Pillars","surface":"clay","format":"KPI Audit","title":"Review vanity URL stats founding retention and top creatives for Summer XC","ctaUrl":"https://meetready.app","asset":"ig-coach-stopwatch-hero.png","carouselAssets":[],"estMinutes":45,"status":"backlog","copy":"Review vanity URL stats founding retention and top creatives for Summer XC\n\nTry it live (zero login required): https://meetready.app"}],"prospects":[{"id":"school-01","batch":"W01","school":"Palo Alto High School","city":"Palo Alto","section":"CIF-CCS","league":"SCVAL","adName":"Scott Davis","adEmail":"scdavis@pausd.org","coachName":"Scott Davis","coachEmail":"scdavis@pausd.org","directory":"paly.net / scval.com","status":"Ready"},{"id":"school-02","batch":"W01","school":"Los Gatos High School","city":"Los Gatos","section":"CIF-CCS","league":"SCVAL","adName":"Kenny Perrotti","adEmail":"kperrotti@lgsuhsd.org","coachName":"Verify on directory","coachEmail":"","directory":"losgatosathletics.org","status":"Ready"},{"id":"school-03","batch":"W01","school":"Mountain View High School","city":"Mountain View","section":"CIF-CCS","league":"SCVAL","adName":"Tim Lugo","adEmail":"tim.lugo@mvla.net","coachName":"Verify on directory","coachEmail":"","directory":"mvla.net / scval.com","status":"Ready"},{"id":"school-04","batch":"W01","school":"Willow Glen High School","city":"San Jose","section":"CIF-CCS","league":"BVAL","adName":"Eric Ostrowski","adEmail":"","coachName":"John Owens","coachEmail":"","directory":"sjusd.org","status":"Verify Email"},{"id":"school-05","batch":"W01","school":"Saratoga High School","city":"Saratoga","section":"CIF-CCS","league":"SCVAL","adName":"Rick Ellis","adEmail":"Rellis@lgsuhsd.org","coachName":"Rick Ellis","coachEmail":"Rellis@lgsuhsd.org","directory":"saratogahigh.org","status":"Ready"},{"id":"school-06","batch":"W01","school":"Menlo-Atherton High School","city":"Atherton","section":"CIF-CCS","league":"PAL","adName":"Paul Snow","adEmail":"","coachName":"Aisha Swayzer","coachEmail":"","directory":"mabears.org","status":"Verify Email"},{"id":"school-07","batch":"W01","school":"Saint Francis High School","city":"Mountain View","section":"CIF-CCS","league":"WCAL","adName":"Matt Maguire","adEmail":"","coachName":"Verify on directory","coachEmail":"","directory":"sfhsathletics.com","status":"Verify Email"},{"id":"school-08","batch":"W01","school":"Bellarmine College Prep","city":"San Jose","section":"CIF-CCS","league":"WCAL","adName":"Kevin Saldivar","adEmail":"","coachName":"Verify on directory","coachEmail":"","directory":"bcpathletics.com","status":"Verify Email"},{"id":"school-09","batch":"W01","school":"Archbishop Mitty High School","city":"San Jose","section":"CIF-CCS","league":"WCAL","adName":"Patrick Kennedy","adEmail":"","coachName":"Gaspar Torregroza","coachEmail":"","directory":"mitty.com","status":"Verify Email"},{"id":"school-10","batch":"W01","school":"Carlmont High School","city":"Belmont","section":"CIF-CCS","league":"PAL","adName":"Patrick Smith","adEmail":"","coachName":"Verify on directory","coachEmail":"","directory":"carlmontathletics.org","status":"Verify Email"},{"id":"school-11","batch":"W02","school":"De La Salle High School","city":"Concord","section":"CIF-NCS","league":"EBAL","adName":"Leo Lopoz","adEmail":"","coachName":"Terrell Ward","coachEmail":"wardt@dlshs.org","directory":"dlsspartans.org","status":"Ready"},{"id":"school-12","batch":"W02","school":"Campolindo High School","city":"Moraga","section":"CIF-NCS","league":"DAL","adName":"Ray Meadows","adEmail":"rmeadows@auhsdschools.org","coachName":"Chuck Woolridge","coachEmail":"cougarcoach@comcast.net","directory":"campoathletics.com","status":"Ready"},{"id":"school-13","batch":"W02","school":"Acalanes High School","city":"Lafayette","section":"CIF-NCS","league":"DAL","adName":"Randy Takahashi","adEmail":"rtakahashi@auhsdschools.org","coachName":"Joe Escobar","coachEmail":"jescobar@auhsdschools.org","directory":"acalanes.k12.ca.us","status":"Ready"},{"id":"school-14","batch":"W02","school":"San Ramon Valley High School","city":"Danville","section":"CIF-NCS","league":"EBAL","adName":"Chris DeClercq","adEmail":"cdeclercq@srvusd.net","coachName":"Tim Stevens","coachEmail":"tstevens@srvusd.net","directory":"srvhs.net","status":"Ready"},{"id":"school-15","batch":"W02","school":"Berkeley High School","city":"Berkeley","section":"CIF-NCS","league":"WACC","adName":"Ross Parker & Robin Vegt","adEmail":"athleticdirector@berkeley.net","coachName":"Danielle Perez","coachEmail":"danielleperez@berkeley.net","directory":"berkeley.net","status":"Ready"},{"id":"school-16","batch":"W02","school":"Dublin High School","city":"Dublin","section":"CIF-NCS","league":"EBAL","adName":"Kristy Prasad","adEmail":"prasadkristy@dublinusd.org","coachName":"Chris Williams","coachEmail":"coachchriswilliams@yahoo.com","directory":"dublinusd.org","status":"Ready"},{"id":"school-17","batch":"W02","school":"Amador Valley High School","city":"Pleasanton","section":"CIF-NCS","league":"EBAL","adName":"Phil Peacock","adEmail":"","coachName":"Jason Oswalt","coachEmail":"joswalt@pleasantonusd.net","directory":"pleasantonusd.net","status":"Ready"},{"id":"school-18","batch":"W02","school":"Maria Carrillo High School","city":"Santa Rosa","section":"CIF-NCS","league":"NBL","adName":"Jerry Deakins","adEmail":"jdeakins@srcs.k12.ca.us","coachName":"Danny Aldridge","coachEmail":"","directory":"srcschools.org","status":"Ready"},{"id":"school-19","batch":"W02","school":"Redwood High School","city":"Larkspur","section":"CIF-NCS","league":"MCAL","adName":"Jessica Peisch","adEmail":"jpeisch@tamdistrict.org","coachName":"Nykky Graydon","coachEmail":"ngraydon@tamdistrict.org","directory":"tamdistrict.org","status":"Ready"},{"id":"school-20","batch":"W02","school":"Castro Valley High School","city":"Castro Valley","section":"CIF-NCS","league":"WACC","adName":"Dennis Feria","adEmail":"dferia@cv.k12.ca.us","coachName":"Verify on directory","coachEmail":"","directory":"cv.k12.ca.us","status":"Ready"},{"id":"school-21","batch":"W03","school":"Granada High School","city":"Livermore","section":"CIF-NCS","league":"EBAL","adName":"Eileen Greenlee","adEmail":"egreenlee@lvjusd.org","coachName":"Verify on directory","coachEmail":"","directory":"granadaxc.com","status":"Ready"},{"id":"school-22","batch":"W03","school":"Dana Hills High School","city":"Dana Point","section":"CIF-SS","league":"South Coast","adName":"Tony Henney","adEmail":"anhenney@capousd.org","coachName":"Verify on directory","coachEmail":"","directory":"capousd.org","status":"Ready"},{"id":"school-23","batch":"W03","school":"Trabuco Hills High School","city":"Mission Viejo","section":"CIF-SS","league":"South Coast","adName":"Carlos Leon","adEmail":"Carlos.Leon@svusd.org","coachName":"J.T. Ayers","coachEmail":"AyersJ@svusd.org","directory":"trabucohillsinvitational.com","status":"Ready"},{"id":"school-24","batch":"W03","school":"Newbury Park High School","city":"Newbury Park","section":"CIF-SS","league":"Marmonte","adName":"Ethan Gray","adEmail":"egray@conejousd.org","coachName":"Verify on directory","coachEmail":"","directory":"nphstf.org","status":"Ready"},{"id":"school-25","batch":"W03","school":"Mira Costa High School","city":"Manhattan Beach","section":"CIF-SS","league":"Bay","adName":"Michael Aldapa","adEmail":"","coachName":"Mo Russell","coachEmail":"","directory":"mbusd.org","status":"Verify Email"},{"id":"school-26","batch":"W03","school":"Vista Murrieta High School","city":"Murrieta","section":"CIF-SS","league":"Southwestern","adName":"David Save","adEmail":"dsave@murrieta.k12.ca.us","coachName":"Coley Candaele","coachEmail":"","directory":"mvusd.org","status":"Ready"},{"id":"school-27","batch":"W03","school":"Ventura High School","city":"Ventura","section":"CIF-SS","league":"Channel","adName":"Teri Dath","adEmail":"teri.dath@venturausd.org","coachName":"Nathan Sommars","coachEmail":"nathan.sommars@venturaedu.org","directory":"venturacougars.com","status":"Ready"},{"id":"school-28","batch":"W03","school":"Buchanan High School","city":"Clovis","section":"CIF-CS","league":"TRAC","adName":"Jennifer O'Meara","adEmail":"jenniferomeara@cusd.com","coachName":"Brian Weaver","coachEmail":"","directory":"cusd.com","status":"Ready"},{"id":"school-29","batch":"W03","school":"Oak Ridge High School","city":"El Dorado Hills","section":"CIF-SJS","league":"SFL","adName":"Eric Cavaliere","adEmail":"ecavaliere@eduhsd.k12.ca.us","coachName":"Jessica Womack","coachEmail":"jwomack@eduhsd.k12.ca.us","directory":"trojanpride.com","status":"Ready"},{"id":"school-30","batch":"W03","school":"Jesuit High School","city":"Carmichael","section":"CIF-SJS","league":"Delta","adName":"Hank Weinberger","adEmail":"Hank.Weinberger@jesuithighschool.org","coachName":"Mike Rosales","coachEmail":"","directory":"gojesuit.com","status":"Ready"}],"assets":[{"file":"ig-coach-stopwatch-hero.png","label":"IG Feed 4:5: Coach Stopwatch Hero","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram / FB / Reddit"},{"file":"ig-solo-bone-load.png","label":"IG Feed 4:5: Individual Athlete Bone Load","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram / Reddit"},{"file":"ig-coach-field-events.png","label":"IG Feed 4:5: Whole-Program Field Events","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram / LinkedIn / FB"},{"file":"ig-parent-meet-companion.png","label":"IG Feed 4:5: Parents & Meet Companion","dims":"1080x1350","pillar":"Parents & Fans","surface":"clay","channel":"Instagram / FB / Reddit"},{"file":"ig-carousel-coach-01.png","label":"Coach Carousel 1/5: 80% No GPS Watch","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Carousel"},{"file":"ig-carousel-coach-02.png","label":"Coach Carousel 2/5: Offline 0.01s Timing","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Carousel"},{"file":"ig-carousel-coach-03.png","label":"Coach Carousel 3/5: Auto-Scaled Pace Pods","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Carousel"},{"file":"ig-carousel-coach-04.png","label":"Coach Carousel 4/5: SafeSport & Hy-Tek Sync","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Carousel"},{"file":"ig-carousel-coach-05.png","label":"Coach Carousel 5/5: Start Free + QR","dims":"1080x1350","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Carousel"},{"file":"ig-carousel-solo-01.png","label":"Solo Carousel 1/5: Cardio-Only Charts?","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram Carousel"},{"file":"ig-carousel-solo-02.png","label":"Solo Carousel 2/5: Cardio + Bone Impact","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram Carousel"},{"file":"ig-carousel-solo-03.png","label":"Solo Carousel 3/5: Speed Reserve & Heat","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram Carousel"},{"file":"ig-carousel-solo-04.png","label":"Solo Carousel 4/5: Durability & Morph","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram Carousel"},{"file":"ig-carousel-solo-05.png","label":"Solo Carousel 5/5: Always Free + QR","dims":"1080x1350","pillar":"Individual Athletes","surface":"asphalt","channel":"Instagram Carousel"},{"file":"ig-story-watchless-stopwatch.png","label":"IG Story 9:16: Watchless Timing","dims":"1080x1920","pillar":"Coaches & ADs","surface":"clay","channel":"Instagram Story"},{"file":"ig-story-meet-companion.png","label":"IG Story 9:16: Saturday Meet Companion","dims":"1080x1920","pillar":"Parents & Fans","surface":"clay","channel":"Instagram Story"},{"file":"li-banner-coach-platform.png","label":"LinkedIn Banner: Coach Platform","dims":"1200x628","pillar":"Coaches & ADs","surface":"clay","channel":"LinkedIn / Web OG"},{"file":"li-banner-solo-asphalt.png","label":"LinkedIn & Reddit Banner: Solo Asphalt","dims":"1200x628","pillar":"Individual Athletes","surface":"asphalt","channel":"LinkedIn / Reddit / Web"},{"file":"li-square-ad-compliance.png","label":"LinkedIn Square: AD & District Compliance","dims":"1200x1200","pillar":"Coaches & ADs","surface":"clay","channel":"LinkedIn / AD Packets"},{"file":"print-clinic-flyer-5.5x8.5.png","label":"Print Master: 5.5\"x8.5\" Clinic Flyer","dims":"1650x2550 (300 DPI)","pillar":"Coaches & ADs","surface":"clay","channel":"Print / Clinics"},{"file":"print-sticker-front-3x3.png","label":"Print Master: 3\"x3\" Die-Cut Sticker Front","dims":"900x900 (300 DPI)","pillar":"All Pillars","surface":"clay","channel":"Print / Swag"},{"file":"print-sticker-liner-back-3x3.png","label":"Print Master: 3\"x3\" Sticker QR Liner Back","dims":"900x900 (300 DPI)","pillar":"All Pillars","surface":"clay","channel":"Print / Swag"}]};
+    const STORAGE_KEY = 'meetready_gtm_command_center_v1';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { checkedPlan: {}, kanbanStatus: {}, crmStatus: {}, customCopy: {}, dark: false };
+    }
+
+    const state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      updateKpis();
+    }
+
+    if (state.dark) document.documentElement.classList.add('dark');
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(label || 'Copied to clipboard');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast(label || 'Copied to clipboard');
+      }
+    }
+
+    function assetSrc(filename) {
+      return DATA.assetBasePath + '/' + filename;
+    }
+
+    function getKanbanStatus(item) {
+      return state.kanbanStatus[item.id] || item.status;
+    }
+
+    function getCrmStatus(p) {
+      return state.crmStatus[p.id] || p.status;
+    }
+
+    function getItemCopy(item) {
+      return state.customCopy[item.id] !== undefined ? state.customCopy[item.id] : item.copy;
+    }
+
+    function updateKpis() {
+      const allPlanTasks = DATA.milestones.flatMap((m) => m.tasks);
+      const donePlan = allPlanTasks.filter((t) => state.checkedPlan[t.id]).length;
+      document.getElementById('kpi-plan').textContent = donePlan + ' / ' + allPlanTasks.length;
+      document.getElementById('kpi-plan-bar').style.width = Math.round((donePlan / allPlanTasks.length) * 100) + '%';
+
+      const donePosts = DATA.kanbanItems.filter((i) => getKanbanStatus(i) === 'done').length;
+      document.getElementById('kpi-posts').textContent = donePosts + ' / ' + DATA.kanbanItems.length;
+      document.getElementById('kpi-posts-bar').style.width = Math.round((donePosts / DATA.kanbanItems.length) * 100) + '%';
+
+      const contacted = DATA.prospects.filter((p) => !['Ready', 'Verify Email'].includes(getCrmStatus(p))).length;
+      document.getElementById('kpi-crm').textContent = contacted + ' / ' + DATA.prospects.length;
+      document.getElementById('kpi-crm-bar').style.width = Math.round((contacted / DATA.prospects.length) * 100) + '%';
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+      ['plan', 'kanban', 'calendar', 'outreach', 'assets'].forEach((id) => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== tabId);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      state.dark = document.documentElement.classList.contains('dark');
+      document.getElementById('btn-theme').textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+      saveState();
+    });
+    document.getElementById('btn-theme').textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+
+    document.getElementById('btn-export-backup').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'meetready-gtm-progress-backup.json';
+      a.click();
+      toast('Downloaded progress backup JSON');
+    });
+
+    // TAB 1: PROJECT PLAN
+    function renderPlan() {
+      const root = document.getElementById('view-plan');
+      root.innerHTML = '';
+      DATA.milestones.forEach((m) => {
+        const card = document.createElement('div');
+        card.className = 'phase-card';
+        const doneCount = m.tasks.filter((t) => state.checkedPlan[t.id]).length;
+        card.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;font-size:18px;font-weight:800;">${m.phase}</h2>
+              <div style="font-size:13px;color:var(--muted);margin-top:3px;">Target: ${m.target}</div>
+            </div>
+            <span class="pill pill-pine mono">${doneCount} / ${m.tasks.length} DONE</span>
+          </div>
+        `;
+        m.tasks.forEach((t) => {
+          const row = document.createElement('div');
+          row.className = 'task-row' + (state.checkedPlan[t.id] ? ' checked' : '');
+          const isInternal = t.linkUrl.startsWith('#');
+          row.innerHTML = `
+            <label>
+              <input type="checkbox" ${state.checkedPlan[t.id] ? 'checked' : ''} />
+              <span>${t.title}</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="pill mono">${t.est}</span>
+              ${isInternal
+                ? `<button class="btn btn-sm" data-jump="${t.linkUrl}">${t.linkLabel}</button>`
+                : `<a class="btn btn-sm" href="${t.linkUrl}" target="_blank" rel="noopener">${t.linkLabel}</a>`
+              }
+            </div>
+          `;
+          row.querySelector('input').addEventListener('change', (e) => {
+            state.checkedPlan[t.id] = e.target.checked;
+            saveState();
+            renderPlan();
+          });
+          const jumpBtn = row.querySelector('[data-jump]');
+          if (jumpBtn) {
+            jumpBtn.addEventListener('click', () => {
+              const target = jumpBtn.dataset.jump;
+              if (target === '#automation') {
+                copyText(SCHEDULE_PROMPT, 'Copied Antigravity /schedule prompt');
+              } else {
+                switchTab(target.replace('#', ''));
+              }
+            });
+          }
+          card.appendChild(row);
+        });
+        root.appendChild(card);
+      });
+    }
+
+    // MODAL
+    const modal = document.getElementById('detail-modal');
+    document.getElementById('modal-close').addEventListener('click', () => modal.close());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+
+    function openItemModal(item) {
+      document.getElementById('modal-title').textContent = item.week + ' · ' + item.date + ' · ' + item.channel;
+      const body = document.getElementById('modal-body');
+      const allAssets = item.carouselAssets.length ? item.carouselAssets : [item.asset];
+      const currentStatus = getKanbanStatus(item);
+      body.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <span class="pill ${item.surface === 'asphalt' ? 'pill-asphalt' : 'pill-clay'}">${item.pillar}</span>
+          <span class="pill mono">${item.format}</span>
+          <span class="pill mono">~${item.estMinutes} min</span>
+          <select id="modal-status-select" aria-label="Item status" style="margin-left:auto;">
+            <option value="backlog" ${currentStatus==='backlog'?'selected':''}>Backlog</option>
+            <option value="this_week" ${currentStatus==='this_week'?'selected':''}>This Week</option>
+            <option value="scheduled" ${currentStatus==='scheduled'?'selected':''}>Scheduled / Queued</option>
+            <option value="done" ${currentStatus==='done'?'selected':''}>Published / Done</option>
+          </select>
+        </div>
+        <h3 style="margin:0 0 10px;font-size:17px;">${item.title}</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+          <span class="mono" style="font-size:12px;background:var(--stone);padding:6px 10px;border-radius:6px;">${item.ctaUrl}</span>
+          <button class="btn btn-sm" id="modal-copy-url">Copy CTA Link</button>
+          <a class="btn btn-sm" href="${item.ctaUrl}" target="_blank" rel="noopener">Open Link</a>
+        </div>
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Ready-to-Paste Copy (editable, auto-saved)</label>
+        <textarea class="copy-box" id="modal-copy-ta"></textarea>
+        <div style="display:flex;gap:8px;margin:10px 0 18px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="modal-copy-text">Copy Post Text</button>
+          <a class="btn" href="https://metricool.com" target="_blank" rel="noopener">Schedule in Metricool</a>
+          <a class="btn" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">Post on LinkedIn</a>
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Attached Creative Asset(s)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+          ${allAssets.map((f) => `
+            <div style="background:var(--stone);padding:8px;border-radius:10px;text-align:center;">
+              <img src="${assetSrc(f)}" alt="${f}" style="width:100%;height:170px;object-fit:contain;border-radius:6px;display:block;margin-bottom:8px;" />
+              <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:6px;word-break:break-all;">${f}</div>
+              <a class="btn btn-sm btn-primary" href="${assetSrc(f)}" download="${f}" style="width:100%;">Download PNG</a>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      const ta = body.querySelector('#modal-copy-ta');
+      ta.value = getItemCopy(item);
+      ta.addEventListener('input', () => {
+        state.customCopy[item.id] = ta.value;
+        saveState();
+      });
+      body.querySelector('#modal-copy-text').addEventListener('click', () => copyText(ta.value, 'Post copy copied!'));
+      body.querySelector('#modal-copy-url').addEventListener('click', () => copyText(item.ctaUrl, 'CTA URL copied!'));
+      body.querySelector('#modal-status-select').addEventListener('change', (e) => {
+        state.kanbanStatus[item.id] = e.target.value;
+        saveState();
+        renderKanban();
+        renderCalendar();
+      });
+      modal.showModal();
+    }
+
+    // TAB 2: KANBAN
+    function initKanbanFilters() {
+      const weeks = ['ALL', ...new Set(DATA.kanbanItems.map((i) => i.week))];
+      const wSel = document.getElementById('k-filter-week');
+      wSel.innerHTML = weeks.map((w) => `<option value="${w}">${w === 'ALL' ? 'All 12 Weeks' : 'Week ' + w.replace('W','')}</option>`).join('');
+      const channels = ['ALL', ...new Set(DATA.kanbanItems.map((i) => i.channel))];
+      const cSel = document.getElementById('k-filter-channel');
+      cSel.innerHTML = channels.map((c) => `<option value="${c}">${c === 'ALL' ? 'All Channels' : c}</option>`).join('');
+      ['k-filter-week', 'k-filter-channel', 'k-filter-pillar', 'k-filter-search'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', renderKanban);
+      });
+    }
+
+    const COLS = [
+      { id: 'backlog', label: 'Backlog' },
+      { id: 'this_week', label: 'This Week' },
+      { id: 'scheduled', label: 'Scheduled / Queued' },
+      { id: 'done', label: 'Published / Done' },
+    ];
+
+    function renderKanban() {
+      const wVal = document.getElementById('k-filter-week').value;
+      const cVal = document.getElementById('k-filter-channel').value;
+      const pVal = document.getElementById('k-filter-pillar').value;
+      const qVal = document.getElementById('k-filter-search').value.trim().toLowerCase();
+
+      const filtered = DATA.kanbanItems.filter((item) => {
+        if (wVal !== 'ALL' && item.week !== wVal) return false;
+        if (cVal !== 'ALL' && item.channel !== cVal) return false;
+        if (pVal !== 'ALL' && item.pillar !== pVal) return false;
+        if (qVal && !(item.title + ' ' + item.channel + ' ' + item.ctaUrl).toLowerCase().includes(qVal)) return false;
+        return true;
+      });
+
+      const board = document.getElementById('kanban-board');
+      board.innerHTML = '';
+      COLS.forEach((col, colIdx) => {
+        const colEl = document.createElement('div');
+        colEl.className = 'kanban-col';
+        colEl.dataset.col = col.id;
+        const items = filtered.filter((i) => getKanbanStatus(i) === col.id);
+        colEl.innerHTML = `
+          <div class="col-hdr">
+            <span class="col-title">${col.label}</span>
+            <span class="pill mono">${items.length}</span>
+          </div>
+        `;
+        colEl.addEventListener('dragover', (e) => { e.preventDefault(); colEl.classList.add('drag-over'); });
+        colEl.addEventListener('dragleave', () => colEl.classList.remove('drag-over'));
+        colEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          colEl.classList.remove('drag-over');
+          const id = e.dataTransfer.getData('text/plain');
+          if (id) {
+            state.kanbanStatus[id] = col.id;
+            saveState();
+            renderKanban();
+            renderCalendar();
+          }
+        });
+
+        items.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'k-card ' + item.surface;
+          card.draggable = true;
+          card.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', item.id));
+          const nextCol = COLS[colIdx + 1];
+          card.innerHTML = `
+            <div class="k-meta">
+              <span class="pill mono">${item.week} · ${item.date.slice(5)}</span>
+              <span class="pill ${item.surface === 'asphalt' ? 'pill-asphalt' : 'pill-clay'}">${item.channel}</span>
+            </div>
+            <img class="k-thumb" src="${assetSrc(item.asset)}" alt="${item.asset}" loading="lazy" />
+            <div class="k-title">${item.title}</div>
+            <div class="k-actions">
+              <button class="btn btn-sm btn-primary" data-act="copy">Copy Copy</button>
+              <button class="btn btn-sm" data-act="open">Details / Asset</button>
+              ${nextCol ? `<button class="btn btn-sm" data-act="next" title="Move to ${nextCol.label}">Move &rarr;</button>` : ''}
+            </div>
+          `;
+          card.querySelector('.k-thumb').addEventListener('click', () => openItemModal(item));
+          card.querySelector('[data-act="open"]').addEventListener('click', () => openItemModal(item));
+          card.querySelector('[data-act="copy"]').addEventListener('click', () => copyText(getItemCopy(item), 'Copied post copy!'));
+          const nextBtn = card.querySelector('[data-act="next"]');
+          if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+              state.kanbanStatus[item.id] = nextCol.id;
+              saveState();
+              renderKanban();
+              renderCalendar();
+              toast('Moved to ' + nextCol.label);
+            });
+          }
+          colEl.appendChild(card);
+        });
+        board.appendChild(colEl);
+      });
+    }
+
+    // TAB 3: 12-WEEK CALENDAR
+    let activeMonth = '2027-01';
+    document.querySelectorAll('.cal-month-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeMonth = btn.dataset.month;
+        document.querySelectorAll('.cal-month-btn').forEach((b) => b.classList.toggle('btn-primary', b === btn));
+        renderCalendar();
+      });
+    });
+
+    function renderCalendar() {
+      const grid = document.getElementById('cal-grid');
+      const [yr, mo] = activeMonth.split('-').map(Number);
+      const firstDay = new Date(Date.UTC(yr, mo - 1, 1));
+      const daysInMonth = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
+      // Monday-first offset (0=Mon .. 6=Sun)
+      const startOffset = (firstDay.getUTCDay() + 6) % 7;
+
+      grid.innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        .map((d) => `<div class="cal-day-hdr">${d}</div>`)
+        .join('');
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement('div');
+        empty.style.opacity = '0.2';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${yr}-${String(mo).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        cell.innerHTML = `<div class="cal-date mono">${day}</div>`;
+        const dayItems = DATA.kanbanItems.filter((i) => i.date === iso);
+        dayItems.forEach((item) => {
+          const pill = document.createElement('div');
+          const isDone = getKanbanStatus(item) === 'done';
+          pill.className = 'cal-item ' + item.surface + (isDone ? ' done' : '');
+          pill.innerHTML = `<strong>${item.channel}</strong><br/>${item.title.slice(0, 56)}${item.title.length > 56 ? '...' : ''}`;
+          pill.addEventListener('click', () => openItemModal(item));
+          cell.appendChild(pill);
+        });
+        grid.appendChild(cell);
+      }
+    }
+
+    // TAB 4: CA CIF 30-SCHOOL OUTREACH CRM
+    function buildCoachEmail(p) {
+      const greeting = p.coachName && !/Verify/i.test(p.coachName)
+        ? 'Coach ' + p.coachName.split(' ').slice(-1)[0]
+        : 'Coach';
+      return {
+        subject: 'Watchless 0.01s stopwatch + pace pods for ' + p.school + ' Track',
+        body: `${greeting},
+
+With ${p.section} (${p.league}) spring track ramping up, I wanted to share a tool I built specifically for high school Track, Field & XC coaches whose athletes mostly don't wear GPS watches.
+
+MeetReady (https://meetready.app) puts practice and Saturday meet day in one offline-ready app:
+- 0.01s multi-runner stopwatch plus live Jumps, Vault, and Throws sheets (works in Airplane Mode)
+- Auto-scaled Varsity / JV / Frosh pace pods and 4-up printable clipboards
+- Hy-Tek, Athletic.net, and FinishLynx sync so Sunday-night result entry goes away
+- Automatic SafeSport Parent/Guardian CC messaging and zero-code roster email matching
+
+Students and parents are $0 forever with zero ads, and I'm offering ${p.school} a free Founding Season Pilot this spring ($250/yr flat school PO afterward only if you love it).
+
+Click through a live Coach sample with zero signup here: https://meetready.app/demo
+
+Happy to load your roster CSV in 10 minutes before practice if you want to test it this season.
+
+Best,
+Elliot
+Founder, MeetReady | https://meetready.app`
+      };
+    }
+
+    function buildAdEmail(p) {
+      const first = p.adName ? p.adName.split(' ')[0] : 'Athletic Director';
+      return {
+        subject: 'CA SDPC NDPA & SafeSport-ready Track/XC platform for ' + p.school + ' ($0 pilot, $250/yr flat PO)',
+        body: `Hi ${first},
+
+Ahead of ${p.section} spring track season, I wanted to introduce MeetReady (https://meetready.app/ad), a Track, Field & Cross Country platform built for California public school districts and ASB budgets:
+
+- Zero Ads & Zero Student Trackers: CA SDPC NDPA, AB-1584, SOPIPA, and HECVAT Lite ready
+- Youth Safeguarding Enforced in Code: COPPA <13 hard gate, verifiable U18 parent consent, SafeSport MAAPP automatic Parent/Guardian CC, U18 weight shielding, FERPA photo-release opt-outs, and dedicated Athletic Trainer RBAC
+- Simple District Pricing: $0 forever for students & parents, $0 Founding Season Pilot, then $250/yr flat per school (or $2,000/yr district-wide) on standard Net-30 PO
+
+If you would like our countersigned IRS W-9 and CA SDPC NDPA packet for ${p.school} files, or want me to share a 2-minute live demo with your track staff, just reply here.
+
+Best,
+Elliot
+Golden Gate Strategies, LLC (d/b/a MeetReady) | procurement@meetready.app`
+      };
+    }
+
+    function renderCrm() {
+      const bVal = document.getElementById('crm-filter-batch').value;
+      const sVal = document.getElementById('crm-filter-status').value;
+      const qVal = document.getElementById('crm-search').value.trim().toLowerCase();
+      const tbody = document.getElementById('crm-tbody');
+      tbody.innerHTML = '';
+
+      DATA.prospects
+        .filter((p) => {
+          const st = getCrmStatus(p);
+          if (bVal !== 'ALL' && p.batch !== bVal) return false;
+          if (sVal !== 'ALL' && st !== sVal) return false;
+          if (qVal && !(p.school + ' ' + p.city + ' ' + p.league + ' ' + p.adName + ' ' + p.coachName).toLowerCase().includes(qVal)) return false;
+          return true;
+        })
+        .forEach((p) => {
+          const tr = document.createElement('tr');
+          const st = getCrmStatus(p);
+          const targetEmail = p.coachEmail || p.adEmail || '';
+          const coachMail = buildCoachEmail(p);
+          const adMail = buildAdEmail(p);
+          const mailtoCoach = targetEmail
+            ? 'mailto:' + encodeURIComponent(p.coachEmail || p.adEmail) + '?subject=' + encodeURIComponent(coachMail.subject) + '&body=' + encodeURIComponent(coachMail.body)
+            : '';
+          const mailtoAd = p.adEmail
+            ? 'mailto:' + encodeURIComponent(p.adEmail) + '?subject=' + encodeURIComponent(adMail.subject) + '&body=' + encodeURIComponent(adMail.body)
+            : '';
+
+          tr.innerHTML = `
+            <td><span class="pill mono">${p.batch}</span></td>
+            <td><strong>${p.school}</strong><div style="font-size:11px;color:var(--muted);">${p.city} · ${p.league} (${p.section})</div></td>
+            <td>${p.adName || 'Verify'}<div class="mono" style="font-size:11px;color:var(--muted);">${p.adEmail || p.directory}</div></td>
+            <td>${p.coachName || 'Verify'}<div class="mono" style="font-size:11px;color:var(--muted);">${p.coachEmail || p.directory}</div></td>
+            <td>
+              <select class="crm-st" style="min-height:32px;font-size:12px;">
+                ${['Ready', 'Verify Email', 'Sent Day 1', 'Followed Up', 'Replied', 'Pilot Active'].map((opt) =>
+                  `<option value="${opt}" ${st===opt?'selected':''}>${opt}</option>`
+                ).join('')}
+              </select>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" data-copy="coach">Copy Coach</button>
+                ${mailtoCoach ? `<a class="btn btn-sm" href="${mailtoCoach}">Mail Coach</a>` : ''}
+                <button class="btn btn-sm" data-copy="ad">Copy AD</button>
+                ${mailtoAd ? `<a class="btn btn-sm" href="${mailtoAd}">Mail AD</a>` : ''}
+              </div>
+            </td>
+          `;
+          tr.querySelector('.crm-st').addEventListener('change', (e) => {
+            state.crmStatus[p.id] = e.target.value;
+            saveState();
+          });
+          tr.querySelector('[data-copy="coach"]').addEventListener('click', () => copyText('Subject: ' + coachMail.subject + '\n\n' + coachMail.body, 'Copied Coach email for ' + p.school));
+          tr.querySelector('[data-copy="ad"]').addEventListener('click', () => copyText('Subject: ' + adMail.subject + '\n\n' + adMail.body, 'Copied AD email for ' + p.school));
+          tbody.appendChild(tr);
+        });
+    }
+    ['crm-filter-batch', 'crm-filter-status', 'crm-search'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderCrm);
+    });
+
+    // CSV EXPORTS
+    function downloadCsv(filename, headers, rows) {
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      toast('Downloaded ' + filename);
+    }
+
+    document.getElementById('btn-export-social-csv').addEventListener('click', () => {
+      const socialItems = DATA.kanbanItems.filter((i) => i.channel.includes('Instagram') || i.channel === 'LinkedIn');
+      downloadCsv(
+        'meetready-social-scheduler-upload.csv',
+        ['Date', 'Channel', 'Audience', 'Asset_File', 'CTA_URL', 'Ready_Post_Copy', 'Status'],
+        socialItems.map((i) => [i.date, i.channel, i.pillar, i.asset, i.ctaUrl, getItemCopy(i), getKanbanStatus(i)])
+      );
+    });
+
+    document.getElementById('btn-export-crm-csv').addEventListener('click', () => {
+      downloadCsv(
+        'meetready-ca-cif-gmass-merge.csv',
+        ['Batch', 'School', 'City', 'Section', 'League', 'AD_Name', 'AD_Email', 'Coach_Name', 'Coach_Email', 'Status'],
+        DATA.prospects.map((p) => [p.batch, p.school, p.city, p.section, p.league, p.adName, p.adEmail, p.coachName, p.coachEmail, getCrmStatus(p)])
+      );
+    });
+
+    // TAB 5: ASSETS & AUTOMATION
+    const F5BOT_KEYWORDS = [
+      'track stopwatch',
+      'multi-runner stopwatch',
+      'FinishLynx',
+      'Hy-Tek',
+      'Athletic.net',
+      'TeamSnap track',
+      'pace pods',
+      'high school track app',
+      'intervals.icu',
+      'TrainingPeaks alternative',
+      'bone stress running',
+      'orthopedic load running',
+    ].join('\n');
+
+    const SCHEDULE_PROMPT = 'Every Sunday at 8:00 AM, check MeetReady docs/gtm/marketing-calendar-q1-2027.md for the upcoming week, run npm run check:prod to confirm live health, and generate a crisp 1-page Monday Action Brief listing: (1) this week exact LinkedIn and Instagram posts with copy and asset filenames ready to schedule, (2) the next 10 California CIF coaches + 5 ADs to email on Tuesday, and (3) one tailored Reddit/Strava Club post draft for Thursday.';
+
+    const VANITY_URLS = [
+      'Live Coach Demo: https://meetready.app/demo',
+      'Athletic Directors & POs: https://meetready.app/ad',
+      'Individual Athlete Sample: https://meetready.app/?demo=1&sample=independent',
+      'Live Meet Companion Demo: https://meetready.app/meet/valley-classic-2026',
+      'Paste FinishLynx Heat Sheet: https://meetready.app/meet/new',
+      'Clinic Handout QR: https://meetready.app/clinic',
+      '4-Up Clipboard QR: https://meetready.app/go/clipboard',
+      'Sticker Backing QR: https://meetready.app/sticker',
+      'Shared Workout Card: https://meetready.app/share',
+    ].join('\n');
+
+    document.getElementById('btn-copy-f5bot').addEventListener('click', () => copyText(F5BOT_KEYWORDS, 'Copied 12 F5Bot keywords!'));
+    document.getElementById('btn-copy-schedule').addEventListener('click', () => copyText(SCHEDULE_PROMPT, 'Copied Antigravity /schedule prompt!'));
+    document.getElementById('btn-copy-vanity').addEventListener('click', () => copyText(VANITY_URLS, 'Copied all 9 vanity URLs!'));
+
+    function renderAssets() {
+      const pVal = document.getElementById('asset-filter-pillar').value;
+      const grid = document.getElementById('assets-grid');
+      grid.innerHTML = '';
+      DATA.assets
+        .filter((a) => pVal === 'ALL' || a.pillar === pVal)
+        .forEach((a) => {
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+          card.innerHTML = `
+            <div class="asset-img-box"><img src="${assetSrc(a.file)}" alt="${a.label}" loading="lazy" /></div>
+            <div class="asset-body">
+              <div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span class="pill ${a.surface === 'asphalt' ? 'pill-asphalt' : 'pill-clay'}">${a.pillar}</span>
+                  <span class="pill mono">${a.dims}</span>
+                </div>
+                <div style="font-size:13.5px;font-weight:800;">${a.label}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${a.channel}</div>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:10px;">
+                <a class="btn btn-sm btn-primary" href="${assetSrc(a.file)}" download="${a.file}" style="flex:1;">Download PNG</a>
+                <button class="btn btn-sm" data-view>Enlarge</button>
+              </div>
+            </div>
+          `;
+          const openPreview = () => {
+            document.getElementById('modal-title').textContent = a.label + ' (' + a.dims + ')';
+            document.getElementById('modal-body').innerHTML = `
+              <div style="text-align:center;">
+                <img src="${assetSrc(a.file)}" alt="${a.label}" style="max-width:100%;max-height:66vh;border-radius:10px;border:1px solid var(--border);" />
+                <div style="margin-top:14px;display:flex;justify-content:center;gap:10px;">
+                  <a class="btn btn-primary" href="${assetSrc(a.file)}" download="${a.file}">Download Full-DPI PNG</a>
+                </div>
+              </div>
+            `;
+            modal.showModal();
+          };
+          card.querySelector('.asset-img-box').addEventListener('click', openPreview);
+          card.querySelector('[data-view]').addEventListener('click', openPreview);
+          grid.appendChild(card);
+        });
+    }
+    document.getElementById('asset-filter-pillar').addEventListener('input', renderAssets);
+
+    // Boot all views
+    initKanbanFilters();
+    renderPlan();
+    renderKanban();
+    renderCalendar();
+    renderCrm();
+    renderAssets();
+    updateKpis();
+  </script>
+</body>
+</html>
