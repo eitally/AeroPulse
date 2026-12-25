@@ -64,7 +64,7 @@ const PARENT_DEMO_TEAM = {
       eventType: 'MEET',
       title: 'BVAL Center Meet #2 (Crystal Springs)',
       courseDistanceLabel: '2.95 mi',
-      date: '2026-12-12',
+      date: new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10),
       scheduledTime: '15:30',
       busDepartureTime: '13:30',
       locationName: 'Crystal Springs Course',
