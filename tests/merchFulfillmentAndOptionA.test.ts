@@ -6,7 +6,17 @@ import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { merchRouter, resetMerchCheckoutStateForTesting } from '../server/routers/merchRouter.ts';
 import { resetRateLimitsForTesting } from '../server/rateLimiter.ts';
+import { deriveUserSessionSid, issueSessionToken } from '../server/securityUtils.ts';
 import { computeMerchShippingUsd, MERCH_CATALOG_PRODUCTS } from '../src/data/merchCatalog.ts';
+
+function buildVerifiedMerchAuthHeaders(): Record<string, string> {
+  const userId = 'usr_merch_test_coach01';
+  const token = issueSessionToken(userId, deriveUserSessionSid(userId), 'verified');
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+}
 
 const ROOT = process.cwd();
 
@@ -323,18 +333,26 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     });
   });
 
-  it('rejects empty items, unknown SKUs, and incomplete shipping fields on POST /api/merch/orders', async () => {
+  it('rejects unauthenticated requests, empty items, unknown SKUs, and incomplete shipping fields on POST /api/merch/orders', async () => {
     await withMerchServer(async (baseUrl) => {
-      const badItems = await realFetch(`${baseUrl}/api/merch/orders`, {
+      const unauthResp = await realFetch(`${baseUrl}/api/merch/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: [], recipient: {} }),
+      });
+      expect(unauthResp.status).toBe(401);
+
+      const authHeaders = buildVerifiedMerchAuthHeaders();
+      const badItems = await realFetch(`${baseUrl}/api/merch/orders`, {
+        method: 'POST',
+        headers: authHeaders,
         body: JSON.stringify({ items: [], recipient: {} }),
       });
       expect(badItems.status).toBe(400);
 
       const badSku = await realFetch(`${baseUrl}/api/merch/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify({
           items: [{ sku: 'MR-DOES-NOT-EXIST', color: 'Black', size: 'L', quantity: 1 }],
           recipient: {
@@ -351,7 +369,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
 
       const badRecipient = await realFetch(`${baseUrl}/api/merch/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify({
           items: [{ sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 2 }],
           recipient: { name: 'A', email: 'not-an-email', address1: '12', city: 'A', stateCode: 'T', zip: '1' },
@@ -365,7 +383,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     await withMerchServer(async (baseUrl) => {
       const resp = await realFetch(`${baseUrl}/api/merch/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildVerifiedMerchAuthHeaders(),
         body: JSON.stringify({
           items: [
             { sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 2 },
@@ -436,7 +454,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
 
       const resp = await realFetch(`${baseUrl}/api/merch/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildVerifiedMerchAuthHeaders(),
         body: JSON.stringify({
           items: [
             { sku: 'MR-CAP-03', color: 'Track Asphalt', size: 'One Size', quantity: 2 },

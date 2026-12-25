@@ -82,17 +82,26 @@ describe('AUTH-01 · Self-Hosted Zero-Cost Auth Engine', () => {
       expect(byProvider?.id).toBe(user.id);
     });
 
-    it('links a secondary provider (passkey) to an existing user when email matches', async () => {
-      // User created with Google earlier
-      const user = await findOrCreateUser('passkey', passkeyCredId, {
+    it('links a secondary verified provider (magic_link) when email matches, and blocks unverified passkey auto-merge', async () => {
+      // Unverified passkey registration must NEVER auto-merge into an existing user by email
+      const unverifiedPasskeyUser = await findOrCreateUser('passkey', `unverified_${passkeyCredId}`, {
         email: primaryEmail,
+        name: 'Elena Rostova',
+      });
+      expect(unverifiedPasskeyUser.email).toBe('');
+      expect(unverifiedPasskeyUser.emailVerified).toBe(false);
+
+      // Verified provider (magic_link) DOES link to the existing verified Google user
+      const user = await findOrCreateUser('magic_link', primaryEmail, {
+        email: primaryEmail,
+        emailVerified: true,
         name: 'Elena Rostova',
       });
 
       expect(user.email).toBe(primaryEmail);
       expect(user.authProviders).toHaveLength(2);
       expect(user.authProviders.some((p) => p.provider === 'google')).toBe(true);
-      expect(user.authProviders.some((p) => p.provider === 'passkey')).toBe(true);
+      expect(user.authProviders.some((p) => p.provider === 'magic_link')).toBe(true);
     });
 
     it('prevents unlinking when only one provider remains, and allows when multiple exist', async () => {
@@ -100,8 +109,8 @@ describe('AUTH-01 · Self-Hosted Zero-Cost Auth Engine', () => {
       expect(user).not.toBeNull();
       if (!user) return;
 
-      // Currently has 2 providers (google, passkey); unlinking one should succeed
-      const unlinkRes = await unlinkProviderFromUser(user.id, 'passkey');
+      // Currently has 2 providers (google, magic_link); unlinking one should succeed
+      const unlinkRes = await unlinkProviderFromUser(user.id, 'magic_link');
       expect(unlinkRes.ok).toBe(true);
 
       const updated = await getUserById(user.id);
@@ -365,7 +374,10 @@ describe('AUTH-01 · Self-Hosted Zero-Cost Auth Engine', () => {
       expect(authVerifyRes.status).toBe(200);
       const authVerifyData = await authVerifyRes.json();
       expect(authVerifyData.ok).toBe(true);
-      expect(authVerifyData.user?.email).toBe(passkeyEmail);
+      // Unauthenticated passkey signup must NOT persist or index unverified email from req.body
+      expect(authVerifyData.user?.email).toBe('');
+      expect(authVerifyData.user?.emailVerified).toBe(false);
+      expect(authVerifyData.user?.passkeys?.[0]?.id).toBe(uniqueCredId);
     });
 
     it('POST /api/auth/mock-login enables instantaneous test authentication', async () => {

@@ -3,7 +3,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { buildCorosWorkoutPayload } from '../corosConnectService.ts';
 import { persistGarminWebhookActivitiesAsync } from '../garminConnectService.ts';
 import { buildWahooPlanJson } from '../wahooConnectService.ts';
-import { checkMemoryRateLimitSync, getClientRateLimitIp } from '../rateLimiter.ts';
+import { checkDistributedRateLimitAsync, getClientRateLimitIp } from '../rateLimiter.ts';
 import {
   hasValidCronAuthorization,
   isProductionDeployment,
@@ -265,10 +265,12 @@ const MAX_EXPORT_CHILD_STEPS = 20;
 const MAX_EXPORT_REPEAT_COUNT = 50;
 const MAX_EXPORT_EXPANDED_STEPS = 500;
 
-webhooksAndExportRouter.post('/api/workouts/export', (req: Request, res: Response) => {
+webhooksAndExportRouter.post('/api/workouts/export', async (req: Request, res: Response) => {
+  try {
   const clientIp = getClientRateLimitIp(req);
-  const rate = checkMemoryRateLimitSync(`workout_export:${clientIp}`, 60, 60_000);
+  const rate = await checkDistributedRateLimitAsync(`workout_export:${clientIp}`, 60, 60_000);
   if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfterSecs || 1));
     res.status(429).json({
       ok: false,
       error: 'Too many workout export requests. Please wait a moment and try again.',
@@ -746,6 +748,12 @@ webhooksAndExportRouter.post('/api/workouts/export', (req: Request, res: Respons
     zwoXml: zwoLines.join('\n'),
     ergText,
   });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed to export workout.',
+    });
+  }
 });
 
 /**

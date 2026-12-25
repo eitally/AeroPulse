@@ -3,8 +3,16 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { apiRouter } from './server/apiRouter.ts';
-import { captureServerException } from './server/observability.ts';
+import {
+  apiRouter,
+  csrfOriginCheckMiddleware,
+  securityHeadersMiddleware,
+} from './server/apiRouter.ts';
+import {
+  captureServerException,
+  extractRequestId,
+  requestObservabilityMiddleware,
+} from './server/observability.ts';
 import { founderGtmRouter } from './server/routers/founderGtmRouter.ts';
 import { ogPreviewRouter } from './server/routers/ogPreviewRouter.ts';
 import { strava64BitJsonReviver } from './server/stravaIdUtils.ts';
@@ -14,7 +22,14 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(requestObservabilityMiddleware);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.locals.__mrSecurityHeadersApplied = true;
+    securityHeadersMiddleware(req, res, next);
+  });
+  app.use(csrfOriginCheckMiddleware);
   const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT) || 3000;
 
@@ -133,7 +148,7 @@ async function startServer() {
     });
   }
 
-  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  app.use(async (err: unknown, req: Request, res: Response, _next: NextFunction) => {
     const statusCode =
       typeof err === 'object' &&
       err !== null &&
@@ -141,12 +156,15 @@ async function startServer() {
       typeof (err as { status?: unknown }).status === 'number'
         ? (err as { status: number }).status
         : 500;
-    void captureServerException(err, {
+    const requestId =
+      typeof res.locals?.requestId === 'string' ? res.locals.requestId : extractRequestId(req);
+    await captureServerException(err, {
       scope: 'express-server-error',
       method: req.method,
       path: req.path,
       statusCode,
-    });
+      requestId,
+    }).catch(() => undefined);
     if (res.headersSent) return;
     const message =
       statusCode >= 500
@@ -154,7 +172,7 @@ async function startServer() {
         : err instanceof Error
           ? err.message
           : 'Bad request.';
-    res.status(statusCode).json({ ok: false, error: message });
+    res.status(statusCode).json({ ok: false, error: message, requestId });
   });
 
   httpServer.listen(PORT, '0.0.0.0', () => {

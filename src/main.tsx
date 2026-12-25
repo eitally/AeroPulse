@@ -5,6 +5,7 @@ import {
   installVitePreloadErrorRecovery,
   stripChunkReloadQueryParam,
 } from './utils/lazyWithRetry';
+import { installGlobalClientErrorListeners } from './utils/clientErrorReporter';
 import { hydrateSavedTextScale } from './utils/textScale';
 import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
 import { isNativeCapacitorApp } from './utils/nativeMobileBridge';
@@ -13,6 +14,7 @@ import './index.css';
 
 stripChunkReloadQueryParam();
 installVitePreloadErrorRecovery();
+installGlobalClientErrorListeners();
 hydrateSavedTextScale();
 applyTeamSchoolTheme(null);
 

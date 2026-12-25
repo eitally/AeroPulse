@@ -117,6 +117,7 @@ describe('Native Auth (Bearer, PKCE Exchange, Rolling Refresh)', () => {
             JSON.stringify({
               sub: 'google_native_sub_001',
               email: 'coach.native@meetready.app',
+              email_verified: true,
               name: 'Coach Native',
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }

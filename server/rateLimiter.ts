@@ -130,6 +130,8 @@ async function tryUpstashRateLimitAsync(
 
   const redisKey = `mr:rl:${key}`;
   try {
+    // Execute INCR + PEXPIRE NX + PTTL in a single atomic Upstash pipeline batch
+    // so a dropped second HTTP call can never leave a key with TTL -1 (permanent lockout).
     const resp = await fetch(`${restUrl}/pipeline`, {
       method: 'POST',
       headers: {
@@ -138,6 +140,7 @@ async function tryUpstashRateLimitAsync(
       },
       body: JSON.stringify([
         ['INCR', redisKey],
+        ['PEXPIRE', redisKey, windowMs, 'NX'],
         ['PTTL', redisKey],
       ]),
       signal: AbortSignal.timeout(1500),
@@ -153,18 +156,38 @@ async function tryUpstashRateLimitAsync(
     }
 
     const count = Number(rows[0]?.result);
-    let ttlMs = Number(rows[1]?.result);
     if (!Number.isFinite(count) || count <= 0) {
       return null;
     }
 
-    if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
-      ttlMs = windowMs;
-      await fetch(`${restUrl}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${restToken}` },
-        signal: AbortSignal.timeout(1000),
-      }).catch(() => undefined);
+    let ttlMs: number;
+    if (rows.length >= 3) {
+      if (rows[1]?.error) {
+        // Fallback only if an older Redis build rejects the NX option on PEXPIRE.
+        const rawTtl = Number(rows[2]?.result);
+        if (!Number.isFinite(rawTtl) || rawTtl <= 0) {
+          const repairResp = await fetch(
+            `${restUrl}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`,
+            {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${restToken}` },
+              signal: AbortSignal.timeout(1000),
+            }
+          );
+          if (!repairResp.ok) {
+            return null;
+          }
+          ttlMs = windowMs;
+        } else {
+          ttlMs = rawTtl;
+        }
+      } else {
+        const rawTtl = Number(rows[2]?.result);
+        ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : windowMs;
+      }
+    } else {
+      const rawTtl = Number(rows[1]?.result);
+      ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : windowMs;
     }
 
     const allowed = count <= limit;

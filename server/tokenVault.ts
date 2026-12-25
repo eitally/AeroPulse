@@ -13,6 +13,67 @@ const VAULT_ENVELOPE_PREFIX = 'v1.';
 let derivedEnvKeyCache: { raw: string; key: Buffer } | null = null;
 let derivedFallbackKeyCache: Buffer | null = null;
 let warnedMissingVaultKey = false;
+let warnedVaultKeyFallbackSource: string | null = null;
+
+export type VaultKeySourceName =
+  | 'TOKEN_VAULT_KEY'
+  | 'OAUTH_ENCRYPTION_KEY'
+  | 'SESSION_SECRET'
+  | 'STRAVA_CLIENT_SECRET'
+  | 'CRON_SECRET'
+  | 'LOCAL_FALLBACK'
+  | 'MISSING';
+
+function resolveVaultKeyCandidate(): {
+  source: VaultKeySourceName;
+  secret: string;
+  isDedicated: boolean;
+} {
+  const dedicatedCandidates: Array<
+    readonly ['TOKEN_VAULT_KEY' | 'OAUTH_ENCRYPTION_KEY', string | undefined]
+  > = [
+    ['TOKEN_VAULT_KEY', process.env.TOKEN_VAULT_KEY],
+    ['OAUTH_ENCRYPTION_KEY', process.env.OAUTH_ENCRYPTION_KEY],
+  ];
+  for (const [name, raw] of dedicatedCandidates) {
+    const trimmed = (raw || '').trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: true };
+    }
+  }
+  const fallbackCandidates: Array<
+    readonly ['SESSION_SECRET' | 'STRAVA_CLIENT_SECRET' | 'CRON_SECRET', string | undefined]
+  > = [
+    ['SESSION_SECRET', process.env.SESSION_SECRET],
+    ['STRAVA_CLIENT_SECRET', process.env.STRAVA_CLIENT_SECRET],
+    ['CRON_SECRET', process.env.CRON_SECRET],
+  ];
+  for (const [name, raw] of fallbackCandidates) {
+    const trimmed = (raw || '').trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: false };
+    }
+  }
+  return {
+    source: isProductionDeployment() && !process.env.VITEST ? 'MISSING' : 'LOCAL_FALLBACK',
+    secret: '',
+    isDedicated: false,
+  };
+}
+
+export function getVaultKeySourceStatus(): {
+  source: VaultKeySourceName;
+  isDedicated: boolean;
+} {
+  const { source, isDedicated } = resolveVaultKeyCandidate();
+  return { source, isDedicated };
+}
+
+export function resetVaultKeyWarningForTesting(): void {
+  warnedVaultKeyFallbackSource = null;
+  warnedMissingVaultKey = false;
+  derivedEnvKeyCache = null;
+}
 
 /**
  * Emits non-secret fallback diagnostics outside test runs without ever logging
@@ -27,23 +88,33 @@ export function warnServerFallback(scope: string, err: unknown): void {
 }
 
 function getVaultEncryptionKey(): Buffer {
-  const rawSecret = (
-    process.env.TOKEN_VAULT_KEY ||
-    process.env.OAUTH_ENCRYPTION_KEY ||
-    process.env.SESSION_SECRET ||
-    process.env.STRAVA_CLIENT_SECRET ||
-    process.env.CRON_SECRET ||
-    ''
-  ).trim();
+  const candidate = resolveVaultKeyCandidate();
 
-  if (rawSecret.length >= 16) {
-    if (derivedEnvKeyCache && derivedEnvKeyCache.raw === rawSecret) {
+  if (candidate.secret.length >= 16) {
+    if (
+      !candidate.isDedicated &&
+      isProductionDeployment() &&
+      warnedVaultKeyFallbackSource !== candidate.source
+    ) {
+      warnedVaultKeyFallbackSource = candidate.source;
+      console.error(
+        JSON.stringify({
+          level: 'CRITICAL',
+          scope: 'MeetReady Security',
+          code: 'VAULT_KEY_FALLBACK',
+          fallbackEnvVar: candidate.source,
+          message:
+            'Dedicated TOKEN_VAULT_KEY (or OAUTH_ENCRYPTION_KEY) is not set in production; falling back to secondary secret. Configure a dedicated 64-hex-char TOKEN_VAULT_KEY in Vercel immediately.',
+        })
+      );
+    }
+    if (derivedEnvKeyCache && derivedEnvKeyCache.raw === candidate.secret) {
       return derivedEnvKeyCache.key;
     }
-    const key = /^[0-9a-fA-F]{64}$/.test(rawSecret)
-      ? Buffer.from(rawSecret, 'hex')
-      : crypto.scryptSync(rawSecret, 'thresh-vault-v1-salt', 32);
-    derivedEnvKeyCache = { raw: rawSecret, key };
+    const key = /^[0-9a-fA-F]{64}$/.test(candidate.secret)
+      ? Buffer.from(candidate.secret, 'hex')
+      : crypto.scryptSync(candidate.secret, 'thresh-vault-v1-salt', 32);
+    derivedEnvKeyCache = { raw: candidate.secret, key };
     return key;
   }
 
@@ -166,6 +237,39 @@ export function buildPostgresSslConfig(
   };
 }
 
+export const POSTGRES_POOL_CONFIG_DEFAULTS = {
+  max: 5,
+  idleTimeoutMillis: 15_000,
+  connectionTimeoutMillis: 5_000,
+  statement_timeout: 15_000,
+  query_timeout: 15_000,
+} as const;
+
+export const REQUIRED_POSTGRES_TABLES = [
+  'thresh_tenant_vault',
+  'thresh_teams',
+  'thresh_team_members',
+  'thresh_team_guardian_emails',
+  'thresh_audit_log',
+  'thresh_rate_limits',
+  'thresh_funnel_events',
+  'thresh_stripe_events',
+  'thresh_team_events',
+  'thresh_team_event_rsvps',
+  'thresh_team_messages',
+] as const;
+
+export async function closePostgresPoolAsync(): Promise<void> {
+  if (pgPool) {
+    const active = pgPool;
+    pgPool = null;
+    pgPoolUrl = null;
+    pgSchemaInitialized = false;
+    pgSchemaPromise = null;
+    await active.end().catch(() => undefined);
+  }
+}
+
 function getPostgresPool(): pg.Pool | null {
   if (testPgPoolOverride) return testPgPoolOverride;
   const dbUrl = process.env.DATABASE_URL?.trim();
@@ -182,9 +286,7 @@ function getPostgresPool(): pg.Pool | null {
     pgPoolUrl = dbUrl;
     pgPool = new Pool({
       connectionString: dbUrl,
-      max: 5,
-      idleTimeoutMillis: 15_000,
-      connectionTimeoutMillis: 5_000,
+      ...POSTGRES_POOL_CONFIG_DEFAULTS,
       ssl: buildPostgresSslConfig(dbUrl),
     });
     pgPool.on('error', (err: Error) => {
@@ -198,134 +300,154 @@ async function ensurePostgresVaultSchema(pool: pg.Pool): Promise<void> {
   if (pgSchemaInitialized) return;
   if (!pgSchemaPromise) {
     pgSchemaPromise = (async () => {
+      // Fast read-only schema existence check avoids DDL catalog lock storms on warm DB cold starts.
+      const checkRes = await pool.query<{ existing_count: number | string }>(
+        `SELECT COUNT(*)::int AS existing_count
+         FROM unnest($1::text[]) AS tbl(name)
+         WHERE COALESCE(to_regclass('public.' || tbl.name), to_regclass(tbl.name)) IS NOT NULL`,
+        [REQUIRED_POSTGRES_TABLES]
+      );
+      const existingCount = Number(checkRes?.rows?.[0]?.existing_count ?? 0);
+      if (existingCount >= REQUIRED_POSTGRES_TABLES.length) {
+        pgSchemaInitialized = true;
+        return;
+      }
+
+      // Serialize first-time schema bootstrap with a transaction-scoped advisory lock inside an atomic
+      // DO block so concurrent Vercel cold starts never collide with 23505 (pg_type_typname_nsp_index).
       await pool.query(`
-        CREATE TABLE IF NOT EXISTS thresh_tenant_vault (
-          tenant_id TEXT PRIMARY KEY,
-          encrypted_envelope TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE TABLE IF NOT EXISTS thresh_teams (
-          team_id TEXT PRIMARY KEY,
-          slug TEXT,
-          join_code TEXT,
-          org_type TEXT,
-          encrypted_doc TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_teams_slug
-          ON thresh_teams (slug);
-        CREATE INDEX IF NOT EXISTS idx_thresh_teams_join_code
-          ON thresh_teams (join_code);
-        CREATE TABLE IF NOT EXISTS thresh_team_members (
-          team_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          user_sid TEXT,
-          invited_email TEXT,
-          role TEXT NOT NULL,
-          status TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, membership_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_members_sid
-          ON thresh_team_members (user_sid);
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
-          ON thresh_team_members (invited_email);
-        CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
-          team_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          guardian_email TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, membership_id, guardian_email)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
-          ON thresh_team_guardian_emails (guardian_email);
-        CREATE TABLE IF NOT EXISTS thresh_audit_log (
-          id BIGSERIAL PRIMARY KEY,
-          event_id TEXT UNIQUE NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          team_id TEXT,
-          actor_sid TEXT,
-          action TEXT NOT NULL,
-          target_id TEXT,
-          metadata_json TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_audit_log_team_created
-          ON thresh_audit_log (team_id, created_at DESC);
-        CREATE TABLE IF NOT EXISTS thresh_rate_limits (
-          rate_key TEXT PRIMARY KEY,
-          window_start BIGINT NOT NULL,
-          request_count INTEGER NOT NULL,
-          expires_at BIGINT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_rate_limits_expires
-          ON thresh_rate_limits (expires_at);
-        CREATE TABLE IF NOT EXISTS thresh_funnel_events (
-          id BIGSERIAL PRIMARY KEY,
-          event_name TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          utm_source TEXT,
-          utm_medium TEXT,
-          utm_campaign TEXT,
-          utm_content TEXT,
-          src TEXT,
-          referrer_host TEXT,
-          landing_path TEXT,
-          role TEXT,
-          tier TEXT
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_created
-          ON thresh_funnel_events (created_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_name_created
-          ON thresh_funnel_events (event_name, created_at DESC);
-        CREATE TABLE IF NOT EXISTS thresh_stripe_events (
-          event_id TEXT PRIMARY KEY,
-          event_type TEXT NOT NULL,
-          team_id TEXT,
-          customer_id TEXT,
-          subscription_id TEXT,
-          status TEXT NOT NULL DEFAULT 'PROCESSED',
-          processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_customer
-          ON thresh_stripe_events (customer_id);
-        CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_subscription
-          ON thresh_stripe_events (subscription_id);
-        CREATE TABLE IF NOT EXISTS thresh_team_events (
-          team_id TEXT NOT NULL,
-          event_id TEXT NOT NULL,
-          date_iso TEXT NOT NULL,
-          event_type TEXT NOT NULL,
-          encrypted_payload TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, event_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_events_team_date
-          ON thresh_team_events (team_id, date_iso);
-        CREATE TABLE IF NOT EXISTS thresh_team_event_rsvps (
-          team_id TEXT NOT NULL,
-          event_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          status TEXT NOT NULL,
-          travel_mode TEXT,
-          note TEXT,
-          updated_by_role TEXT NOT NULL,
-          updated_by_sid TEXT,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, event_id, membership_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_event_rsvps_event
-          ON thresh_team_event_rsvps (team_id, event_id);
-        CREATE TABLE IF NOT EXISTS thresh_team_messages (
-          team_id TEXT NOT NULL,
-          message_id TEXT NOT NULL,
-          channel_id TEXT NOT NULL,
-          event_id TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          encrypted_payload TEXT NOT NULL,
-          PRIMARY KEY (team_id, message_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_messages_channel_created
-          ON thresh_team_messages (team_id, channel_id, created_at DESC);
+        DO $$
+        BEGIN
+          SET LOCAL lock_timeout = '10000ms';
+          PERFORM pg_advisory_xact_lock(hashtext('meetready_schema_bootstrap_v1'));
+          CREATE TABLE IF NOT EXISTS thresh_tenant_vault (
+            tenant_id TEXT PRIMARY KEY,
+            encrypted_envelope TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS thresh_teams (
+            team_id TEXT PRIMARY KEY,
+            slug TEXT,
+            join_code TEXT,
+            org_type TEXT,
+            encrypted_doc TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_teams_slug
+            ON thresh_teams (slug);
+          CREATE INDEX IF NOT EXISTS idx_thresh_teams_join_code
+            ON thresh_teams (join_code);
+          CREATE TABLE IF NOT EXISTS thresh_team_members (
+            team_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            user_sid TEXT,
+            invited_email TEXT,
+            role TEXT NOT NULL,
+            status TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, membership_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_members_sid
+            ON thresh_team_members (user_sid);
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
+            ON thresh_team_members (invited_email);
+          CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
+            team_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            guardian_email TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, membership_id, guardian_email)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
+            ON thresh_team_guardian_emails (guardian_email);
+          CREATE TABLE IF NOT EXISTS thresh_audit_log (
+            id BIGSERIAL PRIMARY KEY,
+            event_id TEXT UNIQUE NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            team_id TEXT,
+            actor_sid TEXT,
+            action TEXT NOT NULL,
+            target_id TEXT,
+            metadata_json TEXT NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_audit_log_team_created
+            ON thresh_audit_log (team_id, created_at DESC);
+          CREATE TABLE IF NOT EXISTS thresh_rate_limits (
+            rate_key TEXT PRIMARY KEY,
+            window_start BIGINT NOT NULL,
+            request_count INTEGER NOT NULL,
+            expires_at BIGINT NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_rate_limits_expires
+            ON thresh_rate_limits (expires_at);
+          CREATE TABLE IF NOT EXISTS thresh_funnel_events (
+            id BIGSERIAL PRIMARY KEY,
+            event_name TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            utm_source TEXT,
+            utm_medium TEXT,
+            utm_campaign TEXT,
+            utm_content TEXT,
+            src TEXT,
+            referrer_host TEXT,
+            landing_path TEXT,
+            role TEXT,
+            tier TEXT
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_created
+            ON thresh_funnel_events (created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_name_created
+            ON thresh_funnel_events (event_name, created_at DESC);
+          CREATE TABLE IF NOT EXISTS thresh_stripe_events (
+            event_id TEXT PRIMARY KEY,
+            event_type TEXT NOT NULL,
+            team_id TEXT,
+            customer_id TEXT,
+            subscription_id TEXT,
+            status TEXT NOT NULL DEFAULT 'PROCESSED',
+            processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_customer
+            ON thresh_stripe_events (customer_id);
+          CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_subscription
+            ON thresh_stripe_events (subscription_id);
+          CREATE TABLE IF NOT EXISTS thresh_team_events (
+            team_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            date_iso TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            encrypted_payload TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, event_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_events_team_date
+            ON thresh_team_events (team_id, date_iso);
+          CREATE TABLE IF NOT EXISTS thresh_team_event_rsvps (
+            team_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            status TEXT NOT NULL,
+            travel_mode TEXT,
+            note TEXT,
+            updated_by_role TEXT NOT NULL,
+            updated_by_sid TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, event_id, membership_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_event_rsvps_event
+            ON thresh_team_event_rsvps (team_id, event_id);
+          CREATE TABLE IF NOT EXISTS thresh_team_messages (
+            team_id TEXT NOT NULL,
+            message_id TEXT NOT NULL,
+            channel_id TEXT NOT NULL,
+            event_id TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            encrypted_payload TEXT NOT NULL,
+            PRIMARY KEY (team_id, message_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_messages_channel_created
+            ON thresh_team_messages (team_id, channel_id, created_at DESC);
+        END $$;
       `);
       pgSchemaInitialized = true;
     })().catch((err) => {
@@ -394,7 +516,7 @@ export async function findTeamIdsForUserPostgresAsync(
       res = await runner.query<{ team_id: string }>(
         `SELECT team_id FROM thresh_team_members WHERE user_sid = ANY($1::text[])
          UNION
-         SELECT team_id FROM thresh_team_members WHERE LOWER(invited_email) = $2`,
+         SELECT team_id FROM thresh_team_members WHERE invited_email = $2`,
         [sids, cleanEmail]
       );
     } else if (sids.length > 0) {
@@ -404,7 +526,7 @@ export async function findTeamIdsForUserPostgresAsync(
       );
     } else {
       res = await runner.query<{ team_id: string }>(
-        `SELECT DISTINCT team_id FROM thresh_team_members WHERE LOWER(invited_email) = $1`,
+        `SELECT DISTINCT team_id FROM thresh_team_members WHERE invited_email = $1`,
         [cleanEmail]
       );
     }
@@ -899,19 +1021,114 @@ export async function deleteTenantVault(tenantId: string): Promise<void> {
   }
 }
 
+function escapeSqlLikePattern(raw: string): string {
+  return raw.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
+
+/**
+ * Scans tenant vault records matching any sanitized prefix (across Postgres `thresh_tenant_vault`,
+ * local hot memory cache, and `/tmp/thresh-vault-*.enc` files), decrypts each entry, and deletes
+ * every entry where `predicate(payload, tenantId)` returns true.
+ */
+export async function deleteTenantVaultsMatchingPrefixAsync(
+  prefixes: string[],
+  predicate: (payload: unknown, tenantId: string) => boolean
+): Promise<string[]> {
+  const safePrefixes = Array.from(
+    new Set(
+      (prefixes || [])
+        .map((p) => {
+          try {
+            return sanitizeTenantId(p);
+          } catch {
+            return '';
+          }
+        })
+        .filter(Boolean)
+    )
+  );
+  if (safePrefixes.length === 0) return [];
+
+  const matchedIds = new Set<string>();
+  const seenCandidates = new Map<string, unknown>();
+
+  const txClient = getActivePgTxClient();
+  const pool = getPostgresPool();
+  if (txClient || pool) {
+    try {
+      if (!txClient && pool) {
+        await ensurePostgresVaultSchema(pool);
+      }
+      const runner = txClient || pool!;
+      const likePatterns = safePrefixes.map((p) => `${escapeSqlLikePattern(p)}%`);
+      const whereClause = likePatterns
+        .map((_p, idx) => `tenant_id LIKE $${idx + 1} ESCAPE '\\'`)
+        .join(' OR ');
+      const res = await runner.query<{ tenant_id: string; encrypted_envelope: string }>(
+        `SELECT tenant_id, encrypted_envelope FROM thresh_tenant_vault WHERE ${whereClause}`,
+        likePatterns
+      );
+      for (const row of res.rows) {
+        const decrypted = decryptJsonFromVault<unknown>(row.encrypted_envelope);
+        if (decrypted !== null) {
+          seenCandidates.set(row.tenant_id, decrypted);
+        }
+      }
+    } catch (err: unknown) {
+      warnServerFallback('vault:prefix-scan-postgres', err);
+      if (txClient) throw err;
+    }
+  }
+
+  for (const [k, entry] of memoryVaultCache.entries()) {
+    if (!seenCandidates.has(k) && safePrefixes.some((p) => k.startsWith(p))) {
+      seenCandidates.set(k, entry.value);
+    }
+  }
+
+  try {
+    const tmpFiles = fs.readdirSync('/tmp');
+    const filePrefixBase = 'thresh-vault-';
+    for (const fileName of tmpFiles) {
+      if (!fileName.startsWith(filePrefixBase) || !fileName.endsWith('.enc')) continue;
+      const tenantId = fileName.slice(filePrefixBase.length, -4);
+      if (!tenantId || seenCandidates.has(tenantId)) continue;
+      if (!safePrefixes.some((p) => tenantId.startsWith(p))) continue;
+      try {
+        const raw = fs.readFileSync(`/tmp/${fileName}`, 'utf8').trim();
+        const decrypted = decryptJsonFromVault<unknown>(raw);
+        if (decrypted !== null) {
+          seenCandidates.set(tenantId, decrypted);
+        }
+      } catch {
+        // ignore unreadable temp file
+      }
+    }
+  } catch {
+    // ignore /tmp scan errors
+  }
+
+  for (const [tenantId, payload] of seenCandidates.entries()) {
+    try {
+      if (predicate(payload, tenantId)) {
+        matchedIds.add(tenantId);
+      }
+    } catch {
+      // skip faulty predicate check on unrelated doc
+    }
+  }
+
+  for (const tenantId of matchedIds) {
+    await deleteTenantVault(tenantId).catch(() => undefined);
+  }
+
+  return Array.from(matchedIds);
+}
+
 const vaultOperationQueues = new Map<string, Promise<unknown>>();
 const activeVaultLocks = new AsyncLocalStorage<Set<string>>();
 
-/**
- * Serializes concurrent read-modify-write mutations per tenant vault key inside
- * a single Node/Serverless runtime so simultaneous roster QR claims or snapshot syncs
- * cannot clobber each other.
- */
-export async function withVaultLock<T>(
-  tenantId: string,
-  fn: () => Promise<T>
-): Promise<T> {
-  const safeId = sanitizeTenantId(tenantId);
+function withLocalVaultMutex<T>(safeId: string, fn: () => Promise<T>): Promise<T> {
   const held = activeVaultLocks.getStore();
   if (held && held.has(safeId)) {
     return fn();
@@ -923,13 +1140,93 @@ export async function withVaultLock<T>(
     return activeVaultLocks.run(nextHeld, fn);
   });
   vaultOperationQueues.set(safeId, next);
-  try {
-    return await next;
-  } finally {
+  return next.finally(() => {
     if (vaultOperationQueues.get(safeId) === next) {
       vaultOperationQueues.delete(safeId);
     }
+  });
+}
+
+function shouldUseDistributedVaultLock(rawKey: string, safeId: string): boolean {
+  return (
+    safeId === 'teams_index_v1' ||
+    safeId === 'deleted_users_tombstones_v1' ||
+    safeId === 'email_account_directory_v1' ||
+    rawKey.startsWith('public_meet:') ||
+    rawKey.startsWith('public_field_pass:') ||
+    safeId.startsWith('public_meet') ||
+    safeId.startsWith('public_field_pass') ||
+    safeId.startsWith('user_') ||
+    safeId.startsWith('athlete_state_')
+  );
+}
+
+/**
+ * Serializes mutations across Vercel Serverless Lambdas using a per-runtime mutex plus
+ * a Postgres transaction-scoped `pg_advisory_xact_lock(hashtext($1))` when Postgres is
+ * configured. Safely reuses an active outer PG transaction when nested and falls back
+ * cleanly to the in-process mutex when running in local encrypted-file mode.
+ */
+export async function withDistributedVaultLock<T>(
+  lockKey: string,
+  fn: () => Promise<T>,
+  advisorySeed?: string
+): Promise<T> {
+  const safeId = sanitizeTenantId(lockKey);
+  const effectiveSeed = String(advisorySeed || safeId).slice(0, 128);
+  return withLocalVaultMutex(safeId, async () => {
+    const existingTxState = getActivePgTxState();
+    if (existingTxState) {
+      await existingTxState.client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        effectiveSeed,
+      ]);
+      return fn();
+    }
+    const pool = getPostgresPool();
+    if (!pool || typeof pool.connect !== 'function') {
+      return fn();
+    }
+    await ensurePostgresVaultSchema(pool);
+    const client = await pool.connect();
+    const txState: PgTxState = {
+      client,
+      pendingVaultWrites: new Map(),
+      pendingVaultDeletes: new Set(),
+      touchedKeys: new Set(),
+    };
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '4000ms'");
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [effectiveSeed]);
+      const result = await pgTxContext.run(txState, fn);
+      await client.query('COMMIT');
+      flushPgTxCacheState(txState);
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      invalidatePgTxTouchedKeys(txState);
+      throw err;
+    } finally {
+      client.release();
+    }
+  });
+}
+
+/**
+ * Serializes concurrent read-modify-write mutations per tenant vault key.
+ * Automatically upgrades critical shared keys (`teams_index_v1`, `public_meet:*`,
+ * `public_field_pass:*`, `user_*`, `athlete_state_*`, tombstones, email directory)
+ * to `withDistributedVaultLock` (`pg_advisory_xact_lock`) when Postgres is configured.
+ */
+export async function withVaultLock<T>(
+  tenantId: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const safeId = sanitizeTenantId(tenantId);
+  if (shouldUseDistributedVaultLock(tenantId, safeId)) {
+    return withDistributedVaultLock(safeId, fn, safeId);
   }
+  return withLocalVaultMutex(safeId, fn);
 }
 
 export interface NormalizedTeamMemberSyncInput {
@@ -1121,38 +1418,7 @@ export async function withTeamRowLock<T>(
 ): Promise<T> {
   const safeTeamId = sanitizeTenantId(teamId);
   const lockKey = `team_doc_${safeTeamId.slice(0, 40)}`;
-  return withVaultLock(lockKey, async () => {
-    const existingTxState = getActivePgTxState();
-    if (existingTxState) {
-      await existingTxState.client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [safeTeamId]);
-      return fn();
-    }
-    const pool = getPostgresPool();
-    if (!pool) return fn();
-    await ensurePostgresVaultSchema(pool);
-    const client = await pool.connect();
-    const txState: PgTxState = {
-      client,
-      pendingVaultWrites: new Map(),
-      pendingVaultDeletes: new Set(),
-      touchedKeys: new Set(),
-    };
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '4000ms'");
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [safeTeamId]);
-      const result = await pgTxContext.run(txState, fn);
-      await client.query('COMMIT');
-      flushPgTxCacheState(txState);
-      return result;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      invalidatePgTxTouchedKeys(txState);
-      throw err;
-    } finally {
-      client.release();
-    }
-  });
+  return withDistributedVaultLock(lockKey, fn, safeTeamId);
 }
 
 export interface PersistedAuditLogEntry {
@@ -1192,25 +1458,20 @@ export async function appendAuditLogAsync(params: {
     metadata: params.metadata || {},
   };
 
-  const key = auditVaultKey(entry.teamId);
-  await withVaultLock(key, async () => {
-    const existing = await loadTenantVaultAsync<PersistedAuditLogEntry[]>(key, []);
-    const next = [...existing, entry].slice(-MAX_LOCAL_AUDIT_ENTRIES);
-    await saveTenantVaultAsync(key, next);
-  });
-
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
+  let persistedToPostgresAuditTable = false;
   if (txClient || pool) {
     try {
       if (!txClient && pool) {
         await ensurePostgresVaultSchema(pool);
       }
       const queryRunner = txClient || pool!;
-      await queryRunner.query(
+      const insertRes = await queryRunner.query<{ event_id: string }>(
         `INSERT INTO thresh_audit_log (event_id, created_at, team_id, actor_sid, action, target_id, metadata_json)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (event_id) DO NOTHING`,
+         ON CONFLICT (event_id) DO NOTHING
+         RETURNING event_id`,
         [
           entry.eventId,
           entry.createdAt,
@@ -1221,10 +1482,22 @@ export async function appendAuditLogAsync(params: {
           JSON.stringify(entry.metadata),
         ]
       );
+      persistedToPostgresAuditTable = Array.isArray(insertRes?.rows) && insertRes.rows.length > 0;
     } catch (err: unknown) {
       warnServerFallback('audit:postgres-insert', err);
       throw err;
     }
+  }
+
+  // Skip redundant read-modify-write of audit_log_<teamId> in thresh_tenant_vault
+  // once Postgres thresh_audit_log has persisted the immutable audit row.
+  if (!persistedToPostgresAuditTable) {
+    const key = auditVaultKey(entry.teamId);
+    await withVaultLock(key, async () => {
+      const existing = await loadTenantVaultAsync<PersistedAuditLogEntry[]>(key, []);
+      const next = [...existing, entry].slice(-MAX_LOCAL_AUDIT_ENTRIES);
+      await saveTenantVaultAsync(key, next);
+    });
   }
 
   return entry;
@@ -1337,12 +1610,6 @@ export async function consumeRateLimitPostgresAsync(
     const expiresAt = Number(res.rows[0].expires_at);
     const allowed = count <= limit;
 
-    if (!txClient && pool && Math.random() < 0.02) {
-      void pool
-        .query('DELETE FROM thresh_rate_limits WHERE expires_at <= $1', [now])
-        .catch(() => undefined);
-    }
-
     return {
       allowed,
       retryAfterSecs: allowed ? 0 : Math.max(1, Math.ceil((expiresAt - now) / 1000)),
@@ -1351,6 +1618,47 @@ export async function consumeRateLimitPostgresAsync(
   } catch (err: unknown) {
     warnServerFallback('rate-limit:postgres', err);
     return null;
+  }
+}
+
+/**
+ * Awaited cleanup helper for expired `thresh_rate_limits` rows, designed for hourly cron
+ * hygiene (`webhookRouter.ts`) so serverless Lambdas never orphan fire-and-forget DELETEs.
+ */
+export async function pruneExpiredPostgresRateLimitsAsync(
+  nowMs = Date.now()
+): Promise<{ postgresConfigured: boolean; rateLimitsPruned: number; error?: string }> {
+  const txClient = getActivePgTxClient();
+  const pool = getPostgresPool();
+  if (!txClient && !pool) {
+    return { postgresConfigured: false, rateLimitsPruned: 0 };
+  }
+  try {
+    if (!txClient && pool) {
+      await ensurePostgresVaultSchema(pool);
+    }
+    const runner = txClient || pool!;
+    const res = await runner.query('DELETE FROM thresh_rate_limits WHERE expires_at <= $1', [
+      nowMs,
+    ]);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: Number(res?.rowCount || 0),
+    };
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === '42P01') {
+      return { postgresConfigured: true, rateLimitsPruned: 0 };
+    }
+    warnServerFallback('rate-limit:postgres-prune', err);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: 0,
+      error: err instanceof Error ? err.message : 'Rate limit prune error',
+    };
   }
 }
 
@@ -1372,8 +1680,8 @@ export async function resetRateLimitsPostgresForTesting(prefix?: string): Promis
 }
 
 /**
- * Deletes normalized Postgres rows (`thresh_team_members`, `thresh_teams`, `thresh_audit_log`)
- * for a purged or deleted team.
+ * Deletes ALL team-scoped normalized Postgres rows and team vault keys for a purged or deleted team
+ * (FERPA / COPPA 30-day LEA Student Data purge compliance).
  */
 export async function deleteTeamPostgresRowsAsync(teamId: string): Promise<void> {
   const safeTeamId = sanitizeTenantId(teamId);
@@ -1381,14 +1689,39 @@ export async function deleteTeamPostgresRowsAsync(teamId: string): Promise<void>
   const pool = getPostgresPool();
   if (!txClient && !pool) return;
 
+  const teamVaultKeys = Array.from(
+    new Set(
+      [
+        `team_doc_${safeTeamId.slice(0, 40)}`,
+        `team_doc_${safeTeamId}`,
+        `team_events_${safeTeamId}`,
+        `team_rsvps_${safeTeamId}`,
+        `audit_log_${safeTeamId.slice(0, 40)}`,
+        `audit_log_${safeTeamId}`,
+        `team_field_logs_${safeTeamId.slice(0, 48)}`,
+        `team_field_logs_${safeTeamId}`,
+        `team_parent_email_subs_${safeTeamId.slice(0, 40)}`,
+        `team_parent_email_subs_${safeTeamId}`,
+      ].map((k) => sanitizeTenantId(k))
+    )
+  );
+
   try {
     if (!txClient && pool) {
       await ensurePostgresVaultSchema(pool);
     }
     const runner = txClient || pool!;
+    await runner.query('DELETE FROM thresh_team_guardian_emails WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_team_event_rsvps WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_team_events WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_team_messages WHERE team_id = $1', [safeTeamId]);
     await runner.query('DELETE FROM thresh_team_members WHERE team_id = $1', [safeTeamId]);
-    await runner.query('DELETE FROM thresh_teams WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_stripe_events WHERE team_id = $1', [safeTeamId]);
     await runner.query('DELETE FROM thresh_audit_log WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_teams WHERE team_id = $1', [safeTeamId]);
+    await runner.query('DELETE FROM thresh_tenant_vault WHERE tenant_id = ANY($1::text[])', [
+      teamVaultKeys,
+    ]);
   } catch (err: unknown) {
     warnServerFallback('vault:delete-team-postgres', err);
     if (txClient) throw err;
@@ -1396,9 +1729,9 @@ export async function deleteTeamPostgresRowsAsync(teamId: string): Promise<void>
 }
 
 /**
- * Deletes normalized Postgres `thresh_team_members` rows and scrubs PII in `thresh_audit_log`
- * for an erased athlete/user or declined minor consent (matching membershipId, injuryCaseId,
- * and `metadata_json` references).
+ * Deletes normalized Postgres rows (`thresh_team_guardian_emails`, `thresh_team_event_rsvps`,
+ * `thresh_team_members`) and scrubs PII in `thresh_audit_log` for an erased athlete/user or
+ * declined minor consent (matching membershipId, injuryCaseId, userSids, emails, and `metadata_json`).
  */
 export async function deleteMemberPostgresRowsAsync(params: {
   teamId?: string;
@@ -1435,11 +1768,34 @@ export async function deleteMemberPostgresRowsAsync(params: {
       await ensurePostgresVaultSchema(pool);
     }
     const runner = txClient || pool!;
-    if (safeTeamId && membershipIds.length > 0) {
-      await runner.query(
-        'DELETE FROM thresh_team_members WHERE team_id = $1 AND membership_id = ANY($2::text[])',
-        [safeTeamId, membershipIds]
-      );
+    if (membershipIds.length > 0) {
+      if (safeTeamId) {
+        await runner.query(
+          'DELETE FROM thresh_team_guardian_emails WHERE team_id = $1 AND membership_id = ANY($2::text[])',
+          [safeTeamId, membershipIds]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_event_rsvps WHERE team_id = $1 AND membership_id = ANY($2::text[])',
+          [safeTeamId, membershipIds]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_members WHERE team_id = $1 AND membership_id = ANY($2::text[])',
+          [safeTeamId, membershipIds]
+        );
+      } else {
+        await runner.query(
+          'DELETE FROM thresh_team_guardian_emails WHERE membership_id = ANY($1::text[])',
+          [membershipIds]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_event_rsvps WHERE membership_id = ANY($1::text[])',
+          [membershipIds]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_members WHERE membership_id = ANY($1::text[])',
+          [membershipIds]
+        );
+      }
     }
     if (auditTargetIds.length > 0) {
       if (safeTeamId) {
@@ -1472,6 +1828,27 @@ export async function deleteMemberPostgresRowsAsync(params: {
     if (userSids.length > 0) {
       if (safeTeamId) {
         await runner.query(
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE team_id = $1
+             AND membership_id IN (
+               SELECT membership_id FROM thresh_team_members
+               WHERE team_id = $1 AND user_sid = ANY($2::text[])
+             )`,
+          [safeTeamId, userSids]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE team_id = $1
+             AND (
+               updated_by_sid = ANY($2::text[])
+               OR membership_id IN (
+                 SELECT membership_id FROM thresh_team_members
+                 WHERE team_id = $1 AND user_sid = ANY($2::text[])
+               )
+             )`,
+          [safeTeamId, userSids]
+        );
+        await runner.query(
           'DELETE FROM thresh_team_members WHERE team_id = $1 AND user_sid = ANY($2::text[])',
           [safeTeamId, userSids]
         );
@@ -1482,6 +1859,23 @@ export async function deleteMemberPostgresRowsAsync(params: {
           [safeTeamId, userSids]
         );
       } else {
+        await runner.query(
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE (team_id, membership_id) IN (
+             SELECT team_id, membership_id FROM thresh_team_members
+             WHERE user_sid = ANY($1::text[])
+           )`,
+          [userSids]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE updated_by_sid = ANY($1::text[])
+              OR (team_id, membership_id) IN (
+                SELECT team_id, membership_id FROM thresh_team_members
+                WHERE user_sid = ANY($1::text[])
+              )`,
+          [userSids]
+        );
         await runner.query(
           'DELETE FROM thresh_team_members WHERE user_sid = ANY($1::text[])',
           [userSids]
@@ -1497,12 +1891,50 @@ export async function deleteMemberPostgresRowsAsync(params: {
     if (emails.length > 0) {
       if (safeTeamId) {
         await runner.query(
-          'DELETE FROM thresh_team_members WHERE team_id = $1 AND LOWER(invited_email) = ANY($2::text[])',
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE team_id = $1
+             AND (
+               guardian_email = ANY($2::text[])
+               OR membership_id IN (
+                 SELECT membership_id FROM thresh_team_members
+                 WHERE team_id = $1 AND invited_email = ANY($2::text[])
+               )
+             )`,
+          [safeTeamId, emails]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE team_id = $1
+             AND membership_id IN (
+               SELECT membership_id FROM thresh_team_members
+               WHERE team_id = $1 AND invited_email = ANY($2::text[])
+             )`,
+          [safeTeamId, emails]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_members WHERE team_id = $1 AND invited_email = ANY($2::text[])',
           [safeTeamId, emails]
         );
       } else {
         await runner.query(
-          'DELETE FROM thresh_team_members WHERE LOWER(invited_email) = ANY($1::text[])',
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE guardian_email = ANY($1::text[])
+              OR (team_id, membership_id) IN (
+                SELECT team_id, membership_id FROM thresh_team_members
+                WHERE invited_email = ANY($1::text[])
+              )`,
+          [emails]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE (team_id, membership_id) IN (
+             SELECT team_id, membership_id FROM thresh_team_members
+             WHERE invited_email = ANY($1::text[])
+           )`,
+          [emails]
+        );
+        await runner.query(
+          'DELETE FROM thresh_team_members WHERE invited_email = ANY($1::text[])',
           [emails]
         );
       }

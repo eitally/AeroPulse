@@ -15,9 +15,9 @@ import {
   withBoundedTimeout,
 } from './teamEmailAndOtpService.ts';
 import { dispatchTeamPushNotifications } from './pushNotificationService.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
 import {
   canManageTeamGovernanceRole,
-  canProgramWorkoutsRole,
   canViewSafeguardingMedicalRole,
   getMemberGuardianEmails,
   loadTeamDocRaw,
@@ -46,8 +46,7 @@ function defaultPolicyForDoc(doc: {
     quietHoursStartHour: doc.messagingPolicy?.quietHoursStartHour ?? 21,
     quietHoursEndHour: doc.messagingPolicy?.quietHoursEndHour ?? 6,
     requireGuardianCcForMinors: Boolean(
-      doc.brand.orgType === 'HIGH_SCHOOL' ||
-        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
+      isYouthSafeguardedOrgType(doc.brand.orgType) ||
         doc.brand.defaultSafeSportShield ||
         (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
     ),
@@ -246,8 +245,7 @@ export async function postTeamMessage(params: {
           m.role === 'ATHLETE'
       );
       const hasMinorInSubgroup =
-        doc.brand.orgType === 'HIGH_SCHOOL' ||
-        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
+        isYouthSafeguardedOrgType(doc.brand.orgType) ||
         subgroupAthleteMembers.some((m) => m.isMinorU18);
       const effectiveIncludeLinkedParents =
         subgroup.includeLinkedParents !== false || hasMinorInSubgroup;
@@ -367,8 +365,7 @@ export async function postTeamMessage(params: {
       });
       const targetIsProtectedMinor = Boolean(
         (ageResolved.ageTier === 'UNKNOWN' ? targetMem.isMinorU18 : ageResolved.isMinorU18) ||
-          doc.brand.orgType === 'HIGH_SCHOOL' ||
-          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+          isYouthSafeguardedOrgType(doc.brand.orgType)
       );
 
       if (
@@ -383,21 +380,48 @@ export async function postTeamMessage(params: {
         };
       }
 
+      const targetGuardianEmails = getMemberGuardianEmails(targetMem);
+      const primaryGuardianEmail = targetGuardianEmails[0];
+
+      if (targetIsProtectedMinor) {
+        const activeAdultStaff = doc.memberships.filter(
+          (m) =>
+            m.status !== 'REVOKED' &&
+            m.status !== 'ALUMNI' &&
+            (canViewSafeguardingMedicalRole(m.role) || String(m.role) === 'TEAM_ADMIN')
+        );
+        const hasOtherActiveAdultStaff = activeAdultStaff.some(
+          (m) => m.membershipId !== callerMem.membershipId && m.userSid !== params.callerSid
+        );
+        const hasTwoAdultOrGuardianSafeguard =
+          targetGuardianEmails.length > 0 ||
+          (isStaff ? hasOtherActiveAdultStaff : activeAdultStaff.length >= 2);
+
+        if (!hasTwoAdultOrGuardianSafeguard) {
+          return {
+            ok: false as const,
+            status: 403,
+            error:
+              'SafeSport MAAPP policy requires either a linked parent/guardian email on file or a second active adult staff member before sending direct messages involving a minor athlete.',
+          };
+        }
+      }
+
       channelId = `dm:${targetMem.membershipId}`;
       targetMembershipId = targetMem.membershipId;
       targetAthleteName = targetMem.invitedName;
       guardianCcApplied = Boolean(
-        targetIsProtectedMinor || doc.brand.enableParentGuardianCc || targetMem.parentGuardianEmail
+        targetIsProtectedMinor || doc.brand.enableParentGuardianCc || primaryGuardianEmail
       );
 
       if (
         guardianCcApplied &&
-        targetMem.parentGuardianEmail &&
+        primaryGuardianEmail &&
         callerMem.userSid !== targetMem.userSid &&
         isResendConfigured()
       ) {
         pendingGuardianEmail = {
-          to: targetMem.parentGuardianEmail,
+          to: primaryGuardianEmail,
           subject: `[MeetReady SafeSport CC] Coach message for ${targetMem.invitedName}`,
           html: `<p><strong>${escapeHtml(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml(callerMem.role)}) sent a team message to ${escapeHtml(targetMem.invitedName)}:</p><blockquote>${escapeHtml(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
           text: `${callerMem.invitedName || doc.brand.coachDisplayName} messaged ${targetMem.invitedName}: ${cleanBody}`,
@@ -436,7 +460,7 @@ export async function postTeamMessage(params: {
       acknowledgedByMembershipIds: [callerMem.membershipId],
     };
 
-    doc.teamMessages = [record, ...(doc.teamMessages || [])];
+    doc.teamMessages = [record, ...(doc.teamMessages || [])].slice(0, 200);
     doc.updatedAt = nowIso;
     await saveTeamDocRaw(params.teamId, doc);
 
@@ -666,8 +690,7 @@ export async function updateTeamMessagingPolicy(params: {
           ? Math.round(params.quietHoursEndHour)
           : current.quietHoursEndHour,
       requireGuardianCcForMinors: Boolean(
-        doc.brand.orgType === 'HIGH_SCHOOL' ||
-          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
+        isYouthSafeguardedOrgType(doc.brand.orgType) ||
           doc.brand.defaultSafeSportShield ||
           current.requireGuardianCcForMinors
       ),
@@ -782,8 +805,7 @@ export async function upsertTeamCustomSubgroup(params: {
         validMemberIds.every((id) => activeMembersById.get(id)?.role !== 'ATHLETE'));
     const hasMinorMember =
       !isParentOnlyGroup &&
-      (doc.brand.orgType === 'HIGH_SCHOOL' ||
-        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
+      (isYouthSafeguardedOrgType(doc.brand.orgType) ||
         doc.memberships.some(
           (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
         ));

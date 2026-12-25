@@ -20,7 +20,6 @@ import {
   getActiveGarminSession,
   getVerifiedSessionClaims,
   resolveSessionScopeKey,
-  saveSessionCache,
   saveSessionCacheAsync,
   runtimeStore,
   scopedStoresInMemory,
@@ -167,10 +166,39 @@ configRouter.get(['/api/config/status', '/api/auth/status'], async (req: Request
   const isIntervalsConnected = Boolean(intervalsKey || intervalsAccessToken);
   const isStravaConnected = Boolean(stravaAccessToken || stravaRefreshToken);
 
-  const [stravaIdentity, intervalsIdentity] = await Promise.all([
+  const canonicalStatusUserId = verifiedClaims?.sub?.startsWith('usr_')
+    ? verifiedClaims.sub
+    : undefined;
+  const [stravaIdentity, intervalsIdentity, statusUserRecord] = await Promise.all([
     isStravaConnected ? resolveStravaAthleteIdentity(req) : Promise.resolve(null),
     isIntervalsConnected ? resolveIntervalsAthleteIdentity(req) : Promise.resolve(null),
+    canonicalStatusUserId ? getUserById(canonicalStatusUserId).catch(() => null) : Promise.resolve(null),
   ]);
+
+  const statusUserAge = statusUserRecord?.birthMonthYear
+    ? resolveAthleteAgeTier({ birthMonthYear: statusUserRecord.birthMonthYear })
+    : null;
+  const statusProfileBirthMonthYear =
+    typeof runtimeStore.athleteProfile?.birthMonthYear === 'string'
+      ? runtimeStore.athleteProfile.birthMonthYear
+      : undefined;
+  const statusProfileAge = statusProfileBirthMonthYear
+    ? resolveAthleteAgeTier({ birthMonthYear: statusProfileBirthMonthYear })
+    : null;
+  const isMinorOrWeightShielded = Boolean(
+    statusUserAge?.isMinorU18 ||
+      statusProfileAge?.isMinorU18 ||
+      runtimeStore.athleteProfile?.safeSportHideWeight
+  );
+  const maskedAthleteProfile = runtimeStore.athleteProfile
+    ? isMinorOrWeightShielded
+      ? {
+          ...runtimeStore.athleteProfile,
+          weightKg: undefined,
+          safeSportHideWeight: true,
+        }
+      : runtimeStore.athleteProfile
+    : undefined;
 
   const resolvedStravaAthleteId =
     stravaIdentity?.athleteId || runtimeStore.stravaAthleteId || undefined;
@@ -305,7 +333,7 @@ configRouter.get(['/api/config/status', '/api/auth/status'], async (req: Request
     stravaAthleteId: resolvedStravaAthleteId,
     stravaAthleteName: resolvedStravaName || resolvedGarminName || resolvedIntervalsName,
     stravaAthleteFtp: stravaIdentity?.ftp,
-    stravaAthleteWeightKg: stravaIdentity?.weightKg,
+    stravaAthleteWeightKg: isMinorOrWeightShielded ? undefined : stravaIdentity?.weightKg,
     stravaMeasurementPreference: resolvedMeasurementPref,
     stravaGrantedScope: runtimeStore.stravaGrantedScope || undefined,
     stravaSyncPolicy: runtimeStore.stravaSyncPolicy || undefined,
@@ -318,7 +346,7 @@ configRouter.get(['/api/config/status', '/api/auth/status'], async (req: Request
     stravaActivitiesCount: runtimeStore.stravaActivitiesCount || 0,
     redactedStravaCount: runtimeStore.redactedStravaCount || 0,
     gearItems: runtimeStore.gearItems || [],
-    athleteProfile: runtimeStore.athleteProfile || undefined,
+    athleteProfile: maskedAthleteProfile,
     callbackUrl: resolveCallbackUrl(req),
     stravaTokens: isStravaConnected ? getStravaTokenRotationPayload(req) : undefined,
     mapTileProvider: effectiveMapProvider,
@@ -366,21 +394,42 @@ configRouter.post('/api/athlete/profile', async (req: Request, res: Response) =>
   if (canonicalUserId && coppaCheck.birthMonthYear && !userDob) {
     await updateUserBirthMonthYear(canonicalUserId, coppaCheck.birthMonthYear);
   }
-  const updated = buildServerAthleteProfile(
+  const resolvedAge = resolvedBirthMonthYear
+    ? resolveAthleteAgeTier({ birthMonthYear: resolvedBirthMonthYear })
+    : null;
+  const isMinorProfile = Boolean(resolvedAge?.isMinorU18);
+  const sanitizedIncoming = isMinorProfile
+    ? (() => {
+        const copy = { ...incoming };
+        delete copy.weightKg;
+        delete copy.weight;
+        delete copy.weightLbs;
+        copy.safeSportHideWeight = true;
+        return copy;
+      })()
+    : incoming;
+  const builtProfile = buildServerAthleteProfile(
     {
-      ...incoming,
+      ...sanitizedIncoming,
       ...(resolvedBirthMonthYear ? { birthMonthYear: resolvedBirthMonthYear } : {}),
       source: 'CUSTOM_OVERRIDE',
     },
     null
   );
+  const updated = isMinorProfile
+    ? {
+        ...builtProfile,
+        weightKg: undefined as unknown as number,
+        safeSportHideWeight: true,
+      }
+    : builtProfile;
   runtimeStore.athleteFtp = updated.ftp;
   runtimeStore.athleteIndoorFtp = updated.indoorFtp;
   runtimeStore.athleteRunFtp = updated.runFtp;
   runtimeStore.athleteLthr = updated.lthr;
   runtimeStore.athleteMaxHr = updated.maxHr;
   runtimeStore.athleteProfile = updated;
-  saveSessionCache(req);
+  await saveSessionCacheAsync(req, res);
 
   res.json({
     ok: true,
@@ -389,7 +438,7 @@ configRouter.post('/api/athlete/profile', async (req: Request, res: Response) =>
 });
 
 // Save Mapbox / OpenStreetMap / Thunderforest Map Tile Provider & API Key
-configRouter.post('/api/map/config', (req: Request, res: Response) => {
+configRouter.post('/api/map/config', async (req: Request, res: Response) => {
   const rawProvider = String(req.body?.provider || 'OSM_KEYLESS')
     .trim()
     .toUpperCase();
@@ -405,7 +454,7 @@ configRouter.post('/api/map/config', (req: Request, res: Response) => {
 
   runtimeStore.mapTileProvider = provider;
   runtimeStore.mapTileApiKey = rawApiKey;
-  saveSessionCache();
+  await saveSessionCacheAsync(req, res);
 
   res.json({
     ok: true,
@@ -474,7 +523,7 @@ configRouter.get('/api/config/export-bundle', (req: Request, res: Response) => {
   });
 });
 
-configRouter.post('/api/config/import-bundle', (req: Request, res: Response) => {
+configRouter.post('/api/config/import-bundle', async (req: Request, res: Response) => {
   try {
     const rawInput = String(req.body?.bundle || '').trim();
     if (!rawInput) {
@@ -546,7 +595,7 @@ configRouter.post('/api/config/import-bundle', (req: Request, res: Response) => 
       runtimeStore.mapTileProvider = parsed.mapTileProvider;
     }
 
-    saveSessionCache();
+    await saveSessionCacheAsync(req, res);
 
     res.json({
       imported: true,

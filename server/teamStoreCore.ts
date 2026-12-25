@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { stripSafeSportWeightAndBodyCompFields } from './cleanRoomFirewall.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
 import {
   findTeamIdsByInvitedEmailPostgresAsync,
   findTeamIdsForUserPostgresAsync,
@@ -181,6 +182,7 @@ export interface StoredTeamDocument {
   anonymousLinkOpens?: number;
   calendarFeedTokenHash?: string;
   calendarFeedTokenPlain?: string;
+  _relationalSyncFingerprint?: string;
   updatedAt: string;
 }
 
@@ -408,28 +410,57 @@ export function getMemberGuardianEmails(
   return out;
 }
 
+export function computeTeamRelationalSyncFingerprint(
+  doc: Pick<StoredTeamDocument, 'brand' | 'memberships'>
+): string {
+  const brandKey = [
+    String(doc.brand.slug || '').trim().toLowerCase(),
+    String(doc.brand.joinCode || '').trim().toUpperCase(),
+    String(doc.brand.orgType || '').trim().toUpperCase(),
+  ];
+  const memberTuples = (doc.memberships || []).map((m) => [
+    String(m.membershipId || ''),
+    String(m.userSid || ''),
+    String(m.invitedEmail || '').trim().toLowerCase(),
+    String(m.role || 'ATHLETE'),
+    String(m.status || 'INVITED'),
+    m.role === 'ATHLETE' && m.status !== 'REVOKED'
+      ? getMemberGuardianEmails(m).sort()
+      : [],
+  ]);
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ b: brandKey, m: memberTuples }))
+    .digest('hex');
+}
+
 export async function saveTeamDocRaw(
   teamId: string,
   doc: StoredTeamDocument
 ): Promise<void> {
+  const nextFingerprint = computeTeamRelationalSyncFingerprint(doc);
+  const needsRelationalSync = doc._relationalSyncFingerprint !== nextFingerprint;
+  if (needsRelationalSync) {
+    await syncNormalizedTeamPostgresAsync(
+      teamId,
+      {
+        slug: doc.brand.slug,
+        joinCode: doc.brand.joinCode,
+        orgType: doc.brand.orgType,
+      },
+      doc,
+      (doc.memberships || []).map((m) => ({
+        membershipId: m.membershipId,
+        userSid: m.userSid,
+        invitedEmail: m.invitedEmail,
+        guardianEmails: m.role === 'ATHLETE' ? getMemberGuardianEmails(m) : [],
+        role: m.role,
+        status: m.status,
+      }))
+    );
+    doc._relationalSyncFingerprint = nextFingerprint;
+  }
   await saveTenantVaultAsync(teamDocVaultKey(teamId), doc);
-  await syncNormalizedTeamPostgresAsync(
-    teamId,
-    {
-      slug: doc.brand.slug,
-      joinCode: doc.brand.joinCode,
-      orgType: doc.brand.orgType,
-    },
-    doc,
-    (doc.memberships || []).map((m) => ({
-      membershipId: m.membershipId,
-      userSid: m.userSid,
-      invitedEmail: m.invitedEmail,
-      guardianEmails: m.role === 'ATHLETE' ? getMemberGuardianEmails(m) : [],
-      role: m.role,
-      status: m.status,
-    }))
-  );
 }
 
 export async function loadDirectory(): Promise<TeamsDirectoryIndex> {
@@ -594,6 +625,12 @@ function sanitizeDelegatedTimingSessionForCaller(
   return clean;
 }
 
+function stripHeavyActivityTelemetry(act: UnifiedActivity): UnifiedActivity {
+  if (!act || (!act.streams && !act.routeLatLngs)) return act;
+  const { streams: _dropStreams, routeLatLngs: _dropRoute, ...slim } = act;
+  return slim;
+}
+
 export function resolveLinkedChildMembershipIds(
   memberships: TeamMembershipRecord[],
   myMembership: Pick<TeamMembershipRecord, 'role' | 'invitedEmail'> | undefined
@@ -670,7 +707,7 @@ export function projectTeamSummaryForCaller(
     const effectiveIsMinor =
       ageResolved.ageTier === 'UNKNOWN' ? Boolean(m.isMinorU18) : ageResolved.isMinorU18;
     const isYouthSchoolProgram =
-      effectiveIsMinor || doc.brand.orgType === 'HIGH_SCHOOL';
+      effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType);
     const hideGpsFromCoach =
       !isSelf &&
       Boolean(
@@ -681,6 +718,7 @@ export function projectTeamSummaryForCaller(
     const safeSportShieldEnforced = Boolean(
       doc.brand.defaultSafeSportShield ||
         effectiveIsMinor ||
+        isYouthSafeguardedOrgType(doc.brand.orgType) ||
         m.liveSnapshot?.safeSportHideWeight
     );
 
@@ -734,7 +772,9 @@ export function projectTeamSummaryForCaller(
         wellnessDays: hideWellness ? undefined : m.liveSnapshot.wellnessDays,
         activities:
           isSelf
-            ? m.liveSnapshot.activities
+            ? Array.isArray(m.liveSnapshot.activities)
+              ? m.liveSnapshot.activities.map(stripHeavyActivityTelemetry)
+              : m.liveSnapshot.activities
             : isCoach && Array.isArray(m.liveSnapshot.activities)
               ? m.liveSnapshot.activities.map((act) => {
                   const isStravaAct = Boolean(
@@ -742,32 +782,17 @@ export function projectTeamSummaryForCaller(
                       (Array.isArray(act.sourceBadges) && act.sourceBadges.includes('Strava'))
                   );
                   const stripGps = hideGpsFromCoach || isStravaAct;
-                  const trimmedRoute = !stripGps
-                    ? isYouthSchoolProgram
-                      ? trimGpsPrivacyZones(act.routeLatLngs, 600)
-                      : act.routeLatLngs
-                    : undefined;
-                  const trimmedLatLng = !stripGps && act.streams?.latlng
-                    ? isYouthSchoolProgram
-                      ? trimGpsPrivacyZones(act.streams.latlng, 600)
-                      : act.streams.latlng
-                    : undefined;
                   return {
-                    ...act,
+                    ...stripHeavyActivityTelemetry(act),
                     startDateLocal: isYouthSchoolProgram
                       ? coarsenMinorActivityStartIso(act.startDateLocal)
                       : act.startDateLocal,
                     segmentEfforts: [],
                     summaryPolyline: stripGps || isYouthSchoolProgram ? undefined : act.summaryPolyline,
-                    routeLatLngs: trimmedRoute,
+                    routeLatLngs: undefined,
                     startLatLng: stripGps || isYouthSchoolProgram ? undefined : act.startLatLng,
                     endLatLng: stripGps || isYouthSchoolProgram ? undefined : act.endLatLng,
-                    streams: act.streams
-                      ? {
-                          ...act.streams,
-                          latlng: trimmedLatLng,
-                        }
-                      : undefined,
+                    streams: undefined,
                   };
                 })
               : undefined,
@@ -884,11 +909,14 @@ export function projectTeamSummaryForCaller(
       coachRecordedActivities: isParentFollower
         ? officialPublicResults
         : (isCoach || isSelf) && Array.isArray(m.coachRecordedActivities)
-          ? safeSportShieldEnforced
-            ? stripSafeSportWeightAndBodyCompFields(m.coachRecordedActivities, {
-                maskWellnessWeightKgZero: true,
-              })
-            : m.coachRecordedActivities
+          ? (() => {
+              const slimRecorded = m.coachRecordedActivities.map(stripHeavyActivityTelemetry);
+              return safeSportShieldEnforced
+                ? stripSafeSportWeightAndBodyCompFields(slimRecorded, {
+                    maskWellnessWeightKgZero: true,
+                  })
+                : slimRecorded;
+            })()
           : undefined,
     };
     if (isCoach || isSelf) {
@@ -1048,7 +1076,7 @@ export function projectTeamSummaryForCaller(
   );
   const subgroupRequiresLinkedParents = (sg: TeamCustomSubgroup): boolean =>
     sg.includeLinkedParents !== false ||
-    doc.brand.orgType === 'HIGH_SCHOOL' ||
+    isYouthSafeguardedOrgType(doc.brand.orgType) ||
     doc.memberships.some((m) => sg.memberIds.includes(m.membershipId) && Boolean(m.isMinorU18));
 
   const visibleCustomSubgroups = (doc.customSubgroups || []).filter((sg) => {
@@ -1112,7 +1140,7 @@ export function projectTeamSummaryForCaller(
     quietHoursStartHour: doc.messagingPolicy?.quietHoursStartHour ?? 21,
     quietHoursEndHour: doc.messagingPolicy?.quietHoursEndHour ?? 6,
     requireGuardianCcForMinors: Boolean(
-      doc.brand.orgType === 'HIGH_SCHOOL' ||
+      isYouthSafeguardedOrgType(doc.brand.orgType) ||
         doc.brand.defaultSafeSportShield ||
         (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
     ),

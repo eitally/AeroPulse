@@ -151,30 +151,52 @@ interface RawAiProposedWorkout {
   workoutSyntax?: string;
 }
 
+export const GEMINI_FALLBACK_CANDIDATE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+] as const;
+
+export const GEMINI_REQUEST_TIMEOUT_MS = 10_000;
+
 export async function generateGeminiContentWithFallback(
   ai: GoogleGenAI,
-  params: { contents: string; config?: Record<string, unknown> }
+  params: { contents: string; config?: Record<string, unknown>; timeoutMs?: number }
 ) {
-  const candidateModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const candidateModels = [...GEMINI_FALLBACK_CANDIDATE_MODELS];
+  const timeoutMs =
+    typeof params.timeoutMs === 'number' && params.timeoutMs > 0
+      ? params.timeoutMs
+      : GEMINI_REQUEST_TIMEOUT_MS;
   let lastError: unknown = null;
   for (const model of candidateModels) {
+    const controller = new AbortController();
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     try {
-      const effectiveConfig =
-        model === 'gemini-2.5-flash'
-          ? { thinkingConfig: { thinkingBudget: 0 }, ...(params.config || {}) }
-          : params.config;
+      const effectiveConfig: Record<string, unknown> = {
+        ...(model.startsWith('gemini-2.5-') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...(params.config || {}),
+        abortSignal: controller.signal,
+      };
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(() => {
+          controller.abort(new Error(`Model ${model} timed out after ${timeoutMs}ms`));
+          reject(new Error(`Model ${model} timed out`));
+        }, timeoutMs);
+      });
       return await Promise.race([
         ai.models.generateContent({
           model,
           contents: params.contents,
           config: effectiveConfig,
         }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Model ${model} timed out`)), 4500)
-        ),
+        timeoutPromise,
       ]);
     } catch (err) {
       lastError = err;
+    } finally {
+      if (timeoutHandle !== undefined) {
+        clearTimeout(timeoutHandle);
+      }
     }
   }
   throw lastError instanceof Error

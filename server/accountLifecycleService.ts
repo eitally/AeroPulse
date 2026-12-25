@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import type { Request, Response } from 'express';
 import type {
@@ -11,6 +12,7 @@ import type {
   TargetGoal,
   TeamAthleteLiveSnapshot,
   TeamAttendanceRecord,
+  TeamEventRsvpRecord,
   TeamInjuryCaseRecord,
   TeamMembershipRecord,
   TeamMessageRecord,
@@ -19,6 +21,7 @@ import type {
   UnifiedActivity,
   AnnualMileageGoal,
 } from '../src/types.ts';
+import type { NormalizedHealthBiometricRecord } from '../src/utils/nativeHealthSync.ts';
 import {
   clearGarminSessionAsync,
 } from './garminConnectService.ts';
@@ -46,6 +49,7 @@ import {
   findTeamIdsForUserPostgresAsync,
   getVaultStorageBackend,
   isUserDeletedTombstoneAsync,
+  listTeamEventRsvpsPostgresAsync,
   loadTenantVaultAsync,
   loadTenantVaultsBatchAsync,
   markDeletedUserTombstoneAsync,
@@ -83,9 +87,18 @@ import {
 } from './teamFieldAndDailyOpsService.ts';
 import {
   collectMemberInjuryCaseIds,
+  purgeTeamPublicMeetsAndFieldPassesAsync,
   scrubMemberFromTeamDocument,
   scrubMemberSidecarVaultsAndPostgres,
 } from './teamLifecycleService.ts';
+
+export interface ExportedNativeHealthBiometrics {
+  source: 'APPLE_HEALTHKIT' | 'HEALTH_CONNECT';
+  lastSyncedAt: string;
+  sdnnBaselineMs: number | null;
+  rmssdBaselineMs: number | null;
+  records: NormalizedHealthBiometricRecord[];
+}
 
 export interface ExportedTeamMembershipBundle {
   teamId: string;
@@ -97,6 +110,7 @@ export interface ExportedTeamMembershipBundle {
   liveSnapshot?: TeamAthleteLiveSnapshot;
   coachRecordedActivities: UnifiedActivity[];
   attendanceRecords: TeamAttendanceRecord[];
+  eventRsvps: TeamEventRsvpRecord[];
   fieldMarkLogs: FieldEventLogRecord[];
   workoutComments: TeamWorkoutComment[];
   teamMessages: TeamMessageRecord[];
@@ -146,6 +160,7 @@ export interface UserDataExportPayload {
     sessionCheckIns: SessionCheckInRecord[];
     coachArchivedActivities: UnifiedActivity[];
   };
+  nativeHealthBiometrics?: ExportedNativeHealthBiometrics;
   teams: ExportedTeamMembershipBundle[];
   summary: {
     plannedEventsCount: number;
@@ -154,6 +169,8 @@ export interface UserDataExportPayload {
     gearItemsCount: number;
     teamMembershipsCount: number;
     fieldMarkLogsCount: number;
+    eventRsvpsCount?: number;
+    nativeHealthBiometricsDaysCount?: number;
   };
 }
 
@@ -313,6 +330,35 @@ export async function buildUserDataExportPayload(
     }
   }
 
+  // Load first-party native health biometrics (Apple HealthKit / Android Health Connect) if present
+  const candidateBiometricAnchors = Array.from(
+    new Set(
+      [
+        user?.id || '',
+        claims.sub.startsWith('usr_') ? claims.sub : '',
+        ...Array.from(candidateSids),
+      ]
+        .map((a) => String(a || '').trim())
+        .filter(Boolean)
+    )
+  );
+  let resolvedBiometrics: ExportedNativeHealthBiometrics | null = null;
+  for (const anchor of candidateBiometricAnchors) {
+    try {
+      const bioKey = `native_health_biometrics_${sanitizeTenantId(anchor)}`;
+      const storedBio = await loadTenantVaultAsync<ExportedNativeHealthBiometrics | null>(
+        bioKey,
+        null
+      );
+      if (storedBio && Array.isArray(storedBio.records) && storedBio.records.length > 0) {
+        resolvedBiometrics = storedBio;
+        break;
+      }
+    } catch {
+      // skip invalid anchor
+    }
+  }
+
   // Gather all teams where caller holds an active/invited/alumni membership
   const cleanUserEmail = user?.email?.trim().toLowerCase() || '';
   const { teamIds: candidateTeamIds, docsByTeamId } = await collectCandidateTeamDocsAsync(
@@ -359,6 +405,33 @@ export async function buildUserDataExportPayload(
       (log) => log.membershipId === myMem.membershipId
     );
 
+    const pgRsvps = await listTeamEventRsvpsPostgresAsync(teamId);
+    let myEventRsvps: TeamEventRsvpRecord[] = [];
+    if (pgRsvps !== null && pgRsvps.length > 0) {
+      myEventRsvps = pgRsvps
+        .filter((r) => r.membership_id === myMem.membershipId)
+        .map((r) => ({
+          eventId: r.event_id,
+          teamId: r.team_id,
+          membershipId: r.membership_id,
+          status: r.status as TeamEventRsvpRecord['status'],
+          ...(r.travel_mode
+            ? { travelMode: r.travel_mode as TeamEventRsvpRecord['travelMode'] }
+            : {}),
+          ...(r.note ? { note: r.note } : {}),
+          updatedByRole: r.updated_by_role as TeamEventRsvpRecord['updatedByRole'],
+          updatedAt: r.updated_at,
+        }));
+    } else {
+      const vaultRsvps = await loadTenantVaultAsync<TeamEventRsvpRecord[]>(
+        `team_rsvps_${sanitizeTenantId(teamId)}`,
+        []
+      );
+      myEventRsvps = Array.isArray(vaultRsvps)
+        ? vaultRsvps.filter((r) => r.membershipId === myMem.membershipId)
+        : [];
+    }
+
     const myComments = (doc.workoutComments || []).filter(
       (c) => c.targetMembershipId === myMem.membershipId || candidateSids.has(c.authorSid)
     );
@@ -390,6 +463,7 @@ export async function buildUserDataExportPayload(
         ? coachRecordedActivities.map((act) => ({ ...act, streams: undefined }))
         : [],
       attendanceRecords,
+      eventRsvps: myEventRsvps,
       fieldMarkLogs: myFieldLogs,
       workoutComments: myComments,
       teamMessages: myMessages,
@@ -417,6 +491,10 @@ export async function buildUserDataExportPayload(
 
   const totalFieldMarks = exportedTeams.reduce(
     (sum, t) => sum + t.fieldMarkLogs.length,
+    0
+  );
+  const totalEventRsvps = exportedTeams.reduce(
+    (sum, t) => sum + t.eventRsvps.length,
     0
   );
 
@@ -455,6 +533,7 @@ export async function buildUserDataExportPayload(
         }
       : null,
     athleteState,
+    ...(resolvedBiometrics ? { nativeHealthBiometrics: resolvedBiometrics } : {}),
     teams: exportedTeams,
     summary: {
       plannedEventsCount: athleteState.plannedEvents.length,
@@ -463,6 +542,8 @@ export async function buildUserDataExportPayload(
       gearItemsCount: athleteState.gearItems.length,
       teamMembershipsCount: exportedTeams.length,
       fieldMarkLogsCount: totalFieldMarks,
+      eventRsvpsCount: totalEventRsvps,
+      nativeHealthBiometricsDaysCount: resolvedBiometrics?.records.length || 0,
     },
   };
 }
@@ -591,6 +672,26 @@ export function formatUserDataExportCsv(payload: UserDataExportPayload): string 
     );
   }
 
+  if (payload.nativeHealthBiometrics?.records) {
+    for (const bio of payload.nativeHealthBiometrics.records) {
+      const hrvVal =
+        bio.hrvSdnnMs ?? bio.hrvRmssdMs ?? bio.normalizedHrvEquivalentMs ?? '';
+      const sleepMins =
+        typeof bio.sleepSecs === 'number' && Number.isFinite(bio.sleepSecs)
+          ? Math.round(bio.sleepSecs / 60)
+          : '';
+      pushRow(
+        'NATIVE_HEALTH_BIOMETRIC',
+        bio.date,
+        payload.nativeHealthBiometrics.source,
+        bio.hrvMetricType || 'UNKNOWN',
+        bio.restingHR != null ? `rhr:${bio.restingHR}` : '',
+        hrvVal,
+        sleepMins
+      );
+    }
+  }
+
   for (const team of payload.teams) {
     pushRow(
       'TEAM_MEMBERSHIP',
@@ -614,6 +715,17 @@ export function formatUserDataExportCsv(payload: UserDataExportPayload): string 
     }
     for (const att of team.attendanceRecords) {
       pushRow('ATTENDANCE', att.date, team.teamName, att.status, att.note || '', '', '');
+    }
+    for (const rsvp of team.eventRsvps || []) {
+      pushRow(
+        'EVENT_RSVP',
+        (rsvp.updatedAt || '').slice(0, 10),
+        rsvp.eventId,
+        team.teamName,
+        rsvp.note || '',
+        rsvp.status,
+        rsvp.travelMode || ''
+      );
     }
     for (const fm of team.fieldMarkLogs) {
       pushRow(
@@ -798,9 +910,12 @@ export async function deleteThreshAccountPermanently(
         const safeId = sanitizeTenantId(teamId);
         await deleteTenantVault(teamDocVaultKey(teamId));
         await deleteTenantVault(teamFieldLogsVaultKey(teamId)).catch(() => undefined);
+        await deleteTenantVault(`team_events_${safeId}`).catch(() => undefined);
+        await deleteTenantVault(`team_rsvps_${safeId}`).catch(() => undefined);
         await deleteTenantVault(`audit_log_${safeId.slice(0, 40)}`).catch(() => undefined);
         await deleteTenantVault(`team_parent_email_subs_${safeId.slice(0, 40)}`).catch(() => undefined);
         await deleteTenantVault(`team_parent_email_subs_${safeId}`).catch(() => undefined);
+        await purgeTeamPublicMeetsAndFieldPassesAsync(teamId).catch(() => undefined);
         await deleteTeamPostgresRowsAsync(teamId).catch(() => undefined);
         deletedTeamIds.push(teamId);
         return;
@@ -835,8 +950,11 @@ export async function deleteThreshAccountPermanently(
   }
 
   for (const sid of candidateSids) {
+    const safeSid = sanitizeTenantId(sid);
     await deleteTenantVault(userTeamsVaultKey(sid)).catch(() => undefined);
-    await deleteTenantVault(`push_subs_${sanitizeTenantId(sid)}`).catch(() => undefined);
+    await deleteTenantVault(`push_subs_${safeSid}`).catch(() => undefined);
+    await deleteTenantVault(`native_push_${safeSid}`).catch(() => undefined);
+    await deleteTenantVault(`native_health_biometrics_${safeSid}`).catch(() => undefined);
   }
   await deleteMemberPostgresRowsAsync({
     userSids: Array.from(candidateSids),
@@ -858,8 +976,10 @@ export async function deleteThreshAccountPermanently(
     });
   }
 
-  // Scrub Email OTP directory, user auth lookup indices, and user doc
+  // Scrub Email OTP directory, pending email OTPs/changes, user auth lookup indices, and user doc
+  const candidateEmailsForOtpPurge = new Set<string>();
   if (cleanEmail) {
+    candidateEmailsForOtpPurge.add(cleanEmail);
     await deleteTenantVault(`auth_email_${hashAuthLookupKey(cleanEmail)}`);
     await withVaultLock(EMAIL_DIRECTORY_KEY, async () => {
       const emailDir = await loadTenantVaultAsync<EmailAccountDirectory>(EMAIL_DIRECTORY_KEY, {
@@ -871,23 +991,83 @@ export async function deleteThreshAccountPermanently(
       }
     });
   }
+  const garminPushKeysToDelete = new Set<string>();
+  const addGarminPushKey = (raw?: string | null) => {
+    const cleaned = String(raw || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 48);
+    if (cleaned && cleaned !== 'default') {
+      garminPushKeysToDelete.add(cleaned);
+    }
+  };
+  const emailChangeIds = new Set<string>();
+  if (claims.sub.startsWith('usr_')) {
+    emailChangeIds.add(claims.sub);
+    await deleteTenantVault(`native_health_biometrics_${sanitizeTenantId(claims.sub)}`).catch(
+      () => undefined
+    );
+    addGarminPushKey(claims.sub);
+  }
   if (user) {
+    emailChangeIds.add(user.id);
     for (const p of user.authProviders || []) {
       await deleteTenantVault(`auth_prov_${p.provider}_${hashAuthLookupKey(p.providerId)}`);
+      if (p.email && p.email.includes('@')) {
+        candidateEmailsForOtpPurge.add(p.email.trim().toLowerCase());
+      }
+      if (p.provider === 'magic_link' && p.providerId && p.providerId.includes('@')) {
+        candidateEmailsForOtpPurge.add(p.providerId.trim().toLowerCase());
+      }
     }
+    for (const svc of user.connectedServices || []) {
+      if (svc.service === 'garmin' && svc.athleteId) {
+        addGarminPushKey(svc.athleteId);
+      }
+    }
+    await deleteTenantVault(`native_health_biometrics_${sanitizeTenantId(user.id)}`).catch(
+      () => undefined
+    );
+    addGarminPushKey(user.id);
     await deleteTenantVault(`user_${user.id}`);
     await deleteTenantVault(`athlete_state_user_${user.id}`);
   }
+  for (const uid of emailChangeIds) {
+    const pendingChange = await loadTenantVaultAsync<{ newEmail?: string } | null>(
+      `email_change_${uid}`,
+      null
+    ).catch(() => null);
+    if (pendingChange?.newEmail && pendingChange.newEmail.includes('@')) {
+      candidateEmailsForOtpPurge.add(pendingChange.newEmail.trim().toLowerCase());
+    }
+    await deleteTenantVault(`email_change_${uid}`).catch(() => undefined);
+  }
+  for (const em of candidateEmailsForOtpPurge) {
+    const otpHash = crypto.createHash('sha256').update(em).digest('hex').slice(0, 24);
+    await deleteTenantVault(`email_otp_${otpHash}`).catch(() => undefined);
+  }
 
-  // Delete session, garmin, sid/strava athlete_state vaults, and /tmp raw Strava archives
+  // Delete session, garmin (+ webhook push), sid/strava athlete_state vaults, and /tmp raw Strava archives
   for (const sid of candidateSids) {
     const scopeKey = sid.slice(0, 24);
+    const garminSess = await loadTenantVaultAsync<{ garminUserId?: string } | null>(
+      `garmin_${scopeKey}`,
+      null
+    ).catch(() => null);
+    if (garminSess?.garminUserId) {
+      addGarminPushKey(garminSess.garminUserId);
+    }
+    addGarminPushKey(scopeKey);
+    addGarminPushKey(sid);
     await deleteTenantVault(`session_${scopeKey}`);
     await deleteTenantVault(`session_${sid}`);
     await clearGarminSessionAsync(GARMIN_SESSION_DIR, scopeKey);
     await deleteTenantVault(`athlete_state_sid_${sid}`);
     await deleteTenantVault(`athlete_state_sid_${sid.slice(0, 32)}`);
     await deleteTenantVault(`athlete_state_sid_${scopeKey}`);
+  }
+  for (const garminKey of garminPushKeysToDelete) {
+    await deleteTenantVault(`garmin_push_${garminKey}`).catch(() => undefined);
   }
   for (const stravaId of stravaIds) {
     const cleanStravaId = String(stravaId).replace(/[^0-9a-zA-Z_-]/g, '');

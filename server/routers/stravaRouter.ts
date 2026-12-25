@@ -154,7 +154,34 @@ export interface CachedStravaIdentity {
   measurementPreference?: 'mi' | 'km';
 }
 
-export const stravaIdentityByToken = new Map<string, CachedStravaIdentity>();
+export const MAX_STRAVA_IDENTITY_CACHE_ENTRIES = 500;
+
+class BoundedStravaIdentityMap extends Map<string, CachedStravaIdentity> {
+  private readonly maxEntries: number;
+
+  constructor(maxEntries: number) {
+    super();
+    this.maxEntries = maxEntries;
+  }
+
+  override set(key: string, value: CachedStravaIdentity): this {
+    if (this.has(key)) {
+      this.delete(key);
+    }
+    super.set(key, value);
+    while (this.size > this.maxEntries) {
+      const oldestKey = this.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.delete(oldestKey);
+    }
+    return this;
+  }
+}
+
+export const stravaIdentityByToken: Map<string, CachedStravaIdentity> =
+  new BoundedStravaIdentityMap(MAX_STRAVA_IDENTITY_CACHE_ENTRIES);
+
+export const inFlightStravaRefreshByScope = new Map<string, Promise<string>>();
 
 export function getStravaTokenRotationPayload(req?: Request) {
   if (req && !isAuthenticatedRequest(req)) {
@@ -200,6 +227,28 @@ export async function ensureValidStravaAccessToken(req?: Request, forceRefresh =
       if (forceRefresh) return '';
       return activeAccessToken;
     }
+
+    const refreshScopeKey =
+      (req ? resolveSessionScopeKey(req) : '') ||
+      runtimeStore.stravaAthleteId ||
+      activeRefreshToken ||
+      'default';
+
+    const existingInFlight = inFlightStravaRefreshByScope.get(refreshScopeKey);
+    if (existingInFlight) {
+      const sharedToken = await existingInFlight;
+      if (req && sharedToken) {
+        req.headers['x-strava-access-token'] = sharedToken;
+        if (runtimeStore.stravaRefreshToken) {
+          req.headers['x-strava-refresh-token'] = runtimeStore.stravaRefreshToken;
+        }
+        if (runtimeStore.stravaExpiresAt) {
+          req.headers['x-strava-expires-at'] = String(runtimeStore.stravaExpiresAt);
+        }
+      }
+      return sharedToken;
+    }
+
     const candidateRefreshTokens: string[] = [];
     if (activeRefreshToken) candidateRefreshTokens.push(activeRefreshToken);
     if (runtimeStore.stravaRefreshToken && !candidateRefreshTokens.includes(runtimeStore.stravaRefreshToken)) {
@@ -210,76 +259,86 @@ export async function ensureValidStravaAccessToken(req?: Request, forceRefresh =
       candidateRefreshTokens.push(headerRefresh.trim());
     }
 
-    let refreshedSuccessfully = false;
-    for (const candidateToken of candidateRefreshTokens) {
-      try {
-        const refreshResp = await fetch('https://www.strava.com/oauth/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            client_id: clientId,
-            client_secret: clientSecret,
-            grant_type: 'refresh_token',
-            refresh_token: candidateToken,
-          }),
-        });
-        if (refreshResp.ok) {
-          const refreshed = await readStravaResponseJson<{
-            access_token: string;
-            refresh_token: string;
-            expires_at: number;
-            athlete?: {
-              firstname?: string;
-              lastname?: string;
-              username?: string;
-              id?: number | string;
-              id_str?: string;
-            };
-          }>(refreshResp);
-          const prevCached = stravaIdentityByToken.get(candidateToken);
-          activeAccessToken = refreshed.access_token;
-          activeRefreshToken = refreshed.refresh_token || candidateToken;
-          activeExpiresAt = refreshed.expires_at;
-          runtimeStore.stravaAccessToken = activeAccessToken;
-          runtimeStore.stravaRefreshToken = activeRefreshToken;
-          runtimeStore.stravaExpiresAt = activeExpiresAt;
-          if (prevCached) {
-            stravaIdentityByToken.set(activeRefreshToken, prevCached);
-            stravaIdentityByToken.set(activeAccessToken, prevCached);
-          }
-          if (req) {
-            req.headers['x-strava-access-token'] = activeAccessToken;
-            req.headers['x-strava-refresh-token'] = activeRefreshToken;
-            req.headers['x-strava-expires-at'] = String(activeExpiresAt);
-          }
-          if (refreshed.athlete) {
-            const name =
-              [refreshed.athlete.firstname, refreshed.athlete.lastname]
-                .filter(Boolean)
-                .join(' ')
-                .trim() || String(refreshed.athlete.username || '').trim();
-            if (name) {
-              runtimeStore.stravaAthleteName = name;
-              const entry: CachedStravaIdentity = {
-                athleteId: extractStravaId(refreshed.athlete),
-                athleteName: name,
+    const refreshPromise = (async (): Promise<string> => {
+      let refreshedSuccessfully = false;
+      for (const candidateToken of candidateRefreshTokens) {
+        try {
+          const refreshResp = await fetch('https://www.strava.com/oauth/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              client_id: clientId,
+              client_secret: clientSecret,
+              grant_type: 'refresh_token',
+              refresh_token: candidateToken,
+            }),
+          });
+          if (refreshResp.ok) {
+            const refreshed = await readStravaResponseJson<{
+              access_token: string;
+              refresh_token: string;
+              expires_at: number;
+              athlete?: {
+                firstname?: string;
+                lastname?: string;
+                username?: string;
+                id?: number | string;
+                id_str?: string;
               };
-              stravaIdentityByToken.set(activeRefreshToken, entry);
-              stravaIdentityByToken.set(activeAccessToken, entry);
+            }>(refreshResp);
+            const prevCached = stravaIdentityByToken.get(candidateToken);
+            activeAccessToken = refreshed.access_token;
+            activeRefreshToken = refreshed.refresh_token || candidateToken;
+            activeExpiresAt = refreshed.expires_at;
+            runtimeStore.stravaAccessToken = activeAccessToken;
+            runtimeStore.stravaRefreshToken = activeRefreshToken;
+            runtimeStore.stravaExpiresAt = activeExpiresAt;
+            if (prevCached) {
+              stravaIdentityByToken.set(activeRefreshToken, prevCached);
+              stravaIdentityByToken.set(activeAccessToken, prevCached);
             }
+            if (req) {
+              req.headers['x-strava-access-token'] = activeAccessToken;
+              req.headers['x-strava-refresh-token'] = activeRefreshToken;
+              req.headers['x-strava-expires-at'] = String(activeExpiresAt);
+            }
+            if (refreshed.athlete) {
+              const name =
+                [refreshed.athlete.firstname, refreshed.athlete.lastname]
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim() || String(refreshed.athlete.username || '').trim();
+              if (name) {
+                runtimeStore.stravaAthleteName = name;
+                const entry: CachedStravaIdentity = {
+                  athleteId: extractStravaId(refreshed.athlete),
+                  athleteName: name,
+                };
+                stravaIdentityByToken.set(activeRefreshToken, entry);
+                stravaIdentityByToken.set(activeAccessToken, entry);
+              }
+            }
+            await saveSessionCacheAsync(req);
+            refreshedSuccessfully = true;
+            break;
           }
-          await saveSessionCacheAsync(req);
-          refreshedSuccessfully = true;
-          break;
+        } catch {
+          // try next candidate refresh token
         }
-      } catch {
-        // try next candidate refresh token
       }
-    }
 
-    if (forceRefresh && !refreshedSuccessfully) {
-      return '';
-    }
+      if (forceRefresh && !refreshedSuccessfully) {
+        return '';
+      }
+      return activeAccessToken;
+    })().finally(() => {
+      if (inFlightStravaRefreshByScope.get(refreshScopeKey) === refreshPromise) {
+        inFlightStravaRefreshByScope.delete(refreshScopeKey);
+      }
+    });
+
+    inFlightStravaRefreshByScope.set(refreshScopeKey, refreshPromise);
+    return await refreshPromise;
   } else if (forceRefresh) {
     return '';
   }
@@ -1414,9 +1473,16 @@ stravaRouter.post('/api/strava/exchange-code', async (req: Request, res: Respons
       ftp,
       measurementPreference,
       expiresAt: tokenData.expires_at,
-      accessToken: tokenData.access_token,
-      refreshToken: tokenData.refresh_token,
       clientId: clientId || undefined,
+      tokens: {
+        expiresAt: tokenData.expires_at,
+        clientId: clientId || undefined,
+        athleteId,
+        athleteName,
+        weightKg,
+        ftp,
+        measurementPreference,
+      },
     });
   } catch (error) {
     res.status(400).json({
@@ -1603,10 +1669,18 @@ stravaRouter.post('/api/strava/token', async (req: Request, res: Response) => {
       ftp,
       measurementPreference,
       grantedScope,
-      accessToken: resolvedAccessToken,
-      refreshToken: resolvedRefreshToken,
       expiresAt: resolvedExpiresAt,
       clientId: clientId || undefined,
+      tokens: {
+        expiresAt: resolvedExpiresAt,
+        clientId: clientId || undefined,
+        athleteId,
+        athleteName,
+        weightKg,
+        ftp,
+        measurementPreference,
+        grantedScope,
+      },
     });
   } catch (error) {
     res.status(500).json({

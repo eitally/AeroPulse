@@ -223,6 +223,7 @@ describe('OAuth Regressions — Strava Handoff & Google/Vercel Cold-Start Auth',
           JSON.stringify({
             sub: 'google_uid_coldstart_999',
             email: 'vercel.runner@example.com',
+            email_verified: true,
             name: 'Vercel Runner',
             picture: 'https://example.com/avatar.jpg',
           }),

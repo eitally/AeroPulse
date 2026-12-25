@@ -25,6 +25,7 @@ import {
   withBoundedTimeout,
 } from './teamEmailAndOtpService.ts';
 import { dispatchTeamPushNotifications } from './pushNotificationService.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
 import {
   canProgramWorkoutsRole,
   canViewAuditLogRole,
@@ -37,7 +38,6 @@ import {
   sanitizeTargetEventGroups,
   saveTeamDocRaw,
   teamDocVaultKey,
-  trimGpsPrivacyZones,
   userTeamsVaultKey,
   type StoredMembershipInternal,
   type StoredTeamDocument,
@@ -625,10 +625,16 @@ export async function recordCoachStopwatchActivities(params: {
       const enforceHideWeight = Boolean(doc.brand.defaultSafeSportShield || mem.isMinorU18);
       const cleanList = (sanitizeTelemetryForCleanRoom({ activities: [rawAct] }).activities ||
         []) as UnifiedActivity[];
-      const safeAct = enforceHideWeight
+      const safeActRaw = enforceHideWeight
         ? stripSafeSportWeightAndBodyCompFields(cleanList, { maskWellnessWeightKgZero: true })[0]
         : cleanList[0];
-      if (!safeAct) continue;
+      if (!safeActRaw) continue;
+      // Strip heavy 1Hz streams and dense routeLatLngs before persisting into StoredTeamDocument
+      const safeAct: UnifiedActivity = {
+        ...safeActRaw,
+        streams: undefined,
+        routeLatLngs: undefined,
+      };
 
       const prevRecorded = Array.isArray(mem.coachRecordedActivities)
         ? mem.coachRecordedActivities
@@ -713,17 +719,6 @@ function buildConsentedCoachActivities(
   return sourceList.map((act) => {
     const isFirstParty = firstPartyIds.has(String(act.id || ''));
     const includeGps = sharingTier === 'FULL_STREAMS' && allowGpsRoutes && isFirstParty;
-    const trimmedRoute = includeGps
-      ? isMinorSafeguarded
-        ? trimGpsPrivacyZones(act.routeLatLngs, 600)
-        : act.routeLatLngs
-      : undefined;
-    const trimmedStreamLatLng =
-      includeGps && act.streams?.latlng
-        ? isMinorSafeguarded
-          ? trimGpsPrivacyZones(act.streams.latlng, 600)
-          : act.streams.latlng
-        : undefined;
     const sanitized: UnifiedActivity = {
       ...act,
       startDateLocal: isMinorSafeguarded
@@ -735,16 +730,12 @@ function buildConsentedCoachActivities(
       segmentEfforts: [],
       gearName: isFirstParty ? act.gearName : undefined,
       summaryPolyline: includeGps && !isMinorSafeguarded ? act.summaryPolyline : undefined,
-      routeLatLngs: trimmedRoute,
+      // Always strip heavy raw 1Hz streams and dense routeLatLngs from StoredTeamDocument
+      // so monolithic team payloads never breach Vercel's 4.5 MB response limit.
+      routeLatLngs: undefined,
       startLatLng: includeGps && !isMinorSafeguarded ? act.startLatLng : undefined,
       endLatLng: includeGps && !isMinorSafeguarded ? act.endLatLng : undefined,
-      streams:
-        sharingTier === 'FULL_STREAMS' && isFirstParty && act.streams
-          ? {
-              ...act.streams,
-              latlng: trimmedStreamLatLng,
-            }
-          : undefined,
+      streams: undefined,
     };
     return sanitized;
   });
@@ -770,7 +761,12 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
   const summaries: TeamSummaryWithRole[] = [];
 
   for (const teamId of userIdx.teamIds) {
-    const proj = await withTeamRowLock(teamId, async () => {
+    let pendingSafetyEmail: {
+      alertId: string;
+      email: { to: string; subject: string; html: string; text: string };
+    } | null = null;
+
+    let proj = await withTeamRowLock(teamId, async () => {
       const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
         teamDocVaultKey(teamId),
         null
@@ -843,7 +839,7 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
       const priv = params.snapshot.privacySettings;
       const hidePrivateWellness = priv?.shareWellnessAndHrv === 'PRIVATE';
       const isMinorSafeguarded = Boolean(
-        effectiveIsMinor || doc.brand.orgType === 'HIGH_SCHOOL'
+        effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType)
       );
       // U18 / K-12 defaults GPS sharing to PRIVATE unless explicitly opted in on first-party hardware
       const allowGpsRoutes = isMinorSafeguarded
@@ -880,12 +876,15 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
             })
           : rawSanitizedWellness;
 
+      // Run SafeSport Pattern Watch ONLY on post-Clean-Room-strip consented activities
+      // (never on raw pre-strip params.snapshot.activities).
       const watchReport = evaluateSafeSportPatternWatch({
-        activities: params.snapshot.activities || [],
-        wellnessDays: rawSanitizedWellness,
+        activities: coachActivities,
+        wellnessDays: sanitizedWellness,
         isMinorU18: effectiveIsMinor,
-        hasParentGuardianCc: Boolean(mem.parentGuardianEmail && effectiveIsMinor),
-        hasAthleticTrainer: doc.brand.orgType === 'HIGH_SCHOOL' || doc.brand.orgType === 'COLLEGIATE',
+        hasParentGuardianCc: Boolean(getMemberGuardianEmails(mem).length > 0 && effectiveIsMinor),
+        hasAthleticTrainer:
+          isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.orgType === 'COLLEGIATE',
       });
 
       if (params.athleteName?.trim() && mem.invitedName === 'Team Athlete') {
@@ -1001,9 +1000,7 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
         : undefined;
       if (
         latestPainCheckIn &&
-        (effectiveIsMinor ||
-          doc.brand.orgType === 'HIGH_SCHOOL' ||
-          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL')
+        (effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType))
       ) {
         const painCheckInId = String(latestPainCheckIn.id || '').slice(0, 64);
         const existingAlerts = Array.isArray(doc.guardianSafetyAlerts)
@@ -1018,21 +1015,24 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
           );
         if (!alreadyRecorded) {
           const painArea = latestPainCheckIn.painArea || 'OTHER';
-          const guardianEmail = mem.parentGuardianEmail?.trim().toLowerCase();
-          let deliveryStatus: GuardianSafetyAlertRecord['deliveryStatus'] =
+          const guardianEmail = getMemberGuardianEmails(mem)[0];
+          const deliveryStatus: GuardianSafetyAlertRecord['deliveryStatus'] =
             guardianEmail ? 'LOCAL_LOGGED' : 'NO_GUARDIAN_ON_FILE';
           const alertSummary = `${mem.invitedName} flagged ${painArea} pain (${latestPainCheckIn.autoSwappedToRecovery ? 'auto-swapped to low-impact recovery' : 'safety review requested'}).`;
+          const alertId = `gsa_${crypto.randomBytes(6).toString('hex')}`;
           if (guardianEmail && isResendConfigured()) {
-            const sendRes = await sendEmailViaResend({
-              to: guardianEmail,
-              subject: `[MeetReady Safety Alert] ${mem.invitedName} · ${doc.brand.shortName}`,
-              html: `<p>${escapeHtml(alertSummary)}</p><p>Logged inside ${escapeHtml(doc.brand.name)} under U18 Safe-Sport &amp; Guardian visibility.</p>`,
-              text: `${alertSummary}\nTeam: ${doc.brand.name}`,
-            });
-            deliveryStatus = sendRes.delivered ? 'SENT' : 'LOCAL_LOGGED';
+            pendingSafetyEmail = {
+              alertId,
+              email: {
+                to: guardianEmail,
+                subject: `[MeetReady Safety Alert] ${mem.invitedName} · ${doc.brand.shortName}`,
+                html: `<p>${escapeHtml(alertSummary)}</p><p>Logged inside ${escapeHtml(doc.brand.name)} under U18 Safe-Sport &amp; Guardian visibility.</p>`,
+                text: `${alertSummary}\nTeam: ${doc.brand.name}`,
+              },
+            };
           }
           const alertRecord: GuardianSafetyAlertRecord = {
-            id: `gsa_${crypto.randomBytes(6).toString('hex')}`,
+            id: alertId,
             teamId: doc.brand.teamId,
             targetMembershipId: mem.membershipId,
             athleteName: mem.invitedName,
@@ -1064,6 +1064,35 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
       await saveTeamDocRaw(teamId, doc);
       return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
     });
+
+    const safetyEmailJob = pendingSafetyEmail as {
+      alertId: string;
+      email: { to: string; subject: string; html: string; text: string };
+    } | null;
+    if (safetyEmailJob) {
+      const sendRes = await withBoundedTimeout(
+        sendEmailViaResend(safetyEmailJob.email),
+        8000,
+        'sync-guardian-safety-alert-email'
+      ).catch(() => null);
+      if (sendRes?.delivered) {
+        const refreshed = await withTeamRowLock(teamId, async () => {
+          const freshDoc = await loadTeamDocRaw(teamId);
+          if (!freshDoc) return null;
+          const targetAlert = (freshDoc.guardianSafetyAlerts || []).find(
+            (a) => a.id === safetyEmailJob.alertId
+          );
+          if (targetAlert) {
+            targetAlert.deliveryStatus = 'SENT';
+            freshDoc.updatedAt = new Date().toISOString();
+            await saveTeamDocRaw(teamId, freshDoc);
+          }
+          return projectTeamSummaryForCaller(freshDoc, params.callerSid, params.originUrl);
+        });
+        if (refreshed) proj = refreshed;
+      }
+    }
+
     if (proj) summaries.push(proj);
   }
 
@@ -1089,46 +1118,54 @@ export async function recordGuardianSafetyAlert(params: {
   summary?: TeamSummaryWithRole | null;
   error?: string;
 }> {
-  return withTeamRowLock(params.teamId, async () => {
+  let pendingAlertEmail: {
+    alertId: string;
+    email: { to: string; subject: string; html: string; text: string };
+  } | null = null;
+
+  const lockedResult = await withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
-    if (!doc) return { ok: false, error: 'Team not found.' };
+    if (!doc) return { ok: false as const, error: 'Team not found.' };
 
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
     );
-    if (!callerMem) return { ok: false, error: 'Not a member of this team.' };
+    if (!callerMem) return { ok: false as const, error: 'Not a member of this team.' };
 
     const target = doc.memberships.find(
       (m) => m.membershipId === params.targetMembershipId && m.status !== 'REVOKED'
     );
-    if (!target) return { ok: false, error: 'Target athlete not found.' };
+    if (!target) return { ok: false as const, error: 'Target athlete not found.' };
 
     const isSelf = target.userSid === params.callerSid;
     if (!isSelf && !canViewSafeguardingMedicalRole(callerMem.role)) {
-      return { ok: false, error: 'Coach or Athletic Trainer permission required.' };
+      return { ok: false as const, error: 'Coach or Athletic Trainer permission required.' };
     }
 
     const nowIso = new Date().toISOString();
-    const guardianEmail = target.parentGuardianEmail?.trim().toLowerCase();
+    const guardianEmail = getMemberGuardianEmails(target)[0];
     const cleanSummary = String(params.summary || '').trim().slice(0, 280);
     if (!cleanSummary) {
-      return { ok: false, error: 'Safety alert summary is required.' };
+      return { ok: false as const, error: 'Safety alert summary is required.' };
     }
 
-    let deliveryStatus: GuardianSafetyAlertRecord['deliveryStatus'] =
+    const deliveryStatus: GuardianSafetyAlertRecord['deliveryStatus'] =
       guardianEmail ? 'LOCAL_LOGGED' : 'NO_GUARDIAN_ON_FILE';
+    const alertId = `gsa_${crypto.randomBytes(6).toString('hex')}`;
     if (guardianEmail && isResendConfigured()) {
-      const sendRes = await sendEmailViaResend({
-        to: guardianEmail,
-        subject: `[MeetReady Safety Alert] ${target.invitedName} · ${doc.brand.shortName}`,
-        html: `<p>${escapeHtml(cleanSummary)}</p><p>Reported via ${escapeHtml(doc.brand.name)} Safeguarding Desk.</p>`,
-        text: `${cleanSummary}\nTeam: ${doc.brand.name}`,
-      });
-      deliveryStatus = sendRes.delivered ? 'SENT' : 'LOCAL_LOGGED';
+      pendingAlertEmail = {
+        alertId,
+        email: {
+          to: guardianEmail,
+          subject: `[MeetReady Safety Alert] ${target.invitedName} · ${doc.brand.shortName}`,
+          html: `<p>${escapeHtml(cleanSummary)}</p><p>Reported via ${escapeHtml(doc.brand.name)} Safeguarding Desk.</p>`,
+          text: `${cleanSummary}\nTeam: ${doc.brand.name}`,
+        },
+      };
     }
 
     const alertRecord: GuardianSafetyAlertRecord = {
-      id: `gsa_${crypto.randomBytes(6).toString('hex')}`,
+      id: alertId,
       teamId: doc.brand.teamId,
       targetMembershipId: target.membershipId,
       athleteName: target.invitedName,
@@ -1162,11 +1199,48 @@ export async function recordGuardianSafetyAlert(params: {
     });
 
     return {
-      ok: true,
+      ok: true as const,
       alert: alertRecord,
       summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
     };
   });
+
+  if (!lockedResult.ok) {
+    return lockedResult;
+  }
+
+  const emailJob = pendingAlertEmail as {
+    alertId: string;
+    email: { to: string; subject: string; html: string; text: string };
+  } | null;
+  if (emailJob) {
+    const sendRes = await withBoundedTimeout(
+      sendEmailViaResend(emailJob.email),
+      8000,
+      'guardian-safety-alert-email'
+    ).catch(() => null);
+    if (sendRes?.delivered) {
+      const refreshedSummary = await withTeamRowLock(params.teamId, async () => {
+        const freshDoc = await loadTeamDocRaw(params.teamId);
+        if (!freshDoc) return null;
+        const targetAlert = (freshDoc.guardianSafetyAlerts || []).find(
+          (a) => a.id === emailJob.alertId
+        );
+        if (targetAlert) {
+          targetAlert.deliveryStatus = 'SENT';
+          freshDoc.updatedAt = new Date().toISOString();
+          await saveTeamDocRaw(params.teamId, freshDoc);
+        }
+        return projectTeamSummaryForCaller(freshDoc, params.callerSid, params.originUrl);
+      });
+      lockedResult.alert.deliveryStatus = 'SENT';
+      if (refreshedSummary) {
+        lockedResult.summary = refreshedSummary;
+      }
+    }
+  }
+
+  return lockedResult;
 }
 
 export async function listTeamWorkoutLibrary(params: {
@@ -1176,9 +1250,15 @@ export async function listTeamWorkoutLibrary(params: {
   const doc = await loadTeamDocRaw(params.teamId);
   if (!doc) return { ok: false, error: 'Team not found.' };
   const callerMem = doc.memberships.find(
-    (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
+    (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
   );
-  if (!callerMem) return { ok: false, error: 'Membership required.' };
+  if (!callerMem) return { ok: false, error: 'Active team membership required.' };
+  if (callerMem.role === 'PARENT_FOLLOWER') {
+    return {
+      ok: false,
+      error: 'Workout Library is restricted to active athletes and coaching staff.',
+    };
+  }
   return { ok: true, templates: doc.workoutLibrary || [] };
 }
 
@@ -1378,10 +1458,15 @@ export async function postTeamWorkoutComment(params: {
       };
     }
 
+    const ageResolved = resolveAthleteAgeTier({
+      birthMonthYear: targetMem.birthMonthYear,
+      birthYear: targetMem.birthYear,
+      orgType: doc.brand.orgType,
+      graduationYear: targetMem.graduationYear,
+    });
     const targetIsProtectedMinor = Boolean(
-      targetMem.isMinorU18 ||
-        doc.brand.orgType === 'HIGH_SCHOOL' ||
-        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+      (ageResolved.ageTier === 'UNKNOWN' ? targetMem.isMinorU18 : ageResolved.isMinorU18) ||
+        isYouthSafeguardedOrgType(doc.brand.orgType)
     );
     if (
       targetIsProtectedMinor &&
@@ -1395,6 +1480,33 @@ export async function postTeamWorkoutComment(params: {
       };
     }
 
+    const targetGuardianEmails = getMemberGuardianEmails(targetMem);
+    const primaryGuardianEmail = targetGuardianEmails[0];
+
+    if (targetIsProtectedMinor) {
+      const activeAdultStaff = doc.memberships.filter(
+        (m) =>
+          m.status !== 'REVOKED' &&
+          m.status !== 'ALUMNI' &&
+          (canViewSafeguardingMedicalRole(m.role) || String(m.role) === 'TEAM_ADMIN')
+      );
+      const hasOtherActiveAdultStaff = activeAdultStaff.some(
+        (m) => m.membershipId !== callerMem.membershipId && m.userSid !== params.callerSid
+      );
+      const hasTwoAdultOrGuardianSafeguard =
+        targetGuardianEmails.length > 0 ||
+        (isStaff ? hasOtherActiveAdultStaff : activeAdultStaff.length >= 2);
+
+      if (!hasTwoAdultOrGuardianSafeguard) {
+        return {
+          ok: false as const,
+          status: 403,
+          error:
+            'SafeSport MAAPP policy requires either a linked parent/guardian email on file or a second active adult staff member before posting 1:1 workout comments involving a minor athlete.',
+        };
+      }
+    }
+
     const cleanBody = String(params.body || '').trim().slice(0, 600);
     if (!cleanBody) {
       return { ok: false as const, status: 400, error: 'Comment text is required.' };
@@ -1402,7 +1514,7 @@ export async function postTeamWorkoutComment(params: {
 
     const nowIso = new Date().toISOString();
     const guardianCcApplied = Boolean(
-      targetIsProtectedMinor || (doc.brand.enableParentGuardianCc && targetMem.parentGuardianEmail)
+      targetIsProtectedMinor || (doc.brand.enableParentGuardianCc && primaryGuardianEmail)
     );
     const comment: TeamWorkoutComment = {
       id: `cmt_${crypto.randomBytes(6).toString('hex')}`,
@@ -1422,12 +1534,12 @@ export async function postTeamWorkoutComment(params: {
 
     if (
       guardianCcApplied &&
-      targetMem.parentGuardianEmail &&
+      primaryGuardianEmail &&
       callerMem.userSid !== targetMem.userSid &&
       isResendConfigured()
     ) {
       pendingCommentEmail = {
-        to: targetMem.parentGuardianEmail,
+        to: primaryGuardianEmail,
         subject: `[MeetReady Guardian CC] Coach note for ${targetMem.invitedName}`,
         html: `<p><strong>${escapeHtml(comment.authorName)}</strong> commented on ${escapeHtml(targetMem.invitedName)}&apos;s ${escapeHtml(comment.workoutDate)} workout:</p><blockquote>${escapeHtml(cleanBody)}</blockquote>`,
         text: `${comment.authorName} commented on ${targetMem.invitedName}'s ${comment.workoutDate} workout: ${cleanBody}`,

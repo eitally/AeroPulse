@@ -61,6 +61,7 @@ import {
   getUserByEmail,
   getUserByProvider,
   hashAuthLookupKey,
+  isUserEmailVerified,
   linkProviderToUser,
   saveUser,
   unlinkProviderFromUser,
@@ -322,9 +323,11 @@ function toCompactUserBackupPayload(user: ThreshUser): ThreshUser {
   return {
     id: user.id,
     email: user.email,
+    emailVerified: user.emailVerified,
     name: user.name,
     picture: user.picture,
     birthMonthYear: user.birthMonthYear,
+    ageGatePending: user.ageGatePending,
     role: user.role,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -465,7 +468,7 @@ async function finalizeUserAuthentication(
         oldSid: prevSid,
         newSid: userSid,
         athleteName: user.name,
-        email: user.email,
+        email: isUserEmailVerified(user) ? user.email : undefined,
       });
     } catch (err) {
       console.warn('[MeetReady Auth] Legacy teams migration warning:', err);
@@ -487,7 +490,7 @@ async function finalizeUserAuthentication(
     appendSetCookieHeader(res, userCookieHeader);
   }
 
-  if (user.email) {
+  if (user.email && user.emailVerified !== false && isUserEmailVerified(user)) {
     try {
       await autoLinkPendingTeamInvitesByEmail({
         email: user.email,
@@ -759,14 +762,19 @@ authRouter.get('/api/auth/google/callback', async (req: Request, res: Response) 
     const googleUser = (await userRes.json()) as {
       sub: string;
       email?: string;
+      email_verified?: boolean;
       name?: string;
       picture?: string;
     };
 
+    const googleEmailVerified = googleUser.email_verified === true;
+    const verifiedGoogleEmail =
+      googleEmailVerified && googleUser.email ? googleUser.email : undefined;
+
     const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
     const existingGoogleUser =
       (await getUserByProvider('google', googleUser.sub)) ||
-      (googleUser.email ? await getUserByEmail(googleUser.email) : null);
+      (verifiedGoogleEmail ? await getUserByEmail(verifiedGoogleEmail) : null);
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: pendingDob ?? req.query.birthMonthYear,
       birthYear: req.query.birthYear,
@@ -776,11 +784,13 @@ authRouter.get('/api/auth/google/callback', async (req: Request, res: Response) 
       return res.redirect(`/?auth_error=${encodeURIComponent(ageCheck.error || 'coppa_under_13')}`);
     }
 
-    // 3. Find or create MeetReady user
+    // 3. Find or create MeetReady user (only link email when Google explicitly confirms email_verified === true)
     let user = await findOrCreateUser('google', googleUser.sub, {
-      email: googleUser.email,
+      email: verifiedGoogleEmail,
+      emailVerified: googleEmailVerified,
       name: googleUser.name,
       picture: googleUser.picture,
+      birthMonthYear: ageCheck.birthMonthYear,
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
@@ -955,10 +965,14 @@ authRouter.post('/api/auth/apple/callback', async (req: Request, res: Response) 
       }
     }
 
+    const appleEmailVerified = verifiedApple.emailVerified === true;
+    const verifiedAppleEmail =
+      appleEmailVerified && verifiedApple.email ? verifiedApple.email : undefined;
+
     const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
     const existingAppleUser =
       (await getUserByProvider('apple', verifiedApple.sub)) ||
-      (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+      (verifiedAppleEmail ? await getUserByEmail(verifiedAppleEmail) : null);
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: pendingDob,
       existingBirthMonthYear: existingAppleUser?.birthMonthYear,
@@ -968,8 +982,10 @@ authRouter.post('/api/auth/apple/callback', async (req: Request, res: Response) 
     }
 
     let user = await findOrCreateUser('apple', verifiedApple.sub, {
-      email: verifiedApple.email,
+      email: verifiedAppleEmail,
+      emailVerified: appleEmailVerified,
       name: firstLoginName,
+      birthMonthYear: ageCheck.birthMonthYear,
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
@@ -1011,9 +1027,13 @@ authRouter.post('/api/auth/apple/native', async (req: Request, res: Response) =>
       return res.status(401).json({ ok: false, error: 'Invalid or expired Apple identity token.' });
     }
 
+    const appleEmailVerified = verifiedApple.emailVerified === true;
+    const verifiedAppleEmail =
+      appleEmailVerified && verifiedApple.email ? verifiedApple.email : undefined;
+
     const existingAppleUser =
       (await getUserByProvider('apple', verifiedApple.sub)) ||
-      (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+      (verifiedAppleEmail ? await getUserByEmail(verifiedAppleEmail) : null);
 
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: req.body?.birthMonthYear,
@@ -1026,8 +1046,10 @@ authRouter.post('/api/auth/apple/native', async (req: Request, res: Response) =>
 
     const rawName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : undefined;
     let user = await findOrCreateUser('apple', verifiedApple.sub, {
-      email: verifiedApple.email,
+      email: verifiedAppleEmail,
+      emailVerified: appleEmailVerified,
       name: rawName || undefined,
+      birthMonthYear: ageCheck.birthMonthYear,
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
@@ -1062,7 +1084,7 @@ authRouter.post('/api/auth/magic-link/send', async (req: Request, res: Response)
   }
 
   const clientIp = getClientRateLimitIp(req);
-  const ipRate = await checkDistributedRateLimitAsync(`ml_ip:${clientIp}`, 10, 10 * 60 * 1000);
+  const ipRate = await checkDistributedRateLimitAsync(`ml_ip:${clientIp}`, 400, 10 * 60 * 1000);
   const emailRate = await checkDistributedRateLimitAsync(`ml_em:${email}`, 5, 10 * 60 * 1000);
   if (!ipRate.allowed || !emailRate.allowed) {
     return res.status(429).json({
@@ -1186,7 +1208,9 @@ authRouter.post('/api/auth/magic-link/verify', async (req: Request, res: Respons
 
     let user = await findOrCreateUser('magic_link', email, {
       email,
+      emailVerified: true,
       name: email.split('@')[0],
+      birthMonthYear: ageCheck.birthMonthYear,
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
@@ -1258,6 +1282,14 @@ authRouter.post('/api/auth/passkey/register-options', async (req: Request, res: 
  * prevents unauthenticated linking to existing emails, and saves credential to MeetReady account.
  */
 authRouter.post('/api/auth/passkey/register-verify', async (req: Request, res: Response) => {
+  const preAgeCheck = validateCoppaAgeInput({
+    birthMonthYear: req.body?.birthMonthYear,
+    birthYear: req.body?.birthYear,
+  });
+  if (!preAgeCheck.ok) {
+    return res.status(preAgeCheck.statusCode || 400).json({ ok: false, error: preAgeCheck.error });
+  }
+
   const { credential, challengeToken, email, name } = req.body || {};
   if (!credential || !challengeToken) {
     return res.status(400).json({ error: 'Missing credential response or challenge token.' });
@@ -1316,7 +1348,7 @@ authRouter.post('/api/auth/passkey/register-verify', async (req: Request, res: R
       user = await getUserById(activeClaims.sub);
       if (user) {
         await linkProviderToUser(user.id, 'passkey', verifiedReg.credId, {
-          email: user.email || (cleanEmail || undefined),
+          email: isUserEmailVerified(user) ? user.email : undefined,
           name: user.name || (name ? String(name).trim() : 'Passkey Athlete'),
         });
         user = (await getUserById(user.id)) || user;
@@ -1332,14 +1364,19 @@ authRouter.post('/api/auth/passkey/register-verify', async (req: Request, res: R
           });
         }
       }
+      // Never persist or index an unverified email from req.body on unauthenticated passkey registration.
+      // Prevents pre-account hijacking and unauthorized pending team invite auto-claiming.
       user = await findOrCreateUser('passkey', verifiedReg.credId, {
-        email: cleanEmail || undefined,
+        email: undefined,
+        emailVerified: false,
         name: name ? String(name).trim() : 'Passkey Athlete',
+        birthMonthYear: ageCheck.birthMonthYear,
       });
     }
 
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user.birthMonthYear = ageCheck.birthMonthYear;
+      user.ageGatePending = false;
     }
 
     if (!user.passkeys) user.passkeys = [];
@@ -1728,6 +1765,23 @@ authRouter.post('/api/auth/native/refresh', async (req: Request, res: Response) 
   const claims = getVerifiedSessionClaims(req);
   if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
     return res.status(401).json({ ok: false, error: 'Authenticated session required.' });
+  }
+  if (await isUserDeletedTombstoneAsync(claims.sub)) {
+    return res.status(401).json({ ok: false, error: 'Account has been deleted.' });
+  }
+  if (claims.sub.startsWith('usr_')) {
+    const existingUser = await getUserById(claims.sub);
+    if (!existingUser) {
+      return res.status(401).json({ ok: false, error: 'Account no longer exists.' });
+    }
+  } else {
+    const stravaId = claims.sub.replace(/^strava:/, '');
+    const existingByStrava =
+      (await getUserByProvider('strava', claims.sub)) ||
+      (stravaId !== claims.sub ? await getUserByProvider('strava', stravaId) : null);
+    if (!existingByStrava) {
+      return res.status(401).json({ ok: false, error: 'Account no longer exists.' });
+    }
   }
   const sessionToken = issueSessionToken(claims.sub, claims.sid, claims.authLevel || 'verified');
   return res.json({ ok: true, sessionToken });

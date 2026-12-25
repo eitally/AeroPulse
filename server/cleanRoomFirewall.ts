@@ -31,18 +31,22 @@ const ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
 export function isStravaOriginRecord(item: unknown): boolean {
   if (!item || typeof item !== 'object') return false;
   const obj = item as Record<string, unknown>;
+  const stravaIdVal = obj.stravaId ?? obj.stravaActivityId;
+  if (
+    stravaIdVal !== undefined &&
+    stravaIdVal !== null &&
+    String(stravaIdVal).trim() !== ''
+  ) {
+    return true;
+  }
   const src = String(
     obj.source || obj.ingestionSource || obj.externalSource || obj.id || ''
   ).toLowerCase();
+  if (src.includes('strava')) return true;
   const badges = Array.isArray(obj.sourceBadges)
     ? obj.sourceBadges.map((b: unknown) => String(b).toLowerCase())
     : [];
-  const hasFirstPartyHardware = badges.some((b) =>
-    FIRST_PARTY_HARDWARE_TOKENS.some((tok) => b.includes(tok))
-  );
-  if (Boolean(obj.stravaId) && !hasFirstPartyHardware) return true;
-  if (src.includes('strava') && !hasFirstPartyHardware) return true;
-  if (badges.includes('strava') && !hasFirstPartyHardware) return true;
+  if (badges.some((b) => b.includes('strava'))) return true;
   return false;
 }
 
@@ -138,7 +142,6 @@ export function sanitizeTelemetryForCleanRoom(
   let clone: Record<string, unknown> = { ...(rawSummary as Record<string, unknown>) };
 
   let strippedCount = 0;
-  let remainingFirstPartyCount = 0;
   for (const key of [
     'recentWorkouts',
     'recentActivities',
@@ -157,18 +160,27 @@ export function sanitizeTelemetryForCleanRoom(
       );
       clone[key] = filtered;
       strippedCount += before - filtered.length;
-      remainingFirstPartyCount += filtered.length;
     }
   }
 
-  // If 100% of activities were Strava-originated (zero first-party hardware workouts),
-  // strip Strava-derived CTL/ATL/TSB/rampRate/loadRatio from wellness summaries so zero
-  // Strava-computed load metrics enter AI context (Strava API Agreement Sec 5.3).
-  if (strippedCount > 0 && remainingFirstPartyCount === 0) {
+  // Whenever ANY Strava activities were stripped, strip Strava-calibrated aggregate load fields
+  // from wellness summaries so Strava-influenced fitness numbers never enter AI context or peer views
+  // (Strava API Agreement Sec 5.3).
+  if (strippedCount > 0) {
     const stripStravaDerivedLoad = (obj: unknown) => {
       if (!obj || typeof obj !== 'object') return obj;
       const copy: Record<string, unknown> = { ...(obj as Record<string, unknown>) };
-      for (const k of ['ctl', 'atl', 'tsb', 'rampRate', 'loadRatio', 'dailyLoad']) {
+      for (const k of [
+        'ctl',
+        'atl',
+        'tsb',
+        'rampRate',
+        'loadRatio',
+        'dailyLoad',
+        'acuteLoad',
+        'chronicLoad',
+        'acwr',
+      ]) {
         delete copy[k];
       }
       return copy;

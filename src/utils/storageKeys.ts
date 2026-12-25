@@ -258,10 +258,16 @@ export function clearAllUserBrowserStorage(options?: {
   }
 
   if (typeof indexedDB !== 'undefined' && typeof indexedDB.deleteDatabase === 'function') {
-    try {
-      indexedDB.deleteDatabase('MeetReadyChatOutboxDB');
-    } catch {
-      // ignore IndexedDB cleanup errors
+    for (const dbName of [
+      'MeetReadyChatOutboxDB',
+      'MeetReadyStopwatchOutboxDB',
+      'MeetReadyFieldOutboxDB',
+    ]) {
+      try {
+        indexedDB.deleteDatabase(dbName);
+      } catch {
+        // ignore IndexedDB cleanup errors
+      }
     }
   }
 
@@ -269,6 +275,7 @@ export function clearAllUserBrowserStorage(options?: {
     try {
       window.dispatchEvent(new CustomEvent('thresh:trackside-stopwatch-sync'));
       window.dispatchEvent(new CustomEvent('thresh:stopwatch-outbox-updated'));
+      window.dispatchEvent(new CustomEvent('thresh:field-outbox-updated'));
       window.dispatchEvent(new CustomEvent('thresh:chat-outbox-updated'));
     } catch {
       // ignore

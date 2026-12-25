@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { escapeHtml, timingSafeStringEqual } from './securityUtils.ts';
 import { validateCoppaAgeInput } from './coppaGuard.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
 import { resolveAthleteAgeTier } from '../src/physiology/ageAndComplianceEngine.ts';
 import { normalizeAthleteMatchKey } from '../src/utils/athleticNetAndTfrrsEngine.ts';
 import {
@@ -52,7 +53,9 @@ import {
 import {
   buildParentConsentEmailContent,
   buildTeamInviteEmailContent,
+  filterUnsuppressedEmailsAsync,
   isResendConfigured,
+  sendEmailBatchViaResend,
   sendEmailViaResend,
   withBoundedTimeout,
 } from './teamEmailAndOtpService.ts';
@@ -329,11 +332,11 @@ export async function createTeamForCoach(params: {
     typeof params.enableParentGuardianCc === 'boolean'
       ? params.enableParentGuardianCc
       : orgDefaults.enableParentGuardianCc;
-  // AD safeguarding default: High Schools fail CLOSED on FERPA public photo album opt-out attestation
+  // AD safeguarding default: Youth/K-12 programs fail CLOSED on FERPA public photo album opt-out attestation
   const requirePhotoOptOutAlbumAttestation =
     typeof params.requirePhotoOptOutAlbumAttestation === 'boolean'
       ? params.requirePhotoOptOutAlbumAttestation
-      : orgType === 'HIGH_SCHOOL';
+      : isYouthSafeguardedOrgType(orgType);
 
   const safeLogo = sanitizeRasterLogoDataUrl(params.logoDataUrl);
 
@@ -532,6 +535,85 @@ export async function updateTeamBranding(params: {
   });
 }
 
+const INVITE_BATCH_CHUNK_SIZE = 100;
+
+async function dispatchTeamInviteEmailsBatched(
+  pendingEmails: Array<{
+    membershipId: string;
+    to: string;
+    cc?: string;
+    subject: string;
+    html: string;
+    text: string;
+  }>
+): Promise<{
+  statusById: Map<string, TeamMembershipRecord['emailDeliveryStatus']>;
+  emailedCount: number;
+}> {
+  const statusById = new Map<string, TeamMembershipRecord['emailDeliveryStatus']>();
+  let emailedCount = 0;
+
+  if (pendingEmails.length === 0) {
+    return { statusById, emailedCount };
+  }
+
+  if (!isResendConfigured()) {
+    for (const item of pendingEmails) {
+      statusById.set(item.membershipId, 'READY_MANUAL_LINK');
+    }
+    return { statusById, emailedCount };
+  }
+
+  if (pendingEmails.length === 1) {
+    const item = pendingEmails[0];
+    const sendRes = await sendEmailViaResend({
+      to: item.to,
+      cc: item.cc,
+      subject: item.subject,
+      html: item.html,
+      text: item.text,
+    });
+    statusById.set(item.membershipId, sendRes.status);
+    if (sendRes.delivered) emailedCount += 1;
+    return { statusById, emailedCount };
+  }
+
+  const allowedToSet = new Set(
+    (await filterUnsuppressedEmailsAsync(pendingEmails.map((p) => p.to))).map((e) =>
+      e.trim().toLowerCase()
+    )
+  );
+  const eligible: typeof pendingEmails = [];
+  for (const item of pendingEmails) {
+    const normalizedTo = item.to.trim().toLowerCase();
+    if (!allowedToSet.has(normalizedTo)) {
+      statusById.set(item.membershipId, 'FAILED');
+    } else {
+      eligible.push(item);
+    }
+  }
+
+  for (let i = 0; i < eligible.length; i += INVITE_BATCH_CHUNK_SIZE) {
+    const chunk = eligible.slice(i, i + INVITE_BATCH_CHUNK_SIZE);
+    const batchRes = await sendEmailBatchViaResend(
+      chunk.map((item) => ({
+        to: item.to,
+        ...(item.cc ? { cc: item.cc } : {}),
+        subject: item.subject,
+        html: item.html,
+        text: item.text,
+      }))
+    );
+    const chunkSucceeded = batchRes.deliveredCount > 0 && batchRes.failedCount === 0;
+    emailedCount += batchRes.deliveredCount;
+    for (const item of chunk) {
+      statusById.set(item.membershipId, chunkSucceeded ? 'SENT_RESEND' : 'FAILED');
+    }
+  }
+
+  return { statusById, emailedCount };
+}
+
 export async function bulkCreateAndSendInvites(params: {
   callerSid: string;
   teamId: string;
@@ -666,9 +748,7 @@ export async function bulkCreateAndSendInvites(params: {
         parentGuardianEmail: row.parentGuardianEmail?.trim().toLowerCase(),
         graduationYear: row.graduationYear,
         isMinorU18: Boolean(
-          row.isMinorU18 ||
-            latestDoc.brand.orgType === 'HIGH_SCHOOL' ||
-            String(latestDoc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+          row.isMinorU18 || isYouthSafeguardedOrgType(latestDoc.brand.orgType)
         ),
         seedMarkOrFtp: row.seedMarkOrFtp,
         status: 'INVITED',
@@ -700,23 +780,9 @@ export async function bulkCreateAndSendInvites(params: {
   let emailedCount = 0;
 
   if (pendingEmails.length > 0) {
-    const statusById = new Map<string, TeamMembershipRecord['emailDeliveryStatus']>();
-    for (let i = 0; i < pendingEmails.length; i += 4) {
-      const batch = pendingEmails.slice(i, i + 4);
-      await Promise.all(
-        batch.map(async (item) => {
-          const sendRes = await sendEmailViaResend({
-            to: item.to,
-            cc: item.cc,
-            subject: item.subject,
-            html: item.html,
-            text: item.text,
-          });
-          statusById.set(item.membershipId, sendRes.status);
-          if (sendRes.delivered) emailedCount += 1;
-        })
-      );
-    }
+    const dispatchRes = await dispatchTeamInviteEmailsBatched(pendingEmails);
+    const statusById = dispatchRes.statusById;
+    emailedCount = dispatchRes.emailedCount;
 
     await withTeamRowLock(params.teamId, async () => {
       const finalDoc = await loadTenantVaultAsync<StoredTeamDocument | null>(
@@ -845,23 +911,9 @@ export async function resendPendingTeamInvites(params: {
     };
   }
 
-  const statusById = new Map<string, TeamMembershipRecord['emailDeliveryStatus']>();
-  for (let i = 0; i < prepared.pendingEmails.length; i += 4) {
-    const batch = prepared.pendingEmails.slice(i, i + 4);
-    await Promise.all(
-      batch.map(async (item) => {
-        const sendRes = await sendEmailViaResend({
-          to: item.to,
-          cc: item.cc,
-          subject: item.subject,
-          html: item.html,
-          text: item.text,
-        });
-        statusById.set(item.membershipId, sendRes.status);
-        if (sendRes.delivered) emailedCount += 1;
-      })
-    );
-  }
+  const dispatchRes = await dispatchTeamInviteEmailsBatched(prepared.pendingEmails);
+  const statusById = dispatchRes.statusById;
+  emailedCount = dispatchRes.emailedCount;
 
   const finalSummary = await withTeamRowLock(params.teamId, async () => {
     const latestDoc = await loadTeamDocRaw(params.teamId);
@@ -1194,7 +1246,16 @@ export async function claimTeamJoinInvite(params: {
       );
     }
     // 4. Tertiary fallback: normalized athlete full name (only rows with no invitedEmail, strips diacritics & handles "Last, First")
-    if (!mem && cleanNameLower && cleanNameLower !== 'team athlete' && cleanNameLower !== 'athlete') {
+    // Youth/K-12 safeguarding guard: never auto-hijack an unlinked ghost athlete slot by name alone
+    // on HIGH_SCHOOL, MIDDLE_SCHOOL, or YOUTH_CLUB programs; require inviteToken, verified email, callerSid, or Strava ID.
+    const isYouthSafeguarded = isYouthSafeguardedOrgType(doc.brand.orgType);
+    if (
+      !mem &&
+      !isYouthSafeguarded &&
+      cleanNameLower &&
+      cleanNameLower !== 'team athlete' &&
+      cleanNameLower !== 'athlete'
+    ) {
       const unclaimed = doc.memberships.filter(
         (m) =>
           (m.status === 'INVITED' || m.status === 'OPENED') &&
@@ -1298,9 +1359,7 @@ export async function claimTeamJoinInvite(params: {
       : params.parentGuardianEmail?.trim().toLowerCase() ||
         mem?.parentGuardianEmail?.trim().toLowerCase();
 
-    const isK12Org =
-      doc.brand.orgType === 'HIGH_SCHOOL' ||
-      String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL';
+    const isK12Org = isYouthSafeguardedOrgType(doc.brand.orgType);
     if (
       !isStaffInvite &&
       (ageCheck.ageTier === 'YOUTH_13_17' ||

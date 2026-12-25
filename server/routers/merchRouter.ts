@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import fs from 'node:fs';
 import express, { type Request, type Response } from 'express';
 import {
   buildWhiteLabelFulfillmentCsv,
@@ -15,12 +16,26 @@ import {
   checkDistributedRateLimitAsync,
   getClientRateLimitIp,
 } from '../rateLimiter.ts';
-import { escapeHtml } from '../securityUtils.ts';
+import {
+  CANONICAL_PROD_ORIGIN,
+  escapeHtml,
+  getVerifiedSessionClaims,
+  isCanonicalAuthenticatedClaims,
+  resolveSafeOrigin,
+  resolveTrustedCorsOrigin,
+} from '../securityUtils.ts';
 import { verifyStripeWebhookSignature } from '../teamBillingService.ts';
 import {
   isResendConfigured,
   sendEmailViaResend,
 } from '../teamEmailAndOtpService.ts';
+import {
+  deleteTenantVault,
+  loadTenantVaultAsync,
+  recordStripeEventPostgresAsync,
+  saveTenantVaultAsync,
+  withVaultLock,
+} from '../tokenVault.ts';
 
 export const merchRouter = express.Router();
 
@@ -45,10 +60,40 @@ interface FulfilledMerchRecord {
   emailDispatched: boolean;
 }
 
-const processedStripeMerchSessions = new Map<string, FulfilledMerchRecord>();
+interface StoredMerchSessionRecord {
+  status: 'PROCESSING' | 'FULFILLED';
+  startedAt: string;
+  orderRef: string;
+  routing: MerchRouteChannelStatus[];
+  apliiqBatchCsv: string;
+  printfulDraftId?: string;
+  apliiqOrderId?: string;
+  emailDispatched: boolean;
+}
+
+const MERCH_SESSION_VAULT_PREFIX = 'merch_stripe_session_';
+const testCreatedMerchVaultKeys = new Set<string>();
+
+function buildMerchSessionVaultKey(sessionId: string): string {
+  const digest = crypto.createHash('sha256').update(sessionId).digest('hex').slice(0, 32);
+  return `${MERCH_SESSION_VAULT_PREFIX}${digest}`;
+}
 
 export function resetMerchCheckoutStateForTesting(): void {
-  processedStripeMerchSessions.clear();
+  for (const key of testCreatedMerchVaultKeys) {
+    void deleteTenantVault(key).catch(() => undefined);
+  }
+  testCreatedMerchVaultKeys.clear();
+  try {
+    for (const file of fs.readdirSync('/tmp')) {
+      if (file.startsWith(`thresh-vault-${MERCH_SESSION_VAULT_PREFIX}`) && file.endsWith('.enc')) {
+        const tenantKey = file.slice('thresh-vault-'.length, -'.enc'.length);
+        void deleteTenantVault(tenantKey).catch(() => undefined);
+      }
+    }
+  } catch {
+    // Ignore non-fatal /tmp scan issues outside local test runs
+  }
 }
 
 function sanitizeShortText(raw: unknown, maxLen: number): string {
@@ -74,16 +119,36 @@ function resolveShopifyStorefrontUrl(): string | null {
   }
 }
 
-function resolveOriginFromRequest(req: Request): string {
-  const configured = sanitizeShortText(process.env.PUBLIC_APP_URL || '', 200).replace(/\/+$/, '');
-  if (configured && /^https?:\/\//i.test(configured)) return configured;
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+function resolveMerchOrigin(req: Request): string {
+  for (const envCandidate of [
+    process.env.APP_URL,
+    process.env.PUBLIC_APP_URL,
+    process.env.APP_BASE_URL,
+  ]) {
+    const safeEnvOrigin = resolveSafeOrigin(envCandidate);
+    if (safeEnvOrigin && !safeEnvOrigin.includes('MY_APP_URL')) {
+      return safeEnvOrigin;
+    }
+  }
+
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
     .split(',')[0]
-    .trim();
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'meetready.app')
+    .trim()
+    .toLowerCase();
+  const scheme = req.secure || proto === 'https' ? 'https' : 'http';
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
     .split(',')[0]
-    .trim();
-  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+    .trim()
+    .replace(/[^a-zA-Z0-9.:-]/g, '');
+  if (host) {
+    const candidate = resolveSafeOrigin(`${scheme}://${host}`);
+    if (candidate) {
+      const trusted = resolveTrustedCorsOrigin(candidate);
+      if (trusted) return trusted;
+    }
+  }
+
+  return CANONICAL_PROD_ORIGIN;
 }
 
 function parsePrintfulVariantMap(): Record<string, number> {
@@ -386,9 +451,6 @@ async function fulfillStripeMerchSessionOnce(
   if (session.payment_status !== 'paid') return null;
   if (session.metadata?.kind !== 'MERCH_ORDER') return null;
 
-  const existing = processedStripeMerchSessions.get(sessionId);
-  if (existing) return existing;
-
   let rawItems: unknown = [];
   try {
     rawItems = JSON.parse(session.metadata?.items_json || '[]');
@@ -403,21 +465,74 @@ async function fulfillStripeMerchSessionOnce(
     sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) ||
     `MR-ORD-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-  const recipient = buildRecipientFromStripeSession(session);
-  const fulfilled = await dispatchWhiteLabelMerchFulfillment({
-    orderRef,
-    recipient,
-    validatedItems: check.items,
-    autoConfirmPaid: true,
-    paymentLabel: 'PAID · Stripe',
-  });
+  const vaultKey = buildMerchSessionVaultKey(sessionId);
 
-  if (processedStripeMerchSessions.size >= 500) {
-    const oldestKey = processedStripeMerchSessions.keys().next().value;
-    if (oldestKey) processedStripeMerchSessions.delete(oldestKey);
-  }
-  processedStripeMerchSessions.set(sessionId, fulfilled);
-  return fulfilled;
+  return withVaultLock(vaultKey, async () => {
+    const existing = await loadTenantVaultAsync<StoredMerchSessionRecord | null>(vaultKey, null);
+    if (existing && (existing.status === 'FULFILLED' || existing.status === 'PROCESSING')) {
+      return {
+        orderRef: existing.orderRef,
+        routing: existing.routing || [],
+        apliiqBatchCsv: existing.apliiqBatchCsv || '',
+        printfulDraftId: existing.printfulDraftId,
+        apliiqOrderId: existing.apliiqOrderId,
+        emailDispatched: Boolean(existing.emailDispatched),
+      };
+    }
+
+    // Cross-Lambda atomic claim in PostgreSQL thresh_stripe_events (ON CONFLICT DO NOTHING)
+    const pgClaim = await recordStripeEventPostgresAsync({
+      eventId: `merch_session:${sessionId}`,
+      eventType: 'merch.checkout.session.fulfilled',
+    });
+    if (pgClaim && !pgClaim.inserted) {
+      const raced = await loadTenantVaultAsync<StoredMerchSessionRecord | null>(vaultKey, null);
+      if (raced) {
+        return {
+          orderRef: raced.orderRef,
+          routing: raced.routing || [],
+          apliiqBatchCsv: raced.apliiqBatchCsv || '',
+          printfulDraftId: raced.printfulDraftId,
+          apliiqOrderId: raced.apliiqOrderId,
+          emailDispatched: Boolean(raced.emailDispatched),
+        };
+      }
+      return {
+        orderRef,
+        routing: [],
+        apliiqBatchCsv: '',
+        emailDispatched: false,
+      };
+    }
+
+    const startedAt = new Date().toISOString();
+    await saveTenantVaultAsync<StoredMerchSessionRecord>(vaultKey, {
+      status: 'PROCESSING',
+      startedAt,
+      orderRef,
+      routing: [],
+      apliiqBatchCsv: '',
+      emailDispatched: false,
+    });
+    testCreatedMerchVaultKeys.add(vaultKey);
+
+    const recipient = buildRecipientFromStripeSession(session);
+    const fulfilled = await dispatchWhiteLabelMerchFulfillment({
+      orderRef,
+      recipient,
+      validatedItems: check.items!,
+      autoConfirmPaid: true,
+      paymentLabel: 'PAID · Stripe',
+    });
+
+    await saveTenantVaultAsync<StoredMerchSessionRecord>(vaultKey, {
+      status: 'FULFILLED',
+      startedAt,
+      ...fulfilled,
+    });
+
+    return fulfilled;
+  });
 }
 
 merchRouter.get('/api/merch/status', (_req: Request, res: Response) => {
@@ -509,7 +624,7 @@ merchRouter.post('/api/merch/checkout', async (req: Request, res: Response) => {
       return;
     }
 
-    const origin = resolveOriginFromRequest(req);
+    const origin = resolveMerchOrigin(req);
     const cleanEmail = sanitizeShortText(body.customerEmail, 120).toLowerCase();
     const cleanTeam = sanitizeShortText(body.teamName, 80);
     const cleanNotes = sanitizeShortText(body.notes, 240);
@@ -663,10 +778,7 @@ merchRouter.get('/api/merch/checkout/session', async (req: Request, res: Respons
       paymentStatus: session.payment_status,
       estimatedTotalUsd:
         typeof session.amount_total === 'number' ? Math.round(session.amount_total / 100) : 0,
-      customerEmail: session.customer_details?.email || session.customer_email || undefined,
-      shippingName: session.shipping_details?.name || session.customer_details?.name || undefined,
       routing: fulfilled.routing,
-      apliiqBatchCsv: fulfilled.apliiqBatchCsv,
       ...(fulfilled.printfulDraftId ? { printfulDraftId: fulfilled.printfulDraftId } : {}),
       ...(fulfilled.apliiqOrderId ? { apliiqOrderId: fulfilled.apliiqOrderId } : {}),
       emailDispatched: fulfilled.emailDispatched,
@@ -752,6 +864,15 @@ merchRouter.post('/api/merch/stripe/webhook', async (req: Request, res: Response
 
 merchRouter.post('/api/merch/orders', async (req: Request, res: Response) => {
   try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({
+        ok: false,
+        error: 'Sign in with a MeetReady account to submit a direct white-label kit order.',
+      });
+      return;
+    }
+
     const rl = await checkDistributedRateLimitAsync(
       `merch_order:${getClientRateLimitIp(req)}`,
       15,

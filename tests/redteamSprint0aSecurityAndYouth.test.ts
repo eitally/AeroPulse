@@ -278,12 +278,18 @@ describe('Red-Team Sprint 0A · Security, Auth, Clean-Room & Youth Compliance Re
     });
     expect(replayReg.status).toBe(400);
 
-    // 2. Unauthenticated attacker tries to attach a new passkey to existing email -> 409
+    // 2. Unauthenticated attacker tries to attach a new passkey to an existing verified email -> 409
+    const verifiedVictimEmail = `pk_verified_victim_${Date.now()}@thresh.run`;
+    await findOrCreateUser('magic_link', verifiedVictimEmail, {
+      email: verifiedVictimEmail,
+      emailVerified: true,
+      name: 'Verified Victim',
+    });
     const opt2 = await (
       await originalFetch(`${baseUrl}/api/auth/passkey/register-options`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: verifiedVictimEmail }),
       })
     ).json();
     const attackerFix = buildEs256PasskeyFixture(baseUrl, opt2.options.challenge);
@@ -292,7 +298,7 @@ describe('Red-Team Sprint 0A · Security, Auth, Clean-Room & Youth Compliance Re
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         challengeToken: opt2.challengeToken,
-        email,
+        email: verifiedVictimEmail,
         credential: {
           id: attackerFix.credId,
           rawId: attackerFix.credId,

@@ -292,8 +292,7 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/workout-library', async (req: Requ
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, template: result.template, team: result.summary, teams });
+    res.json({ ok: true, template: result.template, team: result.summary });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -325,8 +324,7 @@ workoutsAndOpsRouter.delete(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
-      res.json({ ok: true, team: result.summary, teams });
+      res.json({ ok: true, team: result.summary });
     } catch (err) {
       res.status(400).json({
         ok: false,
@@ -391,8 +389,7 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/comments', async (req: Request, re
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, comment: result.comment, team: result.summary, teams });
+    res.json({ ok: true, comment: result.comment, team: result.summary });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -435,8 +432,7 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/attendance', async (req: Request, 
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team, teams });
+    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -503,7 +499,6 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/attendance/self-checkin', async (r
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
     res.json({
       ok: true,
       verifiedOnSite: true,
@@ -513,7 +508,6 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/attendance/self-checkin', async (r
       venueName: result.venueName,
       record: result.record,
       team: result.team,
-      teams,
     });
   } catch (err) {
     res.status(400).json({
@@ -658,8 +652,7 @@ workoutsAndOpsRouter.post('/api/teams/:teamId/field-marks', async (req: Request,
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team, teams });
+    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team });
   } catch (err) {
     res.status(400).json({
       ok: false,

@@ -8,6 +8,7 @@ import {
 import type {
   CoachDataSharingTier,
   FieldEventLogRecord,
+  TeamEventRsvpRecord,
   TeamInviteStatus,
   TeamMemberRole,
   TeamSummaryWithRole,
@@ -36,6 +37,7 @@ import {
   deleteMemberPostgresRowsAsync,
   deleteTeamPostgresRowsAsync,
   deleteTenantVault,
+  deleteTenantVaultsMatchingPrefixAsync,
   loadTenantVaultAsync,
   sanitizeTenantId,
   saveTenantVaultAsync,
@@ -253,6 +255,17 @@ export async function scrubMemberSidecarVaultsAndPostgres(params: {
     });
     if (changed) {
       await saveTenantVaultAsync(auditKey, scrubbed);
+    }
+  });
+
+  const rsvpsKey = `team_rsvps_${sanitizeTenantId(teamId)}`;
+  await withVaultLock(`rsvps_${sanitizeTenantId(teamId)}`, async () => {
+    const existingRsvps = await loadTenantVaultAsync<TeamEventRsvpRecord[] | null>(rsvpsKey, null);
+    if (Array.isArray(existingRsvps)) {
+      const filtered = existingRsvps.filter((r) => !targetMembershipIds.has(r.membershipId));
+      if (filtered.length !== existingRsvps.length) {
+        await saveTenantVaultAsync(rsvpsKey, filtered);
+      }
     }
   });
 
@@ -1124,6 +1137,69 @@ export async function issueOrResendParentConsentLink(params: {
   };
 }
 
+/**
+ * Purges all `public_meet:*` and `public_field_pass:*` vault documents owned by `teamId`
+ * (plus any associated `native_push_meet_*` topic subscriptions for those meets).
+ */
+export async function purgeTeamPublicMeetsAndFieldPassesAsync(
+  teamId: string
+): Promise<string[]> {
+  const cleanTeamId = String(teamId || '').trim();
+  if (!cleanTeamId) return [];
+
+  const linkedPassCodes = new Set<string>();
+  const linkedMeetSlugs = new Set<string>();
+
+  const deletedKeys = await deleteTenantVaultsMatchingPrefixAsync(
+    ['public_meet', 'public_field_pass'],
+    (payload) => {
+      if (!payload || typeof payload !== 'object') return false;
+      const doc = payload as {
+        ownerTeamId?: unknown;
+        meetSlug?: unknown;
+        activeFieldPasses?: Array<{ passCode?: unknown }>;
+      };
+      if (String(doc.ownerTeamId || '').trim() !== cleanTeamId) {
+        return false;
+      }
+      if (typeof doc.meetSlug === 'string' && doc.meetSlug.trim()) {
+        linkedMeetSlugs.add(doc.meetSlug.trim());
+      }
+      if (Array.isArray(doc.activeFieldPasses)) {
+        for (const fp of doc.activeFieldPasses) {
+          if (typeof fp?.passCode === 'string' && fp.passCode.trim()) {
+            linkedPassCodes.add(fp.passCode.trim());
+          }
+        }
+      }
+      return true;
+    }
+  );
+
+  const deletedSet = new Set<string>(deletedKeys);
+  for (const passCode of linkedPassCodes) {
+    const passKey = `public_field_pass:${passCode}`;
+    const safeKey = sanitizeTenantId(passKey);
+    if (!deletedSet.has(safeKey)) {
+      await deleteTenantVault(passKey).catch(() => undefined);
+      deletedSet.add(safeKey);
+    }
+  }
+  for (const slug of linkedMeetSlugs) {
+    const cleanSlug = slug
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .slice(0, 48);
+    if (cleanSlug) {
+      const topicKey = `native_push_meet_${cleanSlug}`;
+      await deleteTenantVault(topicKey).catch(() => undefined);
+      deletedSet.add(sanitizeTenantId(topicKey));
+    }
+  }
+
+  return Array.from(deletedSet);
+}
+
 export async function removeTeamFromDirectoryAndVault(teamId: string): Promise<void> {
   const memberSids: string[] = [];
   await withVaultLock(TEAMS_DIRECTORY_KEY, async () => {
@@ -1136,6 +1212,12 @@ export async function removeTeamFromDirectoryAndVault(teamId: string): Promise<v
         if (m.userSid) memberSids.push(m.userSid);
       }
     }
+    for (const [slug, mappedTeamId] of Object.entries(dir.bySlug)) {
+      if (mappedTeamId === teamId) delete dir.bySlug[slug];
+    }
+    for (const [code, mappedTeamId] of Object.entries(dir.byJoinCode)) {
+      if (mappedTeamId === teamId) delete dir.byJoinCode[code];
+    }
     dir.allTeamIds = dir.allTeamIds.filter((id) => id !== teamId);
     await saveTenantVaultAsync(TEAMS_DIRECTORY_KEY, dir);
   });
@@ -1145,8 +1227,11 @@ export async function removeTeamFromDirectoryAndVault(teamId: string): Promise<v
   const safeId = sanitizeTenantId(teamId);
   await deleteTenantVault(teamDocVaultKey(teamId)).catch(() => undefined);
   await deleteTenantVault(teamFieldLogsVaultKey(teamId)).catch(() => undefined);
+  await deleteTenantVault(`team_events_${safeId}`).catch(() => undefined);
+  await deleteTenantVault(`team_rsvps_${safeId}`).catch(() => undefined);
   await deleteTenantVault(`audit_log_${safeId.slice(0, 40)}`).catch(() => undefined);
   await deleteTenantVault(`team_parent_email_subs_${safeId.slice(0, 40)}`).catch(() => undefined);
   await deleteTenantVault(`team_parent_email_subs_${safeId}`).catch(() => undefined);
+  await purgeTeamPublicMeetsAndFieldPassesAsync(teamId).catch(() => undefined);
   await deleteTeamPostgresRowsAsync(teamId).catch(() => undefined);
 }

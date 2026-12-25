@@ -1,14 +1,31 @@
+import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
-import { runtimeStore, saveSessionCacheAsync } from '../sessionContext.ts';
+import pg from 'pg';
+import {
+  resolveSessionScopeKey,
+  runtimeStore,
+  saveSessionCacheAsync,
+} from '../sessionContext.ts';
 import {
   deriveStravaSessionSid,
   hasValidCronAuthorization,
   isProductionDeployment,
   timingSafeStringEqual,
 } from '../securityUtils.ts';
-import { loadTenantVaultAsync, saveTenantVaultAsync, warnServerFallback } from '../tokenVault.ts';
+import {
+  buildPostgresSslConfig,
+  loadTenantVaultAsync,
+  saveTenantVaultAsync,
+  warnServerFallback,
+} from '../tokenVault.ts';
+import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+} from '../rateLimiter.ts';
+import { logStructuredInfo, logStructuredWarning } from '../observability.ts';
+import { recordEmailSuppressionAsync } from '../teamEmailAndOtpService.ts';
 import { getEffectiveIntervalsConfig, syncIntervalsAllHistory } from './intervalsRouter.ts';
 import { syncStravaAllHistory } from './stravaRouter.ts';
 import {
@@ -17,13 +34,142 @@ import {
 } from '../stravaSyncService.ts';
 import { extractStravaId } from '../stravaIdUtils.ts';
 
+const { Client } = pg;
+
+export interface CronHygieneQueryRunner {
+  query: (sql: string, params?: unknown[]) => Promise<{ rowCount?: number | null }>;
+}
+
+let testCronHygieneRunner: CronHygieneQueryRunner | null = null;
+
+export function setCronHygieneQueryRunnerForTest(runner: CronHygieneQueryRunner | null): void {
+  testCronHygieneRunner = runner;
+}
+
+export async function pruneExpiredRateLimitsAsync(
+  runnerOverride?: CronHygieneQueryRunner | null
+): Promise<{ postgresConfigured: boolean; rateLimitsPruned: number; error?: string }> {
+  const activeRunner = runnerOverride ?? testCronHygieneRunner;
+  if (activeRunner) {
+    try {
+      const res = await activeRunner.query(
+        'DELETE FROM thresh_rate_limits WHERE expires_at <= $1',
+        [Date.now()]
+      );
+      return {
+        postgresConfigured: true,
+        rateLimitsPruned: Number(res?.rowCount || 0),
+      };
+    } catch (err) {
+      return {
+        postgresConfigured: true,
+        rateLimitsPruned: 0,
+        error: err instanceof Error ? err.message : 'Rate limit prune error',
+      };
+    }
+  }
+
+  const dbUrl = (process.env.DATABASE_URL || '').trim();
+  if (!dbUrl) {
+    return { postgresConfigured: false, rateLimitsPruned: 0 };
+  }
+
+  const client = new Client({
+    connectionString: dbUrl,
+    connectionTimeoutMillis: 5000,
+    ssl: buildPostgresSslConfig(dbUrl),
+  });
+  try {
+    await client.connect();
+    const res = await client.query('DELETE FROM thresh_rate_limits WHERE expires_at <= $1', [
+      Date.now(),
+    ]);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: Number(res.rowCount || 0),
+    };
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === '42P01') {
+      return { postgresConfigured: true, rateLimitsPruned: 0 };
+    }
+    warnServerFallback('cron:prune-rate-limits', err);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: 0,
+      error: err instanceof Error ? err.message : 'Rate limit prune error',
+    };
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
+export function verifyResendWebhookSignature(params: {
+  secret: string;
+  svixId?: string;
+  svixTimestamp?: string;
+  svixSignature?: string;
+  rawBody: string;
+  nowEpochSec?: number;
+  toleranceSec?: number;
+}): boolean {
+  const secret = String(params.secret || '').trim();
+  const svixId = String(params.svixId || '').trim();
+  const svixTimestamp = String(params.svixTimestamp || '').trim();
+  const svixSignature = String(params.svixSignature || '').trim();
+  if (!secret || !svixId || !svixTimestamp || !svixSignature) return false;
+
+  const tsSec = Number(svixTimestamp);
+  const nowSec =
+    typeof params.nowEpochSec === 'number' ? params.nowEpochSec : Math.floor(Date.now() / 1000);
+  const toleranceSec = params.toleranceSec ?? 300;
+  if (!Number.isFinite(tsSec) || Math.abs(nowSec - tsSec) > toleranceSec) {
+    return false;
+  }
+
+  const secretKey = secret.startsWith('whsec_')
+    ? Buffer.from(secret.slice('whsec_'.length), 'base64')
+    : Buffer.from(secret, 'utf8');
+  if (secretKey.length === 0) return false;
+
+  const signedContent = `${svixId}.${svixTimestamp}.${params.rawBody}`;
+  const expectedSig = crypto
+    .createHmac('sha256', secretKey)
+    .update(signedContent, 'utf8')
+    .digest('base64');
+
+  const candidates = svixSignature.split(/\s+/).filter(Boolean);
+  for (const candidate of candidates) {
+    const commaIdx = candidate.indexOf(',');
+    if (commaIdx <= 0) continue;
+    const version = candidate.slice(0, commaIdx);
+    const sig = candidate.slice(commaIdx + 1);
+    if (version === 'v1' && sig && timingSafeStringEqual(sig, expectedSig)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function executeHourlyBackgroundPoll() {
+  const startedAt = Date.now();
   const results: Record<string, unknown> = {
     triggeredAt: new Date().toISOString(),
     intervalsPolled: false,
     stravaPolled: false,
   };
 
+  const hygiene = await pruneExpiredRateLimitsAsync();
+  results.hygiene = {
+    postgresConfigured: hygiene.postgresConfigured,
+    rateLimitsPruned: hygiene.rateLimitsPruned,
+    ...(hygiene.error ? { error: hygiene.error } : {}),
+  };
+
+  const hasSessionScope = Boolean(resolveSessionScopeKey());
   const { apiKey, athleteId } = getEffectiveIntervalsConfig();
   if (apiKey) {
     try {
@@ -36,7 +182,11 @@ export async function executeHourlyBackgroundPoll() {
     }
   }
 
-  if (runtimeStore.stravaAccessToken && runtimeStore.stravaSyncPolicy?.window !== 'none') {
+  if (
+    hasSessionScope &&
+    runtimeStore.stravaAccessToken &&
+    runtimeStore.stravaSyncPolicy?.window !== 'none'
+  ) {
     try {
       const stravaData = await syncStravaAllHistory(undefined, false);
       results.stravaPolled = true;
@@ -46,9 +196,23 @@ export async function executeHourlyBackgroundPoll() {
     }
   }
 
-  runtimeStore.lastSyncedAt = new Date().toISOString();
-  runtimeStore.nextHourlySyncAt = new Date(Date.now() + 3600 * 1000).toISOString();
-  await saveSessionCacheAsync();
+  if (hasSessionScope) {
+    runtimeStore.lastSyncedAt = new Date().toISOString();
+    runtimeStore.nextHourlySyncAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    await saveSessionCacheAsync();
+  }
+
+  const durationMs = Date.now() - startedAt;
+  results.durationMs = durationMs;
+  logStructuredInfo('cron:hourly-sync', 'Hourly cron maintenance completed', {
+    durationMs,
+    postgresConfigured: hygiene.postgresConfigured,
+    rateLimitsPruned: hygiene.rateLimitsPruned,
+    intervalsPolled: Boolean(results.intervalsPolled),
+    stravaPolled: Boolean(results.stravaPolled),
+    hasSessionScope,
+  });
+
   return results;
 }
 
@@ -134,6 +298,20 @@ webhookRouter.get('/api/webhooks/strava', (req: Request, res: Response) => {
 });
 
 webhookRouter.post('/api/webhooks/strava', async (req: Request, res: Response) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `wh_strava_${getClientRateLimitIp(req)}`,
+    120,
+    60 * 1000
+  );
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: 'Strava webhook rate limit exceeded.',
+      retryAfterSecs: rl.retryAfterSecs,
+    });
+    return;
+  }
   try {
     const expectedSubId = String(process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID || '').trim();
     if (!expectedSubId && isProductionDeployment()) {
@@ -268,4 +446,107 @@ webhookRouter.post('/api/webhooks/strava', async (req: Request, res: Response) =
       error: error instanceof Error ? error.message : 'Strava webhook sync failed',
     });
   }
+});
+
+// Resend bounce & complaint webhook receiver (Svix HMAC-SHA256 verified, fail closed when unconfigured)
+webhookRouter.post('/api/webhooks/resend', async (req: Request, res: Response) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `wh_resend_${getClientRateLimitIp(req)}`,
+    120,
+    60 * 1000
+  );
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: 'Resend webhook rate limit exceeded.',
+      retryAfterSecs: rl.retryAfterSecs,
+    });
+    return;
+  }
+
+  const secret = String(process.env.RESEND_WEBHOOK_SECRET || '').trim();
+  if (!secret) {
+    res.status(isProductionDeployment() ? 503 : 401).json({
+      ok: false,
+      error: 'Resend webhook secret is not configured.',
+    });
+    return;
+  }
+
+  const svixId = typeof req.headers['svix-id'] === 'string' ? req.headers['svix-id'] : '';
+  const svixTimestamp =
+    typeof req.headers['svix-timestamp'] === 'string' ? req.headers['svix-timestamp'] : '';
+  const svixSignature =
+    typeof req.headers['svix-signature'] === 'string' ? req.headers['svix-signature'] : '';
+  const rawBodyBuf = (req as Request & { rawBody?: Buffer }).rawBody;
+  const rawBody = Buffer.isBuffer(rawBodyBuf)
+    ? rawBodyBuf.toString('utf8')
+    : JSON.stringify(req.body || {});
+
+  const sigValid = verifyResendWebhookSignature({
+    secret,
+    svixId,
+    svixTimestamp,
+    svixSignature,
+    rawBody,
+  });
+  if (!sigValid) {
+    res.status(401).json({ ok: false, error: 'Invalid Resend webhook signature.' });
+    return;
+  }
+
+  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+    type?: unknown;
+    data?: {
+      email_id?: unknown;
+      to?: unknown;
+      email?: unknown;
+    };
+  };
+  const eventType = String(body.type || '').trim().toLowerCase();
+  if (eventType !== 'email.bounced' && eventType !== 'email.complained') {
+    res.json({
+      ok: true,
+      source: 'resend-webhook',
+      eventType: eventType || 'unknown',
+      ignored: true,
+    });
+    return;
+  }
+
+  const reason = eventType === 'email.bounced' ? 'bounced' : 'complained';
+  const providerEventId =
+    typeof body.data?.email_id === 'string' ? body.data.email_id : svixId || undefined;
+  const rawTargets: string[] = [];
+  if (Array.isArray(body.data?.to)) {
+    for (const entry of body.data.to) {
+      if (typeof entry === 'string') rawTargets.push(entry);
+    }
+  } else if (typeof body.data?.to === 'string') {
+    rawTargets.push(body.data.to);
+  }
+  if (typeof body.data?.email === 'string') {
+    rawTargets.push(body.data.email);
+  }
+
+  let suppressedCount = 0;
+  for (const addr of Array.from(new Set(rawTargets))) {
+    const rec = await recordEmailSuppressionAsync(addr, reason, providerEventId);
+    if (rec.ok) suppressedCount += 1;
+  }
+
+  logStructuredWarning('webhook:resend', `Recorded Resend ${eventType} suppression`, {
+    eventType,
+    reason,
+    suppressedCount,
+    svixId: svixId.slice(0, 64),
+  });
+
+  res.json({
+    ok: true,
+    source: 'resend-webhook',
+    eventType,
+    suppressedCount,
+  });
 });

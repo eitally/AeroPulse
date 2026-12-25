@@ -6,7 +6,6 @@ import {
   loadTenantVaultAsync,
   loadTenantVaultSync,
   saveTenantVaultAsync,
-  saveTenantVaultSync,
 } from './tokenVault.ts';
 import {
   STRAVA_LOAD_MODEL_VERSION,
@@ -523,14 +522,24 @@ export function loadGarminSession(dataDir: string, scopeKey: string): GarminSess
   const fromVault = loadTenantVaultSync<GarminSessionStore | null>(vaultTenantKey, null);
   if (fromVault) return fromVault;
 
-  // One-time migration from legacy plaintext file if present, then shred plaintext file
+  // One-time migration from legacy plaintext file if present, then shred plaintext file after async vault write
   const filePath = getGarminSessionFilePath(dataDir, scopeKey);
   try {
     if (fs.existsSync(filePath)) {
       const raw = fs.readFileSync(filePath, 'utf-8');
       const parsed = JSON.parse(raw) as GarminSessionStore;
-      saveTenantVaultSync(vaultTenantKey, parsed);
-      fs.unlinkSync(filePath);
+      void (async () => {
+        try {
+          await saveTenantVaultAsync(vaultTenantKey, parsed);
+          try {
+            fs.unlinkSync(filePath);
+          } catch {
+            // ignore unlink errors
+          }
+        } catch {
+          // keep legacy file intact if async vault persistence fails
+        }
+      })();
       return parsed;
     }
   } catch {
@@ -539,12 +548,39 @@ export function loadGarminSession(dataDir: string, scopeKey: string): GarminSess
   return null;
 }
 
-export function saveGarminSession(
+export async function loadGarminSessionAsync(
+  dataDir: string,
+  scopeKey: string
+): Promise<GarminSessionStore | null> {
+  const vaultTenantKey = `garmin_${scopeKey}`;
+  const fromVault = await loadTenantVaultAsync<GarminSessionStore | null>(vaultTenantKey, null);
+  if (fromVault) return fromVault;
+
+  const filePath = getGarminSessionFilePath(dataDir, scopeKey);
+  try {
+    if (fs.existsSync(filePath)) {
+      const raw = fs.readFileSync(filePath, 'utf-8');
+      const parsed = JSON.parse(raw) as GarminSessionStore;
+      await saveTenantVaultAsync(vaultTenantKey, parsed);
+      try {
+        fs.unlinkSync(filePath);
+      } catch {
+        // ignore unlink errors
+      }
+      return parsed;
+    }
+  } catch {
+    // ignore corrupt file
+  }
+  return null;
+}
+
+export async function saveGarminSession(
   _dataDir: string,
   scopeKey: string,
   session: GarminSessionStore
-): void {
-  saveTenantVaultSync(`garmin_${scopeKey}`, session);
+): Promise<void> {
+  await saveTenantVaultAsync(`garmin_${scopeKey}`, session);
 }
 
 export async function saveGarminSessionAsync(

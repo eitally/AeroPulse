@@ -11,6 +11,7 @@ import {
 import { isCanonicalAuthenticatedClaims } from '../securityUtils.ts';
 import { getUserById } from '../authService.ts';
 import { validateCoppaAgeInput } from '../coppaGuard.ts';
+import { resolveAthleteAgeTier } from '../../src/physiology/ageAndComplianceEngine.ts';
 import type { RuntimeSessionStore } from '../sessionContext.ts';
 import type {
   AnnualMileageGoal,
@@ -128,7 +129,8 @@ export function resolveCanonicalAthleteVaultKey(req: Request): string | null {
  */
 export function sanitizeAthleteCloudState(
   raw: Partial<AthleteCloudStateEnvelope> | null | undefined,
-  existing?: AthleteCloudStateEnvelope | null
+  existing?: AthleteCloudStateEnvelope | null,
+  options?: { isMinorU18?: boolean }
 ): AthleteCloudStateEnvelope {
   const input = raw || {};
   const base = existing || {
@@ -214,6 +216,22 @@ export function sanitizeAthleteCloudState(
     if (Object.keys(picked).length > 0) {
       athleteProfile = picked;
     }
+  }
+
+  const effectiveBirthMonthYear =
+    athleteProfile?.birthMonthYear || base.athleteProfile?.birthMonthYear;
+  const resolvedAge = effectiveBirthMonthYear
+    ? resolveAthleteAgeTier({ birthMonthYear: effectiveBirthMonthYear })
+    : null;
+  const enforceMinorWeightShield = Boolean(
+    options?.isMinorU18 || resolvedAge?.isMinorU18
+  );
+  if (enforceMinorWeightShield && athleteProfile) {
+    const { weightKg: _dropWeightKg, ...restProfile } = athleteProfile;
+    athleteProfile = {
+      ...restProfile,
+      safeSportHideWeight: true,
+    };
   }
 
   const distanceUnit: DistanceUnit | undefined =
@@ -344,16 +362,38 @@ export async function loadAthleteCloudState(req: Request): Promise<AthleteCloudS
 
 export async function saveAthleteCloudState(
   req: Request,
-  patch: Partial<AthleteCloudStateEnvelope>
+  patch: Partial<AthleteCloudStateEnvelope>,
+  options?: { isMinorU18?: boolean }
 ): Promise<AthleteCloudStateEnvelope | null> {
   await ensureStoreSessionHydrated(req);
   const vaultKey = resolveCanonicalAthleteVaultKey(req);
   if (!vaultKey) return null;
 
   const existing = await loadAthleteCloudState(req);
-  const sanitized = sanitizeAthleteCloudState(patch, existing);
+  const sanitized = sanitizeAthleteCloudState(patch, existing, options);
   await saveTenantVaultAsync(vaultKey, sanitized);
   return sanitized;
+}
+
+function maskMinorWeightOnState(
+  state: AthleteCloudStateEnvelope | null,
+  isMinorUser: boolean
+): AthleteCloudStateEnvelope | null {
+  if (!state) return null;
+  const profileDob = state.athleteProfile?.birthMonthYear;
+  const isMinorProfile = Boolean(
+    isMinorUser ||
+      (profileDob && resolveAthleteAgeTier({ birthMonthYear: profileDob }).isMinorU18)
+  );
+  if (!isMinorProfile || !state.athleteProfile) return state;
+  const { weightKg: _dropWeightKg, ...restProfile } = state.athleteProfile;
+  return {
+    ...state,
+    athleteProfile: {
+      ...restProfile,
+      safeSportHideWeight: true,
+    },
+  };
 }
 
 athleteStateRouter.get('/api/athlete-state', async (req: Request, res: Response) => {
@@ -363,7 +403,16 @@ athleteStateRouter.get('/api/athlete-state', async (req: Request, res: Response)
       res.json({ ok: true, authenticated: false, state: null });
       return;
     }
-    const state = await loadAthleteCloudState(req);
+    const claims = getVerifiedSessionClaims(req);
+    const existingUser = claims?.sub?.startsWith('usr_')
+      ? await getUserById(claims.sub).catch(() => null)
+      : null;
+    const isMinorUser = Boolean(
+      existingUser?.birthMonthYear &&
+        resolveAthleteAgeTier({ birthMonthYear: existingUser.birthMonthYear }).isMinorU18
+    );
+    const rawState = await loadAthleteCloudState(req);
+    const state = maskMinorWeightOnState(rawState, isMinorUser);
     res.json({ ok: true, authenticated: true, vaultKeyScope: vaultKey.slice(0, 20), state });
   } catch (err) {
     res.status(500).json({
@@ -379,7 +428,9 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
       res.status(401).json({ error: 'Authentication required to persist athlete cloud state.' });
       return;
     }
-    const patch = (req.body || {}) as Partial<AthleteCloudStateEnvelope>;
+    const patch = (req.body || {}) as Partial<AthleteCloudStateEnvelope> & {
+      expectedUpdatedAt?: unknown;
+    };
     const existingState = await loadAthleteCloudState(req);
     const claims = getVerifiedSessionClaims(req);
     const existingUser = claims?.sub?.startsWith('usr_')
@@ -387,6 +438,37 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
       : null;
     const existingBirthMonthYear =
       existingUser?.birthMonthYear || existingState?.athleteProfile?.birthMonthYear;
+
+    const rawHeaderExpected = req.headers['x-expected-updated-at'];
+    const headerExpectedUpdatedAt =
+      typeof rawHeaderExpected === 'string'
+        ? rawHeaderExpected.trim()
+        : Array.isArray(rawHeaderExpected) && typeof rawHeaderExpected[0] === 'string'
+          ? rawHeaderExpected[0].trim()
+          : '';
+    const bodyExpectedUpdatedAt =
+      typeof patch.expectedUpdatedAt === 'string' ? patch.expectedUpdatedAt.trim() : '';
+    const expectedUpdatedAt = bodyExpectedUpdatedAt || headerExpectedUpdatedAt;
+
+    const existingIsMinor = Boolean(
+      existingBirthMonthYear &&
+        resolveAthleteAgeTier({ birthMonthYear: existingBirthMonthYear }).isMinorU18
+    );
+
+    if (
+      expectedUpdatedAt &&
+      existingState?.updatedAt &&
+      expectedUpdatedAt !== existingState.updatedAt
+    ) {
+      res.status(409).json({
+        ok: false,
+        conflict: true,
+        error:
+          'Athlete cloud state was modified on another device. Merge with the latest server state and retry.',
+        state: maskMinorWeightOnState(existingState, existingIsMinor),
+      });
+      return;
+    }
 
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: patch.athleteProfile?.birthMonthYear,
@@ -397,18 +479,29 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
       return;
     }
 
-    const normalizedPatch: Partial<AthleteCloudStateEnvelope> =
-      patch.athleteProfile && ageCheck.birthMonthYear
-        ? {
-            ...patch,
-            athleteProfile: {
-              ...patch.athleteProfile,
-              birthMonthYear: ageCheck.birthMonthYear,
-            },
-          }
-        : patch;
+    const canonicalBirthMonthYear = ageCheck.birthMonthYear || existingBirthMonthYear;
+    const isMinorUser = Boolean(
+      canonicalBirthMonthYear &&
+        resolveAthleteAgeTier({ birthMonthYear: canonicalBirthMonthYear }).isMinorU18
+    );
 
-    const saved = await saveAthleteCloudState(req, normalizedPatch);
+    let normalizedPatch: Partial<AthleteCloudStateEnvelope> = patch;
+    if (patch.athleteProfile) {
+      const nextProfile: Partial<AthleteProfile> = {
+        ...patch.athleteProfile,
+        ...(ageCheck.birthMonthYear ? { birthMonthYear: ageCheck.birthMonthYear } : {}),
+      };
+      if (isMinorUser) {
+        delete nextProfile.weightKg;
+        nextProfile.safeSportHideWeight = true;
+      }
+      normalizedPatch = {
+        ...patch,
+        athleteProfile: nextProfile,
+      };
+    }
+
+    const saved = await saveAthleteCloudState(req, normalizedPatch, { isMinorU18: isMinorUser });
     res.json({ ok: true, authenticated: true, state: saved });
   } catch (err) {
     res.status(500).json({

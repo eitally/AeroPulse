@@ -6,6 +6,7 @@ import {
   isProductionDeployment,
   timingSafeStringEqual,
 } from './securityUtils.ts';
+export { isAgeGatePending } from './coppaGuard.ts';
 
 export interface ThreshUserAuthProvider {
   provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock';
@@ -35,15 +36,33 @@ export interface ThreshConnectedService {
 export interface ThreshUser {
   id: string; // 'usr_' + 16 random hex
   email: string;
+  emailVerified?: boolean;
   name: string;
   picture?: string;
   birthMonthYear?: string;
+  ageGatePending?: boolean;
   role: 'athlete' | 'coach' | 'admin';
   createdAt: string;
   updatedAt: string;
   authProviders: ThreshUserAuthProvider[];
   passkeys?: ThreshPasskeyCredential[];
   connectedServices: ThreshConnectedService[];
+}
+
+/**
+ * Returns true when a user has a verified email address.
+ * Legacy records without an explicit `emailVerified` boolean are treated as verified
+ * unless they are explicitly marked `emailVerified: false` or only have unverified passkey auth.
+ */
+export function isUserEmailVerified(
+  user?: Pick<ThreshUser, 'email' | 'emailVerified' | 'authProviders'> | null
+): boolean {
+  if (!user || !user.email) return false;
+  if (user.emailVerified === false) return false;
+  if (user.emailVerified === true) return true;
+  const providers = user.authProviders || [];
+  if (providers.length === 0) return true;
+  return !providers.every((p) => p.provider === 'passkey');
 }
 
 function hashKey(val: string): string {
@@ -61,8 +80,8 @@ export async function saveUser(user: ThreshUser): Promise<void> {
   user.updatedAt = new Date().toISOString();
   await saveTenantVaultAsync(`user_${user.id}`, user);
 
-  // Index by email if present
-  if (user.email) {
+  // Index by email ONLY when email is verified (prevents unverified passkey email squatting)
+  if (user.email && isUserEmailVerified(user)) {
     await saveTenantVaultAsync(`auth_email_${hashKey(user.email)}`, { userId: user.id });
   }
 
@@ -117,8 +136,25 @@ export async function getUserByProvider(
 export async function findOrCreateUser(
   provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock',
   providerId: string,
-  profile: { email?: string; name?: string; picture?: string }
+  profile: {
+    email?: string;
+    emailVerified?: boolean;
+    name?: string;
+    picture?: string;
+    birthMonthYear?: string;
+  }
 ): Promise<ThreshUser> {
+  const cleanEmail = (profile.email || '').toLowerCase().trim();
+  const incomingEmailVerified = Boolean(
+    cleanEmail &&
+      (profile.emailVerified === true ||
+        (profile.emailVerified === undefined &&
+          (provider === 'magic_link' ||
+            provider === 'google' ||
+            provider === 'apple' ||
+            provider === 'dev_mock')))
+  );
+
   // 1. Try finding by this exact provider link
   let user = await getUserByProvider(provider, providerId);
   if (user) {
@@ -132,8 +168,9 @@ export async function findOrCreateUser(
       user.picture = profile.picture;
       changed = true;
     }
-    if (profile.email && !user.email) {
-      user.email = profile.email.toLowerCase().trim();
+    if (cleanEmail && incomingEmailVerified && (!user.email || user.emailVerified === false)) {
+      user.email = cleanEmail;
+      user.emailVerified = true;
       changed = true;
     }
     if (changed) {
@@ -142,11 +179,11 @@ export async function findOrCreateUser(
     return user;
   }
 
-  // 2. Try finding by email (account linking)
-  const cleanEmail = (profile.email || '').toLowerCase().trim();
-  if (cleanEmail) {
-    user = await getUserByEmail(cleanEmail);
-    if (user) {
+  // 2. Try finding by email (account linking ONLY when BOTH incoming & existing emails are verified)
+  if (cleanEmail && incomingEmailVerified) {
+    const existingByEmail = await getUserByEmail(cleanEmail);
+    if (existingByEmail && isUserEmailVerified(existingByEmail)) {
+      user = existingByEmail;
       // Link provider to existing user
       const exists = user.authProviders.some(
         (p) => p.provider === provider && p.providerId === providerId
@@ -161,6 +198,7 @@ export async function findOrCreateUser(
         });
       }
       if (profile.picture && !user.picture) user.picture = profile.picture;
+      if (user.emailVerified === undefined) user.emailVerified = true;
       await saveUser(user);
       return user;
     }
@@ -169,11 +207,17 @@ export async function findOrCreateUser(
   // 3. Create fresh MeetReady user
   const newUserId = `usr_${crypto.randomBytes(8).toString('hex')}`;
   const now = new Date().toISOString();
+  const persistedEmail = incomingEmailVerified ? cleanEmail : '';
   const newUser: ThreshUser = {
     id: newUserId,
-    email: cleanEmail,
-    name: profile.name?.trim() || (cleanEmail ? cleanEmail.split('@')[0] : 'MeetReady Athlete'),
+    email: persistedEmail,
+    emailVerified: incomingEmailVerified,
+    name:
+      profile.name?.trim() ||
+      (persistedEmail ? persistedEmail.split('@')[0] : 'MeetReady Athlete'),
     picture: profile.picture,
+    ...(profile.birthMonthYear ? { birthMonthYear: profile.birthMonthYear } : {}),
+    ageGatePending: !profile.birthMonthYear,
     role: 'athlete',
     createdAt: now,
     updatedAt: now,
@@ -181,7 +225,7 @@ export async function findOrCreateUser(
       {
         provider,
         providerId,
-        email: cleanEmail || undefined,
+        email: persistedEmail || undefined,
         name: profile.name,
         linkedAt: now,
       },
@@ -306,6 +350,7 @@ export async function updateUserPrimaryEmail(
     linkedAt: new Date().toISOString(),
   });
   user.email = cleanNewEmail;
+  user.emailVerified = true;
   await saveUser(user);
   return { ok: true, user, oldEmail: oldEmail || undefined };
 }
@@ -322,8 +367,9 @@ export async function updateUserBirthMonthYear(
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(clean)) return null;
   const user = await getUserById(userId);
   if (!user) return null;
-  if (user.birthMonthYear !== clean) {
+  if (user.birthMonthYear !== clean || user.ageGatePending !== false) {
     user.birthMonthYear = clean;
+    user.ageGatePending = false;
     await saveUser(user);
   }
   return user;

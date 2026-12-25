@@ -66,22 +66,88 @@ export interface OAuthStateClaims {
 
 let cachedEnvSecret: { raw: string; derived: string } | null = null;
 let cachedDevSecret: string | null = null;
+let warnedSessionSecretFallbackSource: string | null = null;
+
+export type SessionSecretSourceName =
+  | 'SESSION_SECRET'
+  | 'TOKEN_VAULT_KEY'
+  | 'OAUTH_ENCRYPTION_KEY'
+  | 'STRAVA_CLIENT_SECRET'
+  | 'CRON_SECRET'
+  | 'LOCAL_FALLBACK'
+  | 'MISSING';
+
+function resolveSessionSecretCandidate(): {
+  source: SessionSecretSourceName;
+  secret: string;
+  isDedicated: boolean;
+} {
+  const dedicated = (process.env.SESSION_SECRET || '').trim();
+  if (dedicated.length >= 16) {
+    return { source: 'SESSION_SECRET', secret: dedicated, isDedicated: true };
+  }
+  const fallbacks: Array<
+    readonly [
+      Exclude<SessionSecretSourceName, 'SESSION_SECRET' | 'LOCAL_FALLBACK' | 'MISSING'>,
+      string | undefined,
+    ]
+  > = [
+    ['TOKEN_VAULT_KEY', process.env.TOKEN_VAULT_KEY],
+    ['OAUTH_ENCRYPTION_KEY', process.env.OAUTH_ENCRYPTION_KEY],
+    ['STRAVA_CLIENT_SECRET', process.env.STRAVA_CLIENT_SECRET],
+    ['CRON_SECRET', process.env.CRON_SECRET],
+  ];
+  for (const [name, raw] of fallbacks) {
+    const trimmed = (raw || '').trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: false };
+    }
+  }
+  return {
+    source: isProductionDeployment() && !process.env.VITEST ? 'MISSING' : 'LOCAL_FALLBACK',
+    secret: '',
+    isDedicated: false,
+  };
+}
+
+export function getSessionSecretSourceStatus(): {
+  source: SessionSecretSourceName;
+  isDedicated: boolean;
+} {
+  const { source, isDedicated } = resolveSessionSecretCandidate();
+  return { source, isDedicated };
+}
+
+export function resetSessionSecretWarningForTesting(): void {
+  warnedSessionSecretFallbackSource = null;
+  cachedEnvSecret = null;
+}
 
 function getSessionSecret(): string {
-  const envSecret = (
-    process.env.SESSION_SECRET ||
-    process.env.TOKEN_VAULT_KEY ||
-    process.env.OAUTH_ENCRYPTION_KEY ||
-    process.env.STRAVA_CLIENT_SECRET ||
-    process.env.CRON_SECRET ||
-    ''
-  ).trim();
-  if (envSecret && envSecret.length >= 16) {
-    if (cachedEnvSecret && cachedEnvSecret.raw === envSecret) {
+  const candidate = resolveSessionSecretCandidate();
+  if (candidate.secret.length >= 16) {
+    if (
+      !candidate.isDedicated &&
+      isProductionDeployment() &&
+      warnedSessionSecretFallbackSource !== candidate.source
+    ) {
+      warnedSessionSecretFallbackSource = candidate.source;
+      console.error(
+        JSON.stringify({
+          level: 'CRITICAL',
+          scope: 'MeetReady Security',
+          code: 'SESSION_SECRET_FALLBACK',
+          fallbackEnvVar: candidate.source,
+          message:
+            'Dedicated SESSION_SECRET is not set in production; falling back to secondary secret. Configure a dedicated SESSION_SECRET in Vercel immediately.',
+        })
+      );
+    }
+    if (cachedEnvSecret && cachedEnvSecret.raw === candidate.secret) {
       return cachedEnvSecret.derived;
     }
-    const derived = crypto.createHash('sha256').update(`thresh:${envSecret}`).digest('hex');
-    cachedEnvSecret = { raw: envSecret, derived };
+    const derived = crypto.createHash('sha256').update(`thresh:${candidate.secret}`).digest('hex');
+    cachedEnvSecret = { raw: candidate.secret, derived };
     return derived;
   }
   if (isProductionDeployment() && !process.env.VITEST) {

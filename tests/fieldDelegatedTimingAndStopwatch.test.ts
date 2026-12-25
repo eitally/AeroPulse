@@ -393,15 +393,23 @@ describe('Delegated Race Timing, FERPA Zero-PII & Trackside Stopwatch Hardening'
     expect(noPinJson.pinVerified).toBe(false);
     expect(noPinJson.session).toBeUndefined();
 
-    // Public GET with wrong PIN -> 403
-    const wrongPinResp = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=0000`);
+    // Query-string PIN is rejected with 400 (must use x-timing-pin header or POST JSON body)
+    const queryPinResp = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=0000`);
+    expect(queryPinResp.status).toBe(400);
+
+    // Public GET with wrong PIN in header -> 403
+    const wrongPinResp = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}`, {
+      headers: { 'x-timing-pin': '0000' },
+    });
     expect(wrongPinResp.status).toBe(403);
     const wrongPinJson = (await wrongPinResp.json()) as PublicDelegatedTimingPassPayload;
     expect(wrongPinJson.pinVerified).toBe(false);
     expect(wrongPinJson.session).toBeUndefined();
 
-    // Public GET with correct PIN -> 200 zero-PII payload (First + Last Initial ONLY)
-    const validPinResp = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=4829`);
+    // Public GET with correct PIN in header -> 200 zero-PII payload (First + Last Initial ONLY)
+    const validPinResp = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}`, {
+      headers: { 'x-timing-pin': '4829' },
+    });
     expect(validPinResp.status).toBe(200);
     const validPinJson = (await validPinResp.json()) as PublicDelegatedTimingPassPayload;
     expect(validPinJson.pinVerified).toBe(true);
@@ -421,12 +429,14 @@ describe('Delegated Race Timing, FERPA Zero-PII & Trackside Stopwatch Hardening'
     // PIN brute-force rate limiting (8 attempts allowed per 10min window, 9th blocked with 429)
     resetTimingDelegationRateLimitsForTesting();
     for (let i = 0; i < 8; i += 1) {
-      const attempt = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=9999`);
+      const attempt = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}`, {
+        headers: { 'x-timing-pin': '9999' },
+      });
       expect(attempt.status).toBe(403);
     }
-    const throttledAttempt = await fetch(
-      `${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=9999`
-    );
+    const throttledAttempt = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}`, {
+      headers: { 'x-timing-pin': '9999' },
+    });
     expect(throttledAttempt.status).toBe(429);
     resetTimingDelegationRateLimitsForTesting();
 
@@ -443,7 +453,9 @@ describe('Delegated Race Timing, FERPA Zero-PII & Trackside Stopwatch Hardening'
     );
     expect(revokeResp.status).toBe(200);
 
-    const revokedGet = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}?pin=4829`);
+    const revokedGet = await fetch(`${baseUrl}/api/teams/public/timing-pass/${passCode}`, {
+      headers: { 'x-timing-pin': '4829' },
+    });
     const revokedJson = (await revokedGet.json()) as PublicDelegatedTimingPassPayload;
     expect(revokedJson.expiredOrRevoked).toBe(true);
     expect(revokedJson.session).toBeUndefined();

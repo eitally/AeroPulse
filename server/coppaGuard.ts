@@ -180,3 +180,17 @@ export function validateCoppaAgeInput(
     ageTier: incomingTier.ageTier,
   };
 }
+
+/**
+ * Returns true when an account has not yet supplied a verified YYYY-MM birth month-year
+ * and should be prompted to complete the COPPA / SafeSport age gate before full onboarding.
+ */
+export function isAgeGatePending(
+  user?: { birthMonthYear?: string | null; ageGatePending?: boolean | null } | null
+): boolean {
+  if (!user) return false;
+  if (normalizeBirthMonthYear(user.birthMonthYear ?? undefined)) {
+    return false;
+  }
+  return user.ageGatePending === true || !user.birthMonthYear;
+}

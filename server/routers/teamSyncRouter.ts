@@ -217,6 +217,30 @@ teamSyncRouter.get(
 teamSyncRouter.post('/api/teams/follow', async (req: Request, res: Response) => {
   try {
     const existing = getVerifiedSessionClaims(req);
+    const clientIp = getClientRateLimitIp(req);
+    const ipRl = await checkDistributedRateLimitAsync(
+      `team_follow_ip:${clientIp}`,
+      60,
+      10 * 60 * 1000
+    );
+    const userRl = existing?.sid
+      ? await checkDistributedRateLimitAsync(
+          `team_follow_u:${existing.sid}`,
+          20,
+          10 * 60 * 1000
+        )
+      : { allowed: true, retryAfterSecs: 0 };
+    if (!ipRl.allowed || !userRl.allowed) {
+      const retryAfterSecs = Math.max(ipRl.retryAfterSecs || 0, userRl.retryAfterSecs || 0, 1);
+      res.setHeader('Retry-After', String(retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many follow requests. Please wait a few minutes and try again.',
+        retryAfterSecs,
+      });
+      return;
+    }
+
     let sid = existing?.sid;
     let sessionToken: string | undefined;
     if (!sid) {
@@ -243,7 +267,9 @@ teamSyncRouter.post('/api/teams/follow', async (req: Request, res: Response) => 
       originUrl,
     });
     if (!result.ok || !result.summary) {
-      res.status(400).json({ ok: false, error: result.error || 'Could not follow team.' });
+      res
+        .status(result.statusCode || 400)
+        .json({ ok: false, error: result.error || 'Could not follow team.' });
       return;
     }
     const teams = await listTeamsForUser(sid, originUrl);

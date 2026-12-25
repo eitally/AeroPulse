@@ -51,7 +51,7 @@ describe('AES-256-GCM Multi-Tenant Token Vault & Strava Clean-Room Firewall', ()
     expect(loadTenantVaultSync(tenantA, { geminiApiKey: 'empty' }).geminiApiKey).toBe('empty');
   });
 
-  it('strips Strava-only activities while preserving Garmin/FIT telemetry in Clean-Room Firewall', () => {
+  it('strips Strava-origin records unconditionally (even with spoofed Garmin badges) while preserving pure Garmin/FIT telemetry in Clean-Room Firewall', () => {
     const garminRide = {
       id: 'garmin-101',
       name: 'Garmin Edge Threshold Ride',
@@ -74,20 +74,23 @@ describe('AES-256-GCM Multi-Tenant Token Vault & Strava Clean-Room Firewall', ()
     };
 
     expect(isStravaOriginRecord(garminRide)).toBe(false);
-    expect(isStravaOriginRecord(dualMergedRide)).toBe(false);
+    expect(isStravaOriginRecord(dualMergedRide)).toBe(true);
     expect(isStravaOriginRecord(stravaOnlyRun)).toBe(true);
 
     const sanitized = sanitizeTelemetryForCleanRoom({
       recentActivities: [garminRide, dualMergedRide, stravaOnlyRun],
       stravaSegments: [{ id: 'seg-1' }],
       stravaKudos: 14,
-      latestWellness: { hrvRMSSD: 64, sleepScore: 86 },
+      latestWellness: { hrvRMSSD: 64, sleepScore: 86, ctl: 72, atl: 80, tsb: -8 },
     });
 
-    expect(sanitized.recentActivities).toHaveLength(2);
-    expect(sanitized.stravaRecordsFiltered).toBe(1);
+    expect(sanitized.recentActivities).toHaveLength(1);
+    expect(sanitized.recentActivities[0].id).toBe('garmin-101');
+    expect(sanitized.stravaRecordsFiltered).toBe(2);
     expect(sanitized.stravaSegments).toBeUndefined();
     expect(sanitized.stravaKudos).toBeUndefined();
+    expect(sanitized.latestWellness.ctl).toBeUndefined();
+    expect(sanitized.latestWellness.hrvRMSSD).toBe(64);
     expect(sanitized.cleanRoomPolicy).toBe('FIRST_PARTY_GARMIN_FIT_WELLNESS_ONLY');
   });
 

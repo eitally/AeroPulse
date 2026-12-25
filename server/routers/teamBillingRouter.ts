@@ -10,6 +10,10 @@ import {
   issueSchoolPoInvoice,
   processStripeWebhookEvent,
 } from '../teamBillingService.ts';
+import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+} from '../rateLimiter.ts';
 import { getDistrictAdOverview } from '../teamDistrictService.ts';
 import { listTeamsForUser } from '../teamStoreCore.ts';
 
@@ -81,6 +85,22 @@ teamBillingRouter.post(
         return;
       }
 
+      const clientIp = getClientRateLimitIp(req);
+      const [userRl, ipRl] = await Promise.all([
+        checkDistributedRateLimitAsync(`billing_po_u:${claims.sid}`, 10, 15 * 60 * 1000),
+        checkDistributedRateLimitAsync(`billing_po_ip:${clientIp}`, 30, 15 * 60 * 1000),
+      ]);
+      if (!userRl.allowed || !ipRl.allowed) {
+        const retryAfterSecs = Math.max(userRl.retryAfterSecs || 0, ipRl.retryAfterSecs || 0, 1);
+        res.setHeader('Retry-After', String(retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: 'Too many purchase order invoice requests. Please wait a few minutes and try again.',
+          retryAfterSecs,
+        });
+        return;
+      }
+
       const originUrl = resolveTrustedRequestOrigin(req);
       const body = (req.body || {}) as Record<string, unknown>;
       const result = await issueSchoolPoInvoice({
@@ -125,6 +145,22 @@ teamBillingRouter.post(
       const claims = getVerifiedSessionClaims(req);
       if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
         res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+
+      const clientIp = getClientRateLimitIp(req);
+      const [userRl, ipRl] = await Promise.all([
+        checkDistributedRateLimitAsync(`billing_checkout_u:${claims.sid}`, 15, 15 * 60 * 1000),
+        checkDistributedRateLimitAsync(`billing_checkout_ip:${clientIp}`, 40, 15 * 60 * 1000),
+      ]);
+      if (!userRl.allowed || !ipRl.allowed) {
+        const retryAfterSecs = Math.max(userRl.retryAfterSecs || 0, ipRl.retryAfterSecs || 0, 1);
+        res.setHeader('Retry-After', String(retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: 'Too many checkout requests. Please wait a few minutes and try again.',
+          retryAfterSecs,
+        });
         return;
       }
 

@@ -5,10 +5,15 @@ import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response, type Router } from 'express';
 import { getUserById } from '../authService.ts';
 import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+} from '../rateLimiter.ts';
+import {
   appendSetCookieHeader,
   escapeHtml,
   getVerifiedSessionClaims,
   isCanonicalAuthenticatedClaims,
+  isProductionDeployment,
   parseCookies,
   timingSafeStringEqual,
 } from '../securityUtils.ts';
@@ -20,26 +25,34 @@ const FOUNDER_SESSION_TTL_SECS = 60 * 60 * 24 * 30; // 30 days
 const MAX_STATE_BYTES = 256 * 1024;
 const SAFE_ASSET_RE = /^[a-z0-9._-]+\.png$/i;
 
-// Simple per-IP brute-force window for passphrase unlock (10 tries / 15 min)
-const unlockAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
-
-function getSigningSecret(): string {
-  return (
+function getSigningSecret(): string | null {
+  const configured = (
+    process.env.FOUNDER_GTM_SESSION_SECRET ||
     process.env.SESSION_SECRET ||
     process.env.TOKEN_VAULT_KEY ||
     process.env.OAUTH_ENCRYPTION_KEY ||
+    process.env.FOUNDER_GTM_KEY ||
     process.env.CRON_SECRET ||
-    'dev-founder-gtm-fallback-secret'
+    ''
   ).trim();
+  if (configured) return configured;
+  if (isProductionDeployment()) {
+    return null;
+  }
+  return 'dev-founder-gtm-fallback-secret';
 }
 
 function getConfiguredFounderKeys(): string[] {
-  const keys: string[] = [];
   const dedicated = (process.env.FOUNDER_GTM_KEY || '').trim();
+  if (dedicated.length >= 8) {
+    return [dedicated];
+  }
+  // Silent fallback only when dedicated key is not yet configured
   const cronFallback = (process.env.CRON_SECRET || '').trim();
-  if (dedicated.length >= 8) keys.push(dedicated);
-  if (cronFallback.length >= 8 && !keys.includes(cronFallback)) keys.push(cronFallback);
-  return keys;
+  if (cronFallback.length >= 8) {
+    return [cronFallback];
+  }
+  return [];
 }
 
 function getConfiguredFounderEmails(): string[] {
@@ -49,10 +62,12 @@ function getConfiguredFounderEmails(): string[] {
     .filter((e) => e.includes('@'));
 }
 
-function signFounderCookieValue(expUnixSecs: number): string {
+function signFounderCookieValue(expUnixSecs: number): string | null {
+  const secret = getSigningSecret();
+  if (!secret) return null;
   const payload = `v1.${expUnixSecs}`;
   const sig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', secret)
     .update(`founder-gtm:${payload}`)
     .digest('base64url');
   return `${payload}.${sig}`;
@@ -65,6 +80,7 @@ function verifyFounderCookieValue(rawValue: string | undefined): boolean {
   const exp = Number(parts[1]);
   if (!Number.isFinite(exp) || Math.floor(Date.now() / 1000) > exp) return false;
   const expected = signFounderCookieValue(exp);
+  if (!expected) return false;
   return timingSafeStringEqual(rawValue, expected);
 }
 
@@ -166,7 +182,7 @@ function renderFounderAccessGateHtml(errorMsg?: string): string {
   <main class="box">
     <div style="font-family:monospace;font-size:11px;font-weight:700;color:#D8FF2A;letter-spacing:0.08em;margin-bottom:8px;">PRIVATE FOUNDER WORKSPACE</div>
     <h1>MeetReady GTM Command Center</h1>
-    <p>Enter your founder access key (FOUNDER_GTM_KEY or CRON_SECRET in Vercel) to unlock your Kanban board, calendar, 30-school CA CIF CRM, and 22 creative assets for 30 days on this device.</p>
+    <p>Enter your founder access key to unlock the private MeetReady GTM workspace for 30 days on this device.</p>
     ${errHtml}
     <form method="POST" action="/founder/gtm/unlock">
       <label for="gtm-key">Founder Access Key</label>
@@ -185,14 +201,16 @@ export function createFounderGtmRouter(): Router {
   const router = express.Router();
   router.use('/founder/gtm/unlock', express.urlencoded({ extended: false, limit: '16kb' }));
 
-  router.post('/founder/gtm/unlock', (req: Request, res: Response) => {
+  router.post('/founder/gtm/unlock', async (req: Request, res: Response) => {
     setPrivateNoIndexHeaders(res);
-    const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown')
-      .split(',')[0]
-      .trim();
-    const now = Date.now();
-    const tracker = unlockAttemptsByIp.get(clientIp);
-    if (tracker && now < tracker.resetAt && tracker.count >= 10) {
+    const clientIp = getClientRateLimitIp(req);
+    const rl = await checkDistributedRateLimitAsync(
+      `founder_gtm_unlock:${clientIp}`,
+      10,
+      15 * 60 * 1000
+    );
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSecs || 60));
       res
         .status(429)
         .type('text/html; charset=utf-8')
@@ -207,27 +225,28 @@ export function createFounderGtmRouter(): Router {
       configuredKeys.some((candidate) => timingSafeStringEqual(submitted, candidate));
 
     if (!matched) {
-      const nextCount = tracker && now < tracker.resetAt ? tracker.count + 1 : 1;
-      unlockAttemptsByIp.set(clientIp, {
-        count: nextCount,
-        resetAt: tracker && now < tracker.resetAt ? tracker.resetAt : now + 15 * 60 * 1000,
-      });
       res
         .status(401)
         .type('text/html; charset=utf-8')
         .send(
           renderFounderAccessGateHtml(
             configuredKeys.length === 0
-              ? 'Founder access key is not configured on this server (set FOUNDER_GTM_KEY or CRON_SECRET).'
+              ? 'Founder access key is not configured on this server.'
               : 'Invalid founder access key. Please try again.'
           )
         );
       return;
     }
 
-    unlockAttemptsByIp.delete(clientIp);
     const expUnix = Math.floor(Date.now() / 1000) + FOUNDER_SESSION_TTL_SECS;
     const cookieVal = signFounderCookieValue(expUnix);
+    if (!cookieVal) {
+      res
+        .status(503)
+        .type('text/html; charset=utf-8')
+        .send(renderFounderAccessGateHtml('Founder workspace signing secret is not configured.'));
+      return;
+    }
     const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
     appendSetCookieHeader(
       res,

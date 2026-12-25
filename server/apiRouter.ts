@@ -1,6 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import {
   getVerifiedSessionClaims,
+  isProductionDeployment,
   resolveSafeOrigin,
   resolveTrustedCorsOrigin,
   securityHeadersMiddleware,
@@ -17,7 +18,12 @@ import {
   getClientRateLimitIp,
   getConfiguredRateLimitBackend,
 } from './rateLimiter.ts';
-import { parseSentryDsn } from './observability.ts';
+import {
+  captureClientErrorEvent,
+  extractRequestId,
+  parseSentryDsn,
+  type ClientErrorPayload,
+} from './observability.ts';
 
 declare const __MEETREADY_BUILD_TIMESTAMP__: string | undefined;
 const SERVER_BOOT_ISO = new Date().toISOString();
@@ -68,14 +74,22 @@ function isOriginAllowedForCsrf(req: Request, rawOrigin: string): boolean {
   }
 }
 
-function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFunction): void {
+export { securityHeadersMiddleware };
+
+export function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (res.locals?.__mrCsrfChecked) {
+    next();
+    return;
+  }
+  res.locals.__mrCsrfChecked = true;
+
   const method = String(req.method || 'GET').toUpperCase();
   if (SAFE_CSRF_METHODS.has(method)) {
     next();
     return;
   }
   const rawPath = (req.path || req.url || '').split('?')[0];
-  if (!rawPath.startsWith('/api/')) {
+  if (!rawPath.startsWith('/api/') && !rawPath.startsWith('/founder/')) {
     next();
     return;
   }
@@ -84,7 +98,6 @@ function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFuncti
     rawPath === '/api/auth/magic-link/verify' ||
     rawPath === '/api/auth/apple/callback' ||
     rawPath === '/api/teams/parent-consent' ||
-    rawPath.startsWith('/api/strava/') ||
     rawPath.startsWith('/api/webhooks/') ||
     rawPath === '/api/billing/webhook' ||
     rawPath === '/api/billing/stripe/webhook' ||
@@ -135,7 +148,14 @@ function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFuncti
 }
 
 // Security headers, CSRF Origin/Sec-Fetch-Site guard, URL-encoded form parsing, & scoped session context middleware
-apiRouter.use(securityHeadersMiddleware);
+apiRouter.use((req: Request, res: Response, next: NextFunction) => {
+  if (res.locals?.__mrSecurityHeadersApplied) {
+    next();
+    return;
+  }
+  res.locals.__mrSecurityHeadersApplied = true;
+  securityHeadersMiddleware(req, res, next);
+});
 apiRouter.use(csrfOriginCheckMiddleware);
 apiRouter.use(express.urlencoded({ extended: false }));
 apiRouter.use((req: Request, res: Response, next: NextFunction) => {
@@ -144,10 +164,14 @@ apiRouter.use((req: Request, res: Response, next: NextFunction) => {
     const reqPath = (req.path || req.url || '').split('?')[0];
     const skipPrewarm =
       reqPath === '/api/health' ||
+      reqPath === '/api/client-errors' ||
       reqPath === '/api/analytics/event' ||
-      reqPath.startsWith('/api/teams/public/') ||
-      (req.method === 'GET' && /^\/api\/teams\/[^/]+\/logo$/.test(reqPath)) ||
-      (req.method === 'GET' && reqPath.startsWith('/api/meets/public/'));
+      reqPath === '/api/teams' ||
+      reqPath.startsWith('/api/teams/') ||
+      reqPath === '/api/meets' ||
+      reqPath.startsWith('/api/meets/') ||
+      reqPath === '/api/push' ||
+      reqPath.startsWith('/api/push/');
     const scopeKey = skipPrewarm ? '' : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {
       Promise.all([
@@ -162,10 +186,72 @@ apiRouter.use((req: Request, res: Response, next: NextFunction) => {
   });
 });
 
+// Client browser crash & unhandled rejection intake (bounded 8KB JSON, rate-limited, PII-scrubbed)
+const MAX_CLIENT_ERROR_BYTES = 8 * 1024;
+apiRouter.post('/api/client-errors', async (req: Request, res: Response) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `client_err_${getClientRateLimitIp(req)}`,
+    20,
+    60 * 1000
+  );
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: 'Too many client error reports. Please retry shortly.',
+      retryAfterSecs: rl.retryAfterSecs,
+    });
+    return;
+  }
+
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    res.status(400).json({ ok: false, error: 'Invalid client error payload.' });
+    return;
+  }
+  const rawSize = Buffer.byteLength(JSON.stringify(body), 'utf8');
+  if (rawSize > MAX_CLIENT_ERROR_BYTES) {
+    res.status(413).json({ ok: false, error: 'Client error payload exceeds 8KB limit.' });
+    return;
+  }
+
+  const raw = body as Record<string, unknown>;
+  const rawMessage = typeof raw.message === 'string' ? raw.message.trim() : '';
+  if (!rawMessage) {
+    res.status(400).json({ ok: false, error: 'Client error message is required.' });
+    return;
+  }
+
+  const rawKind = typeof raw.kind === 'string' ? raw.kind.trim() : '';
+  const kind: ClientErrorPayload['kind'] =
+    rawKind === 'unhandledrejection' || rawKind === 'react_boundary' ? rawKind : 'error';
+
+  const requestId =
+    typeof res.locals?.requestId === 'string' ? res.locals.requestId : extractRequestId(req);
+
+  await captureClientErrorEvent(
+    {
+      kind,
+      name: typeof raw.name === 'string' ? raw.name : undefined,
+      message: rawMessage,
+      stack: typeof raw.stack === 'string' ? raw.stack : undefined,
+      componentStack: typeof raw.componentStack === 'string' ? raw.componentStack : undefined,
+      route: typeof raw.route === 'string' ? raw.route : undefined,
+      appVersion: typeof raw.appVersion === 'string' ? raw.appVersion : undefined,
+    },
+    {
+      requestId,
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+    }
+  );
+
+  res.status(202).json({ ok: true, accepted: true, requestId });
+});
+
 // Health probe (bounded Postgres check + boolean-only integration readiness)
 apiRouter.get('/api/health', async (_req: Request, res: Response) => {
-  const pgHealth = await checkPostgresHealthAsync(2000);
-  const ok = pgHealth.configured ? pgHealth.healthy === true : true;
+  const pgHealth = await checkPostgresHealthAsync(5000);
+  const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
   const buildTimestamp =
     typeof __MEETREADY_BUILD_TIMESTAMP__ !== 'undefined' && __MEETREADY_BUILD_TIMESTAMP__
@@ -204,7 +290,7 @@ apiRouter.get('/api/health', async (_req: Request, res: Response) => {
       ),
       webPushVapid: Boolean(env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()),
       nativePush: Boolean(
-        env.FCM_SERVER_KEY?.trim() ||
+        env.FCM_SERVICE_ACCOUNT_JSON?.trim() ||
           (env.APNS_KEY_ID?.trim() && env.APNS_TEAM_ID?.trim() && env.APNS_PRIVATE_KEY?.trim())
       ),
       sentryObservability: Boolean(parseSentryDsn(env.SENTRY_DSN)),
@@ -231,9 +317,10 @@ apiRouter.post('/api/teams/:teamId/comments', async (req: Request, res: Response
   next();
 });
 
-// Mount domain routers
+// Mount domain routers (mount webhookRouter before webhooksAndExportRouter so exact /api/webhooks/{resend,strava,intervals} routes match before :provider)
 apiRouter.use(vaultAndPhysiologyRouter);
 apiRouter.use(athleteStateRouter);
+apiRouter.use(webhookRouter);
 apiRouter.use(webhooksAndExportRouter);
 apiRouter.use(teamRouter);
 apiRouter.use(teamEventsRouter);
@@ -251,7 +338,6 @@ apiRouter.use(intervalsRouter);
 apiRouter.use(stravaRouter);
 apiRouter.use(activitiesRouter);
 apiRouter.use(coachRouter);
-apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);

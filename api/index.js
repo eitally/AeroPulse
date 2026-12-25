@@ -136,14 +136,50 @@ function isCanonicalAuthenticatedClaims(claims) {
 }
 var cachedEnvSecret = null;
 var cachedDevSecret = null;
+var warnedSessionSecretFallbackSource = null;
+function resolveSessionSecretCandidate() {
+  const dedicated = (process.env.SESSION_SECRET || "").trim();
+  if (dedicated.length >= 16) {
+    return { source: "SESSION_SECRET", secret: dedicated, isDedicated: true };
+  }
+  const fallbacks = [
+    ["TOKEN_VAULT_KEY", process.env.TOKEN_VAULT_KEY],
+    ["OAUTH_ENCRYPTION_KEY", process.env.OAUTH_ENCRYPTION_KEY],
+    ["STRAVA_CLIENT_SECRET", process.env.STRAVA_CLIENT_SECRET],
+    ["CRON_SECRET", process.env.CRON_SECRET]
+  ];
+  for (const [name, raw] of fallbacks) {
+    const trimmed = (raw || "").trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: false };
+    }
+  }
+  return {
+    source: isProductionDeployment() && !process.env.VITEST ? "MISSING" : "LOCAL_FALLBACK",
+    secret: "",
+    isDedicated: false
+  };
+}
 function getSessionSecret() {
-  const envSecret = (process.env.SESSION_SECRET || process.env.TOKEN_VAULT_KEY || process.env.OAUTH_ENCRYPTION_KEY || process.env.STRAVA_CLIENT_SECRET || process.env.CRON_SECRET || "").trim();
-  if (envSecret && envSecret.length >= 16) {
-    if (cachedEnvSecret && cachedEnvSecret.raw === envSecret) {
+  const candidate = resolveSessionSecretCandidate();
+  if (candidate.secret.length >= 16) {
+    if (!candidate.isDedicated && isProductionDeployment() && warnedSessionSecretFallbackSource !== candidate.source) {
+      warnedSessionSecretFallbackSource = candidate.source;
+      console.error(
+        JSON.stringify({
+          level: "CRITICAL",
+          scope: "MeetReady Security",
+          code: "SESSION_SECRET_FALLBACK",
+          fallbackEnvVar: candidate.source,
+          message: "Dedicated SESSION_SECRET is not set in production; falling back to secondary secret. Configure a dedicated SESSION_SECRET in Vercel immediately."
+        })
+      );
+    }
+    if (cachedEnvSecret && cachedEnvSecret.raw === candidate.secret) {
       return cachedEnvSecret.derived;
     }
-    const derived = crypto.createHash("sha256").update(`thresh:${envSecret}`).digest("hex");
-    cachedEnvSecret = { raw: envSecret, derived };
+    const derived = crypto.createHash("sha256").update(`thresh:${candidate.secret}`).digest("hex");
+    cachedEnvSecret = { raw: candidate.secret, derived };
     return derived;
   }
   if (isProductionDeployment() && !process.env.VITEST) {
@@ -736,6 +772,35 @@ var VAULT_ENVELOPE_PREFIX = "v1.";
 var derivedEnvKeyCache = null;
 var derivedFallbackKeyCache = null;
 var warnedMissingVaultKey = false;
+var warnedVaultKeyFallbackSource = null;
+function resolveVaultKeyCandidate() {
+  const dedicatedCandidates = [
+    ["TOKEN_VAULT_KEY", process.env.TOKEN_VAULT_KEY],
+    ["OAUTH_ENCRYPTION_KEY", process.env.OAUTH_ENCRYPTION_KEY]
+  ];
+  for (const [name, raw] of dedicatedCandidates) {
+    const trimmed = (raw || "").trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: true };
+    }
+  }
+  const fallbackCandidates = [
+    ["SESSION_SECRET", process.env.SESSION_SECRET],
+    ["STRAVA_CLIENT_SECRET", process.env.STRAVA_CLIENT_SECRET],
+    ["CRON_SECRET", process.env.CRON_SECRET]
+  ];
+  for (const [name, raw] of fallbackCandidates) {
+    const trimmed = (raw || "").trim();
+    if (trimmed.length >= 16) {
+      return { source: name, secret: trimmed, isDedicated: false };
+    }
+  }
+  return {
+    source: isProductionDeployment() && !process.env.VITEST ? "MISSING" : "LOCAL_FALLBACK",
+    secret: "",
+    isDedicated: false
+  };
+}
 function warnServerFallback(scope, err) {
   if (process.env.NODE_ENV === "test" || Boolean(process.env.VITEST)) {
     return;
@@ -744,13 +809,25 @@ function warnServerFallback(scope, err) {
   console.warn(`[thresh:${scope}] ${msg}`);
 }
 function getVaultEncryptionKey() {
-  const rawSecret = (process.env.TOKEN_VAULT_KEY || process.env.OAUTH_ENCRYPTION_KEY || process.env.SESSION_SECRET || process.env.STRAVA_CLIENT_SECRET || process.env.CRON_SECRET || "").trim();
-  if (rawSecret.length >= 16) {
-    if (derivedEnvKeyCache && derivedEnvKeyCache.raw === rawSecret) {
+  const candidate = resolveVaultKeyCandidate();
+  if (candidate.secret.length >= 16) {
+    if (!candidate.isDedicated && isProductionDeployment() && warnedVaultKeyFallbackSource !== candidate.source) {
+      warnedVaultKeyFallbackSource = candidate.source;
+      console.error(
+        JSON.stringify({
+          level: "CRITICAL",
+          scope: "MeetReady Security",
+          code: "VAULT_KEY_FALLBACK",
+          fallbackEnvVar: candidate.source,
+          message: "Dedicated TOKEN_VAULT_KEY (or OAUTH_ENCRYPTION_KEY) is not set in production; falling back to secondary secret. Configure a dedicated 64-hex-char TOKEN_VAULT_KEY in Vercel immediately."
+        })
+      );
+    }
+    if (derivedEnvKeyCache && derivedEnvKeyCache.raw === candidate.secret) {
       return derivedEnvKeyCache.key;
     }
-    const key = /^[0-9a-fA-F]{64}$/.test(rawSecret) ? Buffer.from(rawSecret, "hex") : crypto2.scryptSync(rawSecret, "thresh-vault-v1-salt", 32);
-    derivedEnvKeyCache = { raw: rawSecret, key };
+    const key = /^[0-9a-fA-F]{64}$/.test(candidate.secret) ? Buffer.from(candidate.secret, "hex") : crypto2.scryptSync(candidate.secret, "thresh-vault-v1-salt", 32);
+    derivedEnvKeyCache = { raw: candidate.secret, key };
     return key;
   }
   if (isProductionDeployment() && !process.env.VITEST) {
@@ -830,6 +907,26 @@ function buildPostgresSslConfig(dbUrl, env = process.env) {
     rejectUnauthorized: env.PG_SSL_ALLOW_SELF_SIGNED === "true" ? false : true
   };
 }
+var POSTGRES_POOL_CONFIG_DEFAULTS = {
+  max: 5,
+  idleTimeoutMillis: 15e3,
+  connectionTimeoutMillis: 5e3,
+  statement_timeout: 15e3,
+  query_timeout: 15e3
+};
+var REQUIRED_POSTGRES_TABLES = [
+  "thresh_tenant_vault",
+  "thresh_teams",
+  "thresh_team_members",
+  "thresh_team_guardian_emails",
+  "thresh_audit_log",
+  "thresh_rate_limits",
+  "thresh_funnel_events",
+  "thresh_stripe_events",
+  "thresh_team_events",
+  "thresh_team_event_rsvps",
+  "thresh_team_messages"
+];
 function getPostgresPool() {
   if (testPgPoolOverride) return testPgPoolOverride;
   const dbUrl = process.env.DATABASE_URL?.trim();
@@ -846,9 +943,7 @@ function getPostgresPool() {
     pgPoolUrl = dbUrl;
     pgPool = new Pool({
       connectionString: dbUrl,
-      max: 5,
-      idleTimeoutMillis: 15e3,
-      connectionTimeoutMillis: 5e3,
+      ...POSTGRES_POOL_CONFIG_DEFAULTS,
       ssl: buildPostgresSslConfig(dbUrl)
     });
     pgPool.on("error", (err) => {
@@ -861,134 +956,150 @@ async function ensurePostgresVaultSchema(pool) {
   if (pgSchemaInitialized) return;
   if (!pgSchemaPromise) {
     pgSchemaPromise = (async () => {
+      const checkRes = await pool.query(
+        `SELECT COUNT(*)::int AS existing_count
+         FROM unnest($1::text[]) AS tbl(name)
+         WHERE COALESCE(to_regclass('public.' || tbl.name), to_regclass(tbl.name)) IS NOT NULL`,
+        [REQUIRED_POSTGRES_TABLES]
+      );
+      const existingCount = Number(checkRes?.rows?.[0]?.existing_count ?? 0);
+      if (existingCount >= REQUIRED_POSTGRES_TABLES.length) {
+        pgSchemaInitialized = true;
+        return;
+      }
       await pool.query(`
-        CREATE TABLE IF NOT EXISTS thresh_tenant_vault (
-          tenant_id TEXT PRIMARY KEY,
-          encrypted_envelope TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE TABLE IF NOT EXISTS thresh_teams (
-          team_id TEXT PRIMARY KEY,
-          slug TEXT,
-          join_code TEXT,
-          org_type TEXT,
-          encrypted_doc TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_teams_slug
-          ON thresh_teams (slug);
-        CREATE INDEX IF NOT EXISTS idx_thresh_teams_join_code
-          ON thresh_teams (join_code);
-        CREATE TABLE IF NOT EXISTS thresh_team_members (
-          team_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          user_sid TEXT,
-          invited_email TEXT,
-          role TEXT NOT NULL,
-          status TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, membership_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_members_sid
-          ON thresh_team_members (user_sid);
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
-          ON thresh_team_members (invited_email);
-        CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
-          team_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          guardian_email TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, membership_id, guardian_email)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
-          ON thresh_team_guardian_emails (guardian_email);
-        CREATE TABLE IF NOT EXISTS thresh_audit_log (
-          id BIGSERIAL PRIMARY KEY,
-          event_id TEXT UNIQUE NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          team_id TEXT,
-          actor_sid TEXT,
-          action TEXT NOT NULL,
-          target_id TEXT,
-          metadata_json TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_audit_log_team_created
-          ON thresh_audit_log (team_id, created_at DESC);
-        CREATE TABLE IF NOT EXISTS thresh_rate_limits (
-          rate_key TEXT PRIMARY KEY,
-          window_start BIGINT NOT NULL,
-          request_count INTEGER NOT NULL,
-          expires_at BIGINT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_rate_limits_expires
-          ON thresh_rate_limits (expires_at);
-        CREATE TABLE IF NOT EXISTS thresh_funnel_events (
-          id BIGSERIAL PRIMARY KEY,
-          event_name TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          utm_source TEXT,
-          utm_medium TEXT,
-          utm_campaign TEXT,
-          utm_content TEXT,
-          src TEXT,
-          referrer_host TEXT,
-          landing_path TEXT,
-          role TEXT,
-          tier TEXT
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_created
-          ON thresh_funnel_events (created_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_name_created
-          ON thresh_funnel_events (event_name, created_at DESC);
-        CREATE TABLE IF NOT EXISTS thresh_stripe_events (
-          event_id TEXT PRIMARY KEY,
-          event_type TEXT NOT NULL,
-          team_id TEXT,
-          customer_id TEXT,
-          subscription_id TEXT,
-          status TEXT NOT NULL DEFAULT 'PROCESSED',
-          processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_customer
-          ON thresh_stripe_events (customer_id);
-        CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_subscription
-          ON thresh_stripe_events (subscription_id);
-        CREATE TABLE IF NOT EXISTS thresh_team_events (
-          team_id TEXT NOT NULL,
-          event_id TEXT NOT NULL,
-          date_iso TEXT NOT NULL,
-          event_type TEXT NOT NULL,
-          encrypted_payload TEXT NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, event_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_events_team_date
-          ON thresh_team_events (team_id, date_iso);
-        CREATE TABLE IF NOT EXISTS thresh_team_event_rsvps (
-          team_id TEXT NOT NULL,
-          event_id TEXT NOT NULL,
-          membership_id TEXT NOT NULL,
-          status TEXT NOT NULL,
-          travel_mode TEXT,
-          note TEXT,
-          updated_by_role TEXT NOT NULL,
-          updated_by_sid TEXT,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          PRIMARY KEY (team_id, event_id, membership_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_event_rsvps_event
-          ON thresh_team_event_rsvps (team_id, event_id);
-        CREATE TABLE IF NOT EXISTS thresh_team_messages (
-          team_id TEXT NOT NULL,
-          message_id TEXT NOT NULL,
-          channel_id TEXT NOT NULL,
-          event_id TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          encrypted_payload TEXT NOT NULL,
-          PRIMARY KEY (team_id, message_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_thresh_team_messages_channel_created
-          ON thresh_team_messages (team_id, channel_id, created_at DESC);
+        DO $$
+        BEGIN
+          SET LOCAL lock_timeout = '10000ms';
+          PERFORM pg_advisory_xact_lock(hashtext('meetready_schema_bootstrap_v1'));
+          CREATE TABLE IF NOT EXISTS thresh_tenant_vault (
+            tenant_id TEXT PRIMARY KEY,
+            encrypted_envelope TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS thresh_teams (
+            team_id TEXT PRIMARY KEY,
+            slug TEXT,
+            join_code TEXT,
+            org_type TEXT,
+            encrypted_doc TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_teams_slug
+            ON thresh_teams (slug);
+          CREATE INDEX IF NOT EXISTS idx_thresh_teams_join_code
+            ON thresh_teams (join_code);
+          CREATE TABLE IF NOT EXISTS thresh_team_members (
+            team_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            user_sid TEXT,
+            invited_email TEXT,
+            role TEXT NOT NULL,
+            status TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, membership_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_members_sid
+            ON thresh_team_members (user_sid);
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
+            ON thresh_team_members (invited_email);
+          CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
+            team_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            guardian_email TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, membership_id, guardian_email)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
+            ON thresh_team_guardian_emails (guardian_email);
+          CREATE TABLE IF NOT EXISTS thresh_audit_log (
+            id BIGSERIAL PRIMARY KEY,
+            event_id TEXT UNIQUE NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            team_id TEXT,
+            actor_sid TEXT,
+            action TEXT NOT NULL,
+            target_id TEXT,
+            metadata_json TEXT NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_audit_log_team_created
+            ON thresh_audit_log (team_id, created_at DESC);
+          CREATE TABLE IF NOT EXISTS thresh_rate_limits (
+            rate_key TEXT PRIMARY KEY,
+            window_start BIGINT NOT NULL,
+            request_count INTEGER NOT NULL,
+            expires_at BIGINT NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_rate_limits_expires
+            ON thresh_rate_limits (expires_at);
+          CREATE TABLE IF NOT EXISTS thresh_funnel_events (
+            id BIGSERIAL PRIMARY KEY,
+            event_name TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            utm_source TEXT,
+            utm_medium TEXT,
+            utm_campaign TEXT,
+            utm_content TEXT,
+            src TEXT,
+            referrer_host TEXT,
+            landing_path TEXT,
+            role TEXT,
+            tier TEXT
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_created
+            ON thresh_funnel_events (created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_thresh_funnel_events_name_created
+            ON thresh_funnel_events (event_name, created_at DESC);
+          CREATE TABLE IF NOT EXISTS thresh_stripe_events (
+            event_id TEXT PRIMARY KEY,
+            event_type TEXT NOT NULL,
+            team_id TEXT,
+            customer_id TEXT,
+            subscription_id TEXT,
+            status TEXT NOT NULL DEFAULT 'PROCESSED',
+            processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_customer
+            ON thresh_stripe_events (customer_id);
+          CREATE INDEX IF NOT EXISTS idx_thresh_stripe_events_subscription
+            ON thresh_stripe_events (subscription_id);
+          CREATE TABLE IF NOT EXISTS thresh_team_events (
+            team_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            date_iso TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            encrypted_payload TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, event_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_events_team_date
+            ON thresh_team_events (team_id, date_iso);
+          CREATE TABLE IF NOT EXISTS thresh_team_event_rsvps (
+            team_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            membership_id TEXT NOT NULL,
+            status TEXT NOT NULL,
+            travel_mode TEXT,
+            note TEXT,
+            updated_by_role TEXT NOT NULL,
+            updated_by_sid TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (team_id, event_id, membership_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_event_rsvps_event
+            ON thresh_team_event_rsvps (team_id, event_id);
+          CREATE TABLE IF NOT EXISTS thresh_team_messages (
+            team_id TEXT NOT NULL,
+            message_id TEXT NOT NULL,
+            channel_id TEXT NOT NULL,
+            event_id TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            encrypted_payload TEXT NOT NULL,
+            PRIMARY KEY (team_id, message_id)
+          );
+          CREATE INDEX IF NOT EXISTS idx_thresh_team_messages_channel_created
+            ON thresh_team_messages (team_id, channel_id, created_at DESC);
+        END $$;
       `);
       pgSchemaInitialized = true;
     })().catch((err) => {
@@ -1047,7 +1158,7 @@ async function findTeamIdsForUserPostgresAsync(userSid, email) {
       res = await runner.query(
         `SELECT team_id FROM thresh_team_members WHERE user_sid = ANY($1::text[])
          UNION
-         SELECT team_id FROM thresh_team_members WHERE LOWER(invited_email) = $2`,
+         SELECT team_id FROM thresh_team_members WHERE invited_email = $2`,
         [sids, cleanEmail]
       );
     } else if (sids.length > 0) {
@@ -1057,7 +1168,7 @@ async function findTeamIdsForUserPostgresAsync(userSid, email) {
       );
     } else {
       res = await runner.query(
-        `SELECT DISTINCT team_id FROM thresh_team_members WHERE LOWER(invited_email) = $1`,
+        `SELECT DISTINCT team_id FROM thresh_team_members WHERE invited_email = $1`,
         [cleanEmail]
       );
     }
@@ -1425,10 +1536,89 @@ async function deleteTenantVault(tenantId) {
     warnServerFallback("vault:local-unlink", err);
   }
 }
+function escapeSqlLikePattern(raw) {
+  return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+async function deleteTenantVaultsMatchingPrefixAsync(prefixes, predicate) {
+  const safePrefixes = Array.from(
+    new Set(
+      (prefixes || []).map((p) => {
+        try {
+          return sanitizeTenantId(p);
+        } catch {
+          return "";
+        }
+      }).filter(Boolean)
+    )
+  );
+  if (safePrefixes.length === 0) return [];
+  const matchedIds = /* @__PURE__ */ new Set();
+  const seenCandidates = /* @__PURE__ */ new Map();
+  const txClient = getActivePgTxClient();
+  const pool = getPostgresPool();
+  if (txClient || pool) {
+    try {
+      if (!txClient && pool) {
+        await ensurePostgresVaultSchema(pool);
+      }
+      const runner = txClient || pool;
+      const likePatterns = safePrefixes.map((p) => `${escapeSqlLikePattern(p)}%`);
+      const whereClause = likePatterns.map((_p, idx) => `tenant_id LIKE $${idx + 1} ESCAPE '\\'`).join(" OR ");
+      const res = await runner.query(
+        `SELECT tenant_id, encrypted_envelope FROM thresh_tenant_vault WHERE ${whereClause}`,
+        likePatterns
+      );
+      for (const row of res.rows) {
+        const decrypted = decryptJsonFromVault(row.encrypted_envelope);
+        if (decrypted !== null) {
+          seenCandidates.set(row.tenant_id, decrypted);
+        }
+      }
+    } catch (err) {
+      warnServerFallback("vault:prefix-scan-postgres", err);
+      if (txClient) throw err;
+    }
+  }
+  for (const [k, entry] of memoryVaultCache.entries()) {
+    if (!seenCandidates.has(k) && safePrefixes.some((p) => k.startsWith(p))) {
+      seenCandidates.set(k, entry.value);
+    }
+  }
+  try {
+    const tmpFiles = fs2.readdirSync("/tmp");
+    const filePrefixBase = "thresh-vault-";
+    for (const fileName of tmpFiles) {
+      if (!fileName.startsWith(filePrefixBase) || !fileName.endsWith(".enc")) continue;
+      const tenantId = fileName.slice(filePrefixBase.length, -4);
+      if (!tenantId || seenCandidates.has(tenantId)) continue;
+      if (!safePrefixes.some((p) => tenantId.startsWith(p))) continue;
+      try {
+        const raw = fs2.readFileSync(`/tmp/${fileName}`, "utf8").trim();
+        const decrypted = decryptJsonFromVault(raw);
+        if (decrypted !== null) {
+          seenCandidates.set(tenantId, decrypted);
+        }
+      } catch {
+      }
+    }
+  } catch {
+  }
+  for (const [tenantId, payload] of seenCandidates.entries()) {
+    try {
+      if (predicate(payload, tenantId)) {
+        matchedIds.add(tenantId);
+      }
+    } catch {
+    }
+  }
+  for (const tenantId of matchedIds) {
+    await deleteTenantVault(tenantId).catch(() => void 0);
+  }
+  return Array.from(matchedIds);
+}
 var vaultOperationQueues = /* @__PURE__ */ new Map();
 var activeVaultLocks = new AsyncLocalStorage();
-async function withVaultLock(tenantId, fn) {
-  const safeId = sanitizeTenantId(tenantId);
+function withLocalVaultMutex(safeId, fn) {
   const held = activeVaultLocks.getStore();
   if (held && held.has(safeId)) {
     return fn();
@@ -1440,13 +1630,61 @@ async function withVaultLock(tenantId, fn) {
     return activeVaultLocks.run(nextHeld, fn);
   });
   vaultOperationQueues.set(safeId, next);
-  try {
-    return await next;
-  } finally {
+  return next.finally(() => {
     if (vaultOperationQueues.get(safeId) === next) {
       vaultOperationQueues.delete(safeId);
     }
+  });
+}
+function shouldUseDistributedVaultLock(rawKey, safeId) {
+  return safeId === "teams_index_v1" || safeId === "deleted_users_tombstones_v1" || safeId === "email_account_directory_v1" || rawKey.startsWith("public_meet:") || rawKey.startsWith("public_field_pass:") || safeId.startsWith("public_meet") || safeId.startsWith("public_field_pass") || safeId.startsWith("user_") || safeId.startsWith("athlete_state_");
+}
+async function withDistributedVaultLock(lockKey, fn, advisorySeed) {
+  const safeId = sanitizeTenantId(lockKey);
+  const effectiveSeed = String(advisorySeed || safeId).slice(0, 128);
+  return withLocalVaultMutex(safeId, async () => {
+    const existingTxState = getActivePgTxState();
+    if (existingTxState) {
+      await existingTxState.client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        effectiveSeed
+      ]);
+      return fn();
+    }
+    const pool = getPostgresPool();
+    if (!pool || typeof pool.connect !== "function") {
+      return fn();
+    }
+    await ensurePostgresVaultSchema(pool);
+    const client = await pool.connect();
+    const txState = {
+      client,
+      pendingVaultWrites: /* @__PURE__ */ new Map(),
+      pendingVaultDeletes: /* @__PURE__ */ new Set(),
+      touchedKeys: /* @__PURE__ */ new Set()
+    };
+    try {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL lock_timeout = '4000ms'");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [effectiveSeed]);
+      const result = await pgTxContext.run(txState, fn);
+      await client.query("COMMIT");
+      flushPgTxCacheState(txState);
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => void 0);
+      invalidatePgTxTouchedKeys(txState);
+      throw err;
+    } finally {
+      client.release();
+    }
+  });
+}
+async function withVaultLock(tenantId, fn) {
+  const safeId = sanitizeTenantId(tenantId);
+  if (shouldUseDistributedVaultLock(tenantId, safeId)) {
+    return withDistributedVaultLock(safeId, fn, safeId);
   }
+  return withLocalVaultMutex(safeId, fn);
 }
 async function runNormalizedTeamSyncStatements(runner, safeTeamId, metadata, envelope, members) {
   await runner.query(
@@ -1592,38 +1830,7 @@ async function syncNormalizedTeamPostgresAsync(teamId, metadata, docPayload, mem
 async function withTeamRowLock(teamId, fn) {
   const safeTeamId = sanitizeTenantId(teamId);
   const lockKey = `team_doc_${safeTeamId.slice(0, 40)}`;
-  return withVaultLock(lockKey, async () => {
-    const existingTxState = getActivePgTxState();
-    if (existingTxState) {
-      await existingTxState.client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [safeTeamId]);
-      return fn();
-    }
-    const pool = getPostgresPool();
-    if (!pool) return fn();
-    await ensurePostgresVaultSchema(pool);
-    const client = await pool.connect();
-    const txState = {
-      client,
-      pendingVaultWrites: /* @__PURE__ */ new Map(),
-      pendingVaultDeletes: /* @__PURE__ */ new Set(),
-      touchedKeys: /* @__PURE__ */ new Set()
-    };
-    try {
-      await client.query("BEGIN");
-      await client.query("SET LOCAL lock_timeout = '4000ms'");
-      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [safeTeamId]);
-      const result = await pgTxContext.run(txState, fn);
-      await client.query("COMMIT");
-      flushPgTxCacheState(txState);
-      return result;
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => void 0);
-      invalidatePgTxTouchedKeys(txState);
-      throw err;
-    } finally {
-      client.release();
-    }
-  });
+  return withDistributedVaultLock(lockKey, fn, safeTeamId);
 }
 var MAX_LOCAL_AUDIT_ENTRIES = 500;
 function auditVaultKey(teamId) {
@@ -1639,24 +1846,20 @@ async function appendAuditLogAsync(params) {
     ...params.targetId ? { targetId: String(params.targetId).slice(0, 96) } : {},
     metadata: params.metadata || {}
   };
-  const key = auditVaultKey(entry.teamId);
-  await withVaultLock(key, async () => {
-    const existing = await loadTenantVaultAsync(key, []);
-    const next = [...existing, entry].slice(-MAX_LOCAL_AUDIT_ENTRIES);
-    await saveTenantVaultAsync(key, next);
-  });
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
+  let persistedToPostgresAuditTable = false;
   if (txClient || pool) {
     try {
       if (!txClient && pool) {
         await ensurePostgresVaultSchema(pool);
       }
       const queryRunner = txClient || pool;
-      await queryRunner.query(
+      const insertRes = await queryRunner.query(
         `INSERT INTO thresh_audit_log (event_id, created_at, team_id, actor_sid, action, target_id, metadata_json)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (event_id) DO NOTHING`,
+         ON CONFLICT (event_id) DO NOTHING
+         RETURNING event_id`,
         [
           entry.eventId,
           entry.createdAt,
@@ -1667,10 +1870,19 @@ async function appendAuditLogAsync(params) {
           JSON.stringify(entry.metadata)
         ]
       );
+      persistedToPostgresAuditTable = Array.isArray(insertRes?.rows) && insertRes.rows.length > 0;
     } catch (err) {
       warnServerFallback("audit:postgres-insert", err);
       throw err;
     }
+  }
+  if (!persistedToPostgresAuditTable) {
+    const key = auditVaultKey(entry.teamId);
+    await withVaultLock(key, async () => {
+      const existing = await loadTenantVaultAsync(key, []);
+      const next = [...existing, entry].slice(-MAX_LOCAL_AUDIT_ENTRIES);
+      await saveTenantVaultAsync(key, next);
+    });
   }
   return entry;
 }
@@ -1756,9 +1968,6 @@ async function consumeRateLimitPostgresAsync(key, limit, windowMs) {
     const count = Number(res.rows[0].request_count);
     const expiresAt = Number(res.rows[0].expires_at);
     const allowed = count <= limit;
-    if (!txClient && pool && Math.random() < 0.02) {
-      void pool.query("DELETE FROM thresh_rate_limits WHERE expires_at <= $1", [now]).catch(() => void 0);
-    }
     return {
       allowed,
       retryAfterSecs: allowed ? 0 : Math.max(1, Math.ceil((expiresAt - now) / 1e3)),
@@ -1774,14 +1983,38 @@ async function deleteTeamPostgresRowsAsync(teamId) {
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
   if (!txClient && !pool) return;
+  const teamVaultKeys = Array.from(
+    new Set(
+      [
+        `team_doc_${safeTeamId.slice(0, 40)}`,
+        `team_doc_${safeTeamId}`,
+        `team_events_${safeTeamId}`,
+        `team_rsvps_${safeTeamId}`,
+        `audit_log_${safeTeamId.slice(0, 40)}`,
+        `audit_log_${safeTeamId}`,
+        `team_field_logs_${safeTeamId.slice(0, 48)}`,
+        `team_field_logs_${safeTeamId}`,
+        `team_parent_email_subs_${safeTeamId.slice(0, 40)}`,
+        `team_parent_email_subs_${safeTeamId}`
+      ].map((k) => sanitizeTenantId(k))
+    )
+  );
   try {
     if (!txClient && pool) {
       await ensurePostgresVaultSchema(pool);
     }
     const runner = txClient || pool;
+    await runner.query("DELETE FROM thresh_team_guardian_emails WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_team_event_rsvps WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_team_events WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_team_messages WHERE team_id = $1", [safeTeamId]);
     await runner.query("DELETE FROM thresh_team_members WHERE team_id = $1", [safeTeamId]);
-    await runner.query("DELETE FROM thresh_teams WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_stripe_events WHERE team_id = $1", [safeTeamId]);
     await runner.query("DELETE FROM thresh_audit_log WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_teams WHERE team_id = $1", [safeTeamId]);
+    await runner.query("DELETE FROM thresh_tenant_vault WHERE tenant_id = ANY($1::text[])", [
+      teamVaultKeys
+    ]);
   } catch (err) {
     warnServerFallback("vault:delete-team-postgres", err);
     if (txClient) throw err;
@@ -1813,11 +2046,34 @@ async function deleteMemberPostgresRowsAsync(params) {
       await ensurePostgresVaultSchema(pool);
     }
     const runner = txClient || pool;
-    if (safeTeamId && membershipIds.length > 0) {
-      await runner.query(
-        "DELETE FROM thresh_team_members WHERE team_id = $1 AND membership_id = ANY($2::text[])",
-        [safeTeamId, membershipIds]
-      );
+    if (membershipIds.length > 0) {
+      if (safeTeamId) {
+        await runner.query(
+          "DELETE FROM thresh_team_guardian_emails WHERE team_id = $1 AND membership_id = ANY($2::text[])",
+          [safeTeamId, membershipIds]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_event_rsvps WHERE team_id = $1 AND membership_id = ANY($2::text[])",
+          [safeTeamId, membershipIds]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_members WHERE team_id = $1 AND membership_id = ANY($2::text[])",
+          [safeTeamId, membershipIds]
+        );
+      } else {
+        await runner.query(
+          "DELETE FROM thresh_team_guardian_emails WHERE membership_id = ANY($1::text[])",
+          [membershipIds]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_event_rsvps WHERE membership_id = ANY($1::text[])",
+          [membershipIds]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_members WHERE membership_id = ANY($1::text[])",
+          [membershipIds]
+        );
+      }
     }
     if (auditTargetIds.length > 0) {
       if (safeTeamId) {
@@ -1850,6 +2106,27 @@ async function deleteMemberPostgresRowsAsync(params) {
     if (userSids.length > 0) {
       if (safeTeamId) {
         await runner.query(
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE team_id = $1
+             AND membership_id IN (
+               SELECT membership_id FROM thresh_team_members
+               WHERE team_id = $1 AND user_sid = ANY($2::text[])
+             )`,
+          [safeTeamId, userSids]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE team_id = $1
+             AND (
+               updated_by_sid = ANY($2::text[])
+               OR membership_id IN (
+                 SELECT membership_id FROM thresh_team_members
+                 WHERE team_id = $1 AND user_sid = ANY($2::text[])
+               )
+             )`,
+          [safeTeamId, userSids]
+        );
+        await runner.query(
           "DELETE FROM thresh_team_members WHERE team_id = $1 AND user_sid = ANY($2::text[])",
           [safeTeamId, userSids]
         );
@@ -1860,6 +2137,23 @@ async function deleteMemberPostgresRowsAsync(params) {
           [safeTeamId, userSids]
         );
       } else {
+        await runner.query(
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE (team_id, membership_id) IN (
+             SELECT team_id, membership_id FROM thresh_team_members
+             WHERE user_sid = ANY($1::text[])
+           )`,
+          [userSids]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE updated_by_sid = ANY($1::text[])
+              OR (team_id, membership_id) IN (
+                SELECT team_id, membership_id FROM thresh_team_members
+                WHERE user_sid = ANY($1::text[])
+              )`,
+          [userSids]
+        );
         await runner.query(
           "DELETE FROM thresh_team_members WHERE user_sid = ANY($1::text[])",
           [userSids]
@@ -1875,12 +2169,50 @@ async function deleteMemberPostgresRowsAsync(params) {
     if (emails.length > 0) {
       if (safeTeamId) {
         await runner.query(
-          "DELETE FROM thresh_team_members WHERE team_id = $1 AND LOWER(invited_email) = ANY($2::text[])",
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE team_id = $1
+             AND (
+               guardian_email = ANY($2::text[])
+               OR membership_id IN (
+                 SELECT membership_id FROM thresh_team_members
+                 WHERE team_id = $1 AND invited_email = ANY($2::text[])
+               )
+             )`,
+          [safeTeamId, emails]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE team_id = $1
+             AND membership_id IN (
+               SELECT membership_id FROM thresh_team_members
+               WHERE team_id = $1 AND invited_email = ANY($2::text[])
+             )`,
+          [safeTeamId, emails]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_members WHERE team_id = $1 AND invited_email = ANY($2::text[])",
           [safeTeamId, emails]
         );
       } else {
         await runner.query(
-          "DELETE FROM thresh_team_members WHERE LOWER(invited_email) = ANY($1::text[])",
+          `DELETE FROM thresh_team_guardian_emails
+           WHERE guardian_email = ANY($1::text[])
+              OR (team_id, membership_id) IN (
+                SELECT team_id, membership_id FROM thresh_team_members
+                WHERE invited_email = ANY($1::text[])
+              )`,
+          [emails]
+        );
+        await runner.query(
+          `DELETE FROM thresh_team_event_rsvps
+           WHERE (team_id, membership_id) IN (
+             SELECT team_id, membership_id FROM thresh_team_members
+             WHERE invited_email = ANY($1::text[])
+           )`,
+          [emails]
+        );
+        await runner.query(
+          "DELETE FROM thresh_team_members WHERE invited_email = ANY($1::text[])",
           [emails]
         );
       }
@@ -3727,16 +4059,24 @@ function loadGarminSession(dataDir, scopeKey) {
     if (fs3.existsSync(filePath)) {
       const raw = fs3.readFileSync(filePath, "utf-8");
       const parsed = JSON.parse(raw);
-      saveTenantVaultSync(vaultTenantKey, parsed);
-      fs3.unlinkSync(filePath);
+      void (async () => {
+        try {
+          await saveTenantVaultAsync(vaultTenantKey, parsed);
+          try {
+            fs3.unlinkSync(filePath);
+          } catch {
+          }
+        } catch {
+        }
+      })();
       return parsed;
     }
   } catch {
   }
   return null;
 }
-function saveGarminSession(_dataDir, scopeKey, session) {
-  saveTenantVaultSync(`garmin_${scopeKey}`, session);
+async function saveGarminSession(_dataDir, scopeKey, session) {
+  await saveTenantVaultAsync(`garmin_${scopeKey}`, session);
 }
 async function saveGarminSessionAsync(_dataDir, scopeKey, session) {
   await saveTenantVaultAsync(`garmin_${scopeKey}`, session);
@@ -5265,6 +5605,7 @@ async function tryUpstashRateLimitAsync(key, limit, windowMs) {
       },
       body: JSON.stringify([
         ["INCR", redisKey],
+        ["PEXPIRE", redisKey, windowMs, "NX"],
         ["PTTL", redisKey]
       ]),
       signal: AbortSignal.timeout(1500)
@@ -5277,17 +5618,36 @@ async function tryUpstashRateLimitAsync(key, limit, windowMs) {
       return null;
     }
     const count = Number(rows[0]?.result);
-    let ttlMs = Number(rows[1]?.result);
     if (!Number.isFinite(count) || count <= 0) {
       return null;
     }
-    if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
-      ttlMs = windowMs;
-      await fetch(`${restUrl}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${restToken}` },
-        signal: AbortSignal.timeout(1e3)
-      }).catch(() => void 0);
+    let ttlMs;
+    if (rows.length >= 3) {
+      if (rows[1]?.error) {
+        const rawTtl = Number(rows[2]?.result);
+        if (!Number.isFinite(rawTtl) || rawTtl <= 0) {
+          const repairResp = await fetch(
+            `${restUrl}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${restToken}` },
+              signal: AbortSignal.timeout(1e3)
+            }
+          );
+          if (!repairResp.ok) {
+            return null;
+          }
+          ttlMs = windowMs;
+        } else {
+          ttlMs = rawTtl;
+        }
+      } else {
+        const rawTtl = Number(rows[2]?.result);
+        ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : windowMs;
+      }
+    } else {
+      const rawTtl = Number(rows[1]?.result);
+      ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : windowMs;
     }
     const allowed = count <= limit;
     return {
@@ -5321,8 +5681,81 @@ async function checkDistributedRateLimitAsync(key, limit = 20, windowMs = 6e4) {
 
 // server/observability.ts
 import crypto4 from "crypto";
+var APP_VERSION = "2.1.0";
+var SENTRY_FLUSH_TIMEOUT_MS = 1500;
+var SLOW_REQUEST_THRESHOLD_MS = 2e3;
+function getMeetReadyRelease() {
+  const override = process.env.SENTRY_RELEASE?.trim();
+  if (override) return override;
+  return `meetready@${APP_VERSION}`;
+}
 function sanitizeTelemetryString(raw, maxLen = 300) {
-  return String(raw || "").replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, "$1[REDACTED]").replace(/([?&](?:token|code|secret|key|t)=)[^&\s]+/gi, "$1[REDACTED]").slice(0, maxLen);
+  return String(raw || "").replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[REDACTED_JWT]").replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, "$1[REDACTED]").replace(
+    /([?&](?:token|code|secret|key|t|password|passwd|auth|cookie|sig|signature)=)[^&\s]+/gi,
+    "$1[REDACTED]"
+  ).replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]").replace(/((?:cookie|authorization|x-api-key)\s*[:=]\s*)[^\r\n;]+/gi, "$1[REDACTED]").slice(0, maxLen);
+}
+function sanitizeMeta(meta = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(meta)) {
+    if (v === void 0 || v === null) continue;
+    const cleanKey = String(k).replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 64);
+    if (!cleanKey) continue;
+    if (typeof v === "string") {
+      out[cleanKey] = sanitizeTelemetryString(v, 240);
+    } else if (typeof v === "number" && Number.isFinite(v)) {
+      out[cleanKey] = v;
+    } else if (typeof v === "boolean") {
+      out[cleanKey] = v;
+    }
+  }
+  return out;
+}
+function parseStackFramesForSentry(rawStack) {
+  if (!rawStack || typeof rawStack !== "string") return [];
+  const lines = rawStack.split("\n").slice(0, 30);
+  const frames = [];
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const line = sanitizeTelemetryString(trimmed, 240);
+    const v8Match = /^at\s+(?:(.+?)\s+\()?(.+?):(\d+):(\d+)\)?$/.exec(line);
+    if (v8Match) {
+      frames.push({
+        function: sanitizeTelemetryString(v8Match[1] || "<anonymous>", 120),
+        filename: sanitizeTelemetryString(v8Match[2] || "<unknown>", 180),
+        lineno: Number(v8Match[3]) || void 0,
+        colno: Number(v8Match[4]) || void 0
+      });
+      continue;
+    }
+    const safariMatch = /^([^@]*)@(.+?):(\d+):(\d+)$/.exec(line);
+    if (safariMatch) {
+      frames.push({
+        function: sanitizeTelemetryString(safariMatch[1] || "<anonymous>", 120),
+        filename: sanitizeTelemetryString(safariMatch[2] || "<unknown>", 180),
+        lineno: Number(safariMatch[3]) || void 0,
+        colno: Number(safariMatch[4]) || void 0
+      });
+      continue;
+    }
+    if (line.startsWith("at ")) {
+      frames.push({
+        function: sanitizeTelemetryString(line.slice(3), 120),
+        filename: "<native>"
+      });
+    }
+  }
+  return frames.reverse();
+}
+function extractRequestId(req) {
+  if (req) {
+    const rawHeader = req.headers?.["x-vercel-id"] || req.headers?.["x-request-id"];
+    const candidate = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    const cleaned = String(candidate || "").trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 96);
+    if (cleaned) return cleaned;
+  }
+  return crypto4.randomUUID();
 }
 function parseSentryDsn(rawDsn) {
   const trimmed = String(rawDsn || "").trim();
@@ -5345,44 +5778,135 @@ function parseSentryDsn(rawDsn) {
   }
 }
 async function postSentryEvent(dsn, eventPayload) {
+  let timer;
   try {
-    await fetch(dsn.storeUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${dsn.publicKey}, sentry_client=meetready-server/2.1`
-      },
-      body: JSON.stringify(eventPayload),
-      signal: AbortSignal.timeout(2e3)
-    });
+    const resp = await Promise.race([
+      fetch(dsn.storeUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${dsn.publicKey}, sentry_client=meetready-server/${APP_VERSION}`
+        },
+        body: JSON.stringify(eventPayload),
+        signal: AbortSignal.timeout(SENTRY_FLUSH_TIMEOUT_MS)
+      }),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), SENTRY_FLUSH_TIMEOUT_MS);
+        if (typeof timer.unref === "function") timer.unref();
+      })
+    ]);
+    return Boolean(resp && resp.ok);
   } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
-function shouldSuppressConsoleTelemetry() {
-  return process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+function logStructuredError(scope, errOrMessage, meta = {}) {
+  const errName = errOrMessage instanceof Error ? errOrMessage.name : "Error";
+  const rawMessage = errOrMessage instanceof Error ? errOrMessage.message : typeof errOrMessage === "string" ? errOrMessage : "Unknown server error";
+  const cleanStack = errOrMessage instanceof Error && errOrMessage.stack ? sanitizeTelemetryString(errOrMessage.stack, 1400) : void 0;
+  const entry = {
+    level: "error",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    release: getMeetReadyRelease(),
+    scope: sanitizeTelemetryString(scope || "server", 80),
+    errorName: sanitizeTelemetryString(errName, 80),
+    message: sanitizeTelemetryString(rawMessage, 400),
+    ...cleanStack ? { stack: cleanStack } : {},
+    ...sanitizeMeta(meta)
+  };
+  console.error(JSON.stringify(entry));
+  return entry;
+}
+function logStructuredWarning(scope, message, meta = {}) {
+  const entry = {
+    level: "warning",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    release: getMeetReadyRelease(),
+    scope: sanitizeTelemetryString(scope || "server", 80),
+    message: sanitizeTelemetryString(message, 400),
+    ...sanitizeMeta(meta)
+  };
+  console.warn(JSON.stringify(entry));
+  return entry;
+}
+function logStructuredInfo(scope, message, meta = {}) {
+  const entry = {
+    level: "info",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    release: getMeetReadyRelease(),
+    scope: sanitizeTelemetryString(scope || "server", 80),
+    message: sanitizeTelemetryString(message, 400),
+    ...sanitizeMeta(meta)
+  };
+  console.info(JSON.stringify(entry));
+  return entry;
+}
+function logStructuredRequest(info) {
+  const cleanPath = sanitizeTelemetryString(String(info.path || "/").split("?")[0], 180);
+  const isError = info.statusCode >= 500;
+  const entry = {
+    level: isError ? "error" : "warning",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    release: getMeetReadyRelease(),
+    scope: "http-request",
+    requestId: sanitizeTelemetryString(info.requestId || "", 96),
+    method: sanitizeTelemetryString(info.method || "GET", 16),
+    path: cleanPath,
+    statusCode: info.statusCode,
+    durationMs: Math.max(0, Math.round(info.durationMs)),
+    slow: Boolean(info.slow || info.durationMs > SLOW_REQUEST_THRESHOLD_MS)
+  };
+  if (isError) {
+    console.error(JSON.stringify(entry));
+  } else {
+    console.warn(JSON.stringify(entry));
+  }
+  return entry;
+}
+function requestObservabilityMiddleware(req, res, next) {
+  const requestId = extractRequestId(req);
+  req.requestId = requestId;
+  res.locals.requestId = requestId;
+  if (!res.headersSent) {
+    res.setHeader("X-Request-Id", requestId);
+  }
+  const startedAt = Date.now();
+  res.on("finish", () => {
+    const durationMs = Date.now() - startedAt;
+    if (res.statusCode >= 500 || durationMs > SLOW_REQUEST_THRESHOLD_MS) {
+      logStructuredRequest({
+        requestId,
+        method: req.method,
+        path: req.path || req.url || "/",
+        statusCode: res.statusCode,
+        durationMs,
+        slow: durationMs > SLOW_REQUEST_THRESHOLD_MS
+      });
+    }
+  });
+  next();
 }
 async function captureServerException(err, context = {}) {
   const errName = err instanceof Error ? err.name : "Error";
   const errMsg = sanitizeTelemetryString(
     err instanceof Error ? err.message : typeof err === "string" ? err : "Unknown server error"
   );
+  const rawStack = err instanceof Error ? err.stack : void 0;
+  const cleanStack = rawStack ? sanitizeTelemetryString(rawStack, 2e3) : void 0;
+  const stackFrames = parseStackFramesForSentry(rawStack);
   const cleanPath = context.path ? sanitizeTelemetryString(context.path.split("?")[0], 160) : void 0;
   const scope = sanitizeTelemetryString(context.scope || "server", 80);
+  const requestId = context.requestId ? sanitizeTelemetryString(context.requestId, 96) : void 0;
   const timestamp = (/* @__PURE__ */ new Date()).toISOString();
-  if (!shouldSuppressConsoleTelemetry()) {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        timestamp,
-        scope,
-        ...context.method ? { method: context.method } : {},
-        ...cleanPath ? { path: cleanPath } : {},
-        ...typeof context.statusCode === "number" ? { statusCode: context.statusCode } : {},
-        errorName: errName,
-        message: errMsg
-      })
-    );
-  }
+  const release = getMeetReadyRelease();
+  logStructuredError(scope, err, {
+    ...context.method ? { method: context.method } : {},
+    ...cleanPath ? { path: cleanPath } : {},
+    ...typeof context.statusCode === "number" ? { statusCode: context.statusCode } : {},
+    ...requestId ? { requestId } : {}
+  });
   const dsn = parseSentryDsn(process.env.SENTRY_DSN);
   if (!dsn) return;
   await postSentryEvent(dsn, {
@@ -5390,6 +5914,7 @@ async function captureServerException(err, context = {}) {
     timestamp,
     level: "error",
     platform: "node",
+    release,
     server_name: "meetready-api",
     environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "development",
     message: `${scope}: ${errMsg}`,
@@ -5397,13 +5922,74 @@ async function captureServerException(err, context = {}) {
       scope,
       ...context.method ? { method: context.method } : {},
       ...cleanPath ? { path: cleanPath } : {},
-      ...typeof context.statusCode === "number" ? { statusCode: String(context.statusCode) } : {}
+      ...typeof context.statusCode === "number" ? { statusCode: String(context.statusCode) } : {},
+      ...requestId ? { requestId } : {}
+    },
+    ...requestId || cleanStack ? {
+      extra: {
+        ...requestId ? { requestId } : {},
+        ...cleanStack ? { stack: cleanStack } : {}
+      }
+    } : {},
+    exception: {
+      values: [
+        {
+          type: errName,
+          value: errMsg,
+          ...stackFrames.length > 0 ? { stacktrace: { frames: stackFrames } } : {}
+        }
+      ]
+    }
+  });
+}
+async function captureClientErrorEvent(payload, context = {}) {
+  const kind = payload.kind || "error";
+  const errName = sanitizeTelemetryString(payload.name || "ClientError", 80);
+  const errMsg = sanitizeTelemetryString(payload.message || "Client runtime error", 400);
+  const cleanStack = payload.stack ? sanitizeTelemetryString(payload.stack, 2e3) : void 0;
+  const cleanComponentStack = payload.componentStack ? sanitizeTelemetryString(payload.componentStack, 1200) : void 0;
+  const cleanRoute = payload.route ? sanitizeTelemetryString(String(payload.route).split("?")[0], 160) : void 0;
+  const requestId = context.requestId ? sanitizeTelemetryString(context.requestId, 96) : void 0;
+  const cleanUa = context.userAgent ? sanitizeTelemetryString(context.userAgent, 180) : void 0;
+  const release = payload.appVersion ? `meetready@${sanitizeTelemetryString(payload.appVersion, 32)}` : getMeetReadyRelease();
+  const timestamp = (/* @__PURE__ */ new Date()).toISOString();
+  logStructuredError("client-browser-error", `${errName}: ${errMsg}`, {
+    kind,
+    ...cleanRoute ? { route: cleanRoute } : {},
+    ...requestId ? { requestId } : {},
+    ...cleanUa ? { userAgent: cleanUa } : {},
+    ...cleanStack ? { stack: cleanStack } : {}
+  });
+  const dsn = parseSentryDsn(process.env.SENTRY_DSN);
+  if (!dsn) return;
+  const stackFrames = parseStackFramesForSentry(cleanStack);
+  await postSentryEvent(dsn, {
+    event_id: crypto4.randomBytes(16).toString("hex"),
+    timestamp,
+    level: "error",
+    platform: "javascript",
+    release,
+    server_name: "meetready-web",
+    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "development",
+    message: `client:${kind}: ${errMsg}`,
+    tags: {
+      scope: "client-browser-error",
+      kind,
+      ...cleanRoute ? { route: cleanRoute } : {},
+      ...requestId ? { requestId } : {}
+    },
+    extra: {
+      ...requestId ? { requestId } : {},
+      ...cleanUa ? { userAgent: cleanUa } : {},
+      ...cleanComponentStack ? { componentStack: cleanComponentStack } : {},
+      ...cleanStack ? { stack: cleanStack } : {}
     },
     exception: {
       values: [
         {
           type: errName,
-          value: errMsg
+          value: errMsg,
+          ...stackFrames.length > 0 ? { stacktrace: { frames: stackFrames } } : {}
         }
       ]
     }
@@ -6477,13 +7063,143 @@ import express2 from "express";
 
 // server/authService.ts
 import crypto5 from "crypto";
+
+// server/coppaGuard.ts
+var COPPA_UNDER_13_ERROR = "MeetReady accounts require athletes to be 13 or older (COPPA). Coaches can still time under-13 athletes watchlessly using Trackside Stopwatch without an athlete login.";
+var MINOR_DOB_DOWNGRADE_ERROR = "Minor birth date cannot be altered to an adult date directly.";
+function parseOptionalBirthYear(raw, nowYear) {
+  if (raw === void 0 || raw === null) {
+    return { provided: false, valid: true };
+  }
+  if (typeof raw === "string" && !raw.trim()) {
+    return { provided: false, valid: true };
+  }
+  const num = typeof raw === "number" ? raw : Number(String(raw).trim());
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 1920 || num > nowYear + 1) {
+    return { provided: true, valid: false };
+  }
+  return { provided: true, valid: true, value: num };
+}
+function validateCoppaAgeInput(input) {
+  const refDate = input.now instanceof Date ? input.now : input.now !== void 0 ? new Date(input.now) : /* @__PURE__ */ new Date();
+  const safeNow = Number.isNaN(refDate.getTime()) ? /* @__PURE__ */ new Date() : refDate;
+  const nowYear = safeNow.getUTCFullYear();
+  const existingTier = input.existingBirthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: input.existingBirthMonthYear, now: safeNow }) : null;
+  const hasRawBmy = input.birthMonthYear !== void 0 && input.birthMonthYear !== null && String(input.birthMonthYear).trim() !== "";
+  let normalizedBmy;
+  if (hasRawBmy) {
+    normalizedBmy = normalizeBirthMonthYear(String(input.birthMonthYear));
+    if (!normalizedBmy) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "Valid YYYY-MM birth month-year required.",
+        isUnder13: false,
+        isMinorU18: Boolean(existingTier?.isMinorU18),
+        ageTier: existingTier?.ageTier || "UNKNOWN"
+      };
+    }
+  }
+  const parsedYear = parseOptionalBirthYear(input.birthYear, nowYear);
+  if (parsedYear.provided && !parsedYear.valid) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: "Valid 4-digit birth year required.",
+      isUnder13: false,
+      isMinorU18: Boolean(existingTier?.isMinorU18),
+      ageTier: existingTier?.ageTier || "UNKNOWN"
+    };
+  }
+  if (normalizedBmy && parsedYear.value !== void 0) {
+    const bmyYear = Number(normalizedBmy.slice(0, 4));
+    if (bmyYear !== parsedYear.value) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "Birth year must match YYYY-MM birth month-year.",
+        isUnder13: false,
+        isMinorU18: Boolean(existingTier?.isMinorU18),
+        ageTier: existingTier?.ageTier || "UNKNOWN"
+      };
+    }
+  }
+  if (!normalizedBmy && parsedYear.value === void 0) {
+    if (input.required) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "Valid YYYY-MM birth month-year required.",
+        isUnder13: false,
+        isMinorU18: Boolean(existingTier?.isMinorU18),
+        ageTier: existingTier?.ageTier || "UNKNOWN"
+      };
+    }
+    return {
+      ok: true,
+      birthMonthYear: existingTier?.birthMonthYear,
+      birthYear: existingTier?.birthYear,
+      isUnder13: Boolean(existingTier?.isUnder13),
+      isMinorU18: Boolean(existingTier?.isMinorU18),
+      ageTier: existingTier?.ageTier || "UNKNOWN"
+    };
+  }
+  const effectiveBmy = normalizedBmy ?? (parsedYear.value !== void 0 ? `${parsedYear.value}-12` : void 0);
+  const incomingTier = resolveAthleteAgeTier({
+    birthMonthYear: effectiveBmy,
+    birthYear: parsedYear.value,
+    now: safeNow
+  });
+  if (incomingTier.isUnder13 || incomingTier.ageTier === "U13_COPPA") {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: COPPA_UNDER_13_ERROR,
+      birthMonthYear: effectiveBmy,
+      birthYear: incomingTier.birthYear,
+      isUnder13: true,
+      isMinorU18: true,
+      ageTier: "U13_COPPA"
+    };
+  }
+  if (existingTier?.isMinorU18 && incomingTier.ageTier === "ADULT_18_PLUS") {
+    return {
+      ok: false,
+      statusCode: 403,
+      error: MINOR_DOB_DOWNGRADE_ERROR,
+      birthMonthYear: existingTier.birthMonthYear,
+      birthYear: existingTier.birthYear,
+      isUnder13: false,
+      isMinorU18: true,
+      ageTier: existingTier.ageTier
+    };
+  }
+  return {
+    ok: true,
+    birthMonthYear: effectiveBmy,
+    birthYear: incomingTier.birthYear,
+    isUnder13: false,
+    isMinorU18: incomingTier.isMinorU18,
+    ageTier: incomingTier.ageTier
+  };
+}
+
+// server/authService.ts
+function isUserEmailVerified(user) {
+  if (!user || !user.email) return false;
+  if (user.emailVerified === false) return false;
+  if (user.emailVerified === true) return true;
+  const providers = user.authProviders || [];
+  if (providers.length === 0) return true;
+  return !providers.every((p) => p.provider === "passkey");
+}
 function hashKey(val) {
   return crypto5.createHash("sha256").update(String(val ?? "").toLowerCase().trim()).digest("hex").slice(0, 32);
 }
 async function saveUser(user) {
   user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
   await saveTenantVaultAsync(`user_${user.id}`, user);
-  if (user.email) {
+  if (user.email && isUserEmailVerified(user)) {
     await saveTenantVaultAsync(`auth_email_${hashKey(user.email)}`, { userId: user.id });
   }
   for (const p of user.authProviders) {
@@ -6514,6 +7230,10 @@ async function getUserByProvider(provider, providerId) {
   return getUserById(indexDoc.userId);
 }
 async function findOrCreateUser(provider, providerId, profile) {
+  const cleanEmail = (profile.email || "").toLowerCase().trim();
+  const incomingEmailVerified = Boolean(
+    cleanEmail && (profile.emailVerified === true || profile.emailVerified === void 0 && (provider === "magic_link" || provider === "google" || provider === "apple" || provider === "dev_mock"))
+  );
   let user = await getUserByProvider(provider, providerId);
   if (user) {
     let changed = false;
@@ -6525,8 +7245,9 @@ async function findOrCreateUser(provider, providerId, profile) {
       user.picture = profile.picture;
       changed = true;
     }
-    if (profile.email && !user.email) {
-      user.email = profile.email.toLowerCase().trim();
+    if (cleanEmail && incomingEmailVerified && (!user.email || user.emailVerified === false)) {
+      user.email = cleanEmail;
+      user.emailVerified = true;
       changed = true;
     }
     if (changed) {
@@ -6534,10 +7255,10 @@ async function findOrCreateUser(provider, providerId, profile) {
     }
     return user;
   }
-  const cleanEmail = (profile.email || "").toLowerCase().trim();
-  if (cleanEmail) {
-    user = await getUserByEmail(cleanEmail);
-    if (user) {
+  if (cleanEmail && incomingEmailVerified) {
+    const existingByEmail = await getUserByEmail(cleanEmail);
+    if (existingByEmail && isUserEmailVerified(existingByEmail)) {
+      user = existingByEmail;
       const exists = user.authProviders.some(
         (p) => p.provider === provider && p.providerId === providerId
       );
@@ -6551,17 +7272,22 @@ async function findOrCreateUser(provider, providerId, profile) {
         });
       }
       if (profile.picture && !user.picture) user.picture = profile.picture;
+      if (user.emailVerified === void 0) user.emailVerified = true;
       await saveUser(user);
       return user;
     }
   }
   const newUserId = `usr_${crypto5.randomBytes(8).toString("hex")}`;
   const now = (/* @__PURE__ */ new Date()).toISOString();
+  const persistedEmail = incomingEmailVerified ? cleanEmail : "";
   const newUser = {
     id: newUserId,
-    email: cleanEmail,
-    name: profile.name?.trim() || (cleanEmail ? cleanEmail.split("@")[0] : "MeetReady Athlete"),
+    email: persistedEmail,
+    emailVerified: incomingEmailVerified,
+    name: profile.name?.trim() || (persistedEmail ? persistedEmail.split("@")[0] : "MeetReady Athlete"),
     picture: profile.picture,
+    ...profile.birthMonthYear ? { birthMonthYear: profile.birthMonthYear } : {},
+    ageGatePending: !profile.birthMonthYear,
     role: "athlete",
     createdAt: now,
     updatedAt: now,
@@ -6569,7 +7295,7 @@ async function findOrCreateUser(provider, providerId, profile) {
       {
         provider,
         providerId,
-        email: cleanEmail || void 0,
+        email: persistedEmail || void 0,
         name: profile.name,
         linkedAt: now
       }
@@ -6661,6 +7387,7 @@ async function updateUserPrimaryEmail(userId, newEmail) {
     linkedAt: (/* @__PURE__ */ new Date()).toISOString()
   });
   user.email = cleanNewEmail;
+  user.emailVerified = true;
   await saveUser(user);
   return { ok: true, user, oldEmail: oldEmail || void 0 };
 }
@@ -6672,8 +7399,9 @@ async function updateUserBirthMonthYear(userId, birthMonthYear) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(clean)) return null;
   const user = await getUserById(userId);
   if (!user) return null;
-  if (user.birthMonthYear !== clean) {
+  if (user.birthMonthYear !== clean || user.ageGatePending !== false) {
     user.birthMonthYear = clean;
+    user.ageGatePending = false;
     await saveUser(user);
   }
   return user;
@@ -6933,126 +7661,6 @@ function verifyPasskeyChallengeToken(token) {
   }
 }
 
-// server/coppaGuard.ts
-var COPPA_UNDER_13_ERROR = "MeetReady accounts require athletes to be 13 or older (COPPA). Coaches can still time under-13 athletes watchlessly using Trackside Stopwatch without an athlete login.";
-var MINOR_DOB_DOWNGRADE_ERROR = "Minor birth date cannot be altered to an adult date directly.";
-function parseOptionalBirthYear(raw, nowYear) {
-  if (raw === void 0 || raw === null) {
-    return { provided: false, valid: true };
-  }
-  if (typeof raw === "string" && !raw.trim()) {
-    return { provided: false, valid: true };
-  }
-  const num = typeof raw === "number" ? raw : Number(String(raw).trim());
-  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 1920 || num > nowYear + 1) {
-    return { provided: true, valid: false };
-  }
-  return { provided: true, valid: true, value: num };
-}
-function validateCoppaAgeInput(input) {
-  const refDate = input.now instanceof Date ? input.now : input.now !== void 0 ? new Date(input.now) : /* @__PURE__ */ new Date();
-  const safeNow = Number.isNaN(refDate.getTime()) ? /* @__PURE__ */ new Date() : refDate;
-  const nowYear = safeNow.getUTCFullYear();
-  const existingTier = input.existingBirthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: input.existingBirthMonthYear, now: safeNow }) : null;
-  const hasRawBmy = input.birthMonthYear !== void 0 && input.birthMonthYear !== null && String(input.birthMonthYear).trim() !== "";
-  let normalizedBmy;
-  if (hasRawBmy) {
-    normalizedBmy = normalizeBirthMonthYear(String(input.birthMonthYear));
-    if (!normalizedBmy) {
-      return {
-        ok: false,
-        statusCode: 400,
-        error: "Valid YYYY-MM birth month-year required.",
-        isUnder13: false,
-        isMinorU18: Boolean(existingTier?.isMinorU18),
-        ageTier: existingTier?.ageTier || "UNKNOWN"
-      };
-    }
-  }
-  const parsedYear = parseOptionalBirthYear(input.birthYear, nowYear);
-  if (parsedYear.provided && !parsedYear.valid) {
-    return {
-      ok: false,
-      statusCode: 400,
-      error: "Valid 4-digit birth year required.",
-      isUnder13: false,
-      isMinorU18: Boolean(existingTier?.isMinorU18),
-      ageTier: existingTier?.ageTier || "UNKNOWN"
-    };
-  }
-  if (normalizedBmy && parsedYear.value !== void 0) {
-    const bmyYear = Number(normalizedBmy.slice(0, 4));
-    if (bmyYear !== parsedYear.value) {
-      return {
-        ok: false,
-        statusCode: 400,
-        error: "Birth year must match YYYY-MM birth month-year.",
-        isUnder13: false,
-        isMinorU18: Boolean(existingTier?.isMinorU18),
-        ageTier: existingTier?.ageTier || "UNKNOWN"
-      };
-    }
-  }
-  if (!normalizedBmy && parsedYear.value === void 0) {
-    if (input.required) {
-      return {
-        ok: false,
-        statusCode: 400,
-        error: "Valid YYYY-MM birth month-year required.",
-        isUnder13: false,
-        isMinorU18: Boolean(existingTier?.isMinorU18),
-        ageTier: existingTier?.ageTier || "UNKNOWN"
-      };
-    }
-    return {
-      ok: true,
-      birthMonthYear: existingTier?.birthMonthYear,
-      birthYear: existingTier?.birthYear,
-      isUnder13: Boolean(existingTier?.isUnder13),
-      isMinorU18: Boolean(existingTier?.isMinorU18),
-      ageTier: existingTier?.ageTier || "UNKNOWN"
-    };
-  }
-  const effectiveBmy = normalizedBmy ?? (parsedYear.value !== void 0 ? `${parsedYear.value}-12` : void 0);
-  const incomingTier = resolveAthleteAgeTier({
-    birthMonthYear: effectiveBmy,
-    birthYear: parsedYear.value,
-    now: safeNow
-  });
-  if (incomingTier.isUnder13 || incomingTier.ageTier === "U13_COPPA") {
-    return {
-      ok: false,
-      statusCode: 400,
-      error: COPPA_UNDER_13_ERROR,
-      birthMonthYear: effectiveBmy,
-      birthYear: incomingTier.birthYear,
-      isUnder13: true,
-      isMinorU18: true,
-      ageTier: "U13_COPPA"
-    };
-  }
-  if (existingTier?.isMinorU18 && incomingTier.ageTier === "ADULT_18_PLUS") {
-    return {
-      ok: false,
-      statusCode: 403,
-      error: MINOR_DOB_DOWNGRADE_ERROR,
-      birthMonthYear: existingTier.birthMonthYear,
-      birthYear: existingTier.birthYear,
-      isUnder13: false,
-      isMinorU18: true,
-      ageTier: existingTier.ageTier
-    };
-  }
-  return {
-    ok: true,
-    birthMonthYear: effectiveBmy,
-    birthYear: incomingTier.birthYear,
-    isUnder13: false,
-    isMinorU18: incomingTier.isMinorU18,
-    ageTier: incomingTier.ageTier
-  };
-}
-
 // src/utils/workoutScheduleUtils.ts
 function sanitizeScheduledTime(raw) {
   if (typeof raw !== "string") return void 0;
@@ -7156,7 +7764,7 @@ function resolveCanonicalAthleteVaultKey(req) {
   }
   return null;
 }
-function sanitizeAthleteCloudState(raw, existing) {
+function sanitizeAthleteCloudState(raw, existing, options) {
   const input = raw || {};
   const base = existing || {
     version: 1,
@@ -7217,6 +7825,18 @@ function sanitizeAthleteCloudState(raw, existing) {
     if (Object.keys(picked).length > 0) {
       athleteProfile = picked;
     }
+  }
+  const effectiveBirthMonthYear = athleteProfile?.birthMonthYear || base.athleteProfile?.birthMonthYear;
+  const resolvedAge = effectiveBirthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: effectiveBirthMonthYear }) : null;
+  const enforceMinorWeightShield = Boolean(
+    options?.isMinorU18 || resolvedAge?.isMinorU18
+  );
+  if (enforceMinorWeightShield && athleteProfile) {
+    const { weightKg: _dropWeightKg, ...restProfile } = athleteProfile;
+    athleteProfile = {
+      ...restProfile,
+      safeSportHideWeight: true
+    };
   }
   const distanceUnit = input.distanceUnit === "km" || input.distanceUnit === "mi" ? input.distanceUnit : base.distanceUnit;
   const sessionCheckIns = Array.isArray(input.sessionCheckIns) ? input.sessionCheckIns.slice(0, 200) : base.sessionCheckIns;
@@ -7303,14 +7923,30 @@ async function loadAthleteCloudState(req) {
   emptyUnsaved.updatedAt = "";
   return emptyUnsaved;
 }
-async function saveAthleteCloudState(req, patch) {
+async function saveAthleteCloudState(req, patch, options) {
   await ensureStoreSessionHydrated(req);
   const vaultKey = resolveCanonicalAthleteVaultKey(req);
   if (!vaultKey) return null;
   const existing = await loadAthleteCloudState(req);
-  const sanitized = sanitizeAthleteCloudState(patch, existing);
+  const sanitized = sanitizeAthleteCloudState(patch, existing, options);
   await saveTenantVaultAsync(vaultKey, sanitized);
   return sanitized;
+}
+function maskMinorWeightOnState(state, isMinorUser) {
+  if (!state) return null;
+  const profileDob = state.athleteProfile?.birthMonthYear;
+  const isMinorProfile = Boolean(
+    isMinorUser || profileDob && resolveAthleteAgeTier({ birthMonthYear: profileDob }).isMinorU18
+  );
+  if (!isMinorProfile || !state.athleteProfile) return state;
+  const { weightKg: _dropWeightKg, ...restProfile } = state.athleteProfile;
+  return {
+    ...state,
+    athleteProfile: {
+      ...restProfile,
+      safeSportHideWeight: true
+    }
+  };
 }
 athleteStateRouter.get("/api/athlete-state", async (req, res) => {
   try {
@@ -7319,7 +7955,13 @@ athleteStateRouter.get("/api/athlete-state", async (req, res) => {
       res.json({ ok: true, authenticated: false, state: null });
       return;
     }
-    const state = await loadAthleteCloudState(req);
+    const claims = getVerifiedSessionClaims(req);
+    const existingUser = claims?.sub?.startsWith("usr_") ? await getUserById(claims.sub).catch(() => null) : null;
+    const isMinorUser = Boolean(
+      existingUser?.birthMonthYear && resolveAthleteAgeTier({ birthMonthYear: existingUser.birthMonthYear }).isMinorU18
+    );
+    const rawState = await loadAthleteCloudState(req);
+    const state = maskMinorWeightOnState(rawState, isMinorUser);
     res.json({ ok: true, authenticated: true, vaultKeyScope: vaultKey.slice(0, 20), state });
   } catch (err) {
     res.status(500).json({
@@ -7339,6 +7981,22 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
     const claims = getVerifiedSessionClaims(req);
     const existingUser = claims?.sub?.startsWith("usr_") ? await getUserById(claims.sub).catch(() => null) : null;
     const existingBirthMonthYear = existingUser?.birthMonthYear || existingState?.athleteProfile?.birthMonthYear;
+    const rawHeaderExpected = req.headers["x-expected-updated-at"];
+    const headerExpectedUpdatedAt = typeof rawHeaderExpected === "string" ? rawHeaderExpected.trim() : Array.isArray(rawHeaderExpected) && typeof rawHeaderExpected[0] === "string" ? rawHeaderExpected[0].trim() : "";
+    const bodyExpectedUpdatedAt = typeof patch.expectedUpdatedAt === "string" ? patch.expectedUpdatedAt.trim() : "";
+    const expectedUpdatedAt = bodyExpectedUpdatedAt || headerExpectedUpdatedAt;
+    const existingIsMinor = Boolean(
+      existingBirthMonthYear && resolveAthleteAgeTier({ birthMonthYear: existingBirthMonthYear }).isMinorU18
+    );
+    if (expectedUpdatedAt && existingState?.updatedAt && expectedUpdatedAt !== existingState.updatedAt) {
+      res.status(409).json({
+        ok: false,
+        conflict: true,
+        error: "Athlete cloud state was modified on another device. Merge with the latest server state and retry.",
+        state: maskMinorWeightOnState(existingState, existingIsMinor)
+      });
+      return;
+    }
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: patch.athleteProfile?.birthMonthYear,
       existingBirthMonthYear
@@ -7347,14 +8005,26 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
       res.status(ageCheck.statusCode || 400).json({ ok: false, error: ageCheck.error });
       return;
     }
-    const normalizedPatch = patch.athleteProfile && ageCheck.birthMonthYear ? {
-      ...patch,
-      athleteProfile: {
+    const canonicalBirthMonthYear = ageCheck.birthMonthYear || existingBirthMonthYear;
+    const isMinorUser = Boolean(
+      canonicalBirthMonthYear && resolveAthleteAgeTier({ birthMonthYear: canonicalBirthMonthYear }).isMinorU18
+    );
+    let normalizedPatch = patch;
+    if (patch.athleteProfile) {
+      const nextProfile = {
         ...patch.athleteProfile,
-        birthMonthYear: ageCheck.birthMonthYear
+        ...ageCheck.birthMonthYear ? { birthMonthYear: ageCheck.birthMonthYear } : {}
+      };
+      if (isMinorUser) {
+        delete nextProfile.weightKg;
+        nextProfile.safeSportHideWeight = true;
       }
-    } : patch;
-    const saved = await saveAthleteCloudState(req, normalizedPatch);
+      normalizedPatch = {
+        ...patch,
+        athleteProfile: nextProfile
+      };
+    }
+    const saved = await saveAthleteCloudState(req, normalizedPatch, { isMinorU18: isMinorUser });
     res.json({ ok: true, authenticated: true, state: saved });
   } catch (err) {
     res.status(500).json({
@@ -9185,336 +9855,344 @@ var MAX_EXPORT_INPUT_STEPS = 100;
 var MAX_EXPORT_CHILD_STEPS = 20;
 var MAX_EXPORT_REPEAT_COUNT = 50;
 var MAX_EXPORT_EXPANDED_STEPS = 500;
-webhooksAndExportRouter.post("/api/workouts/export", (req, res) => {
-  const clientIp = getClientRateLimitIp(req);
-  const rate = checkMemoryRateLimitSync(`workout_export:${clientIp}`, 60, 6e4);
-  if (!rate.allowed) {
-    res.status(429).json({
-      ok: false,
-      error: "Too many workout export requests. Please wait a moment and try again.",
-      retryAfterSecs: rate.retryAfterSecs
-    });
-    return;
-  }
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const title = String(body.name || "MeetReady Prescribed Session").trim().slice(0, 140);
-  const sport = body.sportCategory === "Running" ? "Running" : "Cycling";
-  const ftp = Math.max(100, Number(body.ftp) || 280);
-  const thresholdPaceSecsPerKm = Math.max(95, Number(body.thresholdPaceSecsPerKm) || 245);
-  const workoutSyntax = typeof body.workoutSyntax === "string" ? body.workoutSyntax.trim().slice(0, 4e3) : "";
-  let astNodes = null;
-  let normalizedSteps = [];
-  let fitSteps = [];
-  if (workoutSyntax) {
-    astNodes = parseStructuredTrackWorkout(workoutSyntax, thresholdPaceSecsPerKm);
-    fitSteps = buildFitStepsFromWorkoutSyntax(workoutSyntax, {
-      sport,
-      ftpWatts: ftp,
-      thresholdPaceSecsPerKm
-    });
-    let stepOrder = 0;
-    for (const node of astNodes) {
-      const expand = (node.type === "step" ? [node.step] : node.steps).slice(0, MAX_EXPORT_CHILD_STEPS);
-      const reps = node.type === "repeat" ? Math.min(MAX_EXPORT_REPEAT_COUNT, Math.max(1, Math.round(node.repeatCount || 1))) : 1;
-      for (let r = 0; r < reps; r++) {
-        for (const s of expand) {
-          if (normalizedSteps.length >= MAX_EXPORT_EXPANDED_STEPS) break;
-          stepOrder += 1;
-          const pct2 = Math.max(40, Math.min(180, s.intensityPct || 75));
-          const paceSecsKm = s.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
-          normalizedSteps.push({
-            stepOrder,
-            label: s.label,
-            durationSecs: Math.max(5, Math.round(s.durationSecs || s.durationMins * 60)),
-            distanceMeters: s.distanceMeters,
-            targetPctFtp: pct2,
-            targetWatts: Math.round(ftp * pct2 / 100),
-            targetPaceSecsPerKm: Math.round(paceSecsKm),
-            stepKind: s.stepKind || "work"
-          });
+webhooksAndExportRouter.post("/api/workouts/export", async (req, res) => {
+  try {
+    const clientIp = getClientRateLimitIp(req);
+    const rate = await checkDistributedRateLimitAsync(`workout_export:${clientIp}`, 60, 6e4);
+    if (!rate.allowed) {
+      res.setHeader("Retry-After", String(rate.retryAfterSecs || 1));
+      res.status(429).json({
+        ok: false,
+        error: "Too many workout export requests. Please wait a moment and try again.",
+        retryAfterSecs: rate.retryAfterSecs
+      });
+      return;
+    }
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const title = String(body.name || "MeetReady Prescribed Session").trim().slice(0, 140);
+    const sport = body.sportCategory === "Running" ? "Running" : "Cycling";
+    const ftp = Math.max(100, Number(body.ftp) || 280);
+    const thresholdPaceSecsPerKm = Math.max(95, Number(body.thresholdPaceSecsPerKm) || 245);
+    const workoutSyntax = typeof body.workoutSyntax === "string" ? body.workoutSyntax.trim().slice(0, 4e3) : "";
+    let astNodes = null;
+    let normalizedSteps = [];
+    let fitSteps = [];
+    if (workoutSyntax) {
+      astNodes = parseStructuredTrackWorkout(workoutSyntax, thresholdPaceSecsPerKm);
+      fitSteps = buildFitStepsFromWorkoutSyntax(workoutSyntax, {
+        sport,
+        ftpWatts: ftp,
+        thresholdPaceSecsPerKm
+      });
+      let stepOrder = 0;
+      for (const node of astNodes) {
+        const expand = (node.type === "step" ? [node.step] : node.steps).slice(0, MAX_EXPORT_CHILD_STEPS);
+        const reps = node.type === "repeat" ? Math.min(MAX_EXPORT_REPEAT_COUNT, Math.max(1, Math.round(node.repeatCount || 1))) : 1;
+        for (let r = 0; r < reps; r++) {
+          for (const s of expand) {
+            if (normalizedSteps.length >= MAX_EXPORT_EXPANDED_STEPS) break;
+            stepOrder += 1;
+            const pct2 = Math.max(40, Math.min(180, s.intensityPct || 75));
+            const paceSecsKm = s.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
+            normalizedSteps.push({
+              stepOrder,
+              label: s.label,
+              durationSecs: Math.max(5, Math.round(s.durationSecs || s.durationMins * 60)),
+              distanceMeters: s.distanceMeters,
+              targetPctFtp: pct2,
+              targetWatts: Math.round(ftp * pct2 / 100),
+              targetPaceSecsPerKm: Math.round(paceSecsKm),
+              stepKind: s.stepKind || "work"
+            });
+          }
         }
       }
     }
-  }
-  if (normalizedSteps.length === 0) {
-    const rawSteps = Array.isArray(body.steps) && body.steps.length > 0 ? body.steps.slice(0, MAX_EXPORT_INPUT_STEPS) : [
-      { label: "Warmup", durationSecs: 600, targetPctFtp: 62 },
-      { label: "Threshold Main Set", durationSecs: 1800, targetPctFtp: 96 },
-      { label: "Cooldown", durationSecs: 600, targetPctFtp: 55 }
-    ];
-    let orderIdx = 0;
-    for (let i = 0; i < rawSteps.length; i++) {
-      if (normalizedSteps.length >= MAX_EXPORT_EXPANDED_STEPS) {
-        res.status(400).json({
-          ok: false,
-          error: `Workout export exceeds maximum of ${MAX_EXPORT_EXPANDED_STEPS} expanded steps.`
-        });
-        return;
-      }
-      const s = rawSteps[i];
-      const pushSimpleStep = (item, kind) => {
-        orderIdx += 1;
-        const dist = typeof item.distanceMeters === "number" && item.distanceMeters > 0 ? Math.round(item.distanceMeters) : void 0;
-        const explicitPace = typeof item.targetPaceSecsPerKm === "number" && item.targetPaceSecsPerKm > 60 ? Math.round(item.targetPaceSecsPerKm) : void 0;
-        const pct2 = explicitPace ? Math.max(40, Math.min(180, Math.round(thresholdPaceSecsPerKm / explicitPace * 100))) : Math.max(40, Math.min(180, Number(item.targetPctFtp) || 75));
-        const targetWatts = Math.round(ftp * pct2 / 100);
-        const targetPaceSecsPerKm = explicitPace ?? Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
-        const durationSecs = typeof item.durationSecs === "number" && item.durationSecs > 0 ? Math.max(5, Math.round(item.durationSecs)) : dist ? Math.max(5, Math.round(dist / 1e3 * targetPaceSecsPerKm)) : 300;
-        normalizedSteps.push({
-          stepOrder: orderIdx,
-          label: String(item.label || `Step ${orderIdx}`),
-          durationSecs,
-          distanceMeters: dist,
-          targetPctFtp: pct2,
-          targetWatts,
-          targetPaceSecsPerKm,
-          stepKind: kind
-        });
-        const speedMps = 1e3 / Math.max(95, targetPaceSecsPerKm);
-        fitSteps.push({
-          label: String(item.label || `Step ${orderIdx}`).slice(0, 15),
-          durationSecs,
-          distanceMeters: dist,
-          durationType: dist ? "distance" : "time",
-          targetType: sport === "Running" ? kind === "rest" ? "open" : "speed" : kind === "rest" ? "open" : "power",
-          targetMinSpeedMps: sport === "Running" && kind !== "rest" ? Number((speedMps * 0.975).toFixed(3)) : void 0,
-          targetMaxSpeedMps: sport === "Running" && kind !== "rest" ? Number((speedMps * 1.025).toFixed(3)) : void 0,
-          targetMinWatts: sport === "Cycling" && kind !== "rest" ? Math.round(targetWatts * 0.95) : void 0,
-          targetMaxWatts: sport === "Cycling" && kind !== "rest" ? Math.round(targetWatts * 1.05) : void 0,
-          intensity: kind === "work" ? "active" : kind
-        });
-      };
-      if (Array.isArray(s.steps) && s.steps.length > 0 && (s.repeatCount || 1) >= 2) {
-        const rawRepeat = Number(s.repeatCount);
-        if (!Number.isFinite(rawRepeat) || rawRepeat > MAX_EXPORT_REPEAT_COUNT) {
-          res.status(400).json({
-            ok: false,
-            error: `Repeat count must be between 2 and ${MAX_EXPORT_REPEAT_COUNT}.`
-          });
-          return;
-        }
-        const boundedChildren = s.steps.slice(0, MAX_EXPORT_CHILD_STEPS);
-        const repTotal = Math.min(MAX_EXPORT_REPEAT_COUNT, Math.max(2, Math.round(rawRepeat)));
-        if (normalizedSteps.length + repTotal * boundedChildren.length > MAX_EXPORT_EXPANDED_STEPS) {
+    if (normalizedSteps.length === 0) {
+      const rawSteps = Array.isArray(body.steps) && body.steps.length > 0 ? body.steps.slice(0, MAX_EXPORT_INPUT_STEPS) : [
+        { label: "Warmup", durationSecs: 600, targetPctFtp: 62 },
+        { label: "Threshold Main Set", durationSecs: 1800, targetPctFtp: 96 },
+        { label: "Cooldown", durationSecs: 600, targetPctFtp: 55 }
+      ];
+      let orderIdx = 0;
+      for (let i = 0; i < rawSteps.length; i++) {
+        if (normalizedSteps.length >= MAX_EXPORT_EXPANDED_STEPS) {
           res.status(400).json({
             ok: false,
             error: `Workout export exceeds maximum of ${MAX_EXPORT_EXPANDED_STEPS} expanded steps.`
           });
           return;
         }
-        const startIdx = fitSteps.length;
-        for (let r = 0; r < repTotal; r++) {
-          for (let j = 0; j < boundedChildren.length; j++) {
-            if (r === 0) {
-              pushSimpleStep(boundedChildren[j], j % 2 === 1 ? "rest" : "work");
-            } else {
-              const child = boundedChildren[j];
-              const pct2 = Math.max(40, Math.min(180, Number(child.targetPctFtp) || 75));
-              const pace = child.targetPaceSecsPerKm ?? Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
-              const dist = child.distanceMeters ? Math.round(child.distanceMeters) : void 0;
-              const secs = child.durationSecs ? Math.max(5, Math.round(child.durationSecs)) : dist ? Math.max(5, Math.round(dist / 1e3 * pace)) : 60;
-              orderIdx += 1;
-              normalizedSteps.push({
-                stepOrder: orderIdx,
-                label: String(child.label || `Rep Step ${orderIdx}`),
-                durationSecs: secs,
-                distanceMeters: dist,
-                targetPctFtp: pct2,
-                targetWatts: Math.round(ftp * pct2 / 100),
-                targetPaceSecsPerKm: Math.round(pace),
-                stepKind: j % 2 === 1 ? "rest" : "work"
-              });
+        const s = rawSteps[i];
+        const pushSimpleStep = (item, kind) => {
+          orderIdx += 1;
+          const dist = typeof item.distanceMeters === "number" && item.distanceMeters > 0 ? Math.round(item.distanceMeters) : void 0;
+          const explicitPace = typeof item.targetPaceSecsPerKm === "number" && item.targetPaceSecsPerKm > 60 ? Math.round(item.targetPaceSecsPerKm) : void 0;
+          const pct2 = explicitPace ? Math.max(40, Math.min(180, Math.round(thresholdPaceSecsPerKm / explicitPace * 100))) : Math.max(40, Math.min(180, Number(item.targetPctFtp) || 75));
+          const targetWatts = Math.round(ftp * pct2 / 100);
+          const targetPaceSecsPerKm = explicitPace ?? Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
+          const durationSecs = typeof item.durationSecs === "number" && item.durationSecs > 0 ? Math.max(5, Math.round(item.durationSecs)) : dist ? Math.max(5, Math.round(dist / 1e3 * targetPaceSecsPerKm)) : 300;
+          normalizedSteps.push({
+            stepOrder: orderIdx,
+            label: String(item.label || `Step ${orderIdx}`),
+            durationSecs,
+            distanceMeters: dist,
+            targetPctFtp: pct2,
+            targetWatts,
+            targetPaceSecsPerKm,
+            stepKind: kind
+          });
+          const speedMps = 1e3 / Math.max(95, targetPaceSecsPerKm);
+          fitSteps.push({
+            label: String(item.label || `Step ${orderIdx}`).slice(0, 15),
+            durationSecs,
+            distanceMeters: dist,
+            durationType: dist ? "distance" : "time",
+            targetType: sport === "Running" ? kind === "rest" ? "open" : "speed" : kind === "rest" ? "open" : "power",
+            targetMinSpeedMps: sport === "Running" && kind !== "rest" ? Number((speedMps * 0.975).toFixed(3)) : void 0,
+            targetMaxSpeedMps: sport === "Running" && kind !== "rest" ? Number((speedMps * 1.025).toFixed(3)) : void 0,
+            targetMinWatts: sport === "Cycling" && kind !== "rest" ? Math.round(targetWatts * 0.95) : void 0,
+            targetMaxWatts: sport === "Cycling" && kind !== "rest" ? Math.round(targetWatts * 1.05) : void 0,
+            intensity: kind === "work" ? "active" : kind
+          });
+        };
+        if (Array.isArray(s.steps) && s.steps.length > 0 && (s.repeatCount || 1) >= 2) {
+          const rawRepeat = Number(s.repeatCount);
+          if (!Number.isFinite(rawRepeat) || rawRepeat > MAX_EXPORT_REPEAT_COUNT) {
+            res.status(400).json({
+              ok: false,
+              error: `Repeat count must be between 2 and ${MAX_EXPORT_REPEAT_COUNT}.`
+            });
+            return;
+          }
+          const boundedChildren = s.steps.slice(0, MAX_EXPORT_CHILD_STEPS);
+          const repTotal = Math.min(MAX_EXPORT_REPEAT_COUNT, Math.max(2, Math.round(rawRepeat)));
+          if (normalizedSteps.length + repTotal * boundedChildren.length > MAX_EXPORT_EXPANDED_STEPS) {
+            res.status(400).json({
+              ok: false,
+              error: `Workout export exceeds maximum of ${MAX_EXPORT_EXPANDED_STEPS} expanded steps.`
+            });
+            return;
+          }
+          const startIdx = fitSteps.length;
+          for (let r = 0; r < repTotal; r++) {
+            for (let j = 0; j < boundedChildren.length; j++) {
+              if (r === 0) {
+                pushSimpleStep(boundedChildren[j], j % 2 === 1 ? "rest" : "work");
+              } else {
+                const child = boundedChildren[j];
+                const pct2 = Math.max(40, Math.min(180, Number(child.targetPctFtp) || 75));
+                const pace = child.targetPaceSecsPerKm ?? Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
+                const dist = child.distanceMeters ? Math.round(child.distanceMeters) : void 0;
+                const secs = child.durationSecs ? Math.max(5, Math.round(child.durationSecs)) : dist ? Math.max(5, Math.round(dist / 1e3 * pace)) : 60;
+                orderIdx += 1;
+                normalizedSteps.push({
+                  stepOrder: orderIdx,
+                  label: String(child.label || `Rep Step ${orderIdx}`),
+                  durationSecs: secs,
+                  distanceMeters: dist,
+                  targetPctFtp: pct2,
+                  targetWatts: Math.round(ftp * pct2 / 100),
+                  targetPaceSecsPerKm: Math.round(pace),
+                  stepKind: j % 2 === 1 ? "rest" : "work"
+                });
+              }
             }
           }
+          fitSteps.push({
+            label: String(s.label || `Repeat ${repTotal}x`).slice(0, 15),
+            durationType: "repeat_until_steps_cmplt",
+            repeatFromStepIndex: startIdx,
+            repeatCount: repTotal,
+            targetType: "open",
+            intensity: "active"
+          });
+        } else {
+          const kind = i === 0 && rawSteps.length > 1 ? "warmup" : i === rawSteps.length - 1 && rawSteps.length > 2 ? "cooldown" : "work";
+          pushSimpleStep(s, kind);
         }
-        fitSteps.push({
-          label: String(s.label || `Repeat ${repTotal}x`).slice(0, 15),
-          durationType: "repeat_until_steps_cmplt",
-          repeatFromStepIndex: startIdx,
-          repeatCount: repTotal,
-          targetType: "open",
-          intensity: "active"
-        });
-      } else {
-        const kind = i === 0 && rawSteps.length > 1 ? "warmup" : i === rawSteps.length - 1 && rawSteps.length > 2 ? "cooldown" : "work";
-        pushSimpleStep(s, kind);
       }
     }
-  }
-  const fitBytes = encodeGarminFitWorkout({
-    name: title,
-    sport,
-    steps: fitSteps
-  });
-  const fitWorkoutBase64 = Buffer.from(fitBytes).toString("base64");
-  const intervalsIcuText = workoutSyntax || normalizedSteps.map((st) => {
-    const durOrDist = st.distanceMeters ? `${st.distanceMeters}m` : `${st.durationSecs}s`;
-    const cue = sport === "Running" ? "Pace" : "FTP";
-    return `- ${durOrDist} ${Math.max(45, st.targetPctFtp - 2)}%-${Math.min(180, st.targetPctFtp + 2)}% ${cue} (${st.label})`;
-  }).join("\n");
-  const appleWorkoutKitJson = {
-    schemaVersion: "1.0",
-    activityType: sport === "Running" ? "HKWorkoutActivityTypeRunning" : "HKWorkoutActivityTypeCycling",
-    displayName: title,
-    blocks: normalizedSteps.map((st, idx) => ({
-      stepType: st.stepKind === "warmup" || idx === 0 && normalizedSteps.length > 2 ? "warmup" : st.stepKind === "cooldown" || idx === normalizedSteps.length - 1 && normalizedSteps.length > 2 ? "cooldown" : st.stepKind === "rest" ? "recovery" : "work",
-      goal: st.distanceMeters ? { type: "distance", meters: st.distanceMeters } : { type: "time", seconds: st.durationSecs },
-      alert: sport === "Cycling" ? {
-        type: "powerRange",
-        minWatts: Math.round(st.targetWatts * 0.96),
-        maxWatts: Math.round(st.targetWatts * 1.04)
-      } : {
-        type: "paceRange",
-        minSecsPerKm: Math.round(st.targetPaceSecsPerKm * 0.98),
-        maxSecsPerKm: Math.round(st.targetPaceSecsPerKm * 1.02)
-      }
-    }))
-  };
-  const toGarminExecStep = (st) => ({
-    type: "ExecutableStepDTO",
-    stepOrder: st.stepOrder,
-    stepType: {
-      stepTypeKey: st.stepKind === "warmup" ? "warmup" : st.stepKind === "cooldown" ? "cooldown" : st.stepKind === "rest" ? "rest" : "interval"
-    },
-    description: st.label,
-    endCondition: {
-      conditionTypeKey: st.distanceMeters ? "distance" : "time"
-    },
-    endConditionValue: st.distanceMeters ? st.distanceMeters : st.durationSecs,
-    targetType: {
-      workoutTargetTypeKey: st.stepKind === "rest" ? "no.target" : sport === "Cycling" ? "power.zone" : "pace.zone"
-    },
-    targetValueOne: st.stepKind === "rest" ? null : sport === "Cycling" ? Math.round(st.targetWatts * 0.96) : Math.round(1e3 / (st.targetPaceSecsPerKm * 1.02) * 100) / 100,
-    targetValueTwo: st.stepKind === "rest" ? null : sport === "Cycling" ? Math.round(st.targetWatts * 1.04) : Math.round(1e3 / (st.targetPaceSecsPerKm * 0.98) * 100) / 100
-  });
-  const garminWorkoutSteps = astNodes ? astNodes.map((node, idx) => {
-    if (node.type === "step") {
-      const pct2 = Math.max(40, Math.min(180, node.step.intensityPct || 75));
-      const pace = node.step.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
-      return toGarminExecStep({
-        stepOrder: idx + 1,
-        label: node.step.label,
-        durationSecs: Math.max(5, Math.round(node.step.durationSecs || 60)),
-        distanceMeters: node.step.distanceMeters,
-        targetWatts: Math.round(ftp * pct2 / 100),
-        targetPaceSecsPerKm: Math.round(pace),
-        stepKind: node.step.stepKind
-      });
-    }
-    return {
-      type: "RepeatGroupDTO",
-      stepOrder: idx + 1,
-      numberOfIterations: node.repeatCount,
-      smartRepeat: false,
-      workoutSteps: node.steps.map((inner, innerIdx) => {
-        const pct2 = Math.max(40, Math.min(180, inner.intensityPct || 75));
-        const pace = inner.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
+    const fitBytes = encodeGarminFitWorkout({
+      name: title,
+      sport,
+      steps: fitSteps
+    });
+    const fitWorkoutBase64 = Buffer.from(fitBytes).toString("base64");
+    const intervalsIcuText = workoutSyntax || normalizedSteps.map((st) => {
+      const durOrDist = st.distanceMeters ? `${st.distanceMeters}m` : `${st.durationSecs}s`;
+      const cue = sport === "Running" ? "Pace" : "FTP";
+      return `- ${durOrDist} ${Math.max(45, st.targetPctFtp - 2)}%-${Math.min(180, st.targetPctFtp + 2)}% ${cue} (${st.label})`;
+    }).join("\n");
+    const appleWorkoutKitJson = {
+      schemaVersion: "1.0",
+      activityType: sport === "Running" ? "HKWorkoutActivityTypeRunning" : "HKWorkoutActivityTypeCycling",
+      displayName: title,
+      blocks: normalizedSteps.map((st, idx) => ({
+        stepType: st.stepKind === "warmup" || idx === 0 && normalizedSteps.length > 2 ? "warmup" : st.stepKind === "cooldown" || idx === normalizedSteps.length - 1 && normalizedSteps.length > 2 ? "cooldown" : st.stepKind === "rest" ? "recovery" : "work",
+        goal: st.distanceMeters ? { type: "distance", meters: st.distanceMeters } : { type: "time", seconds: st.durationSecs },
+        alert: sport === "Cycling" ? {
+          type: "powerRange",
+          minWatts: Math.round(st.targetWatts * 0.96),
+          maxWatts: Math.round(st.targetWatts * 1.04)
+        } : {
+          type: "paceRange",
+          minSecsPerKm: Math.round(st.targetPaceSecsPerKm * 0.98),
+          maxSecsPerKm: Math.round(st.targetPaceSecsPerKm * 1.02)
+        }
+      }))
+    };
+    const toGarminExecStep = (st) => ({
+      type: "ExecutableStepDTO",
+      stepOrder: st.stepOrder,
+      stepType: {
+        stepTypeKey: st.stepKind === "warmup" ? "warmup" : st.stepKind === "cooldown" ? "cooldown" : st.stepKind === "rest" ? "rest" : "interval"
+      },
+      description: st.label,
+      endCondition: {
+        conditionTypeKey: st.distanceMeters ? "distance" : "time"
+      },
+      endConditionValue: st.distanceMeters ? st.distanceMeters : st.durationSecs,
+      targetType: {
+        workoutTargetTypeKey: st.stepKind === "rest" ? "no.target" : sport === "Cycling" ? "power.zone" : "pace.zone"
+      },
+      targetValueOne: st.stepKind === "rest" ? null : sport === "Cycling" ? Math.round(st.targetWatts * 0.96) : Math.round(1e3 / (st.targetPaceSecsPerKm * 1.02) * 100) / 100,
+      targetValueTwo: st.stepKind === "rest" ? null : sport === "Cycling" ? Math.round(st.targetWatts * 1.04) : Math.round(1e3 / (st.targetPaceSecsPerKm * 0.98) * 100) / 100
+    });
+    const garminWorkoutSteps = astNodes ? astNodes.map((node, idx) => {
+      if (node.type === "step") {
+        const pct2 = Math.max(40, Math.min(180, node.step.intensityPct || 75));
+        const pace = node.step.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
         return toGarminExecStep({
-          stepOrder: innerIdx + 1,
-          label: inner.label,
-          durationSecs: Math.max(5, Math.round(inner.durationSecs || 60)),
-          distanceMeters: inner.distanceMeters,
+          stepOrder: idx + 1,
+          label: node.step.label,
+          durationSecs: Math.max(5, Math.round(node.step.durationSecs || 60)),
+          distanceMeters: node.step.distanceMeters,
           targetWatts: Math.round(ftp * pct2 / 100),
           targetPaceSecsPerKm: Math.round(pace),
-          stepKind: inner.stepKind
+          stepKind: node.step.stepKind
         });
-      })
-    };
-  }) : normalizedSteps.map((st) => toGarminExecStep(st));
-  const garminTrainingApiJson = {
-    workoutName: title,
-    sportType: { sportTypeKey: sport === "Running" ? "running" : "cycling" },
-    workoutSegments: [
-      {
-        segmentOrder: 1,
-        sportType: { sportTypeKey: sport === "Running" ? "running" : "cycling" },
-        workoutSteps: garminWorkoutSteps
       }
-    ]
-  };
-  const zwoLines = [
-    "<workout_file>",
-    "  <author>MeetReady</author>",
-    `  <name>${title.replace(/[<>&]/g, "")}</name>`,
-    `  <sportType>${sport === "Running" ? "run" : "bike"}</sportType>`,
-    "  <workout>",
-    ...normalizedSteps.map(
-      (st) => `    <SteadyState Duration="${st.durationSecs}" Power="${(st.targetPctFtp / 100).toFixed(
-        2
-      )}" />`
-    ),
-    "  </workout>",
-    "</workout_file>"
-  ];
-  let elapsedMins = 0;
-  const ergDataLines = [];
-  for (const st of normalizedSteps) {
-    const nextMins = Number((elapsedMins + st.durationSecs / 60).toFixed(2));
-    ergDataLines.push(`${elapsedMins.toFixed(2)}	${st.targetWatts}`);
-    ergDataLines.push(`${nextMins.toFixed(2)}	${st.targetWatts}`);
-    elapsedMins = nextMins;
+      return {
+        type: "RepeatGroupDTO",
+        stepOrder: idx + 1,
+        numberOfIterations: node.repeatCount,
+        smartRepeat: false,
+        workoutSteps: node.steps.map((inner, innerIdx) => {
+          const pct2 = Math.max(40, Math.min(180, inner.intensityPct || 75));
+          const pace = inner.targetPaceSecsPerKm || Math.round(thresholdPaceSecsPerKm / (pct2 / 100));
+          return toGarminExecStep({
+            stepOrder: innerIdx + 1,
+            label: inner.label,
+            durationSecs: Math.max(5, Math.round(inner.durationSecs || 60)),
+            distanceMeters: inner.distanceMeters,
+            targetWatts: Math.round(ftp * pct2 / 100),
+            targetPaceSecsPerKm: Math.round(pace),
+            stepKind: inner.stepKind
+          });
+        })
+      };
+    }) : normalizedSteps.map((st) => toGarminExecStep(st));
+    const garminTrainingApiJson = {
+      workoutName: title,
+      sportType: { sportTypeKey: sport === "Running" ? "running" : "cycling" },
+      workoutSegments: [
+        {
+          segmentOrder: 1,
+          sportType: { sportTypeKey: sport === "Running" ? "running" : "cycling" },
+          workoutSteps: garminWorkoutSteps
+        }
+      ]
+    };
+    const zwoLines = [
+      "<workout_file>",
+      "  <author>MeetReady</author>",
+      `  <name>${title.replace(/[<>&]/g, "")}</name>`,
+      `  <sportType>${sport === "Running" ? "run" : "bike"}</sportType>`,
+      "  <workout>",
+      ...normalizedSteps.map(
+        (st) => `    <SteadyState Duration="${st.durationSecs}" Power="${(st.targetPctFtp / 100).toFixed(
+          2
+        )}" />`
+      ),
+      "  </workout>",
+      "</workout_file>"
+    ];
+    let elapsedMins = 0;
+    const ergDataLines = [];
+    for (const st of normalizedSteps) {
+      const nextMins = Number((elapsedMins + st.durationSecs / 60).toFixed(2));
+      ergDataLines.push(`${elapsedMins.toFixed(2)}	${st.targetWatts}`);
+      ergDataLines.push(`${nextMins.toFixed(2)}	${st.targetWatts}`);
+      elapsedMins = nextMins;
+    }
+    const ergText = [
+      "[COURSE HEADER]",
+      "VERSION = 2",
+      "UNITS = ENGLISH",
+      `DESCRIPTION = ${title}`,
+      `FTP = ${ftp}`,
+      "MINUTES WATTS",
+      "[END COURSE HEADER]",
+      "[COURSE DATA]",
+      ...ergDataLines,
+      "[END COURSE DATA]"
+    ].join("\n");
+    const corosWorkoutJson = buildCorosWorkoutPayload({
+      date: String(body.date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)).slice(0, 10),
+      name: title,
+      sportCategory: sport,
+      description: typeof body.description === "string" ? body.description : intervalsIcuText,
+      workoutSyntax,
+      ftpWatts: ftp,
+      thresholdPaceSecsPerKm,
+      steps: normalizedSteps.map((st) => ({
+        label: st.label,
+        durationSecs: st.durationSecs,
+        distanceMeters: st.distanceMeters,
+        targetPctFtp: st.targetPctFtp,
+        targetWatts: st.targetWatts,
+        targetPaceSecsPerKm: st.targetPaceSecsPerKm,
+        stepType: st.stepKind === "rest" ? "recovery" : st.stepKind === "work" ? "interval" : st.stepKind
+      }))
+    });
+    const wahooPlanJson = buildWahooPlanJson({
+      date: String(body.date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)).slice(0, 10),
+      name: title,
+      sportCategory: sport,
+      description: typeof body.description === "string" ? body.description : intervalsIcuText,
+      workoutSyntax,
+      ftpWatts: ftp,
+      thresholdPaceSecsPerKm,
+      steps: normalizedSteps.map((st) => ({
+        label: st.label,
+        durationSecs: st.durationSecs,
+        distanceMeters: st.distanceMeters,
+        targetPctFtp: st.targetPctFtp,
+        targetWatts: st.targetWatts,
+        targetPaceSecsPerKm: st.targetPaceSecsPerKm,
+        stepType: st.stepKind === "rest" ? "recovery" : st.stepKind === "work" ? "interval" : st.stepKind
+      }))
+    });
+    res.status(200).json({
+      ok: true,
+      title,
+      sport,
+      fitWorkoutBase64,
+      intervalsIcuText,
+      appleWorkoutKitJson,
+      garminTrainingApiJson,
+      corosWorkoutJson,
+      wahooPlanJson,
+      zwoXml: zwoLines.join("\n"),
+      ergText
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to export workout."
+    });
   }
-  const ergText = [
-    "[COURSE HEADER]",
-    "VERSION = 2",
-    "UNITS = ENGLISH",
-    `DESCRIPTION = ${title}`,
-    `FTP = ${ftp}`,
-    "MINUTES WATTS",
-    "[END COURSE HEADER]",
-    "[COURSE DATA]",
-    ...ergDataLines,
-    "[END COURSE DATA]"
-  ].join("\n");
-  const corosWorkoutJson = buildCorosWorkoutPayload({
-    date: String(body.date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)).slice(0, 10),
-    name: title,
-    sportCategory: sport,
-    description: typeof body.description === "string" ? body.description : intervalsIcuText,
-    workoutSyntax,
-    ftpWatts: ftp,
-    thresholdPaceSecsPerKm,
-    steps: normalizedSteps.map((st) => ({
-      label: st.label,
-      durationSecs: st.durationSecs,
-      distanceMeters: st.distanceMeters,
-      targetPctFtp: st.targetPctFtp,
-      targetWatts: st.targetWatts,
-      targetPaceSecsPerKm: st.targetPaceSecsPerKm,
-      stepType: st.stepKind === "rest" ? "recovery" : st.stepKind === "work" ? "interval" : st.stepKind
-    }))
-  });
-  const wahooPlanJson = buildWahooPlanJson({
-    date: String(body.date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)).slice(0, 10),
-    name: title,
-    sportCategory: sport,
-    description: typeof body.description === "string" ? body.description : intervalsIcuText,
-    workoutSyntax,
-    ftpWatts: ftp,
-    thresholdPaceSecsPerKm,
-    steps: normalizedSteps.map((st) => ({
-      label: st.label,
-      durationSecs: st.durationSecs,
-      distanceMeters: st.distanceMeters,
-      targetPctFtp: st.targetPctFtp,
-      targetWatts: st.targetWatts,
-      targetPaceSecsPerKm: st.targetPaceSecsPerKm,
-      stepType: st.stepKind === "rest" ? "recovery" : st.stepKind === "work" ? "interval" : st.stepKind
-    }))
-  });
-  res.status(200).json({
-    ok: true,
-    title,
-    sport,
-    fitWorkoutBase64,
-    intervalsIcuText,
-    appleWorkoutKitJson,
-    garminTrainingApiJson,
-    corosWorkoutJson,
-    wahooPlanJson,
-    zwoXml: zwoLines.join("\n"),
-    ergText
-  });
 });
 webhooksAndExportRouter.post("/api/physiology/durability", (req, res) => {
   const body = req.body && typeof req.body === "object" ? req.body : {};
@@ -9567,6 +10245,17 @@ import express3 from "express";
 
 // server/teamService.ts
 import crypto13 from "crypto";
+
+// server/safeguardingHelpers.ts
+var YOUTH_SAFEGUARDED_ORG_TYPES = /* @__PURE__ */ new Set([
+  "HIGH_SCHOOL",
+  "MIDDLE_SCHOOL",
+  "YOUTH_CLUB"
+]);
+function isYouthSafeguardedOrgType(orgType) {
+  if (!orgType) return false;
+  return YOUTH_SAFEGUARDED_ORG_TYPES.has(String(orgType).trim().toUpperCase());
+}
 
 // src/utils/officialRaceSynthesizer.ts
 var OFFICIAL_RACE_EVENTS = [
@@ -11597,16 +12286,16 @@ var ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
 function isStravaOriginRecord(item) {
   if (!item || typeof item !== "object") return false;
   const obj = item;
+  const stravaIdVal = obj.stravaId ?? obj.stravaActivityId;
+  if (stravaIdVal !== void 0 && stravaIdVal !== null && String(stravaIdVal).trim() !== "") {
+    return true;
+  }
   const src = String(
     obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
   ).toLowerCase();
+  if (src.includes("strava")) return true;
   const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
-  const hasFirstPartyHardware = badges.some(
-    (b) => FIRST_PARTY_HARDWARE_TOKENS.some((tok) => b.includes(tok))
-  );
-  if (Boolean(obj.stravaId) && !hasFirstPartyHardware) return true;
-  if (src.includes("strava") && !hasFirstPartyHardware) return true;
-  if (badges.includes("strava") && !hasFirstPartyHardware) return true;
+  if (badges.some((b) => b.includes("strava"))) return true;
   return false;
 }
 function hasVerifiedCleanRoomProvenance(item) {
@@ -11668,7 +12357,6 @@ function sanitizeTelemetryForCleanRoom(rawSummary, options) {
   if (!rawSummary || typeof rawSummary !== "object") return {};
   let clone = { ...rawSummary };
   let strippedCount = 0;
-  let remainingFirstPartyCount = 0;
   for (const key of [
     "recentWorkouts",
     "recentActivities",
@@ -11687,14 +12375,23 @@ function sanitizeTelemetryForCleanRoom(rawSummary, options) {
       );
       clone[key] = filtered;
       strippedCount += before - filtered.length;
-      remainingFirstPartyCount += filtered.length;
     }
   }
-  if (strippedCount > 0 && remainingFirstPartyCount === 0) {
+  if (strippedCount > 0) {
     const stripStravaDerivedLoad = (obj) => {
       if (!obj || typeof obj !== "object") return obj;
       const copy = { ...obj };
-      for (const k of ["ctl", "atl", "tsb", "rampRate", "loadRatio", "dailyLoad"]) {
+      for (const k of [
+        "ctl",
+        "atl",
+        "tsb",
+        "rampRate",
+        "loadRatio",
+        "dailyLoad",
+        "acuteLoad",
+        "chronicLoad",
+        "acwr"
+      ]) {
         delete copy[k];
       }
       return copy;
@@ -11758,36 +12455,6 @@ function maskEmailForDisplay(email) {
   const local = clean.slice(0, atIdx);
   const domain = clean.slice(atIdx + 1);
   return `${local.slice(0, 2)}***@${domain}`;
-}
-function haversineMeters(a, b) {
-  const toRad = (deg) => deg * Math.PI / 180;
-  const dLat = toRad(b[0] - a[0]);
-  const dLng = toRad(b[1] - a[1]);
-  const lat1 = toRad(a[0]);
-  const lat2 = toRad(b[0]);
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
-  return 6371e3 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
-}
-function trimGpsPrivacyZones(coords, trimMeters = 600) {
-  if (!Array.isArray(coords) || coords.length < 4) return void 0;
-  const cum = new Array(coords.length).fill(0);
-  for (let i = 1; i < coords.length; i++) {
-    cum[i] = cum[i - 1] + haversineMeters(coords[i - 1], coords[i]);
-  }
-  const totalMeters = cum[cum.length - 1];
-  if (totalMeters <= trimMeters * 2) return void 0;
-  let startIdx = 0;
-  while (startIdx < coords.length - 1 && cum[startIdx] < trimMeters) {
-    startIdx++;
-  }
-  let endIdx = coords.length - 1;
-  while (endIdx > startIdx && totalMeters - cum[endIdx] < trimMeters) {
-    endIdx--;
-  }
-  if (endIdx - startIdx < 2) return void 0;
-  return coords.slice(startIdx, endIdx + 1);
 }
 function coarsenMinorActivityStartIso(startDateLocal) {
   const raw = String(startDateLocal || "").trim();
@@ -11926,25 +12593,46 @@ function getMemberGuardianEmails(m) {
   }
   return out;
 }
+function computeTeamRelationalSyncFingerprint(doc) {
+  const brandKey = [
+    String(doc.brand.slug || "").trim().toLowerCase(),
+    String(doc.brand.joinCode || "").trim().toUpperCase(),
+    String(doc.brand.orgType || "").trim().toUpperCase()
+  ];
+  const memberTuples = (doc.memberships || []).map((m) => [
+    String(m.membershipId || ""),
+    String(m.userSid || ""),
+    String(m.invitedEmail || "").trim().toLowerCase(),
+    String(m.role || "ATHLETE"),
+    String(m.status || "INVITED"),
+    m.role === "ATHLETE" && m.status !== "REVOKED" ? getMemberGuardianEmails(m).sort() : []
+  ]);
+  return crypto8.createHash("sha256").update(JSON.stringify({ b: brandKey, m: memberTuples })).digest("hex");
+}
 async function saveTeamDocRaw(teamId, doc) {
+  const nextFingerprint = computeTeamRelationalSyncFingerprint(doc);
+  const needsRelationalSync = doc._relationalSyncFingerprint !== nextFingerprint;
+  if (needsRelationalSync) {
+    await syncNormalizedTeamPostgresAsync(
+      teamId,
+      {
+        slug: doc.brand.slug,
+        joinCode: doc.brand.joinCode,
+        orgType: doc.brand.orgType
+      },
+      doc,
+      (doc.memberships || []).map((m) => ({
+        membershipId: m.membershipId,
+        userSid: m.userSid,
+        invitedEmail: m.invitedEmail,
+        guardianEmails: m.role === "ATHLETE" ? getMemberGuardianEmails(m) : [],
+        role: m.role,
+        status: m.status
+      }))
+    );
+    doc._relationalSyncFingerprint = nextFingerprint;
+  }
   await saveTenantVaultAsync(teamDocVaultKey(teamId), doc);
-  await syncNormalizedTeamPostgresAsync(
-    teamId,
-    {
-      slug: doc.brand.slug,
-      joinCode: doc.brand.joinCode,
-      orgType: doc.brand.orgType
-    },
-    doc,
-    (doc.memberships || []).map((m) => ({
-      membershipId: m.membershipId,
-      userSid: m.userSid,
-      invitedEmail: m.invitedEmail,
-      guardianEmails: m.role === "ATHLETE" ? getMemberGuardianEmails(m) : [],
-      role: m.role,
-      status: m.status
-    }))
-  );
 }
 async function loadDirectory() {
   return loadTenantVaultAsync(TEAMS_DIRECTORY_KEY, {
@@ -12073,6 +12761,11 @@ function sanitizeDelegatedTimingSessionForCaller(session) {
   const { pinHash: _dropPinHash, ...clean } = session;
   return clean;
 }
+function stripHeavyActivityTelemetry(act) {
+  if (!act || !act.streams && !act.routeLatLngs) return act;
+  const { streams: _dropStreams, routeLatLngs: _dropRoute, ...slim } = act;
+  return slim;
+}
 function resolveLinkedChildMembershipIds(memberships, myMembership) {
   if (!myMembership || myMembership.role !== "PARENT_FOLLOWER") return null;
   const parentFollowerEmail = myMembership.invitedEmail?.trim().toLowerCase();
@@ -12124,12 +12817,12 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       now: nowRef
     });
     const effectiveIsMinor = ageResolved.ageTier === "UNKNOWN" ? Boolean(m.isMinorU18) : ageResolved.isMinorU18;
-    const isYouthSchoolProgram = effectiveIsMinor || doc.brand.orgType === "HIGH_SCHOOL";
+    const isYouthSchoolProgram = effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType);
     const hideGpsFromCoach = !isSelf && Boolean(
       priv?.shareGpsRoutes === "PRIVATE" || priv?.stravaComplianceShield || isYouthSchoolProgram && priv?.shareGpsRoutes !== "COACHES_ONLY" && priv?.shareGpsRoutes !== "ALL_CONNECTIONS"
     );
     const safeSportShieldEnforced = Boolean(
-      doc.brand.defaultSafeSportShield || effectiveIsMinor || m.liveSnapshot?.safeSportHideWeight
+      doc.brand.defaultSafeSportShield || effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType) || m.liveSnapshot?.safeSportHideWeight
     );
     let projectedSnapshot;
     if (m.liveSnapshot && !isParentFollower) {
@@ -12158,25 +12851,20 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
         tsb: hidePmc ? 0 : m.liveSnapshot.tsb,
         // Never leak raw biometric wellnessDays or activity logs to fellow teammates
         wellnessDays: hideWellness ? void 0 : m.liveSnapshot.wellnessDays,
-        activities: isSelf ? m.liveSnapshot.activities : isCoach && Array.isArray(m.liveSnapshot.activities) ? m.liveSnapshot.activities.map((act) => {
+        activities: isSelf ? Array.isArray(m.liveSnapshot.activities) ? m.liveSnapshot.activities.map(stripHeavyActivityTelemetry) : m.liveSnapshot.activities : isCoach && Array.isArray(m.liveSnapshot.activities) ? m.liveSnapshot.activities.map((act) => {
           const isStravaAct = Boolean(
             act.stravaId || Array.isArray(act.sourceBadges) && act.sourceBadges.includes("Strava")
           );
           const stripGps = hideGpsFromCoach || isStravaAct;
-          const trimmedRoute = !stripGps ? isYouthSchoolProgram ? trimGpsPrivacyZones(act.routeLatLngs, 600) : act.routeLatLngs : void 0;
-          const trimmedLatLng = !stripGps && act.streams?.latlng ? isYouthSchoolProgram ? trimGpsPrivacyZones(act.streams.latlng, 600) : act.streams.latlng : void 0;
           return {
-            ...act,
+            ...stripHeavyActivityTelemetry(act),
             startDateLocal: isYouthSchoolProgram ? coarsenMinorActivityStartIso(act.startDateLocal) : act.startDateLocal,
             segmentEfforts: [],
             summaryPolyline: stripGps || isYouthSchoolProgram ? void 0 : act.summaryPolyline,
-            routeLatLngs: trimmedRoute,
+            routeLatLngs: void 0,
             startLatLng: stripGps || isYouthSchoolProgram ? void 0 : act.startLatLng,
             endLatLng: stripGps || isYouthSchoolProgram ? void 0 : act.endLatLng,
-            streams: act.streams ? {
-              ...act.streams,
-              latlng: trimmedLatLng
-            } : void 0
+            streams: void 0
           };
         }) : void 0,
         sessionCheckIns: hideWellness ? void 0 : m.liveSnapshot.sessionCheckIns,
@@ -12256,9 +12944,12 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       ...m.leftAt ? { leftAt: m.leftAt } : {},
       ...m.graduatedAt ? { graduatedAt: m.graduatedAt } : {},
       liveSnapshot: projectedSnapshot,
-      coachRecordedActivities: isParentFollower ? officialPublicResults : (isCoach || isSelf) && Array.isArray(m.coachRecordedActivities) ? safeSportShieldEnforced ? stripSafeSportWeightAndBodyCompFields(m.coachRecordedActivities, {
-        maskWellnessWeightKgZero: true
-      }) : m.coachRecordedActivities : void 0
+      coachRecordedActivities: isParentFollower ? officialPublicResults : (isCoach || isSelf) && Array.isArray(m.coachRecordedActivities) ? (() => {
+        const slimRecorded = m.coachRecordedActivities.map(stripHeavyActivityTelemetry);
+        return safeSportShieldEnforced ? stripSafeSportWeightAndBodyCompFields(slimRecorded, {
+          maskWellnessWeightKgZero: true
+        }) : slimRecorded;
+      })() : void 0
     };
     if (isCoach || isSelf) {
       base.invitedEmail = m.invitedEmail;
@@ -12384,7 +13075,7 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
   const subgroupById = new Map(
     (doc.customSubgroups || []).map((sg) => [sg.id, sg])
   );
-  const subgroupRequiresLinkedParents = (sg) => sg.includeLinkedParents !== false || doc.brand.orgType === "HIGH_SCHOOL" || doc.memberships.some((m) => sg.memberIds.includes(m.membershipId) && Boolean(m.isMinorU18));
+  const subgroupRequiresLinkedParents = (sg) => sg.includeLinkedParents !== false || isYouthSafeguardedOrgType(doc.brand.orgType) || doc.memberships.some((m) => sg.memberIds.includes(m.membershipId) && Boolean(m.isMinorU18));
   const visibleCustomSubgroups = (doc.customSubgroups || []).filter((sg) => {
     if (isStaffViewer) return true;
     if (sg.memberIds.includes(myMembership.membershipId)) return true;
@@ -12440,7 +13131,7 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     quietHoursStartHour: doc.messagingPolicy?.quietHoursStartHour ?? 21,
     quietHoursEndHour: doc.messagingPolicy?.quietHoursEndHour ?? 6,
     requireGuardianCcForMinors: Boolean(
-      doc.brand.orgType === "HIGH_SCHOOL" || doc.brand.defaultSafeSportShield || (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
+      isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.defaultSafeSportShield || (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
     )
   };
   const projectedExternalSync = isParentFollower ? projectSafePublicExternalSync(doc.brand.externalSync) : doc.brand.externalSync;
@@ -12728,6 +13419,156 @@ function emailOtpVaultKey(email) {
   const hash = crypto9.createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
   return `email_otp_${hash}`;
 }
+var EMAIL_SUPPRESSION_VAULT_KEY = "email_suppression_list_v1";
+var MAX_EMAIL_SUPPRESSION_ENTRIES = 5e3;
+var RESEND_MAX_ATTEMPTS = 3;
+var RESEND_BASE_BACKOFF_MS = 150;
+var RESEND_MAX_RETRY_AFTER_MS = 4e3;
+function normalizeEmailAddress(raw) {
+  const clean = String(raw || "").trim().toLowerCase();
+  return clean.includes("@") ? clean : "";
+}
+function normalizeEmailCcList(cc) {
+  const rawList = Array.isArray(cc) ? cc : typeof cc === "string" ? [cc] : [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const item of rawList) {
+    const trimmed = String(item || "").trim();
+    const lower = trimmed.toLowerCase();
+    if (trimmed && trimmed.includes("@") && !seen.has(lower)) {
+      seen.add(lower);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+async function recordEmailSuppressionAsync(rawEmail, reason = "bounced", providerEventId) {
+  const email = normalizeEmailAddress(rawEmail);
+  if (!email) {
+    return { ok: false, email: "" };
+  }
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  await withVaultLock(EMAIL_SUPPRESSION_VAULT_KEY, async () => {
+    const existing = await loadTenantVaultAsync(
+      EMAIL_SUPPRESSION_VAULT_KEY,
+      { entries: {}, updatedAt: nowIso }
+    );
+    const entries = existing && typeof existing.entries === "object" && existing.entries !== null ? { ...existing.entries } : {};
+    entries[email] = {
+      email,
+      reason: String(reason || "bounced").trim().slice(0, 64) || "bounced",
+      recordedAt: nowIso,
+      ...providerEventId ? { providerEventId: String(providerEventId).slice(0, 128) } : {}
+    };
+    const keys = Object.keys(entries);
+    if (keys.length > MAX_EMAIL_SUPPRESSION_ENTRIES) {
+      const sorted = keys.sort(
+        (a, b) => String(entries[a]?.recordedAt || "").localeCompare(String(entries[b]?.recordedAt || ""))
+      );
+      const excess = sorted.length - MAX_EMAIL_SUPPRESSION_ENTRIES;
+      for (let i = 0; i < excess; i += 1) {
+        delete entries[sorted[i]];
+      }
+    }
+    await saveTenantVaultAsync(EMAIL_SUPPRESSION_VAULT_KEY, {
+      entries,
+      updatedAt: nowIso
+    });
+  });
+  return { ok: true, email };
+}
+async function isEmailSuppressedAsync(rawEmail) {
+  const email = normalizeEmailAddress(rawEmail);
+  if (!email) return false;
+  const stored = await loadTenantVaultAsync(
+    EMAIL_SUPPRESSION_VAULT_KEY,
+    null
+  );
+  return Boolean(stored?.entries && stored.entries[email]);
+}
+async function filterUnsuppressedEmailsAsync(emails) {
+  if (!Array.isArray(emails) || emails.length === 0) return [];
+  const stored = await loadTenantVaultAsync(
+    EMAIL_SUPPRESSION_VAULT_KEY,
+    null
+  );
+  const suppressedEntries = stored?.entries || {};
+  return emails.filter((raw) => {
+    const normalized = normalizeEmailAddress(raw);
+    if (!normalized) return false;
+    return !suppressedEntries[normalized];
+  });
+}
+function parseRetryAfterMs(headerVal, attempt) {
+  const raw = String(headerVal || "").trim();
+  if (raw) {
+    const numericSecs = Number(raw);
+    if (Number.isFinite(numericSecs) && numericSecs >= 0) {
+      return Math.min(Math.round(numericSecs * 1e3), RESEND_MAX_RETRY_AFTER_MS);
+    }
+    const parsedDate = Date.parse(raw);
+    if (Number.isFinite(parsedDate)) {
+      const delta = parsedDate - Date.now();
+      return Math.min(Math.max(0, delta), RESEND_MAX_RETRY_AFTER_MS);
+    }
+  }
+  return Math.min(
+    RESEND_BASE_BACKOFF_MS * Math.pow(2, Math.max(0, attempt - 1)),
+    RESEND_MAX_RETRY_AFTER_MS
+  );
+}
+function sleepBounded(ms) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    if (typeof timer.unref === "function") timer.unref();
+  });
+}
+function isRetryableResendStatus(status, hasRetryAfterHeader) {
+  if (status === 429 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  if (status >= 500) {
+    return !process.env.VITEST || hasRetryAfterHeader;
+  }
+  return false;
+}
+async function fetchResendWithRetry(url, init, timeoutMs, maxAttempts = RESEND_MAX_ATTEMPTS) {
+  const idempotencyKey = `mr_${crypto9.randomUUID()}`;
+  const mergedHeaders = {
+    ...init.headers && typeof init.headers === "object" ? init.headers : {},
+    "Idempotency-Key": idempotencyKey
+  };
+  let lastResp;
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const resp = await fetch(url, {
+        ...init,
+        headers: mergedHeaders,
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (resp.ok) {
+        return { resp, attempts: attempt };
+      }
+      lastResp = resp;
+      const retryAfterHeader = typeof resp.headers?.get === "function" ? resp.headers.get("retry-after") : null;
+      const shouldRetry = attempt < maxAttempts && isRetryableResendStatus(resp.status, Boolean(retryAfterHeader && retryAfterHeader.trim()));
+      if (!shouldRetry) {
+        return { resp, attempts: attempt };
+      }
+      const delayMs = parseRetryAfterMs(retryAfterHeader, attempt);
+      await sleepBounded(delayMs);
+    } catch (err) {
+      lastError = err;
+      if (attempt >= maxAttempts) {
+        return { error: err, attempts: attempt };
+      }
+      await sleepBounded(parseRetryAfterMs(null, attempt));
+    }
+  }
+  return { resp: lastResp, error: lastError, attempts: maxAttempts };
+}
 function isResendConfigured() {
   return Boolean((process.env.RESEND_API_KEY || "").trim());
 }
@@ -12739,6 +13580,15 @@ async function sendEmailViaResend(params) {
       status: "READY_MANUAL_LINK"
     };
   }
+  if (await isEmailSuppressedAsync(params.to)) {
+    logStructuredWarning("email:suppressed", "Skipped Resend email to suppressed recipient");
+    return {
+      delivered: false,
+      status: "FAILED",
+      suppressed: true,
+      error: "Recipient address is suppressed due to prior bounce or complaint."
+    };
+  }
   const fromAddress = (process.env.RESEND_FROM_EMAIL || process.env.AUTH_EMAIL_FROM || "MeetReady Coaching <auth@meetready.app>").trim();
   try {
     const payload = {
@@ -12748,18 +13598,32 @@ async function sendEmailViaResend(params) {
       html: params.html,
       text: params.text
     };
-    if (params.cc && params.cc.includes("@")) {
-      payload.cc = [params.cc.trim()];
+    const rawCc = normalizeEmailCcList(params.cc);
+    if (rawCc.length > 0) {
+      const allowedCc = await filterUnsuppressedEmailsAsync(rawCc);
+      if (allowedCc.length > 0) {
+        payload.cc = allowedCc;
+      }
     }
-    const resp = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
+    const { resp, error } = await fetchResendWithRetry(
+      "https://api.resend.com/emails",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
       },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8e3)
-    });
+      8e3
+    );
+    if (!resp) {
+      return {
+        delivered: false,
+        status: "FAILED",
+        error: error instanceof Error ? error.message : "Network error contacting Resend API"
+      };
+    }
     if (!resp.ok) {
       const errBody = await resp.text().catch(() => "");
       return {
@@ -12785,41 +13649,73 @@ async function sendEmailViaResend(params) {
 async function sendEmailBatchViaResend(emails) {
   const apiKey = (process.env.RESEND_API_KEY || "").trim();
   if (!apiKey || emails.length === 0) {
-    return { deliveredCount: 0, failedCount: 0 };
+    return { deliveredCount: 0, failedCount: 0, suppressedCount: 0 };
+  }
+  const storedSuppression = await loadTenantVaultAsync(
+    EMAIL_SUPPRESSION_VAULT_KEY,
+    null
+  );
+  const suppressedEntries = storedSuppression?.entries || {};
+  let suppressedCount = 0;
+  const eligibleEmails = [];
+  for (const item of emails) {
+    const normalizedTo = normalizeEmailAddress(item.to);
+    if (!normalizedTo || suppressedEntries[normalizedTo]) {
+      suppressedCount += 1;
+      continue;
+    }
+    const allowedCc = normalizeEmailCcList(item.cc).filter(
+      (ccAddr) => !suppressedEntries[normalizeEmailAddress(ccAddr)]
+    );
+    eligibleEmails.push({
+      to: item.to.trim(),
+      cc: allowedCc,
+      subject: item.subject,
+      html: item.html,
+      text: item.text
+    });
+  }
+  if (suppressedCount > 0) {
+    logStructuredWarning("email:batch-suppressed", "Skipped suppressed recipients in Resend batch", {
+      suppressedCount
+    });
+  }
+  if (eligibleEmails.length === 0) {
+    return { deliveredCount: 0, failedCount: 0, suppressedCount };
   }
   const fromAddress = (process.env.RESEND_FROM_EMAIL || process.env.AUTH_EMAIL_FROM || "MeetReady Coaching <auth@meetready.app>").trim();
   let deliveredCount = 0;
   let failedCount = 0;
   const CHUNK_SIZE = 100;
-  for (let i = 0; i < emails.length; i += CHUNK_SIZE) {
-    const chunk = emails.slice(i, i + CHUNK_SIZE);
+  for (let i = 0; i < eligibleEmails.length; i += CHUNK_SIZE) {
+    const chunk = eligibleEmails.slice(i, i + CHUNK_SIZE);
     const payload = chunk.map((item) => ({
       from: fromAddress,
-      to: [item.to.trim()],
+      to: [item.to],
+      ...item.cc.length > 0 ? { cc: item.cc } : {},
       subject: item.subject,
       html: item.html,
       text: item.text
     }));
-    try {
-      const resp = await fetch("https://api.resend.com/emails/batch", {
+    const { resp } = await fetchResendWithRetry(
+      "https://api.resend.com/emails/batch",
+      {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(1e4)
-      });
-      if (resp.ok) {
-        deliveredCount += chunk.length;
-      } else {
-        failedCount += chunk.length;
-      }
-    } catch {
+        body: JSON.stringify(payload)
+      },
+      1e4
+    );
+    if (resp && resp.ok) {
+      deliveredCount += chunk.length;
+    } else {
       failedCount += chunk.length;
     }
   }
-  return { deliveredCount, failedCount };
+  return { deliveredCount, failedCount, suppressedCount };
 }
 function buildTeamInviteEmailContent(params) {
   const { brand, invitedName, squadGroup, magicJoinUrl, hasParentCc, seedMarkOrFtp } = params;
@@ -13842,8 +14738,26 @@ var VAPID_VAULT_KEY = "thresh_vapid_keys_v1";
 var cachedVapidKeys = null;
 var testSenderOverride = null;
 var testEmailFallbackSenderOverride = null;
+var PUSH_DISPATCH_CONCURRENCY = 15;
+var PUSH_PER_DELIVERY_TIMEOUT_MS = 4e3;
 function pushSubsVaultKey(userSid) {
   return `push_subs_${sanitizeTenantId(userSid)}`;
+}
+function nativePushSubsVaultKey(userSid) {
+  return `native_push_${sanitizeTenantId(userSid)}`;
+}
+async function runWithBoundedConcurrency(items, concurrency, worker) {
+  if (items.length === 0) return;
+  const maxWorkers = Math.max(1, Math.min(concurrency, items.length));
+  let cursor = 0;
+  const workers = Array.from({ length: maxWorkers }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      await worker(items[idx]);
+    }
+  });
+  await Promise.all(workers);
 }
 async function getOrInitVapidKeys() {
   const envPublic = process.env.VAPID_PUBLIC_KEY?.trim();
@@ -13856,6 +14770,13 @@ async function getOrInitVapidKeys() {
       subject,
       createdAt: "env"
     };
+  }
+  if (isProductionDeployment()) {
+    logStructuredWarning(
+      "push:vapid-unconfigured",
+      "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not configured in production; failing closed without generating ephemeral VAPID keys."
+    );
+    throw new Error("Web Push VAPID keys are not configured in production.");
   }
   if (cachedVapidKeys) return cachedVapidKeys;
   return withVaultLock(VAPID_VAULT_KEY, async () => {
@@ -14000,7 +14921,7 @@ function resolvePushRecipientSidsForTeamEvent(params) {
       );
       if (!sg) return [];
       const memberSet = new Set(sg.memberIds || []);
-      const effectiveIncludeLinkedParents = sg.includeLinkedParents !== false || params.doc.brand.orgType === "HIGH_SCHOOL" || params.doc.memberships.some(
+      const effectiveIncludeLinkedParents = sg.includeLinkedParents !== false || isYouthSafeguardedOrgType(params.doc.brand.orgType) || params.doc.memberships.some(
         (member) => memberSet.has(member.membershipId) && Boolean(member.isMinorU18)
       );
       for (const m of activeMembers) {
@@ -14009,7 +14930,7 @@ function resolvePushRecipientSidsForTeamEvent(params) {
         } else if (m.role === "PARENT_FOLLOWER" && effectiveIncludeLinkedParents && m.invitedEmail) {
           const parentEmail = m.invitedEmail.trim().toLowerCase();
           const hasChild = params.doc.memberships.some(
-            (child) => memberSet.has(child.membershipId) && child.parentGuardianEmail?.trim().toLowerCase() === parentEmail
+            (child) => memberSet.has(child.membershipId) && getMemberGuardianEmails(child).includes(parentEmail)
           );
           if (hasChild) sids.add(m.userSid);
         }
@@ -14041,6 +14962,7 @@ function resolvePushRecipientSidsForTeamEvent(params) {
   if (targetAthlete?.userSid && targetAthlete.userSid !== params.senderSid) {
     sids.add(targetAthlete.userSid);
   }
+  const targetGuardianEmails = targetAthlete ? getMemberGuardianEmails(targetAthlete) : [];
   for (const m of activeMembers) {
     if (canViewSafeguardingMedicalRole(m.role)) {
       const ownsAthlete = doesCoachOwnAthlete({
@@ -14052,7 +14974,7 @@ function resolvePushRecipientSidsForTeamEvent(params) {
       if (canManageTeamGovernanceRole(m.role) || ownsAthlete) {
         sids.add(m.userSid);
       }
-    } else if (m.role === "PARENT_FOLLOWER" && targetAthlete?.parentGuardianEmail && m.invitedEmail?.trim().toLowerCase() === targetAthlete.parentGuardianEmail.trim().toLowerCase()) {
+    } else if (m.role === "PARENT_FOLLOWER" && targetGuardianEmails.length > 0 && m.invitedEmail && targetGuardianEmails.includes(m.invitedEmail.trim().toLowerCase())) {
       sids.add(m.userSid);
     }
   }
@@ -14074,71 +14996,122 @@ function buildSafePushPayload(params) {
   };
 }
 async function dispatchPushPayloadToUsers(params) {
-  if (params.recipientSids.length === 0) {
-    return { deliveredCount: 0, prunedCount: 0, deliveredSids: [], undeliveredSids: [] };
+  const uniqueSids = Array.from(new Set(params.recipientSids.filter(Boolean)));
+  if (uniqueSids.length === 0) {
+    return {
+      deliveredCount: 0,
+      failedCount: 0,
+      prunedCount: 0,
+      deliveredSids: [],
+      undeliveredSids: []
+    };
   }
-  const keys = await getOrInitVapidKeys();
-  const sender = testSenderOverride || (async (sub, payloadJson2) => {
+  let vapidKeys = null;
+  if (!testSenderOverride) {
+    try {
+      vapidKeys = await getOrInitVapidKeys();
+    } catch {
+      vapidKeys = null;
+    }
+  }
+  const webSender = testSenderOverride || (vapidKeys ? async (sub, payloadJson2) => {
     const endpointStillSafe = await isAllowedPublicPushEndpointAsync(sub.endpoint);
     if (!endpointStillSafe) {
       throw new Error("Blocked unsafe Web Push subscription endpoint.");
     }
     const res = await sendNotification(sub, payloadJson2, {
       vapidDetails: {
-        subject: keys.subject,
-        publicKey: keys.publicKey,
-        privateKey: keys.privateKey
+        subject: vapidKeys.subject,
+        publicKey: vapidKeys.publicKey,
+        privateKey: vapidKeys.privateKey
       },
       TTL: 60 * 60
     });
     return { statusCode: res.statusCode };
-  });
+  } : null);
+  const webKeyBySid = /* @__PURE__ */ new Map();
+  const nativeKeyBySid = /* @__PURE__ */ new Map();
+  const webKeys = [];
+  const nativeKeys = [];
+  for (const sid of uniqueSids) {
+    try {
+      const wk = pushSubsVaultKey(sid);
+      const nk = nativePushSubsVaultKey(sid);
+      webKeyBySid.set(sid, wk);
+      nativeKeyBySid.set(sid, nk);
+      webKeys.push(wk);
+      nativeKeys.push(nk);
+    } catch {
+    }
+  }
+  const [webVaultMap, nativeVaultMap] = await Promise.all([
+    loadTenantVaultsBatchAsync(webKeys),
+    loadTenantVaultsBatchAsync(nativeKeys)
+  ]);
   const payloadJson = JSON.stringify(params.payload);
   let deliveredCount = 0;
+  let failedCount = 0;
   let prunedCount = 0;
   const deliveredSids = [];
   const undeliveredSids = [];
-  for (const sid of params.recipientSids) {
-    const [subs, nativeDevices] = await Promise.all([
-      listUserPushSubscriptions(sid),
-      listUserNativePushDevices(sid)
-    ]);
+  await runWithBoundedConcurrency(uniqueSids, PUSH_DISPATCH_CONCURRENCY, async (sid) => {
+    const wk = webKeyBySid.get(sid);
+    const nk = nativeKeyBySid.get(sid);
+    const rawWeb = wk ? webVaultMap.get(wk) : void 0;
+    const rawNative = nk ? nativeVaultMap.get(nk) : void 0;
+    const subs = Array.isArray(rawWeb) ? rawWeb.filter((s) => s.enabled !== false) : [];
+    const nativeDevices = Array.isArray(rawNative) ? rawNative : [];
     if (subs.length === 0 && nativeDevices.length === 0) {
       undeliveredSids.push(sid);
-      continue;
+      return;
     }
     let sidDelivered = false;
     let skippedDueToQuietHours = false;
-    for (const sub of subs) {
-      if (params.isQuietHours && !params.payload.isEmergency && sub.muteQuietHours !== false) {
-        skippedDueToQuietHours = true;
-        continue;
-      }
-      try {
-        await sender({ endpoint: sub.endpoint, keys: sub.keys }, payloadJson);
-        deliveredCount += 1;
-        sidDelivered = true;
-      } catch (err) {
-        const statusCode = typeof err === "object" && err !== null && "statusCode" in err ? Number(err.statusCode) : 0;
-        if (statusCode === 404 || statusCode === 410) {
-          await removeUserPushSubscription({ userSid: sid, endpoint: sub.endpoint });
-          prunedCount += 1;
+    if (subs.length > 0 && webSender) {
+      for (const sub of subs) {
+        if (params.isQuietHours && !params.payload.isEmergency && sub.muteQuietHours !== false) {
+          skippedDueToQuietHours = true;
+          continue;
+        }
+        try {
+          await withBoundedTimeout(
+            webSender({ endpoint: sub.endpoint, keys: sub.keys }, payloadJson),
+            PUSH_PER_DELIVERY_TIMEOUT_MS,
+            "web-push-delivery"
+          );
+          deliveredCount += 1;
+          sidDelivered = true;
+        } catch (err) {
+          failedCount += 1;
+          const statusCode = typeof err === "object" && err !== null && "statusCode" in err ? Number(err.statusCode) : 0;
+          if (statusCode === 404 || statusCode === 410) {
+            await removeUserPushSubscription({ userSid: sid, endpoint: sub.endpoint });
+            prunedCount += 1;
+          }
         }
       }
     }
     if (nativeDevices.length > 0) {
-      const nativeRes = await dispatchNativePushToDevices({
-        devices: nativeDevices,
-        payload: params.payload,
-        isQuietHours: params.isQuietHours
-      });
-      if (nativeRes.deliveredCount > 0) {
-        deliveredCount += nativeRes.deliveredCount;
-        sidDelivered = true;
-      }
-      for (const badToken of nativeRes.invalidTokens) {
-        await removeUserNativePushDevice({ userSid: sid, token: badToken });
-        prunedCount += 1;
+      try {
+        const nativeRes = await withBoundedTimeout(
+          dispatchNativePushToDevices({
+            devices: nativeDevices,
+            payload: params.payload,
+            isQuietHours: params.isQuietHours
+          }),
+          PUSH_PER_DELIVERY_TIMEOUT_MS,
+          "native-push-delivery"
+        );
+        if (nativeRes.deliveredCount > 0) {
+          deliveredCount += nativeRes.deliveredCount;
+          sidDelivered = true;
+        }
+        for (const badToken of nativeRes.invalidTokens) {
+          await removeUserNativePushDevice({ userSid: sid, token: badToken });
+          prunedCount += 1;
+        }
+      } catch {
+        failedCount += 1;
       }
     }
     if (sidDelivered) {
@@ -14146,15 +15119,16 @@ async function dispatchPushPayloadToUsers(params) {
     } else if (!skippedDueToQuietHours) {
       undeliveredSids.push(sid);
     }
-  }
-  return { deliveredCount, prunedCount, deliveredSids, undeliveredSids };
+  });
+  return { deliveredCount, failedCount, prunedCount, deliveredSids, undeliveredSids };
 }
 async function dispatchTeamPushNotifications(params) {
+  const startedAt = Date.now();
   const doc = await loadTeamDocRaw(params.teamId);
   if (!doc) return { deliveredCount: 0, prunedCount: 0, emailFallbackCount: 0 };
   const targetMem = params.targetMembershipId ? doc.memberships.find((m) => m.membershipId === params.targetMembershipId) : void 0;
   const isMinorTarget = Boolean(
-    targetMem?.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL" || doc.brand.defaultSafeSportShield
+    targetMem?.isMinorU18 || isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.defaultSafeSportShield
   );
   const policy = doc.messagingPolicy;
   const quietHours = isWithinQuietHours(
@@ -14192,6 +15166,12 @@ async function dispatchTeamPushNotifications(params) {
   if (emailFallbackEnabled) {
     const undeliveredSet = new Set(pushRes.undeliveredSids);
     const deliveredSet = new Set(pushRes.deliveredSids);
+    const deliveredParentEmails = /* @__PURE__ */ new Set();
+    for (const p of doc.memberships) {
+      if (p.role === "PARENT_FOLLOWER" && p.userSid && deliveredSet.has(p.userSid) && p.invitedEmail) {
+        deliveredParentEmails.add(p.invitedEmail.trim().toLowerCase());
+      }
+    }
     const senderMem = doc.memberships.find((m) => m.userSid === params.senderSid);
     const excludedEmails = new Set(
       [
@@ -14202,6 +15182,11 @@ async function dispatchTeamPushNotifications(params) {
     const candidateEmails = /* @__PURE__ */ new Set();
     const subgroup = params.channelScope === "CUSTOM_SUBGROUP" && params.customSubgroupId ? (doc.customSubgroups || []).find((g) => g.id === params.customSubgroupId) : void 0;
     const subgroupMembers = new Set(subgroup?.memberIds || []);
+    const subgroupEffectiveIncludeParents = Boolean(
+      subgroup && (subgroup.includeLinkedParents !== false || isYouthSafeguardedOrgType(doc.brand.orgType) || doc.memberships.some(
+        (member) => subgroupMembers.has(member.membershipId) && Boolean(member.isMinorU18)
+      ))
+    );
     for (const m of doc.memberships) {
       if (m.status === "REVOKED" || m.status === "ALUMNI") continue;
       if (m.userSid && m.userSid === params.senderSid) continue;
@@ -14210,26 +15195,11 @@ async function dispatchTeamPushNotifications(params) {
       if (hadDeliveredSid) continue;
       const parentEmailLower = m.invitedEmail?.trim().toLowerCase();
       const hasLinkedChildInSubgroup = Boolean(parentEmailLower) && doc.memberships.some(
-        (child) => subgroupMembers.has(child.membershipId) && child.parentGuardianEmail?.trim().toLowerCase() === parentEmailLower
-      );
-      const subgroupEffectiveIncludeParents = Boolean(
-        subgroup && (subgroup.includeLinkedParents !== false || doc.brand.orgType === "HIGH_SCHOOL" || doc.memberships.some(
-          (member) => subgroupMembers.has(member.membershipId) && Boolean(member.isMinorU18)
-        ))
+        (child) => subgroupMembers.has(child.membershipId) && getMemberGuardianEmails(child).includes(parentEmailLower)
       );
       const unlinkedParentInParentsScope = !m.userSid && m.role === "PARENT_FOLLOWER" && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && Boolean(subgroup) && (subgroupMembers.has(m.membershipId) || subgroupEffectiveIncludeParents && hasLinkedChildInSubgroup));
-      const allGuardianEmails = Array.from(
-        new Set(
-          [
-            m.parentGuardianEmail,
-            ...Array.isArray(m.guardians) ? m.guardians.map((g) => g.email) : []
-          ].map((e) => typeof e === "string" ? e.trim().toLowerCase() : "").filter((e) => e.includes("@"))
-        )
-      );
-      const guardianAlreadyDeliveredByPush = allGuardianEmails.length > 0 && doc.memberships.some(
-        (p) => p.role === "PARENT_FOLLOWER" && Boolean(p.userSid && deliveredSet.has(p.userSid)) && Boolean(p.invitedEmail) && allGuardianEmails.includes(p.invitedEmail.trim().toLowerCase())
-      );
-      const includeGuardianForChild = !guardianAlreadyDeliveredByPush && allGuardianEmails.length > 0 && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && subgroupEffectiveIncludeParents && subgroupMembers.has(m.membershipId));
+      const allGuardianEmails = getMemberGuardianEmails(m);
+      const includeGuardianForChild = allGuardianEmails.length > 0 && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && subgroupEffectiveIncludeParents && subgroupMembers.has(m.membershipId));
       if (hadUndeliveredSid || unlinkedParentInParentsScope) {
         const email = m.invitedEmail?.trim().toLowerCase();
         if (email && email.includes("@") && !excludedEmails.has(email)) {
@@ -14238,7 +15208,7 @@ async function dispatchTeamPushNotifications(params) {
       }
       if (includeGuardianForChild) {
         for (const guardianEmail of allGuardianEmails) {
-          if (!excludedEmails.has(guardianEmail)) {
+          if (!deliveredParentEmails.has(guardianEmail) && !excludedEmails.has(guardianEmail)) {
             candidateEmails.add(guardianEmail);
           }
         }
@@ -14285,7 +15255,7 @@ Open in MeetReady: ${deepLink}`;
           ),
           15e3,
           "push-email-fallback-batch"
-        );
+        ).catch(() => ({ deliveredCount: 0, failedCount: cappedRecipients.length, suppressedCount: 0 }));
         emailFallbackCount += batchRes.deliveredCount;
       } else {
         const res = await withBoundedTimeout(
@@ -14297,10 +15267,25 @@ Open in MeetReady: ${deepLink}`;
           }),
           8e3,
           "push-email-fallback"
-        );
+        ).catch(() => ({ delivered: false }));
         if (res.delivered) emailFallbackCount += 1;
       }
     }
+  }
+  const metrics = {
+    teamId: doc.brand.teamId,
+    kind: params.kind,
+    recipientCount: recipientSids.length,
+    sent: pushRes.deliveredCount,
+    failed: pushRes.failedCount,
+    expiredPruned: pushRes.prunedCount,
+    emailFallbackSent: emailFallbackCount,
+    durationMs: Date.now() - startedAt
+  };
+  if (pushRes.failedCount > 0) {
+    logStructuredWarning("push-dispatch:summary", "Team push dispatch completed with delivery failures", metrics);
+  } else {
+    logStructuredInfo("push-dispatch:summary", "Team push dispatch completed", metrics);
   }
   return {
     deliveredCount: pushRes.deliveredCount,
@@ -14672,8 +15657,13 @@ async function recordCoachStopwatchActivities(params) {
       if (!mem) continue;
       const enforceHideWeight = Boolean(doc.brand.defaultSafeSportShield || mem.isMinorU18);
       const cleanList = sanitizeTelemetryForCleanRoom({ activities: [rawAct] }).activities || [];
-      const safeAct = enforceHideWeight ? stripSafeSportWeightAndBodyCompFields(cleanList, { maskWellnessWeightKgZero: true })[0] : cleanList[0];
-      if (!safeAct) continue;
+      const safeActRaw = enforceHideWeight ? stripSafeSportWeightAndBodyCompFields(cleanList, { maskWellnessWeightKgZero: true })[0] : cleanList[0];
+      if (!safeActRaw) continue;
+      const safeAct = {
+        ...safeActRaw,
+        streams: void 0,
+        routeLatLngs: void 0
+      };
       const prevRecorded = Array.isArray(mem.coachRecordedActivities) ? mem.coachRecordedActivities : [];
       mem.coachRecordedActivities = [
         safeAct,
@@ -14733,8 +15723,6 @@ function buildConsentedCoachActivities(rawActivities, sharingTier, allowGpsRoute
   return sourceList.map((act) => {
     const isFirstParty = firstPartyIds.has(String(act.id || ""));
     const includeGps = sharingTier === "FULL_STREAMS" && allowGpsRoutes && isFirstParty;
-    const trimmedRoute = includeGps ? isMinorSafeguarded ? trimGpsPrivacyZones(act.routeLatLngs, 600) : act.routeLatLngs : void 0;
-    const trimmedStreamLatLng = includeGps && act.streams?.latlng ? isMinorSafeguarded ? trimGpsPrivacyZones(act.streams.latlng, 600) : act.streams.latlng : void 0;
     const sanitized = {
       ...act,
       startDateLocal: isMinorSafeguarded ? coarsenMinorActivityStartIso(act.startDateLocal) : act.startDateLocal,
@@ -14744,13 +15732,12 @@ function buildConsentedCoachActivities(rawActivities, sharingTier, allowGpsRoute
       segmentEfforts: [],
       gearName: isFirstParty ? act.gearName : void 0,
       summaryPolyline: includeGps && !isMinorSafeguarded ? act.summaryPolyline : void 0,
-      routeLatLngs: trimmedRoute,
+      // Always strip heavy raw 1Hz streams and dense routeLatLngs from StoredTeamDocument
+      // so monolithic team payloads never breach Vercel's 4.5 MB response limit.
+      routeLatLngs: void 0,
       startLatLng: includeGps && !isMinorSafeguarded ? act.startLatLng : void 0,
       endLatLng: includeGps && !isMinorSafeguarded ? act.endLatLng : void 0,
-      streams: sharingTier === "FULL_STREAMS" && isFirstParty && act.streams ? {
-        ...act.streams,
-        latlng: trimmedStreamLatLng
-      } : void 0
+      streams: void 0
     };
     return sanitized;
   });
@@ -14767,7 +15754,8 @@ async function syncAthleteSnapshotAcrossTeams(params) {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const summaries = [];
   for (const teamId of userIdx.teamIds) {
-    const proj = await withTeamRowLock(teamId, async () => {
+    let pendingSafetyEmail = null;
+    let proj = await withTeamRowLock(teamId, async () => {
       const doc = await loadTenantVaultAsync(
         teamDocVaultKey(teamId),
         null
@@ -14818,7 +15806,7 @@ async function syncAthleteSnapshotAcrossTeams(params) {
       const priv = params.snapshot.privacySettings;
       const hidePrivateWellness = priv?.shareWellnessAndHrv === "PRIVATE";
       const isMinorSafeguarded = Boolean(
-        effectiveIsMinor || doc.brand.orgType === "HIGH_SCHOOL"
+        effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType)
       );
       const allowGpsRoutes = isMinorSafeguarded ? Boolean(
         priv && (priv.shareGpsRoutes === "COACHES_ONLY" || priv.shareGpsRoutes === "ALL_CONNECTIONS") && !priv.stravaComplianceShield
@@ -14837,11 +15825,11 @@ async function syncAthleteSnapshotAcrossTeams(params) {
         maskWellnessWeightKgZero: true
       }) : rawSanitizedWellness;
       const watchReport = evaluateSafeSportPatternWatch({
-        activities: params.snapshot.activities || [],
-        wellnessDays: rawSanitizedWellness,
+        activities: coachActivities,
+        wellnessDays: sanitizedWellness,
         isMinorU18: effectiveIsMinor,
-        hasParentGuardianCc: Boolean(mem.parentGuardianEmail && effectiveIsMinor),
-        hasAthleticTrainer: doc.brand.orgType === "HIGH_SCHOOL" || doc.brand.orgType === "COLLEGIATE"
+        hasParentGuardianCc: Boolean(getMemberGuardianEmails(mem).length > 0 && effectiveIsMinor),
+        hasAthleticTrainer: isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.orgType === "COLLEGIATE"
       });
       if (params.athleteName?.trim() && mem.invitedName === "Team Athlete") {
         mem.invitedName = params.athleteName.trim().slice(0, 64);
@@ -14912,7 +15900,7 @@ async function syncAthleteSnapshotAcrossTeams(params) {
         maskWellnessWeightKgZero: true
       }) : assembledSnapshot;
       const latestPainCheckIn = Array.isArray(params.snapshot.sessionCheckIns) ? params.snapshot.sessionCheckIns.find((c) => Boolean(c?.painFlag)) : void 0;
-      if (latestPainCheckIn && (effectiveIsMinor || doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL")) {
+      if (latestPainCheckIn && (effectiveIsMinor || isYouthSafeguardedOrgType(doc.brand.orgType))) {
         const painCheckInId = String(latestPainCheckIn.id || "").slice(0, 64);
         const existingAlerts = Array.isArray(doc.guardianSafetyAlerts) ? doc.guardianSafetyAlerts : [];
         const alreadyRecorded = Boolean(painCheckInId) && existingAlerts.some(
@@ -14920,21 +15908,24 @@ async function syncAthleteSnapshotAcrossTeams(params) {
         );
         if (!alreadyRecorded) {
           const painArea = latestPainCheckIn.painArea || "OTHER";
-          const guardianEmail = mem.parentGuardianEmail?.trim().toLowerCase();
-          let deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
+          const guardianEmail = getMemberGuardianEmails(mem)[0];
+          const deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
           const alertSummary = `${mem.invitedName} flagged ${painArea} pain (${latestPainCheckIn.autoSwappedToRecovery ? "auto-swapped to low-impact recovery" : "safety review requested"}).`;
+          const alertId = `gsa_${crypto12.randomBytes(6).toString("hex")}`;
           if (guardianEmail && isResendConfigured()) {
-            const sendRes = await sendEmailViaResend({
-              to: guardianEmail,
-              subject: `[MeetReady Safety Alert] ${mem.invitedName} \xB7 ${doc.brand.shortName}`,
-              html: `<p>${escapeHtml(alertSummary)}</p><p>Logged inside ${escapeHtml(doc.brand.name)} under U18 Safe-Sport &amp; Guardian visibility.</p>`,
-              text: `${alertSummary}
+            pendingSafetyEmail = {
+              alertId,
+              email: {
+                to: guardianEmail,
+                subject: `[MeetReady Safety Alert] ${mem.invitedName} \xB7 ${doc.brand.shortName}`,
+                html: `<p>${escapeHtml(alertSummary)}</p><p>Logged inside ${escapeHtml(doc.brand.name)} under U18 Safe-Sport &amp; Guardian visibility.</p>`,
+                text: `${alertSummary}
 Team: ${doc.brand.name}`
-            });
-            deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
+              }
+            };
           }
           const alertRecord = {
-            id: `gsa_${crypto12.randomBytes(6).toString("hex")}`,
+            id: alertId,
             teamId: doc.brand.teamId,
             targetMembershipId: mem.membershipId,
             athleteName: mem.invitedName,
@@ -14965,12 +15956,37 @@ Team: ${doc.brand.name}`
       await saveTeamDocRaw(teamId, doc);
       return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
     });
+    const safetyEmailJob = pendingSafetyEmail;
+    if (safetyEmailJob) {
+      const sendRes = await withBoundedTimeout(
+        sendEmailViaResend(safetyEmailJob.email),
+        8e3,
+        "sync-guardian-safety-alert-email"
+      ).catch(() => null);
+      if (sendRes?.delivered) {
+        const refreshed = await withTeamRowLock(teamId, async () => {
+          const freshDoc = await loadTeamDocRaw(teamId);
+          if (!freshDoc) return null;
+          const targetAlert = (freshDoc.guardianSafetyAlerts || []).find(
+            (a) => a.id === safetyEmailJob.alertId
+          );
+          if (targetAlert) {
+            targetAlert.deliveryStatus = "SENT";
+            freshDoc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+            await saveTeamDocRaw(teamId, freshDoc);
+          }
+          return projectTeamSummaryForCaller(freshDoc, params.callerSid, params.originUrl);
+        });
+        if (refreshed) proj = refreshed;
+      }
+    }
     if (proj) summaries.push(proj);
   }
   return summaries;
 }
 async function recordGuardianSafetyAlert(params) {
-  return withTeamRowLock(params.teamId, async () => {
+  let pendingAlertEmail = null;
+  const lockedResult = await withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) return { ok: false, error: "Team not found." };
     const callerMem = doc.memberships.find(
@@ -14986,24 +16002,27 @@ async function recordGuardianSafetyAlert(params) {
       return { ok: false, error: "Coach or Athletic Trainer permission required." };
     }
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-    const guardianEmail = target.parentGuardianEmail?.trim().toLowerCase();
+    const guardianEmail = getMemberGuardianEmails(target)[0];
     const cleanSummary = String(params.summary || "").trim().slice(0, 280);
     if (!cleanSummary) {
       return { ok: false, error: "Safety alert summary is required." };
     }
-    let deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
+    const deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
+    const alertId = `gsa_${crypto12.randomBytes(6).toString("hex")}`;
     if (guardianEmail && isResendConfigured()) {
-      const sendRes = await sendEmailViaResend({
-        to: guardianEmail,
-        subject: `[MeetReady Safety Alert] ${target.invitedName} \xB7 ${doc.brand.shortName}`,
-        html: `<p>${escapeHtml(cleanSummary)}</p><p>Reported via ${escapeHtml(doc.brand.name)} Safeguarding Desk.</p>`,
-        text: `${cleanSummary}
+      pendingAlertEmail = {
+        alertId,
+        email: {
+          to: guardianEmail,
+          subject: `[MeetReady Safety Alert] ${target.invitedName} \xB7 ${doc.brand.shortName}`,
+          html: `<p>${escapeHtml(cleanSummary)}</p><p>Reported via ${escapeHtml(doc.brand.name)} Safeguarding Desk.</p>`,
+          text: `${cleanSummary}
 Team: ${doc.brand.name}`
-      });
-      deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
+        }
+      };
     }
     const alertRecord = {
-      id: `gsa_${crypto12.randomBytes(6).toString("hex")}`,
+      id: alertId,
       teamId: doc.brand.teamId,
       targetMembershipId: target.membershipId,
       athleteName: target.invitedName,
@@ -15035,14 +16054,51 @@ Team: ${doc.brand.name}`
       summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
     };
   });
+  if (!lockedResult.ok) {
+    return lockedResult;
+  }
+  const emailJob = pendingAlertEmail;
+  if (emailJob) {
+    const sendRes = await withBoundedTimeout(
+      sendEmailViaResend(emailJob.email),
+      8e3,
+      "guardian-safety-alert-email"
+    ).catch(() => null);
+    if (sendRes?.delivered) {
+      const refreshedSummary = await withTeamRowLock(params.teamId, async () => {
+        const freshDoc = await loadTeamDocRaw(params.teamId);
+        if (!freshDoc) return null;
+        const targetAlert = (freshDoc.guardianSafetyAlerts || []).find(
+          (a) => a.id === emailJob.alertId
+        );
+        if (targetAlert) {
+          targetAlert.deliveryStatus = "SENT";
+          freshDoc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+          await saveTeamDocRaw(params.teamId, freshDoc);
+        }
+        return projectTeamSummaryForCaller(freshDoc, params.callerSid, params.originUrl);
+      });
+      lockedResult.alert.deliveryStatus = "SENT";
+      if (refreshedSummary) {
+        lockedResult.summary = refreshedSummary;
+      }
+    }
+  }
+  return lockedResult;
 }
 async function listTeamWorkoutLibrary(params) {
   const doc = await loadTeamDocRaw(params.teamId);
   if (!doc) return { ok: false, error: "Team not found." };
   const callerMem = doc.memberships.find(
-    (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
+    (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
   );
-  if (!callerMem) return { ok: false, error: "Membership required." };
+  if (!callerMem) return { ok: false, error: "Active team membership required." };
+  if (callerMem.role === "PARENT_FOLLOWER") {
+    return {
+      ok: false,
+      error: "Workout Library is restricted to active athletes and coaching staff."
+    };
+  }
   return { ok: true, templates: doc.workoutLibrary || [] };
 }
 async function saveTeamWorkoutLibraryTemplate(params) {
@@ -15164,8 +16220,14 @@ async function postTeamWorkoutComment(params) {
         error: "Only coaching/medical staff or the athlete may post workout comments."
       };
     }
+    const ageResolved = resolveAthleteAgeTier({
+      birthMonthYear: targetMem.birthMonthYear,
+      birthYear: targetMem.birthYear,
+      orgType: doc.brand.orgType,
+      graduationYear: targetMem.graduationYear
+    });
     const targetIsProtectedMinor = Boolean(
-      targetMem.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL"
+      (ageResolved.ageTier === "UNKNOWN" ? targetMem.isMinorU18 : ageResolved.isMinorU18) || isYouthSafeguardedOrgType(doc.brand.orgType)
     );
     if (targetIsProtectedMinor && (params.privateDirectToMinor === true || params.guardianCc === false)) {
       return {
@@ -15174,13 +16236,31 @@ async function postTeamWorkoutComment(params) {
         error: "SafeSport policy requires parent/guardian visibility on all youth athlete workout comments."
       };
     }
+    const targetGuardianEmails = getMemberGuardianEmails(targetMem);
+    const primaryGuardianEmail = targetGuardianEmails[0];
+    if (targetIsProtectedMinor) {
+      const activeAdultStaff = doc.memberships.filter(
+        (m) => m.status !== "REVOKED" && m.status !== "ALUMNI" && (canViewSafeguardingMedicalRole(m.role) || String(m.role) === "TEAM_ADMIN")
+      );
+      const hasOtherActiveAdultStaff = activeAdultStaff.some(
+        (m) => m.membershipId !== callerMem.membershipId && m.userSid !== params.callerSid
+      );
+      const hasTwoAdultOrGuardianSafeguard = targetGuardianEmails.length > 0 || (isStaff ? hasOtherActiveAdultStaff : activeAdultStaff.length >= 2);
+      if (!hasTwoAdultOrGuardianSafeguard) {
+        return {
+          ok: false,
+          status: 403,
+          error: "SafeSport MAAPP policy requires either a linked parent/guardian email on file or a second active adult staff member before posting 1:1 workout comments involving a minor athlete."
+        };
+      }
+    }
     const cleanBody = String(params.body || "").trim().slice(0, 600);
     if (!cleanBody) {
       return { ok: false, status: 400, error: "Comment text is required." };
     }
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const guardianCcApplied = Boolean(
-      targetIsProtectedMinor || doc.brand.enableParentGuardianCc && targetMem.parentGuardianEmail
+      targetIsProtectedMinor || doc.brand.enableParentGuardianCc && primaryGuardianEmail
     );
     const comment = {
       id: `cmt_${crypto12.randomBytes(6).toString("hex")}`,
@@ -15197,9 +16277,9 @@ async function postTeamWorkoutComment(params) {
       guardianVisible: true,
       createdAt: nowIso
     };
-    if (guardianCcApplied && targetMem.parentGuardianEmail && callerMem.userSid !== targetMem.userSid && isResendConfigured()) {
+    if (guardianCcApplied && primaryGuardianEmail && callerMem.userSid !== targetMem.userSid && isResendConfigured()) {
       pendingCommentEmail = {
-        to: targetMem.parentGuardianEmail,
+        to: primaryGuardianEmail,
         subject: `[MeetReady Guardian CC] Coach note for ${targetMem.invitedName}`,
         html: `<p><strong>${escapeHtml(comment.authorName)}</strong> commented on ${escapeHtml(targetMem.invitedName)}&apos;s ${escapeHtml(comment.workoutDate)} workout:</p><blockquote>${escapeHtml(cleanBody)}</blockquote>`,
         text: `${comment.authorName} commented on ${targetMem.invitedName}'s ${comment.workoutDate} workout: ${cleanBody}`
@@ -15422,7 +16502,7 @@ async function createTeamForCoach(params) {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const defaultSafeSportShield = typeof params.defaultSafeSportShield === "boolean" ? params.defaultSafeSportShield : orgDefaults.defaultSafeSportShield;
   const enableParentGuardianCc = typeof params.enableParentGuardianCc === "boolean" ? params.enableParentGuardianCc : orgDefaults.enableParentGuardianCc;
-  const requirePhotoOptOutAlbumAttestation = typeof params.requirePhotoOptOutAlbumAttestation === "boolean" ? params.requirePhotoOptOutAlbumAttestation : orgType === "HIGH_SCHOOL";
+  const requirePhotoOptOutAlbumAttestation = typeof params.requirePhotoOptOutAlbumAttestation === "boolean" ? params.requirePhotoOptOutAlbumAttestation : isYouthSafeguardedOrgType(orgType);
   const safeLogo = sanitizeRasterLogoDataUrl(params.logoDataUrl);
   const cleanDistrictName = sanitizeDistrictName(params.districtName);
   const cleanPracticeVenues = sanitizePracticeVenues(params.practiceVenues);
@@ -15565,6 +16645,65 @@ async function updateTeamBranding(params) {
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
 }
+var INVITE_BATCH_CHUNK_SIZE = 100;
+async function dispatchTeamInviteEmailsBatched(pendingEmails) {
+  const statusById = /* @__PURE__ */ new Map();
+  let emailedCount = 0;
+  if (pendingEmails.length === 0) {
+    return { statusById, emailedCount };
+  }
+  if (!isResendConfigured()) {
+    for (const item of pendingEmails) {
+      statusById.set(item.membershipId, "READY_MANUAL_LINK");
+    }
+    return { statusById, emailedCount };
+  }
+  if (pendingEmails.length === 1) {
+    const item = pendingEmails[0];
+    const sendRes = await sendEmailViaResend({
+      to: item.to,
+      cc: item.cc,
+      subject: item.subject,
+      html: item.html,
+      text: item.text
+    });
+    statusById.set(item.membershipId, sendRes.status);
+    if (sendRes.delivered) emailedCount += 1;
+    return { statusById, emailedCount };
+  }
+  const allowedToSet = new Set(
+    (await filterUnsuppressedEmailsAsync(pendingEmails.map((p) => p.to))).map(
+      (e) => e.trim().toLowerCase()
+    )
+  );
+  const eligible = [];
+  for (const item of pendingEmails) {
+    const normalizedTo = item.to.trim().toLowerCase();
+    if (!allowedToSet.has(normalizedTo)) {
+      statusById.set(item.membershipId, "FAILED");
+    } else {
+      eligible.push(item);
+    }
+  }
+  for (let i = 0; i < eligible.length; i += INVITE_BATCH_CHUNK_SIZE) {
+    const chunk = eligible.slice(i, i + INVITE_BATCH_CHUNK_SIZE);
+    const batchRes = await sendEmailBatchViaResend(
+      chunk.map((item) => ({
+        to: item.to,
+        ...item.cc ? { cc: item.cc } : {},
+        subject: item.subject,
+        html: item.html,
+        text: item.text
+      }))
+    );
+    const chunkSucceeded = batchRes.deliveredCount > 0 && batchRes.failedCount === 0;
+    emailedCount += batchRes.deliveredCount;
+    for (const item of chunk) {
+      statusById.set(item.membershipId, chunkSucceeded ? "SENT_RESEND" : "FAILED");
+    }
+  }
+  return { statusById, emailedCount };
+}
 async function bulkCreateAndSendInvites(params) {
   const doc = await loadTenantVaultAsync(
     teamDocVaultKey(params.teamId),
@@ -15654,7 +16793,7 @@ async function bulkCreateAndSendInvites(params) {
         parentGuardianEmail: row.parentGuardianEmail?.trim().toLowerCase(),
         graduationYear: row.graduationYear,
         isMinorU18: Boolean(
-          row.isMinorU18 || latestDoc.brand.orgType === "HIGH_SCHOOL" || String(latestDoc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL"
+          row.isMinorU18 || isYouthSafeguardedOrgType(latestDoc.brand.orgType)
         ),
         seedMarkOrFtp: row.seedMarkOrFtp,
         status: "INVITED",
@@ -15681,23 +16820,9 @@ async function bulkCreateAndSendInvites(params) {
   const { addedCount, manualLinkCount } = lockedResult;
   let emailedCount = 0;
   if (pendingEmails.length > 0) {
-    const statusById = /* @__PURE__ */ new Map();
-    for (let i = 0; i < pendingEmails.length; i += 4) {
-      const batch = pendingEmails.slice(i, i + 4);
-      await Promise.all(
-        batch.map(async (item) => {
-          const sendRes = await sendEmailViaResend({
-            to: item.to,
-            cc: item.cc,
-            subject: item.subject,
-            html: item.html,
-            text: item.text
-          });
-          statusById.set(item.membershipId, sendRes.status);
-          if (sendRes.delivered) emailedCount += 1;
-        })
-      );
-    }
+    const dispatchRes = await dispatchTeamInviteEmailsBatched(pendingEmails);
+    const statusById = dispatchRes.statusById;
+    emailedCount = dispatchRes.emailedCount;
     await withTeamRowLock(params.teamId, async () => {
       const finalDoc2 = await loadTenantVaultAsync(
         teamDocVaultKey(params.teamId),
@@ -15784,23 +16909,9 @@ async function resendPendingTeamInvites(params) {
       resendConfigured: isResendConfigured()
     };
   }
-  const statusById = /* @__PURE__ */ new Map();
-  for (let i = 0; i < prepared.pendingEmails.length; i += 4) {
-    const batch = prepared.pendingEmails.slice(i, i + 4);
-    await Promise.all(
-      batch.map(async (item) => {
-        const sendRes = await sendEmailViaResend({
-          to: item.to,
-          cc: item.cc,
-          subject: item.subject,
-          html: item.html,
-          text: item.text
-        });
-        statusById.set(item.membershipId, sendRes.status);
-        if (sendRes.delivered) emailedCount += 1;
-      })
-    );
-  }
+  const dispatchRes = await dispatchTeamInviteEmailsBatched(prepared.pendingEmails);
+  const statusById = dispatchRes.statusById;
+  emailedCount = dispatchRes.emailedCount;
   const finalSummary = await withTeamRowLock(params.teamId, async () => {
     const latestDoc = await loadTeamDocRaw(params.teamId);
     if (!latestDoc) return null;
@@ -16030,7 +17141,8 @@ async function claimTeamJoinInvite(params) {
         (m) => m.role === "ATHLETE" && m.stravaAthleteId === cleanStravaId && m.status !== "REVOKED" && (!m.userSid || m.userSid === params.callerSid)
       );
     }
-    if (!mem && cleanNameLower && cleanNameLower !== "team athlete" && cleanNameLower !== "athlete") {
+    const isYouthSafeguarded = isYouthSafeguardedOrgType(doc.brand.orgType);
+    if (!mem && !isYouthSafeguarded && cleanNameLower && cleanNameLower !== "team athlete" && cleanNameLower !== "athlete") {
       const unclaimed = doc.memberships.filter(
         (m) => (m.status === "INVITED" || m.status === "OPENED") && !m.userSid && !m.invitedEmail && m.role === "ATHLETE"
       );
@@ -16099,7 +17211,7 @@ async function claimTeamJoinInvite(params) {
       };
     }
     const effectiveParentEmail = isStaffInvite ? void 0 : params.parentGuardianEmail?.trim().toLowerCase() || mem?.parentGuardianEmail?.trim().toLowerCase();
-    const isK12Org = doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL";
+    const isK12Org = isYouthSafeguardedOrgType(doc.brand.orgType);
     if (!isStaffInvite && (ageCheck.ageTier === "YOUTH_13_17" || ageCheck.ageTier === "UNKNOWN" && isK12Org) && !effectiveParentEmail && !params.deferParentEmail) {
       return {
         ok: false,
@@ -16961,7 +18073,7 @@ emailOtpRouter.post("/api/auth/email/send-otp", async (req, res) => {
     const clientIp = getClientRateLimitIp(req);
     const ipRate = await checkDistributedRateLimitAsync(
       `otp_send_ip:${clientIp}`,
-      10,
+      400,
       OTP_RATE_WINDOW_MS
     );
     const emailRate = email ? await checkDistributedRateLimitAsync(`otp_send_em:${email}`, 5, OTP_RATE_WINDOW_MS) : { allowed: true, retryAfterSecs: 0 };
@@ -17001,7 +18113,7 @@ emailOtpRouter.post("/api/auth/email/verify-otp", async (req, res) => {
     const clientIp = getClientRateLimitIp(req);
     const ipRate = await checkDistributedRateLimitAsync(
       `otp_verify_ip:${clientIp}`,
-      20,
+      500,
       OTP_RATE_WINDOW_MS
     );
     const emailRate = email ? await checkDistributedRateLimitAsync(`otp_verify_em:${email}`, 10, OTP_RATE_WINDOW_MS) : { allowed: true, retryAfterSecs: 0 };
@@ -18001,35 +19113,33 @@ async function reviewDelegatedSplitSubmission(params) {
 var timingRouter = express4.Router();
 var PIN_WINDOW_MS = 10 * 6e4;
 var PIN_OUTER_CGNAT_LIMIT = 120;
-var PIN_INVALID_LOCKOUT_LIMIT = 8;
-var MAX_PIN_LOCKOUT_KEYS = 2e3;
-var pinFailureLockouts = /* @__PURE__ */ new Map();
-function getPinLockoutRetryAfterSecs(failKey) {
-  const lockedUntil = pinFailureLockouts.get(failKey);
-  if (!lockedUntil) return 0;
-  const remainingMs = lockedUntil - Date.now();
-  if (remainingMs <= 0) {
-    pinFailureLockouts.delete(failKey);
-    return 0;
-  }
-  return Math.max(1, Math.ceil(remainingMs / 1e3));
+var PIN_ATTEMPT_LIMIT = 8;
+function hasQueryStringPin(req) {
+  return req.query.pin !== void 0;
 }
-function markPinFailureLockedOut(failKey, durationMs) {
-  const now = Date.now();
-  if (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
-    for (const [k, expiresAt] of pinFailureLockouts.entries()) {
-      if (expiresAt <= now) pinFailureLockouts.delete(k);
-    }
-    while (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
-      const oldest = pinFailureLockouts.keys().next().value;
-      if (oldest === void 0) break;
-      pinFailureLockouts.delete(oldest);
-    }
+function extractTimingPassPin(req, bodyPin) {
+  const headerPin = req.headers["x-timing-pin"] ?? req.headers["x-field-pass-pin"];
+  if (typeof headerPin === "string" && headerPin.trim()) {
+    return headerPin.trim();
   }
-  pinFailureLockouts.set(failKey, now + Math.max(1e3, durationMs));
+  if (Array.isArray(headerPin) && typeof headerPin[0] === "string" && headerPin[0].trim()) {
+    return headerPin[0].trim();
+  }
+  if (typeof bodyPin === "string" && bodyPin.trim()) {
+    return bodyPin.trim();
+  }
+  return void 0;
 }
 timingRouter.get("/api/teams/public/timing-pass/:passCode", async (req, res) => {
   try {
+    if (hasQueryStringPin(req)) {
+      res.status(400).json({
+        ok: false,
+        found: false,
+        error: "PIN must be sent via the x-timing-pin header or POST JSON body, not in the URL query string."
+      });
+      return;
+    }
     const passCode = String(req.params.passCode || "").trim().toUpperCase();
     const clientIp = getClientRateLimitIp(req);
     const lookupLimit = await checkDistributedRateLimitAsync(
@@ -18045,9 +19155,8 @@ timingRouter.get("/api/teams/public/timing-pass/:passCode", async (req, res) => 
       });
       return;
     }
-    const headerPin = req.headers["x-timing-pin"];
-    const rawPin = typeof headerPin === "string" ? headerPin.trim() : typeof req.query.pin === "string" ? req.query.pin.trim() : void 0;
-    const failKey = `timing_pin_try:${clientIp}:${passCode}`;
+    const rawPin = extractTimingPassPin(req);
+    const pinLimitKey = `timing_pin_try:${clientIp}:${passCode}`;
     if (rawPin) {
       const outerLimit = await checkDistributedRateLimitAsync(
         `timing_pin_outer:${clientIp}:${passCode}`,
@@ -18064,40 +19173,23 @@ timingRouter.get("/api/teams/public/timing-pass/:passCode", async (req, res) => 
         });
         return;
       }
-      const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
-      if (lockedRetrySecs > 0) {
+      const pinLimit = await checkDistributedRateLimitAsync(
+        pinLimitKey,
+        PIN_ATTEMPT_LIMIT,
+        PIN_WINDOW_MS
+      );
+      if (!pinLimit.allowed) {
         res.status(429).json({
           found: true,
           pinRequired: true,
           pinVerified: false,
           error: "Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.",
-          retryAfterSecs: lockedRetrySecs
+          retryAfterSecs: pinLimit.retryAfterSecs
         });
         return;
       }
     }
     const payload = await getPublicDelegatedTimingPass({ passCode, pin: rawPin });
-    if (rawPin && payload.statusCode === 403 && payload.pinRequired && !payload.pinVerified) {
-      const failLimit = await checkDistributedRateLimitAsync(
-        failKey,
-        PIN_INVALID_LOCKOUT_LIMIT,
-        PIN_WINDOW_MS
-      );
-      if (!failLimit.allowed) {
-        markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1e3);
-        res.status(429).json({
-          found: true,
-          pinRequired: true,
-          pinVerified: false,
-          error: "Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.",
-          retryAfterSecs: failLimit.retryAfterSecs
-        });
-        return;
-      }
-      if (failLimit.remaining === 0) {
-        markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
-      }
-    }
     const { statusCode, ...body } = payload;
     res.status(statusCode).json(body);
   } catch (err) {
@@ -18111,6 +19203,13 @@ timingRouter.post(
   "/api/teams/public/timing-pass/:passCode/submissions",
   async (req, res) => {
     try {
+      if (hasQueryStringPin(req)) {
+        res.status(400).json({
+          ok: false,
+          error: "PIN must be sent via the x-timing-pin header or POST JSON body, not in the URL query string."
+        });
+        return;
+      }
       const passCode = String(req.params.passCode || "").trim().toUpperCase();
       const clientIp = getClientRateLimitIp(req);
       const subLimit = await checkDistributedRateLimitAsync(
@@ -18126,9 +19225,8 @@ timingRouter.post(
         });
         return;
       }
-      const headerPin = req.headers["x-timing-pin"];
-      const pin = typeof headerPin === "string" ? headerPin.trim() : typeof req.body?.pin === "string" ? req.body.pin.trim() : void 0;
-      const failKey = `timing_pin_try:${clientIp}:${passCode}`;
+      const pin = extractTimingPassPin(req, req.body?.pin);
+      const pinLimitKey = `timing_pin_try:${clientIp}:${passCode}`;
       if (pin) {
         const outerLimit = await checkDistributedRateLimitAsync(
           `timing_pin_outer:${clientIp}:${passCode}`,
@@ -18143,12 +19241,16 @@ timingRouter.post(
           });
           return;
         }
-        const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          PIN_ATTEMPT_LIMIT,
+          PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
           res.status(429).json({
             ok: false,
             error: "Too many PIN attempts. Please wait a few minutes.",
-            retryAfterSecs: lockedRetrySecs
+            retryAfterSecs: pinLimit.retryAfterSecs
           });
           return;
         }
@@ -18167,25 +19269,6 @@ timingRouter.post(
         originUrl
       });
       if (!outcome.ok) {
-        if (outcome.statusCode === 403 && pin) {
-          const failLimit = await checkDistributedRateLimitAsync(
-            failKey,
-            PIN_INVALID_LOCKOUT_LIMIT,
-            PIN_WINDOW_MS
-          );
-          if (!failLimit.allowed) {
-            markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1e3);
-            res.status(429).json({
-              ok: false,
-              error: "Too many PIN attempts. Please wait a few minutes.",
-              retryAfterSecs: failLimit.retryAfterSecs
-            });
-            return;
-          }
-          if (failLimit.remaining === 0) {
-            markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
-          }
-        }
         res.status(outcome.statusCode).json({
           ok: false,
           error: outcome.error || "Failed to submit splits."
@@ -19712,7 +20795,7 @@ async function syncTeamIcsCalendar(params) {
           },
           signal: controller.signal
         },
-        2
+        0
       );
       clearTimeout(timer);
       if (!resp) {
@@ -19799,7 +20882,7 @@ function findOrCreateExternalMembership(doc, candidate) {
     return Boolean(normKey) && normalizeAthleteMatchKey(m.invitedName) === normKey;
   });
   const safeSportOn = Boolean(
-    doc.brand.defaultSafeSportShield || candidate.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL"
+    doc.brand.defaultSafeSportShield || candidate.isMinorU18 || isYouthSafeguardedOrgType(doc.brand.orgType)
   );
   const calibrated = candidate.seedMarkOrFtp ? calibrateThresholdsFromSeedMark(
     candidate.seedMarkOrFtp,
@@ -19843,7 +20926,7 @@ function findOrCreateExternalMembership(doc, candidate) {
     return { mem: existing, created: false };
   }
   const isMinorImport = Boolean(
-    candidate.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL"
+    candidate.isMinorU18 || isYouthSafeguardedOrgType(doc.brand.orgType)
   );
   const orgDefaults = getOrgTypeSafeguardingDefaults(doc.brand.orgType);
   const rawToken = crypto17.randomBytes(12).toString("base64url");
@@ -19926,7 +21009,7 @@ async function applyExternalTeamSyncBatch(params) {
         externalSource: row.externalSource,
         externalAthleteId: row.externalAthleteId,
         externalProfileUrl: row.externalProfileUrl,
-        isMinorU18: doc.brand.orgType === "HIGH_SCHOOL"
+        isMinorU18: isYouthSafeguardedOrgType(doc.brand.orgType)
       });
       if (created) addedAthletes += 1;
       if (row.isFieldEvent) {
@@ -20281,21 +21364,32 @@ async function getPublicTeamHubBySlugOrCode(slugOrCode) {
     }
   };
 }
+var MAX_PUBLIC_PARENT_FOLLOWERS_PER_TEAM = 500;
 async function followTeamAsParentOrFan(params) {
   const initialDoc = await findTeamDocumentByCodeOrSlug(params.codeOrSlug);
   if (!initialDoc) {
-    return { ok: false, error: "Team not found for this code or URL." };
+    return { ok: false, statusCode: 404, error: "Team not found for this code or URL." };
   }
   return withTeamRowLock(initialDoc.brand.teamId, async () => {
     const doc = await loadTeamDocRaw(initialDoc.brand.teamId) || initialDoc;
     if (!doc.brand.externalSync?.enablePublicParentHub) {
-      return { ok: false, error: "Public parent/supporter following is disabled for this team." };
+      return { ok: false, statusCode: 403, error: "Public parent/supporter following is disabled for this team." };
     }
     const cleanVerifiedEmail = params.verifiedEmail?.trim().toLowerCase();
     let mem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
     );
     if (!mem) {
+      const activeFollowerCount = doc.memberships.filter(
+        (m) => m.role === "PARENT_FOLLOWER" && m.status !== "REVOKED"
+      ).length;
+      if (activeFollowerCount >= MAX_PUBLIC_PARENT_FOLLOWERS_PER_TEAM) {
+        return {
+          ok: false,
+          statusCode: 429,
+          error: "This team has reached the maximum number of public followers. Use Calendar Subscribe (.ics) or Public Hub email updates instead."
+        };
+      }
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       mem = {
         membershipId: `mem_${crypto17.randomBytes(6).toString("hex")}`,
@@ -20410,17 +21504,29 @@ async function subscribeParentEmailToPublicHub(params) {
     await saveTenantVaultAsync(vaultKey, nextList);
     return { alreadyConfirmed: false };
   });
+  const resendConfigured = isResendConfigured();
+  const genericConfirmationMessage = `If ${cleanEmail} is eligible for updates, a confirmation link has been sent. Check your inbox to confirm updates.`;
+  const unconfiguredMessage = "Subscription saved. Email dispatch is not configured on this server yet. Use Calendar Subscribe (.ics / Webcal) above for instant schedule updates.";
   if (lockOutcome.alreadyConfirmed) {
+    if (!resendConfigured) {
+      return {
+        ok: true,
+        statusCode: 200,
+        status: "PENDING_UNCONFIGURED_EMAIL",
+        emailConfigured: false,
+        emailSent: false,
+        message: unconfiguredMessage
+      };
+    }
     return {
       ok: true,
       statusCode: 200,
-      status: "ALREADY_CONFIRMED",
-      emailConfigured: isResendConfigured(),
-      emailSent: false,
-      message: `${cleanEmail} is already confirmed for ${doc.brand.shortName} schedule updates.`
+      status: "PENDING_CONFIRMATION",
+      emailConfigured: true,
+      emailSent: true,
+      message: genericConfirmationMessage
     };
   }
-  const resendConfigured = isResendConfigured();
   if (!resendConfigured) {
     return {
       ok: true,
@@ -20428,7 +21534,7 @@ async function subscribeParentEmailToPublicHub(params) {
       status: "PENDING_UNCONFIGURED_EMAIL",
       emailConfigured: false,
       emailSent: false,
-      message: "Subscription saved. Email dispatch is not configured on this server yet \u2014 use Calendar Subscribe (.ics / Webcal) above for instant schedule updates."
+      message: unconfiguredMessage
     };
   }
   const cleanOrigin = params.originUrl.replace(/\/+$/, "");
@@ -20460,7 +21566,7 @@ async function subscribeParentEmailToPublicHub(params) {
     status: "PENDING_CONFIRMATION",
     emailConfigured: true,
     emailSent: sendRes.delivered,
-    message: sendRes.delivered ? `Confirmation link sent to ${cleanEmail}. Check your inbox to activate updates.` : `Subscription saved, but email delivery failed (${sendRes.error || "retry shortly"}).`
+    message: sendRes.delivered ? genericConfirmationMessage : `Subscription saved, but email delivery failed (${sendRes.error || "retry shortly"}).`
   };
 }
 async function previewParentEmailSubscriptionToken(params) {
@@ -20690,13 +21796,17 @@ async function fetchExternalMeetPageBestEffort(params) {
     };
   }
   try {
-    const resp = await assertSafeExternalFetch(cleanUrl, {
-      signal: AbortSignal.timeout(7e3),
-      headers: {
-        Accept: "text/html,text/plain,application/json;q=0.9,*/*;q=0.8",
-        "User-Agent": "MeetReady-CoachSync/2.1 (+https://meetready.app)"
-      }
-    });
+    const resp = await assertSafeExternalFetch(
+      cleanUrl,
+      {
+        signal: AbortSignal.timeout(7e3),
+        headers: {
+          Accept: "text/html,text/plain,application/json;q=0.9,*/*;q=0.8",
+          "User-Agent": "MeetReady-CoachSync/2.1 (+https://meetready.app)"
+        }
+      },
+      0
+    );
     if (!resp) {
       return {
         ok: false,
@@ -21533,15 +22643,20 @@ async function inviteTeamCoachingStaff(params) {
         error: "Only an existing Head Coach or Organization Admin can invite a Co-Head Coach."
       };
     }
+    let existingParentToPromote;
     if (cleanEmail) {
       const duplicate = doc.memberships.find(
         (m) => m.status !== "REVOKED" && m.invitedEmail?.toLowerCase() === cleanEmail
       );
       if (duplicate) {
-        return {
-          ok: false,
-          error: "A team or coaching staff member with that email already exists on this roster."
-        };
+        if (duplicate.role === "PARENT_FOLLOWER" && role === "ASSISTANT_COACH") {
+          existingParentToPromote = duplicate;
+        } else {
+          return {
+            ok: false,
+            error: "A team or coaching staff member with that email already exists on this roster."
+          };
+        }
       }
     }
     const cleanGroups = sanitizeTargetEventGroups(params.coachEventGroups) || [];
@@ -21552,51 +22667,76 @@ async function inviteTeamCoachingStaff(params) {
     const rawInviteToken = crypto18.randomBytes(16).toString("base64url");
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
-    const inviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
+    const inviteUrl = existingParentToPromote?.userSid ? `${cleanOrigin}/join/${doc.brand.slug}` : `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
     const emailStatus = "READY_MANUAL_LINK";
     const pendingEmail = cleanEmail && isResendConfigured() ? {
       to: cleanEmail,
-      subject: `Coaching staff invite: ${doc.brand.name} (${cleanSpecialty || role.replace(/_/g, " ")}) on MeetReady`,
-      html: `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(cleanSpecialty || role.replace(/_/g, " "))}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
-      text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, " ")}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`
+      subject: existingParentToPromote ? `Coaching role updated: ${doc.brand.name} (${cleanSpecialty || "Assistant Coach"}) on MeetReady` : `Coaching staff invite: ${doc.brand.name} (${cleanSpecialty || role.replace(/_/g, " ")}) on MeetReady`,
+      html: existingParentToPromote ? `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been promoted from Parent / Guardian to <strong>${escapeHtml(cleanSpecialty || "Assistant Coach")}</strong> on <strong>${escapeHtml(doc.brand.name)}</strong> in MeetReady.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Open Coach Workspace</a></p><p style="font-size:12px;color:#64748B;">Team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>` : `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(cleanSpecialty || role.replace(/_/g, " "))}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
+      text: existingParentToPromote ? `Hi ${cleanName}, you have been promoted to ${cleanSpecialty || "Assistant Coach"} on ${doc.brand.name} in MeetReady. Open your workspace here: ${inviteUrl} (Team code: ${doc.brand.joinCode})` : `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, " ")}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`
     } : null;
-    const newMem = {
-      membershipId: `mem_coach_${crypto18.randomBytes(6).toString("hex")}`,
-      teamId: doc.brand.teamId,
-      role,
-      squadGroup: "Coaching Staff",
-      ...cleanGroups.length > 0 ? { coachEventGroups: cleanGroups } : {},
-      ...cleanSpecialty ? { coachSpecialtyTitle: cleanSpecialty } : {},
-      ...validAthleteIds && validAthleteIds.length > 0 ? { assignedAthleteMembershipIds: validAthleteIds } : {},
-      sharingTier: "FULL_STREAMS",
-      invitedName: cleanName,
-      ...cleanEmail ? { invitedEmail: cleanEmail } : {},
-      isMinorU18: false,
-      parentConsentStatus: "NOT_REQUIRED",
-      status: "INVITED",
-      emailDeliveryStatus: emailStatus,
-      magicJoinUrl: inviteUrl,
-      rawInviteToken,
-      inviteTokenHash: hashToken(rawInviteToken),
-      invitedAt: nowIso
-    };
-    doc.memberships.push(newMem);
+    let targetMem;
+    if (existingParentToPromote) {
+      existingParentToPromote.role = "ASSISTANT_COACH";
+      existingParentToPromote.squadGroup = "Coaching Staff";
+      existingParentToPromote.sharingTier = "FULL_STREAMS";
+      existingParentToPromote.invitedName = cleanName;
+      existingParentToPromote.isMinorU18 = false;
+      existingParentToPromote.parentConsentStatus = "NOT_REQUIRED";
+      existingParentToPromote.coachEventGroups = cleanGroups.length > 0 ? cleanGroups : void 0;
+      existingParentToPromote.coachSpecialtyTitle = cleanSpecialty || void 0;
+      existingParentToPromote.assignedAthleteMembershipIds = validAthleteIds && validAthleteIds.length > 0 ? validAthleteIds : void 0;
+      if (!existingParentToPromote.userSid) {
+        existingParentToPromote.rawInviteToken = rawInviteToken;
+        existingParentToPromote.inviteTokenHash = hashToken(rawInviteToken);
+        existingParentToPromote.magicJoinUrl = inviteUrl;
+        existingParentToPromote.status = "INVITED";
+      } else {
+        existingParentToPromote.status = "ACTIVE";
+      }
+      existingParentToPromote.emailDeliveryStatus = emailStatus;
+      targetMem = existingParentToPromote;
+    } else {
+      const newMem = {
+        membershipId: `mem_coach_${crypto18.randomBytes(6).toString("hex")}`,
+        teamId: doc.brand.teamId,
+        role,
+        squadGroup: "Coaching Staff",
+        ...cleanGroups.length > 0 ? { coachEventGroups: cleanGroups } : {},
+        ...cleanSpecialty ? { coachSpecialtyTitle: cleanSpecialty } : {},
+        ...validAthleteIds && validAthleteIds.length > 0 ? { assignedAthleteMembershipIds: validAthleteIds } : {},
+        sharingTier: "FULL_STREAMS",
+        invitedName: cleanName,
+        ...cleanEmail ? { invitedEmail: cleanEmail } : {},
+        isMinorU18: false,
+        parentConsentStatus: "NOT_REQUIRED",
+        status: "INVITED",
+        emailDeliveryStatus: emailStatus,
+        magicJoinUrl: inviteUrl,
+        rawInviteToken,
+        inviteTokenHash: hashToken(rawInviteToken),
+        invitedAt: nowIso
+      };
+      doc.memberships.push(newMem);
+      targetMem = newMem;
+    }
     doc.updatedAt = nowIso;
     await saveTeamDocRaw(params.teamId, doc);
     await appendAuditLogAsync({
       teamId: params.teamId,
       actorSid: params.callerSid,
-      action: "COACHING_STAFF_INVITED",
-      targetId: newMem.membershipId,
+      action: existingParentToPromote ? "COACHING_STAFF_PROMOTED_FROM_PARENT" : "COACHING_STAFF_INVITED",
+      targetId: targetMem.membershipId,
       metadata: {
         role,
+        ...existingParentToPromote ? { promotedFromRole: "PARENT_FOLLOWER" } : {},
         coachSpecialtyTitle: cleanSpecialty || void 0,
         coachEventGroups: cleanGroups,
         assignedAthleteCount: validAthleteIds?.length ?? 0
       }
     });
     const summary = projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
-    const projectedMember = summary?.memberships.find((m) => m.membershipId === newMem.membershipId);
+    const projectedMember = summary?.memberships.find((m) => m.membershipId === targetMem.membershipId);
     return {
       ok: true,
       member: projectedMember,
@@ -21772,6 +22912,16 @@ async function scrubMemberSidecarVaultsAndPostgres(params) {
     });
     if (changed) {
       await saveTenantVaultAsync(auditKey, scrubbed);
+    }
+  });
+  const rsvpsKey = `team_rsvps_${sanitizeTenantId(teamId)}`;
+  await withVaultLock(`rsvps_${sanitizeTenantId(teamId)}`, async () => {
+    const existingRsvps = await loadTenantVaultAsync(rsvpsKey, null);
+    if (Array.isArray(existingRsvps)) {
+      const filtered = existingRsvps.filter((r) => !targetMembershipIds.has(r.membershipId));
+      if (filtered.length !== existingRsvps.length) {
+        await saveTenantVaultAsync(rsvpsKey, filtered);
+      }
     }
   });
   await deleteMemberPostgresRowsAsync({
@@ -22381,6 +23531,51 @@ async function issueOrResendParentConsentLink(params) {
     team: lockedOutcome.team
   };
 }
+async function purgeTeamPublicMeetsAndFieldPassesAsync(teamId) {
+  const cleanTeamId = String(teamId || "").trim();
+  if (!cleanTeamId) return [];
+  const linkedPassCodes = /* @__PURE__ */ new Set();
+  const linkedMeetSlugs = /* @__PURE__ */ new Set();
+  const deletedKeys = await deleteTenantVaultsMatchingPrefixAsync(
+    ["public_meet", "public_field_pass"],
+    (payload) => {
+      if (!payload || typeof payload !== "object") return false;
+      const doc = payload;
+      if (String(doc.ownerTeamId || "").trim() !== cleanTeamId) {
+        return false;
+      }
+      if (typeof doc.meetSlug === "string" && doc.meetSlug.trim()) {
+        linkedMeetSlugs.add(doc.meetSlug.trim());
+      }
+      if (Array.isArray(doc.activeFieldPasses)) {
+        for (const fp of doc.activeFieldPasses) {
+          if (typeof fp?.passCode === "string" && fp.passCode.trim()) {
+            linkedPassCodes.add(fp.passCode.trim());
+          }
+        }
+      }
+      return true;
+    }
+  );
+  const deletedSet = new Set(deletedKeys);
+  for (const passCode of linkedPassCodes) {
+    const passKey = `public_field_pass:${passCode}`;
+    const safeKey = sanitizeTenantId(passKey);
+    if (!deletedSet.has(safeKey)) {
+      await deleteTenantVault(passKey).catch(() => void 0);
+      deletedSet.add(safeKey);
+    }
+  }
+  for (const slug of linkedMeetSlugs) {
+    const cleanSlug = slug.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
+    if (cleanSlug) {
+      const topicKey = `native_push_meet_${cleanSlug}`;
+      await deleteTenantVault(topicKey).catch(() => void 0);
+      deletedSet.add(sanitizeTenantId(topicKey));
+    }
+  }
+  return Array.from(deletedSet);
+}
 
 // server/routers/team/rosterAndLifecycleRouter.ts
 var rosterAndLifecycleRouter = express5.Router();
@@ -22467,7 +23662,7 @@ rosterAndLifecycleRouter.get("/api/teams/join-preview", async (req, res) => {
     const clientIp = getClientRateLimitIp(req);
     const previewRl = await checkDistributedRateLimitAsync(
       `join_prev_ip:${clientIp}`,
-      60,
+      500,
       10 * 60 * 1e3
     );
     if (!previewRl.allowed) {
@@ -22506,7 +23701,7 @@ rosterAndLifecycleRouter.post("/api/teams/join-claim", async (req, res) => {
     const clientIp = getClientRateLimitIp(req);
     const [userClaimRl, ipClaimRl] = await Promise.all([
       checkDistributedRateLimitAsync(`join_claim_u:${claims.sid}`, 30, 10 * 60 * 1e3),
-      checkDistributedRateLimitAsync(`join_claim_ip:${clientIp}`, 40, 10 * 60 * 1e3)
+      checkDistributedRateLimitAsync(`join_claim_ip:${clientIp}`, 400, 10 * 60 * 1e3)
     ]);
     if (!userClaimRl.allowed || !ipClaimRl.allowed) {
       const retryAfter = Math.max(userClaimRl.retryAfterSecs, ipClaimRl.retryAfterSecs, 1);
@@ -23389,11 +24584,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         team: result.team,
-        teams,
         rolledOverCount: result.rolledOverCount,
         offSeasonCount: result.offSeasonCount,
         ...result.trackCoachInviteUrl ? { trackCoachInviteUrl: result.trackCoachInviteUrl } : {},
@@ -23449,11 +24642,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
-        team: result.team,
-        teams
+        team: result.team
       });
     } catch (err) {
       res.status(400).json({
@@ -23496,11 +24687,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
-        team: result.team,
-        teams
+        team: result.team
       });
     } catch (err) {
       res.status(400).json({
@@ -23596,12 +24785,10 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.status(201).json({
         ok: true,
         season: result.season,
-        team: result.team,
-        teams
+        team: result.team
       });
     } catch (err) {
       res.status(400).json({
@@ -23646,12 +24833,10 @@ programAndFamilyRouter.patch(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         season: result.season,
-        team: result.team,
-        teams
+        team: result.team
       });
     } catch (err) {
       res.status(400).json({
@@ -24017,8 +25202,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/workout-library", async (req, res)
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, template: result.template, team: result.summary, teams });
+    res.json({ ok: true, template: result.template, team: result.summary });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -24049,8 +25233,7 @@ workoutsAndOpsRouter.delete(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
-      res.json({ ok: true, team: result.summary, teams });
+      res.json({ ok: true, team: result.summary });
     } catch (err) {
       res.status(400).json({
         ok: false,
@@ -24110,8 +25293,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/comments", async (req, res) => {
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, comment: result.comment, team: result.summary, teams });
+    res.json({ ok: true, comment: result.comment, team: result.summary });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -24147,8 +25329,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/attendance", async (req, res) => {
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team, teams });
+    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -24208,7 +25389,6 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/attendance/self-checkin", async (r
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
     res.json({
       ok: true,
       verifiedOnSite: true,
@@ -24217,8 +25397,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/attendance/self-checkin", async (r
       venueId: result.venueId,
       venueName: result.venueName,
       record: result.record,
-      team: result.team,
-      teams
+      team: result.team
     });
   } catch (err) {
     res.status(400).json({
@@ -24316,8 +25495,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
       });
       return;
     }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team, teams });
+    res.json({ ok: true, recordedCount: result.recordedCount, team: result.team });
   } catch (err) {
     res.status(400).json({
       ok: false,
@@ -24342,7 +25520,7 @@ function defaultPolicyForDoc(doc) {
     quietHoursStartHour: doc.messagingPolicy?.quietHoursStartHour ?? 21,
     quietHoursEndHour: doc.messagingPolicy?.quietHoursEndHour ?? 6,
     requireGuardianCcForMinors: Boolean(
-      doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL" || doc.brand.defaultSafeSportShield || (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
+      isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.defaultSafeSportShield || (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
     )
   };
 }
@@ -24474,7 +25652,7 @@ async function postTeamMessage(params) {
       const subgroupAthleteMembers = doc.memberships.filter(
         (m) => subgroup.memberIds.includes(m.membershipId) && m.status !== "REVOKED" && m.status !== "ALUMNI" && m.role === "ATHLETE"
       );
-      const hasMinorInSubgroup = doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL" || subgroupAthleteMembers.some((m) => m.isMinorU18);
+      const hasMinorInSubgroup = isYouthSafeguardedOrgType(doc.brand.orgType) || subgroupAthleteMembers.some((m) => m.isMinorU18);
       const effectiveIncludeLinkedParents = subgroup.includeLinkedParents !== false || hasMinorInSubgroup;
       const isDirectMember = subgroup.memberIds.includes(callerMem.membershipId);
       const callerParentEmail = callerMem.invitedEmail?.trim().toLowerCase();
@@ -24561,7 +25739,7 @@ async function postTeamMessage(params) {
         graduationYear: targetMem.graduationYear
       });
       const targetIsProtectedMinor = Boolean(
-        (ageResolved.ageTier === "UNKNOWN" ? targetMem.isMinorU18 : ageResolved.isMinorU18) || doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL"
+        (ageResolved.ageTier === "UNKNOWN" ? targetMem.isMinorU18 : ageResolved.isMinorU18) || isYouthSafeguardedOrgType(doc.brand.orgType)
       );
       if ((targetIsProtectedMinor || policy.requireGuardianCcForMinors) && (params.privateDirectToMinor === true || params.guardianCc === false)) {
         return {
@@ -24570,15 +25748,33 @@ async function postTeamMessage(params) {
           error: "SafeSport MAAPP policy prohibits private 1:1 messages with minor athletes. Parent/Guardian CC and coaching staff oversight are mandatory."
         };
       }
+      const targetGuardianEmails = getMemberGuardianEmails(targetMem);
+      const primaryGuardianEmail = targetGuardianEmails[0];
+      if (targetIsProtectedMinor) {
+        const activeAdultStaff = doc.memberships.filter(
+          (m) => m.status !== "REVOKED" && m.status !== "ALUMNI" && (canViewSafeguardingMedicalRole(m.role) || String(m.role) === "TEAM_ADMIN")
+        );
+        const hasOtherActiveAdultStaff = activeAdultStaff.some(
+          (m) => m.membershipId !== callerMem.membershipId && m.userSid !== params.callerSid
+        );
+        const hasTwoAdultOrGuardianSafeguard = targetGuardianEmails.length > 0 || (isStaff ? hasOtherActiveAdultStaff : activeAdultStaff.length >= 2);
+        if (!hasTwoAdultOrGuardianSafeguard) {
+          return {
+            ok: false,
+            status: 403,
+            error: "SafeSport MAAPP policy requires either a linked parent/guardian email on file or a second active adult staff member before sending direct messages involving a minor athlete."
+          };
+        }
+      }
       channelId = `dm:${targetMem.membershipId}`;
       targetMembershipId = targetMem.membershipId;
       targetAthleteName = targetMem.invitedName;
       guardianCcApplied = Boolean(
-        targetIsProtectedMinor || doc.brand.enableParentGuardianCc || targetMem.parentGuardianEmail
+        targetIsProtectedMinor || doc.brand.enableParentGuardianCc || primaryGuardianEmail
       );
-      if (guardianCcApplied && targetMem.parentGuardianEmail && callerMem.userSid !== targetMem.userSid && isResendConfigured()) {
+      if (guardianCcApplied && primaryGuardianEmail && callerMem.userSid !== targetMem.userSid && isResendConfigured()) {
         pendingGuardianEmail = {
-          to: targetMem.parentGuardianEmail,
+          to: primaryGuardianEmail,
           subject: `[MeetReady SafeSport CC] Coach message for ${targetMem.invitedName}`,
           html: `<p><strong>${escapeHtml2(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml2(callerMem.role)}) sent a team message to ${escapeHtml2(targetMem.invitedName)}:</p><blockquote>${escapeHtml2(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
           text: `${callerMem.invitedName || doc.brand.coachDisplayName} messaged ${targetMem.invitedName}: ${cleanBody}`
@@ -24614,7 +25810,7 @@ async function postTeamMessage(params) {
       ...effectiveEmergencyOverride ? { isEmergencyOverride: true } : {},
       acknowledgedByMembershipIds: [callerMem.membershipId]
     };
-    doc.teamMessages = [record, ...doc.teamMessages || []];
+    doc.teamMessages = [record, ...doc.teamMessages || []].slice(0, 200);
     doc.updatedAt = nowIso;
     await saveTeamDocRaw(params.teamId, doc);
     pendingPushPayload = {
@@ -24763,7 +25959,7 @@ async function updateTeamMessagingPolicy(params) {
       quietHoursStartHour: typeof params.quietHoursStartHour === "number" && params.quietHoursStartHour >= 0 && params.quietHoursStartHour <= 23 ? Math.round(params.quietHoursStartHour) : current.quietHoursStartHour,
       quietHoursEndHour: typeof params.quietHoursEndHour === "number" && params.quietHoursEndHour >= 0 && params.quietHoursEndHour <= 23 ? Math.round(params.quietHoursEndHour) : current.quietHoursEndHour,
       requireGuardianCcForMinors: Boolean(
-        doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL" || doc.brand.defaultSafeSportShield || current.requireGuardianCcForMinors
+        isYouthSafeguardedOrgType(doc.brand.orgType) || doc.brand.defaultSafeSportShield || current.requireGuardianCcForMinors
       )
     };
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -24836,7 +26032,7 @@ async function upsertTeamCustomSubgroup(params) {
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanDesc = params.description ? String(params.description).trim().slice(0, 140) : void 0;
     const isParentOnlyGroup = isParentCreator || validMemberIds.length > 0 && validMemberIds.every((id) => activeMembersById.get(id)?.role !== "ATHLETE");
-    const hasMinorMember = !isParentOnlyGroup && (doc.brand.orgType === "HIGH_SCHOOL" || String(doc.brand.orgType || "").toUpperCase() === "MIDDLE_SCHOOL" || doc.memberships.some(
+    const hasMinorMember = !isParentOnlyGroup && (isYouthSafeguardedOrgType(doc.brand.orgType) || doc.memberships.some(
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
     ));
     const saved = {
@@ -27387,6 +28583,21 @@ teamBillingRouter.post(
         res.status(401).json({ ok: false, error: "Authentication required." });
         return;
       }
+      const clientIp = getClientRateLimitIp(req);
+      const [userRl, ipRl] = await Promise.all([
+        checkDistributedRateLimitAsync(`billing_po_u:${claims.sid}`, 10, 15 * 60 * 1e3),
+        checkDistributedRateLimitAsync(`billing_po_ip:${clientIp}`, 30, 15 * 60 * 1e3)
+      ]);
+      if (!userRl.allowed || !ipRl.allowed) {
+        const retryAfterSecs = Math.max(userRl.retryAfterSecs || 0, ipRl.retryAfterSecs || 0, 1);
+        res.setHeader("Retry-After", String(retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many purchase order invoice requests. Please wait a few minutes and try again.",
+          retryAfterSecs
+        });
+        return;
+      }
       const originUrl = resolveTrustedRequestOrigin(req);
       const body = req.body || {};
       const result = await issueSchoolPoInvoice({
@@ -27429,6 +28640,21 @@ teamBillingRouter.post(
       const claims = getVerifiedSessionClaims(req);
       if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
         res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const clientIp = getClientRateLimitIp(req);
+      const [userRl, ipRl] = await Promise.all([
+        checkDistributedRateLimitAsync(`billing_checkout_u:${claims.sid}`, 15, 15 * 60 * 1e3),
+        checkDistributedRateLimitAsync(`billing_checkout_ip:${clientIp}`, 40, 15 * 60 * 1e3)
+      ]);
+      if (!userRl.allowed || !ipRl.allowed) {
+        const retryAfterSecs = Math.max(userRl.retryAfterSecs || 0, ipRl.retryAfterSecs || 0, 1);
+        res.setHeader("Retry-After", String(retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many checkout requests. Please wait a few minutes and try again.",
+          retryAfterSecs
+        });
         return;
       }
       const originUrl = resolveTrustedRequestOrigin(req);
@@ -27679,6 +28905,27 @@ teamSyncRouter.get(
 teamSyncRouter.post("/api/teams/follow", async (req, res) => {
   try {
     const existing = getVerifiedSessionClaims(req);
+    const clientIp = getClientRateLimitIp(req);
+    const ipRl = await checkDistributedRateLimitAsync(
+      `team_follow_ip:${clientIp}`,
+      60,
+      10 * 60 * 1e3
+    );
+    const userRl = existing?.sid ? await checkDistributedRateLimitAsync(
+      `team_follow_u:${existing.sid}`,
+      20,
+      10 * 60 * 1e3
+    ) : { allowed: true, retryAfterSecs: 0 };
+    if (!ipRl.allowed || !userRl.allowed) {
+      const retryAfterSecs = Math.max(ipRl.retryAfterSecs || 0, userRl.retryAfterSecs || 0, 1);
+      res.setHeader("Retry-After", String(retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: "Too many follow requests. Please wait a few minutes and try again.",
+        retryAfterSecs
+      });
+      return;
+    }
     let sid = existing?.sid;
     let sessionToken;
     if (!sid) {
@@ -27702,7 +28949,7 @@ teamSyncRouter.post("/api/teams/follow", async (req, res) => {
       originUrl
     });
     if (!result.ok || !result.summary) {
-      res.status(400).json({ ok: false, error: result.error || "Could not follow team." });
+      res.status(result.statusCode || 400).json({ ok: false, error: result.error || "Could not follow team." });
       return;
     }
     const teams = await listTeamsForUser(sid, originUrl);
@@ -27935,7 +29182,7 @@ teamSyncRouter.post(
 
 // server/routers/authRouter.ts
 import express16 from "express";
-import crypto26 from "crypto";
+import crypto27 from "crypto";
 
 // server/webauthnVerify.ts
 import crypto24 from "crypto";
@@ -28291,6 +29538,7 @@ async function consumePasskeyChallengeJti(jti) {
 }
 
 // server/accountLifecycleService.ts
+import crypto25 from "crypto";
 import fs5 from "fs";
 function collectCandidateIdentityContext(req, user, claimsSid) {
   const activeStore = getScopedRuntimeStore(req);
@@ -28408,6 +29656,30 @@ async function buildUserDataExportPayload(req) {
       break;
     }
   }
+  const candidateBiometricAnchors = Array.from(
+    new Set(
+      [
+        user?.id || "",
+        claims.sub.startsWith("usr_") ? claims.sub : "",
+        ...Array.from(candidateSids)
+      ].map((a) => String(a || "").trim()).filter(Boolean)
+    )
+  );
+  let resolvedBiometrics = null;
+  for (const anchor of candidateBiometricAnchors) {
+    try {
+      const bioKey = `native_health_biometrics_${sanitizeTenantId(anchor)}`;
+      const storedBio = await loadTenantVaultAsync(
+        bioKey,
+        null
+      );
+      if (storedBio && Array.isArray(storedBio.records) && storedBio.records.length > 0) {
+        resolvedBiometrics = storedBio;
+        break;
+      }
+    } catch {
+    }
+  }
   const cleanUserEmail = user?.email?.trim().toLowerCase() || "";
   const { teamIds: candidateTeamIds, docsByTeamId } = await collectCandidateTeamDocsAsync(
     candidateSids,
@@ -28444,6 +29716,26 @@ async function buildUserDataExportPayload(req) {
     const myFieldLogs = fullFieldLogs.filter(
       (log) => log.membershipId === myMem.membershipId
     );
+    const pgRsvps = await listTeamEventRsvpsPostgresAsync(teamId);
+    let myEventRsvps = [];
+    if (pgRsvps !== null && pgRsvps.length > 0) {
+      myEventRsvps = pgRsvps.filter((r) => r.membership_id === myMem.membershipId).map((r) => ({
+        eventId: r.event_id,
+        teamId: r.team_id,
+        membershipId: r.membership_id,
+        status: r.status,
+        ...r.travel_mode ? { travelMode: r.travel_mode } : {},
+        ...r.note ? { note: r.note } : {},
+        updatedByRole: r.updated_by_role,
+        updatedAt: r.updated_at
+      }));
+    } else {
+      const vaultRsvps = await loadTenantVaultAsync(
+        `team_rsvps_${sanitizeTenantId(teamId)}`,
+        []
+      );
+      myEventRsvps = Array.isArray(vaultRsvps) ? vaultRsvps.filter((r) => r.membershipId === myMem.membershipId) : [];
+    }
     const myComments = (doc.workoutComments || []).filter(
       (c) => c.targetMembershipId === myMem.membershipId || candidateSids.has(c.authorSid)
     );
@@ -28465,6 +29757,7 @@ async function buildUserDataExportPayload(req) {
       ...liveSnapshot ? { liveSnapshot } : {},
       coachRecordedActivities: Array.isArray(coachRecordedActivities) ? coachRecordedActivities.map((act) => ({ ...act, streams: void 0 })) : [],
       attendanceRecords,
+      eventRsvps: myEventRsvps,
       fieldMarkLogs: myFieldLogs,
       workoutComments: myComments,
       teamMessages: myMessages,
@@ -28484,6 +29777,10 @@ async function buildUserDataExportPayload(req) {
   };
   const totalFieldMarks = exportedTeams.reduce(
     (sum, t) => sum + t.fieldMarkLogs.length,
+    0
+  );
+  const totalEventRsvps = exportedTeams.reduce(
+    (sum, t) => sum + t.eventRsvps.length,
     0
   );
   return {
@@ -28519,6 +29816,7 @@ async function buildUserDataExportPayload(req) {
       }))
     } : null,
     athleteState,
+    ...resolvedBiometrics ? { nativeHealthBiometrics: resolvedBiometrics } : {},
     teams: exportedTeams,
     summary: {
       plannedEventsCount: athleteState.plannedEvents.length,
@@ -28526,7 +29824,9 @@ async function buildUserDataExportPayload(req) {
       coachArchivedActivitiesCount: athleteState.coachArchivedActivities.length,
       gearItemsCount: athleteState.gearItems.length,
       teamMembershipsCount: exportedTeams.length,
-      fieldMarkLogsCount: totalFieldMarks
+      fieldMarkLogsCount: totalFieldMarks,
+      eventRsvpsCount: totalEventRsvps,
+      nativeHealthBiometricsDaysCount: resolvedBiometrics?.records.length || 0
     }
   };
 }
@@ -28630,6 +29930,21 @@ function formatUserDataExportCsv(payload) {
       act.movingTimeSecs
     );
   }
+  if (payload.nativeHealthBiometrics?.records) {
+    for (const bio of payload.nativeHealthBiometrics.records) {
+      const hrvVal = bio.hrvSdnnMs ?? bio.hrvRmssdMs ?? bio.normalizedHrvEquivalentMs ?? "";
+      const sleepMins = typeof bio.sleepSecs === "number" && Number.isFinite(bio.sleepSecs) ? Math.round(bio.sleepSecs / 60) : "";
+      pushRow(
+        "NATIVE_HEALTH_BIOMETRIC",
+        bio.date,
+        payload.nativeHealthBiometrics.source,
+        bio.hrvMetricType || "UNKNOWN",
+        bio.restingHR != null ? `rhr:${bio.restingHR}` : "",
+        hrvVal,
+        sleepMins
+      );
+    }
+  }
   for (const team of payload.teams) {
     pushRow(
       "TEAM_MEMBERSHIP",
@@ -28653,6 +29968,17 @@ function formatUserDataExportCsv(payload) {
     }
     for (const att of team.attendanceRecords) {
       pushRow("ATTENDANCE", att.date, team.teamName, att.status, att.note || "", "", "");
+    }
+    for (const rsvp of team.eventRsvps || []) {
+      pushRow(
+        "EVENT_RSVP",
+        (rsvp.updatedAt || "").slice(0, 10),
+        rsvp.eventId,
+        team.teamName,
+        rsvp.note || "",
+        rsvp.status,
+        rsvp.travelMode || ""
+      );
     }
     for (const fm of team.fieldMarkLogs) {
       pushRow(
@@ -28799,9 +30125,12 @@ async function deleteThreshAccountPermanently(req, res) {
         const safeId = sanitizeTenantId(teamId);
         await deleteTenantVault(teamDocVaultKey(teamId));
         await deleteTenantVault(teamFieldLogsVaultKey(teamId)).catch(() => void 0);
+        await deleteTenantVault(`team_events_${safeId}`).catch(() => void 0);
+        await deleteTenantVault(`team_rsvps_${safeId}`).catch(() => void 0);
         await deleteTenantVault(`audit_log_${safeId.slice(0, 40)}`).catch(() => void 0);
         await deleteTenantVault(`team_parent_email_subs_${safeId.slice(0, 40)}`).catch(() => void 0);
         await deleteTenantVault(`team_parent_email_subs_${safeId}`).catch(() => void 0);
+        await purgeTeamPublicMeetsAndFieldPassesAsync(teamId).catch(() => void 0);
         await deleteTeamPostgresRowsAsync(teamId).catch(() => void 0);
         deletedTeamIds.push(teamId);
         return;
@@ -28833,8 +30162,11 @@ async function deleteThreshAccountPermanently(req, res) {
     }
   }
   for (const sid of candidateSids) {
+    const safeSid = sanitizeTenantId(sid);
     await deleteTenantVault(userTeamsVaultKey(sid)).catch(() => void 0);
-    await deleteTenantVault(`push_subs_${sanitizeTenantId(sid)}`).catch(() => void 0);
+    await deleteTenantVault(`push_subs_${safeSid}`).catch(() => void 0);
+    await deleteTenantVault(`native_push_${safeSid}`).catch(() => void 0);
+    await deleteTenantVault(`native_health_biometrics_${safeSid}`).catch(() => void 0);
   }
   await deleteMemberPostgresRowsAsync({
     userSids: Array.from(candidateSids),
@@ -28854,7 +30186,9 @@ async function deleteThreshAccountPermanently(req, res) {
       await saveTenantVaultAsync(TEAMS_DIRECTORY_KEY, dir);
     });
   }
+  const candidateEmailsForOtpPurge = /* @__PURE__ */ new Set();
   if (cleanEmail) {
+    candidateEmailsForOtpPurge.add(cleanEmail);
     await deleteTenantVault(`auth_email_${hashAuthLookupKey(cleanEmail)}`);
     await withVaultLock(EMAIL_DIRECTORY_KEY, async () => {
       const emailDir = await loadTenantVaultAsync(EMAIL_DIRECTORY_KEY, {
@@ -28866,21 +30200,78 @@ async function deleteThreshAccountPermanently(req, res) {
       }
     });
   }
+  const garminPushKeysToDelete = /* @__PURE__ */ new Set();
+  const addGarminPushKey = (raw) => {
+    const cleaned = String(raw || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+    if (cleaned && cleaned !== "default") {
+      garminPushKeysToDelete.add(cleaned);
+    }
+  };
+  const emailChangeIds = /* @__PURE__ */ new Set();
+  if (claims.sub.startsWith("usr_")) {
+    emailChangeIds.add(claims.sub);
+    await deleteTenantVault(`native_health_biometrics_${sanitizeTenantId(claims.sub)}`).catch(
+      () => void 0
+    );
+    addGarminPushKey(claims.sub);
+  }
   if (user) {
+    emailChangeIds.add(user.id);
     for (const p of user.authProviders || []) {
       await deleteTenantVault(`auth_prov_${p.provider}_${hashAuthLookupKey(p.providerId)}`);
+      if (p.email && p.email.includes("@")) {
+        candidateEmailsForOtpPurge.add(p.email.trim().toLowerCase());
+      }
+      if (p.provider === "magic_link" && p.providerId && p.providerId.includes("@")) {
+        candidateEmailsForOtpPurge.add(p.providerId.trim().toLowerCase());
+      }
     }
+    for (const svc of user.connectedServices || []) {
+      if (svc.service === "garmin" && svc.athleteId) {
+        addGarminPushKey(svc.athleteId);
+      }
+    }
+    await deleteTenantVault(`native_health_biometrics_${sanitizeTenantId(user.id)}`).catch(
+      () => void 0
+    );
+    addGarminPushKey(user.id);
     await deleteTenantVault(`user_${user.id}`);
     await deleteTenantVault(`athlete_state_user_${user.id}`);
   }
+  for (const uid of emailChangeIds) {
+    const pendingChange = await loadTenantVaultAsync(
+      `email_change_${uid}`,
+      null
+    ).catch(() => null);
+    if (pendingChange?.newEmail && pendingChange.newEmail.includes("@")) {
+      candidateEmailsForOtpPurge.add(pendingChange.newEmail.trim().toLowerCase());
+    }
+    await deleteTenantVault(`email_change_${uid}`).catch(() => void 0);
+  }
+  for (const em of candidateEmailsForOtpPurge) {
+    const otpHash = crypto25.createHash("sha256").update(em).digest("hex").slice(0, 24);
+    await deleteTenantVault(`email_otp_${otpHash}`).catch(() => void 0);
+  }
   for (const sid of candidateSids) {
     const scopeKey = sid.slice(0, 24);
+    const garminSess = await loadTenantVaultAsync(
+      `garmin_${scopeKey}`,
+      null
+    ).catch(() => null);
+    if (garminSess?.garminUserId) {
+      addGarminPushKey(garminSess.garminUserId);
+    }
+    addGarminPushKey(scopeKey);
+    addGarminPushKey(sid);
     await deleteTenantVault(`session_${scopeKey}`);
     await deleteTenantVault(`session_${sid}`);
     await clearGarminSessionAsync(GARMIN_SESSION_DIR, scopeKey);
     await deleteTenantVault(`athlete_state_sid_${sid}`);
     await deleteTenantVault(`athlete_state_sid_${sid.slice(0, 32)}`);
     await deleteTenantVault(`athlete_state_sid_${scopeKey}`);
+  }
+  for (const garminKey of garminPushKeysToDelete) {
+    await deleteTenantVault(`garmin_push_${garminKey}`).catch(() => void 0);
   }
   for (const stravaId of stravaIds) {
     const cleanStravaId = String(stravaId).replace(/[^0-9a-zA-Z_-]/g, "");
@@ -28911,7 +30302,7 @@ async function deleteThreshAccountPermanently(req, res) {
 }
 
 // server/appleAuthHelper.ts
-import crypto25 from "crypto";
+import crypto26 from "crypto";
 var cachedAppleJwks = null;
 var JWKS_TTL_MS = 6 * 60 * 60 * 1e3;
 var testAppleTokenVerifierOverride = null;
@@ -28949,7 +30340,7 @@ function buildAppleClientSecretJwt(params) {
   );
   const signingInput = `${header}.${payload}`;
   const normalizedPem = params.privateKeyPem.replace(/\\n/g, "\n");
-  const signer = crypto25.createSign("SHA256");
+  const signer = crypto26.createSign("SHA256");
   signer.update(signingInput);
   signer.end();
   const sig = signer.sign({
@@ -28993,7 +30384,7 @@ async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
     const keys = await fetchAppleJwks();
     const matchingKey = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
     if (!matchingKey) return null;
-    const publicKey = crypto25.createPublicKey({
+    const publicKey = crypto26.createPublicKey({
       key: {
         kty: "RSA",
         n: matchingKey.n,
@@ -29001,7 +30392,7 @@ async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
       },
       format: "jwk"
     });
-    const verifier = crypto25.createVerify("RSA-SHA256");
+    const verifier = crypto26.createVerify("RSA-SHA256");
     verifier.update(`${parts[0]}.${parts[1]}`);
     verifier.end();
     const sigBuf = base64UrlDecodeToBuffer(parts[2]);
@@ -29024,11 +30415,11 @@ var authRouter = express16.Router();
 var PENDING_DOB_TTL_MS = 15 * 60 * 1e3;
 var NATIVE_AUTH_CODE_TTL_MS = 60 * 1e3;
 function nativeAuthCodeVaultKey(code) {
-  const hash = crypto26.createHash("sha256").update(code).digest("hex").slice(0, 32);
+  const hash = crypto27.createHash("sha256").update(code).digest("hex").slice(0, 32);
   return `native_auth_code_${hash}`;
 }
 async function issueNativeAuthCodeAsync(params) {
-  const code = crypto26.randomBytes(32).toString("base64url");
+  const code = crypto27.randomBytes(32).toString("base64url");
   const record = {
     sessionToken: params.sessionToken,
     ...params.codeChallenge ? { codeChallenge: params.codeChallenge } : {},
@@ -29057,7 +30448,7 @@ async function redeemNativeAuthCodeAsync(params) {
       if (!verifier) {
         return { ok: false, status: 400, error: "Missing PKCE codeVerifier." };
       }
-      const derivedChallenge = crypto26.createHash("sha256").update(verifier).digest("base64url");
+      const derivedChallenge = crypto27.createHash("sha256").update(verifier).digest("base64url");
       if (!timingSafeStringEqual(derivedChallenge, record.codeChallenge)) {
         return { ok: false, status: 401, error: "PKCE codeVerifier verification failed." };
       }
@@ -29203,9 +30594,11 @@ function toCompactUserBackupPayload(user) {
   return {
     id: user.id,
     email: user.email,
+    emailVerified: user.emailVerified,
     name: user.name,
     picture: user.picture,
     birthMonthYear: user.birthMonthYear,
+    ageGatePending: user.ageGatePending,
     role: user.role,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -29324,7 +30717,7 @@ async function finalizeUserAuthentication(req, res, user) {
         oldSid: prevSid,
         newSid: userSid,
         athleteName: user.name,
-        email: user.email
+        email: isUserEmailVerified(user) ? user.email : void 0
       });
     } catch (err) {
       console.warn("[MeetReady Auth] Legacy teams migration warning:", err);
@@ -29340,7 +30733,7 @@ async function finalizeUserAuthentication(req, res, user) {
   if (userCookieHeader) {
     appendSetCookieHeader(res, userCookieHeader);
   }
-  if (user.email) {
+  if (user.email && user.emailVerified !== false && isUserEmailVerified(user)) {
     try {
       await autoLinkPendingTeamInvitesByEmail({
         email: user.email,
@@ -29552,8 +30945,10 @@ authRouter.get("/api/auth/google/callback", async (req, res) => {
       return res.redirect("/?auth_error=google_userinfo_failed");
     }
     const googleUser = await userRes.json();
+    const googleEmailVerified = googleUser.email_verified === true;
+    const verifiedGoogleEmail = googleEmailVerified && googleUser.email ? googleUser.email : void 0;
     const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
-    const existingGoogleUser = await getUserByProvider("google", googleUser.sub) || (googleUser.email ? await getUserByEmail(googleUser.email) : null);
+    const existingGoogleUser = await getUserByProvider("google", googleUser.sub) || (verifiedGoogleEmail ? await getUserByEmail(verifiedGoogleEmail) : null);
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: pendingDob ?? req.query.birthMonthYear,
       birthYear: req.query.birthYear,
@@ -29563,9 +30958,11 @@ authRouter.get("/api/auth/google/callback", async (req, res) => {
       return res.redirect(`/?auth_error=${encodeURIComponent(ageCheck.error || "coppa_under_13")}`);
     }
     let user = await findOrCreateUser("google", googleUser.sub, {
-      email: googleUser.email,
+      email: verifiedGoogleEmail,
+      emailVerified: googleEmailVerified,
       name: googleUser.name,
-      picture: googleUser.picture
+      picture: googleUser.picture,
+      birthMonthYear: ageCheck.birthMonthYear
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
@@ -29694,8 +31091,10 @@ authRouter.post("/api/auth/apple/callback", async (req, res) => {
       } catch {
       }
     }
+    const appleEmailVerified = verifiedApple.emailVerified === true;
+    const verifiedAppleEmail = appleEmailVerified && verifiedApple.email ? verifiedApple.email : void 0;
     const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
-    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedAppleEmail ? await getUserByEmail(verifiedAppleEmail) : null);
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: pendingDob,
       existingBirthMonthYear: existingAppleUser?.birthMonthYear
@@ -29704,8 +31103,10 @@ authRouter.post("/api/auth/apple/callback", async (req, res) => {
       return res.redirect(303, `/?auth_error=${encodeURIComponent(ageCheck.error || "coppa_under_13")}`);
     }
     let user = await findOrCreateUser("apple", verifiedApple.sub, {
-      email: verifiedApple.email,
-      name: firstLoginName
+      email: verifiedAppleEmail,
+      emailVerified: appleEmailVerified,
+      name: firstLoginName,
+      birthMonthYear: ageCheck.birthMonthYear
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
@@ -29735,7 +31136,9 @@ authRouter.post("/api/auth/apple/native", async (req, res) => {
     if (!verifiedApple?.sub) {
       return res.status(401).json({ ok: false, error: "Invalid or expired Apple identity token." });
     }
-    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+    const appleEmailVerified = verifiedApple.emailVerified === true;
+    const verifiedAppleEmail = appleEmailVerified && verifiedApple.email ? verifiedApple.email : void 0;
+    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedAppleEmail ? await getUserByEmail(verifiedAppleEmail) : null);
     const ageCheck = validateCoppaAgeInput({
       birthMonthYear: req.body?.birthMonthYear,
       birthYear: req.body?.birthYear,
@@ -29746,8 +31149,10 @@ authRouter.post("/api/auth/apple/native", async (req, res) => {
     }
     const rawName = typeof req.body?.fullName === "string" ? req.body.fullName.trim().slice(0, 80) : void 0;
     let user = await findOrCreateUser("apple", verifiedApple.sub, {
-      email: verifiedApple.email,
-      name: rawName || void 0
+      email: verifiedAppleEmail,
+      emailVerified: appleEmailVerified,
+      name: rawName || void 0,
+      birthMonthYear: ageCheck.birthMonthYear
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
@@ -29775,7 +31180,7 @@ authRouter.post("/api/auth/magic-link/send", async (req, res) => {
     return res.status(400).json({ error: "Please enter a valid email address." });
   }
   const clientIp = getClientRateLimitIp(req);
-  const ipRate = await checkDistributedRateLimitAsync(`ml_ip:${clientIp}`, 10, 10 * 60 * 1e3);
+  const ipRate = await checkDistributedRateLimitAsync(`ml_ip:${clientIp}`, 400, 10 * 60 * 1e3);
   const emailRate = await checkDistributedRateLimitAsync(`ml_em:${email}`, 5, 10 * 60 * 1e3);
   if (!ipRate.allowed || !emailRate.allowed) {
     return res.status(429).json({
@@ -29878,7 +31283,9 @@ authRouter.post("/api/auth/magic-link/verify", async (req, res) => {
     }
     let user = await findOrCreateUser("magic_link", email, {
       email,
-      name: email.split("@")[0]
+      emailVerified: true,
+      name: email.split("@")[0],
+      birthMonthYear: ageCheck.birthMonthYear
     });
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
@@ -29901,8 +31308,8 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   const rpId = getRpId(req);
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || email.split("@")[0] || "Athlete").trim();
-  const challenge = crypto26.randomBytes(32).toString("base64url");
-  const userId = crypto26.randomBytes(16).toString("base64url");
+  const challenge = crypto27.randomBytes(32).toString("base64url");
+  const userId = crypto27.randomBytes(16).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "register",
@@ -29935,6 +31342,13 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   return res.json({ options, challengeToken });
 });
 authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
+  const preAgeCheck = validateCoppaAgeInput({
+    birthMonthYear: req.body?.birthMonthYear,
+    birthYear: req.body?.birthYear
+  });
+  if (!preAgeCheck.ok) {
+    return res.status(preAgeCheck.statusCode || 400).json({ ok: false, error: preAgeCheck.error });
+  }
   const { credential, challengeToken, email, name } = req.body || {};
   if (!credential || !challengeToken) {
     return res.status(400).json({ error: "Missing credential response or challenge token." });
@@ -29982,7 +31396,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
       user = await getUserById(activeClaims.sub);
       if (user) {
         await linkProviderToUser(user.id, "passkey", verifiedReg.credId, {
-          email: user.email || (cleanEmail || void 0),
+          email: isUserEmailVerified(user) ? user.email : void 0,
           name: user.name || (name ? String(name).trim() : "Passkey Athlete")
         });
         user = await getUserById(user.id) || user;
@@ -29998,12 +31412,15 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
         }
       }
       user = await findOrCreateUser("passkey", verifiedReg.credId, {
-        email: cleanEmail || void 0,
-        name: name ? String(name).trim() : "Passkey Athlete"
+        email: void 0,
+        emailVerified: false,
+        name: name ? String(name).trim() : "Passkey Athlete",
+        birthMonthYear: ageCheck.birthMonthYear
       });
     }
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user.birthMonthYear = ageCheck.birthMonthYear;
+      user.ageGatePending = false;
     }
     if (!user.passkeys) user.passkeys = [];
     const existingIdx = user.passkeys.findIndex((p) => p.id === verifiedReg.credId);
@@ -30029,7 +31446,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
 });
 authRouter.post("/api/auth/passkey/auth-options", (req, res) => {
   const rpId = getRpId(req);
-  const challenge = crypto26.randomBytes(32).toString("base64url");
+  const challenge = crypto27.randomBytes(32).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "auth"
@@ -30307,6 +31724,21 @@ authRouter.post("/api/auth/native/refresh", async (req, res) => {
   if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
     return res.status(401).json({ ok: false, error: "Authenticated session required." });
   }
+  if (await isUserDeletedTombstoneAsync(claims.sub)) {
+    return res.status(401).json({ ok: false, error: "Account has been deleted." });
+  }
+  if (claims.sub.startsWith("usr_")) {
+    const existingUser = await getUserById(claims.sub);
+    if (!existingUser) {
+      return res.status(401).json({ ok: false, error: "Account no longer exists." });
+    }
+  } else {
+    const stravaId = claims.sub.replace(/^strava:/, "");
+    const existingByStrava = await getUserByProvider("strava", claims.sub) || (stravaId !== claims.sub ? await getUserByProvider("strava", stravaId) : null);
+    if (!existingByStrava) {
+      return res.status(401).json({ ok: false, error: "Account no longer exists." });
+    }
+  }
   const sessionToken = issueSessionToken(claims.sub, claims.sid, claims.authLevel || "verified");
   return res.json({ ok: true, sessionToken });
 });
@@ -30323,7 +31755,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
-import crypto29 from "crypto";
+import crypto30 from "crypto";
 import fs8 from "fs";
 
 // server/secretManager.ts
@@ -30719,7 +32151,7 @@ function parseWorkoutSyntaxToSteps(syntax, fallbackDurationSecs = 3600) {
 }
 
 // server/oauthHelpers.ts
-import crypto27 from "crypto";
+import crypto28 from "crypto";
 function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
   const verified = getVerifiedSessionClaims(req);
   if (verified?.sid) {
@@ -30732,7 +32164,7 @@ function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
     );
     return { sid: verified.sid, sessionToken: sessionToken2 };
   }
-  const sid = crypto27.randomBytes(16).toString("hex");
+  const sid = crypto28.randomBytes(16).toString("hex");
   const sessionToken = setSessionCookie(req, res, fallbackSubject, sid);
   bindRequestScopeKey(req, sid);
   return { sid, sessionToken };
@@ -32277,7 +33709,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 
 // server/routers/stravaRouter.ts
 import express18 from "express";
-import crypto28 from "crypto";
+import crypto29 from "crypto";
 import fs7 from "fs";
 
 // server/stravaIdUtils.ts
@@ -33082,7 +34514,27 @@ function getEffectiveStravaClientConfig(req) {
   const expiresAt = Math.max(headerExpiresAt || 0, runtimeStore.stravaExpiresAt || 0);
   return { clientId, clientSecret, refreshToken, accessToken, expiresAt };
 }
-var stravaIdentityByToken = /* @__PURE__ */ new Map();
+var MAX_STRAVA_IDENTITY_CACHE_ENTRIES = 500;
+var BoundedStravaIdentityMap = class extends Map {
+  constructor(maxEntries) {
+    super();
+    this.maxEntries = maxEntries;
+  }
+  set(key, value) {
+    if (this.has(key)) {
+      this.delete(key);
+    }
+    super.set(key, value);
+    while (this.size > this.maxEntries) {
+      const oldestKey = this.keys().next().value;
+      if (oldestKey === void 0) break;
+      this.delete(oldestKey);
+    }
+    return this;
+  }
+};
+var stravaIdentityByToken = new BoundedStravaIdentityMap(MAX_STRAVA_IDENTITY_CACHE_ENTRIES);
+var inFlightStravaRefreshByScope = /* @__PURE__ */ new Map();
 function getStravaTokenRotationPayload(req) {
   if (req && !isAuthenticatedRequest(req)) {
     return void 0;
@@ -33119,6 +34571,21 @@ async function ensureValidStravaAccessToken(req, forceRefresh = false) {
       if (forceRefresh) return "";
       return activeAccessToken;
     }
+    const refreshScopeKey = (req ? resolveSessionScopeKey(req) : "") || runtimeStore.stravaAthleteId || activeRefreshToken || "default";
+    const existingInFlight = inFlightStravaRefreshByScope.get(refreshScopeKey);
+    if (existingInFlight) {
+      const sharedToken = await existingInFlight;
+      if (req && sharedToken) {
+        req.headers["x-strava-access-token"] = sharedToken;
+        if (runtimeStore.stravaRefreshToken) {
+          req.headers["x-strava-refresh-token"] = runtimeStore.stravaRefreshToken;
+        }
+        if (runtimeStore.stravaExpiresAt) {
+          req.headers["x-strava-expires-at"] = String(runtimeStore.stravaExpiresAt);
+        }
+      }
+      return sharedToken;
+    }
     const candidateRefreshTokens = [];
     if (activeRefreshToken) candidateRefreshTokens.push(activeRefreshToken);
     if (runtimeStore.stravaRefreshToken && !candidateRefreshTokens.includes(runtimeStore.stravaRefreshToken)) {
@@ -33128,59 +34595,68 @@ async function ensureValidStravaAccessToken(req, forceRefresh = false) {
     if (headerRefresh && !candidateRefreshTokens.includes(headerRefresh.trim())) {
       candidateRefreshTokens.push(headerRefresh.trim());
     }
-    let refreshedSuccessfully = false;
-    for (const candidateToken of candidateRefreshTokens) {
-      try {
-        const refreshResp = await fetch("https://www.strava.com/oauth/token", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            client_id: clientId,
-            client_secret: clientSecret,
-            grant_type: "refresh_token",
-            refresh_token: candidateToken
-          })
-        });
-        if (refreshResp.ok) {
-          const refreshed = await readStravaResponseJson(refreshResp);
-          const prevCached = stravaIdentityByToken.get(candidateToken);
-          activeAccessToken = refreshed.access_token;
-          activeRefreshToken = refreshed.refresh_token || candidateToken;
-          activeExpiresAt = refreshed.expires_at;
-          runtimeStore.stravaAccessToken = activeAccessToken;
-          runtimeStore.stravaRefreshToken = activeRefreshToken;
-          runtimeStore.stravaExpiresAt = activeExpiresAt;
-          if (prevCached) {
-            stravaIdentityByToken.set(activeRefreshToken, prevCached);
-            stravaIdentityByToken.set(activeAccessToken, prevCached);
-          }
-          if (req) {
-            req.headers["x-strava-access-token"] = activeAccessToken;
-            req.headers["x-strava-refresh-token"] = activeRefreshToken;
-            req.headers["x-strava-expires-at"] = String(activeExpiresAt);
-          }
-          if (refreshed.athlete) {
-            const name = [refreshed.athlete.firstname, refreshed.athlete.lastname].filter(Boolean).join(" ").trim() || String(refreshed.athlete.username || "").trim();
-            if (name) {
-              runtimeStore.stravaAthleteName = name;
-              const entry = {
-                athleteId: extractStravaId(refreshed.athlete),
-                athleteName: name
-              };
-              stravaIdentityByToken.set(activeRefreshToken, entry);
-              stravaIdentityByToken.set(activeAccessToken, entry);
+    const refreshPromise = (async () => {
+      let refreshedSuccessfully = false;
+      for (const candidateToken of candidateRefreshTokens) {
+        try {
+          const refreshResp = await fetch("https://www.strava.com/oauth/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              client_id: clientId,
+              client_secret: clientSecret,
+              grant_type: "refresh_token",
+              refresh_token: candidateToken
+            })
+          });
+          if (refreshResp.ok) {
+            const refreshed = await readStravaResponseJson(refreshResp);
+            const prevCached = stravaIdentityByToken.get(candidateToken);
+            activeAccessToken = refreshed.access_token;
+            activeRefreshToken = refreshed.refresh_token || candidateToken;
+            activeExpiresAt = refreshed.expires_at;
+            runtimeStore.stravaAccessToken = activeAccessToken;
+            runtimeStore.stravaRefreshToken = activeRefreshToken;
+            runtimeStore.stravaExpiresAt = activeExpiresAt;
+            if (prevCached) {
+              stravaIdentityByToken.set(activeRefreshToken, prevCached);
+              stravaIdentityByToken.set(activeAccessToken, prevCached);
             }
+            if (req) {
+              req.headers["x-strava-access-token"] = activeAccessToken;
+              req.headers["x-strava-refresh-token"] = activeRefreshToken;
+              req.headers["x-strava-expires-at"] = String(activeExpiresAt);
+            }
+            if (refreshed.athlete) {
+              const name = [refreshed.athlete.firstname, refreshed.athlete.lastname].filter(Boolean).join(" ").trim() || String(refreshed.athlete.username || "").trim();
+              if (name) {
+                runtimeStore.stravaAthleteName = name;
+                const entry = {
+                  athleteId: extractStravaId(refreshed.athlete),
+                  athleteName: name
+                };
+                stravaIdentityByToken.set(activeRefreshToken, entry);
+                stravaIdentityByToken.set(activeAccessToken, entry);
+              }
+            }
+            await saveSessionCacheAsync(req);
+            refreshedSuccessfully = true;
+            break;
           }
-          await saveSessionCacheAsync(req);
-          refreshedSuccessfully = true;
-          break;
+        } catch {
         }
-      } catch {
       }
-    }
-    if (forceRefresh && !refreshedSuccessfully) {
-      return "";
-    }
+      if (forceRefresh && !refreshedSuccessfully) {
+        return "";
+      }
+      return activeAccessToken;
+    })().finally(() => {
+      if (inFlightStravaRefreshByScope.get(refreshScopeKey) === refreshPromise) {
+        inFlightStravaRefreshByScope.delete(refreshScopeKey);
+      }
+    });
+    inFlightStravaRefreshByScope.set(refreshScopeKey, refreshPromise);
+    return await refreshPromise;
   } else if (forceRefresh) {
     return "";
   }
@@ -33261,7 +34737,7 @@ async function activateStravaCanonicalScope(req, res, opts) {
     canonicalSid = (prevClaims?.sub === canonicalUserId ? prevClaims.sid : void 0) || (opts.expectedUserId === canonicalUserId ? opts.expectedSid : void 0) || deriveUserSessionSid(canonicalUserId);
     sessionSubject = canonicalUserId;
   } else {
-    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto28.randomBytes(16).toString("hex");
+    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto29.randomBytes(16).toString("hex");
     sessionSubject = !isGenericName(opts.athleteName) ? opts.athleteName : "Strava Athlete";
   }
   const prevIsAnonymous = Boolean(prevClaims?.sid && !isCanonicalAuthenticatedClaims(prevClaims));
@@ -34044,9 +35520,16 @@ stravaRouter.post("/api/strava/exchange-code", async (req, res) => {
       ftp,
       measurementPreference,
       expiresAt: tokenData.expires_at,
-      accessToken: tokenData.access_token,
-      refreshToken: tokenData.refresh_token,
-      clientId: clientId || void 0
+      clientId: clientId || void 0,
+      tokens: {
+        expiresAt: tokenData.expires_at,
+        clientId: clientId || void 0,
+        athleteId,
+        athleteName,
+        weightKg,
+        ftp,
+        measurementPreference
+      }
     });
   } catch (error) {
     res.status(400).json({
@@ -34196,10 +35679,18 @@ stravaRouter.post("/api/strava/token", async (req, res) => {
       ftp,
       measurementPreference,
       grantedScope,
-      accessToken: resolvedAccessToken,
-      refreshToken: resolvedRefreshToken,
       expiresAt: resolvedExpiresAt,
-      clientId: clientId || void 0
+      clientId: clientId || void 0,
+      tokens: {
+        expiresAt: resolvedExpiresAt,
+        clientId: clientId || void 0,
+        athleteId,
+        athleteName,
+        weightKg,
+        ftp,
+        measurementPreference,
+        grantedScope
+      }
     });
   } catch (error) {
     res.status(500).json({
@@ -36836,24 +38327,44 @@ function getGeminiClient(req) {
     apiKey
   });
 }
+var GEMINI_FALLBACK_CANDIDATE_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite"
+];
+var GEMINI_REQUEST_TIMEOUT_MS = 1e4;
 async function generateGeminiContentWithFallback(ai, params) {
-  const candidateModels = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  const candidateModels = [...GEMINI_FALLBACK_CANDIDATE_MODELS];
+  const timeoutMs = typeof params.timeoutMs === "number" && params.timeoutMs > 0 ? params.timeoutMs : GEMINI_REQUEST_TIMEOUT_MS;
   let lastError = null;
   for (const model of candidateModels) {
+    const controller = new AbortController();
+    let timeoutHandle;
     try {
-      const effectiveConfig = model === "gemini-2.5-flash" ? { thinkingConfig: { thinkingBudget: 0 }, ...params.config || {} } : params.config;
+      const effectiveConfig = {
+        ...model.startsWith("gemini-2.5-") ? { thinkingConfig: { thinkingBudget: 0 } } : {},
+        ...params.config || {},
+        abortSignal: controller.signal
+      };
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutHandle = setTimeout(() => {
+          controller.abort(new Error(`Model ${model} timed out after ${timeoutMs}ms`));
+          reject(new Error(`Model ${model} timed out`));
+        }, timeoutMs);
+      });
       return await Promise.race([
         ai.models.generateContent({
           model,
           contents: params.contents,
           config: effectiveConfig
         }),
-        new Promise(
-          (_, reject) => setTimeout(() => reject(new Error(`Model ${model} timed out`)), 4500)
-        )
+        timeoutPromise
       ]);
     } catch (err) {
       lastError = err;
+    } finally {
+      if (timeoutHandle !== void 0) {
+        clearTimeout(timeoutHandle);
+      }
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Gemini API request failed across candidate models.");
@@ -37539,7 +39050,7 @@ configRouter.post("/api/auth/session", (req, res) => {
     res.json({ ok: true, authLevel: "verified" });
     return;
   }
-  const anonSub = `anon_${crypto29.randomBytes(8).toString("hex")}`;
+  const anonSub = `anon_${crypto30.randomBytes(8).toString("hex")}`;
   setSessionCookie(req, res, anonSub, void 0, "anon");
   res.json({ ok: true, authLevel: "anon" });
 });
@@ -37601,10 +39112,23 @@ configRouter.get(["/api/config/status", "/api/auth/status"], async (req, res) =>
   const hasGeminiServerKey = Boolean(effectiveGeminiKey);
   const isIntervalsConnected = Boolean(intervalsKey || intervalsAccessToken);
   const isStravaConnected = Boolean(stravaAccessToken || stravaRefreshToken);
-  const [stravaIdentity, intervalsIdentity] = await Promise.all([
+  const canonicalStatusUserId = verifiedClaims?.sub?.startsWith("usr_") ? verifiedClaims.sub : void 0;
+  const [stravaIdentity, intervalsIdentity, statusUserRecord] = await Promise.all([
     isStravaConnected ? resolveStravaAthleteIdentity(req) : Promise.resolve(null),
-    isIntervalsConnected ? resolveIntervalsAthleteIdentity(req) : Promise.resolve(null)
+    isIntervalsConnected ? resolveIntervalsAthleteIdentity(req) : Promise.resolve(null),
+    canonicalStatusUserId ? getUserById(canonicalStatusUserId).catch(() => null) : Promise.resolve(null)
   ]);
+  const statusUserAge = statusUserRecord?.birthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: statusUserRecord.birthMonthYear }) : null;
+  const statusProfileBirthMonthYear = typeof runtimeStore.athleteProfile?.birthMonthYear === "string" ? runtimeStore.athleteProfile.birthMonthYear : void 0;
+  const statusProfileAge = statusProfileBirthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: statusProfileBirthMonthYear }) : null;
+  const isMinorOrWeightShielded = Boolean(
+    statusUserAge?.isMinorU18 || statusProfileAge?.isMinorU18 || runtimeStore.athleteProfile?.safeSportHideWeight
+  );
+  const maskedAthleteProfile = runtimeStore.athleteProfile ? isMinorOrWeightShielded ? {
+    ...runtimeStore.athleteProfile,
+    weightKg: void 0,
+    safeSportHideWeight: true
+  } : runtimeStore.athleteProfile : void 0;
   const resolvedStravaAthleteId = stravaIdentity?.athleteId || runtimeStore.stravaAthleteId || void 0;
   const resolvedStravaName = stravaIdentity?.athleteName || (!isGenericName(runtimeStore.stravaAthleteName) ? runtimeStore.stravaAthleteName : void 0);
   const resolvedMeasurementPref = stravaIdentity?.measurementPreference || runtimeStore.stravaMeasurementPreference || void 0;
@@ -37689,7 +39213,7 @@ configRouter.get(["/api/config/status", "/api/auth/status"], async (req, res) =>
     stravaAthleteId: resolvedStravaAthleteId,
     stravaAthleteName: resolvedStravaName || resolvedGarminName || resolvedIntervalsName,
     stravaAthleteFtp: stravaIdentity?.ftp,
-    stravaAthleteWeightKg: stravaIdentity?.weightKg,
+    stravaAthleteWeightKg: isMinorOrWeightShielded ? void 0 : stravaIdentity?.weightKg,
     stravaMeasurementPreference: resolvedMeasurementPref,
     stravaGrantedScope: runtimeStore.stravaGrantedScope || void 0,
     stravaSyncPolicy: runtimeStore.stravaSyncPolicy || void 0,
@@ -37702,7 +39226,7 @@ configRouter.get(["/api/config/status", "/api/auth/status"], async (req, res) =>
     stravaActivitiesCount: runtimeStore.stravaActivitiesCount || 0,
     redactedStravaCount: runtimeStore.redactedStravaCount || 0,
     gearItems: runtimeStore.gearItems || [],
-    athleteProfile: runtimeStore.athleteProfile || void 0,
+    athleteProfile: maskedAthleteProfile,
     callbackUrl: resolveCallbackUrl(req),
     stravaTokens: isStravaConnected ? getStravaTokenRotationPayload(req) : void 0,
     mapTileProvider: effectiveMapProvider,
@@ -37744,33 +39268,48 @@ configRouter.post("/api/athlete/profile", async (req, res) => {
   if (canonicalUserId && coppaCheck.birthMonthYear && !userDob) {
     await updateUserBirthMonthYear(canonicalUserId, coppaCheck.birthMonthYear);
   }
-  const updated = buildServerAthleteProfile(
+  const resolvedAge = resolvedBirthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: resolvedBirthMonthYear }) : null;
+  const isMinorProfile = Boolean(resolvedAge?.isMinorU18);
+  const sanitizedIncoming = isMinorProfile ? (() => {
+    const copy = { ...incoming };
+    delete copy.weightKg;
+    delete copy.weight;
+    delete copy.weightLbs;
+    copy.safeSportHideWeight = true;
+    return copy;
+  })() : incoming;
+  const builtProfile = buildServerAthleteProfile(
     {
-      ...incoming,
+      ...sanitizedIncoming,
       ...resolvedBirthMonthYear ? { birthMonthYear: resolvedBirthMonthYear } : {},
       source: "CUSTOM_OVERRIDE"
     },
     null
   );
+  const updated = isMinorProfile ? {
+    ...builtProfile,
+    weightKg: void 0,
+    safeSportHideWeight: true
+  } : builtProfile;
   runtimeStore.athleteFtp = updated.ftp;
   runtimeStore.athleteIndoorFtp = updated.indoorFtp;
   runtimeStore.athleteRunFtp = updated.runFtp;
   runtimeStore.athleteLthr = updated.lthr;
   runtimeStore.athleteMaxHr = updated.maxHr;
   runtimeStore.athleteProfile = updated;
-  saveSessionCache(req);
+  await saveSessionCacheAsync(req, res);
   res.json({
     ok: true,
     athleteProfile: updated
   });
 });
-configRouter.post("/api/map/config", (req, res) => {
+configRouter.post("/api/map/config", async (req, res) => {
   const rawProvider = String(req.body?.provider || "OSM_KEYLESS").trim().toUpperCase();
   const rawApiKey = String(req.body?.apiKey || "").trim();
   const provider = rawProvider === "MAPBOX" ? "MAPBOX" : rawProvider === "THUNDERFOREST" ? "THUNDERFOREST" : rawApiKey.startsWith("pk.") ? "MAPBOX" : "OSM_KEYLESS";
   runtimeStore.mapTileProvider = provider;
   runtimeStore.mapTileApiKey = rawApiKey;
-  saveSessionCache();
+  await saveSessionCacheAsync(req, res);
   res.json({
     ok: true,
     mapTileProvider: runtimeStore.mapTileProvider,
@@ -37831,7 +39370,7 @@ configRouter.get("/api/config/export-bundle", (req, res) => {
     credentials: payload
   });
 });
-configRouter.post("/api/config/import-bundle", (req, res) => {
+configRouter.post("/api/config/import-bundle", async (req, res) => {
   try {
     const rawInput = String(req.body?.bundle || "").trim();
     if (!rawInput) {
@@ -37885,7 +39424,7 @@ configRouter.post("/api/config/import-bundle", (req, res) => {
     if (parsed.mapTileProvider) {
       runtimeStore.mapTileProvider = parsed.mapTileProvider;
     }
-    saveSessionCache();
+    await saveSessionCacheAsync(req, res);
     res.json({
       imported: true,
       credentials: {
@@ -37978,15 +39517,108 @@ configRouter.post("/api/auth/logout", async (req, res) => {
 });
 
 // server/routers/webhookRouter.ts
+import crypto31 from "crypto";
 import express22 from "express";
 import fs9 from "fs";
 import path3 from "path";
+import pg2 from "pg";
+var { Client } = pg2;
+var testCronHygieneRunner = null;
+async function pruneExpiredRateLimitsAsync(runnerOverride) {
+  const activeRunner = runnerOverride ?? testCronHygieneRunner;
+  if (activeRunner) {
+    try {
+      const res = await activeRunner.query(
+        "DELETE FROM thresh_rate_limits WHERE expires_at <= $1",
+        [Date.now()]
+      );
+      return {
+        postgresConfigured: true,
+        rateLimitsPruned: Number(res?.rowCount || 0)
+      };
+    } catch (err) {
+      return {
+        postgresConfigured: true,
+        rateLimitsPruned: 0,
+        error: err instanceof Error ? err.message : "Rate limit prune error"
+      };
+    }
+  }
+  const dbUrl = (process.env.DATABASE_URL || "").trim();
+  if (!dbUrl) {
+    return { postgresConfigured: false, rateLimitsPruned: 0 };
+  }
+  const client = new Client({
+    connectionString: dbUrl,
+    connectionTimeoutMillis: 5e3,
+    ssl: buildPostgresSslConfig(dbUrl)
+  });
+  try {
+    await client.connect();
+    const res = await client.query("DELETE FROM thresh_rate_limits WHERE expires_at <= $1", [
+      Date.now()
+    ]);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: Number(res.rowCount || 0)
+    };
+  } catch (err) {
+    const code = typeof err === "object" && err !== null && "code" in err ? String(err.code || "") : "";
+    if (code === "42P01") {
+      return { postgresConfigured: true, rateLimitsPruned: 0 };
+    }
+    warnServerFallback("cron:prune-rate-limits", err);
+    return {
+      postgresConfigured: true,
+      rateLimitsPruned: 0,
+      error: err instanceof Error ? err.message : "Rate limit prune error"
+    };
+  } finally {
+    await client.end().catch(() => void 0);
+  }
+}
+function verifyResendWebhookSignature(params) {
+  const secret = String(params.secret || "").trim();
+  const svixId = String(params.svixId || "").trim();
+  const svixTimestamp = String(params.svixTimestamp || "").trim();
+  const svixSignature = String(params.svixSignature || "").trim();
+  if (!secret || !svixId || !svixTimestamp || !svixSignature) return false;
+  const tsSec = Number(svixTimestamp);
+  const nowSec = typeof params.nowEpochSec === "number" ? params.nowEpochSec : Math.floor(Date.now() / 1e3);
+  const toleranceSec = params.toleranceSec ?? 300;
+  if (!Number.isFinite(tsSec) || Math.abs(nowSec - tsSec) > toleranceSec) {
+    return false;
+  }
+  const secretKey = secret.startsWith("whsec_") ? Buffer.from(secret.slice("whsec_".length), "base64") : Buffer.from(secret, "utf8");
+  if (secretKey.length === 0) return false;
+  const signedContent = `${svixId}.${svixTimestamp}.${params.rawBody}`;
+  const expectedSig = crypto31.createHmac("sha256", secretKey).update(signedContent, "utf8").digest("base64");
+  const candidates = svixSignature.split(/\s+/).filter(Boolean);
+  for (const candidate of candidates) {
+    const commaIdx = candidate.indexOf(",");
+    if (commaIdx <= 0) continue;
+    const version = candidate.slice(0, commaIdx);
+    const sig = candidate.slice(commaIdx + 1);
+    if (version === "v1" && sig && timingSafeStringEqual(sig, expectedSig)) {
+      return true;
+    }
+  }
+  return false;
+}
 async function executeHourlyBackgroundPoll() {
+  const startedAt = Date.now();
   const results = {
     triggeredAt: (/* @__PURE__ */ new Date()).toISOString(),
     intervalsPolled: false,
     stravaPolled: false
   };
+  const hygiene = await pruneExpiredRateLimitsAsync();
+  results.hygiene = {
+    postgresConfigured: hygiene.postgresConfigured,
+    rateLimitsPruned: hygiene.rateLimitsPruned,
+    ...hygiene.error ? { error: hygiene.error } : {}
+  };
+  const hasSessionScope = Boolean(resolveSessionScopeKey());
   const { apiKey, athleteId } = getEffectiveIntervalsConfig();
   if (apiKey) {
     try {
@@ -37998,7 +39630,7 @@ async function executeHourlyBackgroundPoll() {
       results.intervalsError = e instanceof Error ? e.message : "Intervals poll error";
     }
   }
-  if (runtimeStore.stravaAccessToken && runtimeStore.stravaSyncPolicy?.window !== "none") {
+  if (hasSessionScope && runtimeStore.stravaAccessToken && runtimeStore.stravaSyncPolicy?.window !== "none") {
     try {
       const stravaData = await syncStravaAllHistory(void 0, false);
       results.stravaPolled = true;
@@ -38007,9 +39639,21 @@ async function executeHourlyBackgroundPoll() {
       results.stravaError = e instanceof Error ? e.message : "Strava poll error";
     }
   }
-  runtimeStore.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
-  runtimeStore.nextHourlySyncAt = new Date(Date.now() + 3600 * 1e3).toISOString();
-  await saveSessionCacheAsync();
+  if (hasSessionScope) {
+    runtimeStore.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
+    runtimeStore.nextHourlySyncAt = new Date(Date.now() + 3600 * 1e3).toISOString();
+    await saveSessionCacheAsync();
+  }
+  const durationMs = Date.now() - startedAt;
+  results.durationMs = durationMs;
+  logStructuredInfo("cron:hourly-sync", "Hourly cron maintenance completed", {
+    durationMs,
+    postgresConfigured: hygiene.postgresConfigured,
+    rateLimitsPruned: hygiene.rateLimitsPruned,
+    intervalsPolled: Boolean(results.intervalsPolled),
+    stravaPolled: Boolean(results.stravaPolled),
+    hasSessionScope
+  });
   return results;
 }
 var webhookRouter = express22.Router();
@@ -38082,6 +39726,20 @@ webhookRouter.get("/api/webhooks/strava", (req, res) => {
   res.json({ ok: true, status: "Strava webhook endpoint ready" });
 });
 webhookRouter.post("/api/webhooks/strava", async (req, res) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `wh_strava_${getClientRateLimitIp(req)}`,
+    120,
+    60 * 1e3
+  );
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: "Strava webhook rate limit exceeded.",
+      retryAfterSecs: rl.retryAfterSecs
+    });
+    return;
+  }
   try {
     const expectedSubId = String(process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID || "").trim();
     if (!expectedSubId && isProductionDeployment()) {
@@ -38195,6 +39853,87 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
       error: error instanceof Error ? error.message : "Strava webhook sync failed"
     });
   }
+});
+webhookRouter.post("/api/webhooks/resend", async (req, res) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `wh_resend_${getClientRateLimitIp(req)}`,
+    120,
+    60 * 1e3
+  );
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: "Resend webhook rate limit exceeded.",
+      retryAfterSecs: rl.retryAfterSecs
+    });
+    return;
+  }
+  const secret = String(process.env.RESEND_WEBHOOK_SECRET || "").trim();
+  if (!secret) {
+    res.status(isProductionDeployment() ? 503 : 401).json({
+      ok: false,
+      error: "Resend webhook secret is not configured."
+    });
+    return;
+  }
+  const svixId = typeof req.headers["svix-id"] === "string" ? req.headers["svix-id"] : "";
+  const svixTimestamp = typeof req.headers["svix-timestamp"] === "string" ? req.headers["svix-timestamp"] : "";
+  const svixSignature = typeof req.headers["svix-signature"] === "string" ? req.headers["svix-signature"] : "";
+  const rawBodyBuf = req.rawBody;
+  const rawBody = Buffer.isBuffer(rawBodyBuf) ? rawBodyBuf.toString("utf8") : JSON.stringify(req.body || {});
+  const sigValid = verifyResendWebhookSignature({
+    secret,
+    svixId,
+    svixTimestamp,
+    svixSignature,
+    rawBody
+  });
+  if (!sigValid) {
+    res.status(401).json({ ok: false, error: "Invalid Resend webhook signature." });
+    return;
+  }
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const eventType = String(body.type || "").trim().toLowerCase();
+  if (eventType !== "email.bounced" && eventType !== "email.complained") {
+    res.json({
+      ok: true,
+      source: "resend-webhook",
+      eventType: eventType || "unknown",
+      ignored: true
+    });
+    return;
+  }
+  const reason = eventType === "email.bounced" ? "bounced" : "complained";
+  const providerEventId = typeof body.data?.email_id === "string" ? body.data.email_id : svixId || void 0;
+  const rawTargets = [];
+  if (Array.isArray(body.data?.to)) {
+    for (const entry of body.data.to) {
+      if (typeof entry === "string") rawTargets.push(entry);
+    }
+  } else if (typeof body.data?.to === "string") {
+    rawTargets.push(body.data.to);
+  }
+  if (typeof body.data?.email === "string") {
+    rawTargets.push(body.data.email);
+  }
+  let suppressedCount = 0;
+  for (const addr of Array.from(new Set(rawTargets))) {
+    const rec = await recordEmailSuppressionAsync(addr, reason, providerEventId);
+    if (rec.ok) suppressedCount += 1;
+  }
+  logStructuredWarning("webhook:resend", `Recorded Resend ${eventType} suppression`, {
+    eventType,
+    reason,
+    suppressedCount,
+    svixId: svixId.slice(0, 64)
+  });
+  res.json({
+    ok: true,
+    source: "resend-webhook",
+    eventType,
+    suppressedCount
+  });
 });
 
 // server/routers/analyticsRouter.ts
@@ -38537,7 +40276,7 @@ function sanitizeFieldPassCode(raw) {
 }
 
 // server/publicMeetService.ts
-import crypto30 from "node:crypto";
+import crypto32 from "node:crypto";
 
 // src/physiology/lynxAndMeetScoringEngine.ts
 var LYNX_EVENT_SPECS = [
@@ -41333,20 +43072,28 @@ function projectCapturedSplitsAllowlist(raw, fallbackParticipantId) {
   }
   return out.length > 0 ? out : void 0;
 }
-function projectActiveFieldPassesAllowlist(raw) {
+function deriveOpaqueFieldPassId(passCode) {
+  return `fp_${hashToken(passCode).slice(0, 12)}`;
+}
+function projectActiveFieldPassesAllowlist(raw, includePassCodes = false) {
   if (!Array.isArray(raw) || raw.length === 0) return void 0;
   const out = [];
-  const seenCodes = /* @__PURE__ */ new Set();
+  const seenKeys = /* @__PURE__ */ new Set();
   for (let i = 0; i < raw.length && out.length < 60; i += 1) {
     const item = raw[i];
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const pObj = item;
     const passCode = sanitizeFieldPassCode(String(pObj.passCode || ""));
+    const rawPassId = sanitizeOptionalText2(pObj.passId, 48);
+    const passId = rawPassId || (passCode ? deriveOpaqueFieldPassId(passCode) : "");
     const eventCode = sanitizeOptionalText2(pObj.eventCode, 32);
-    if (!passCode || !eventCode || seenCodes.has(passCode)) continue;
-    seenCodes.add(passCode);
-    out.push({
-      passCode,
+    if (!passId || !eventCode || seenKeys.has(passId)) continue;
+    seenKeys.add(passId);
+    const officialName = sanitizeOptionalText2(pObj.officialName, 80);
+    const expiresAt = sanitizeOptionalText2(pObj.expiresAt, 40);
+    const summary = {
+      passId,
+      ...includePassCodes && passCode ? { passCode } : {},
       eventCode,
       eventLabel: sanitizeOptionalText2(pObj.eventLabel, 64) || eventCode,
       division: sanitizeOptionalText2(pObj.division, 32) || "Varsity",
@@ -41355,8 +43102,12 @@ function projectActiveFieldPassesAllowlist(raw) {
       requirePin: pObj.requirePin === true,
       athleteCount: sanitizeOptionalPositiveInt(pObj.athleteCount, 0, 500) ?? 0,
       markedCount: sanitizeOptionalPositiveInt(pObj.markedCount, 0, 500) ?? 0,
+      status: "ACTIVE",
+      ...officialName ? { officialName } : {},
+      ...expiresAt ? { expiresAt } : {},
       updatedAt: sanitizeOptionalText2(pObj.updatedAt, 40) || (/* @__PURE__ */ new Date()).toISOString()
-    });
+    };
+    out.push(summary);
   }
   return out.length > 0 ? out : void 0;
 }
@@ -41420,7 +43171,7 @@ function projectParticipantEntryAllowlist(raw, fallbackIdx) {
     ...coachSplits ? { coachSplits } : {}
   };
 }
-function projectPublicMeetCompanionPayload(raw) {
+function projectPublicMeetCompanionPayload(raw, options) {
   const obj = raw || {};
   const slug = sanitizePublicMeetSlug(String(obj.slug || "")) || "meet-program";
   const meetTitle = sanitizeOptionalText2(obj.meetTitle, 120) || "Track & Field Meet Program";
@@ -41436,7 +43187,10 @@ function projectPublicMeetCompanionPayload(raw) {
   const visitingLogistics = projectVisitingLogisticsAllowlist(obj.visitingLogistics);
   const weatherStatus = projectWeatherStatusAllowlist(obj.weatherStatus);
   const scoringFormat = sanitizeScoringFormat(obj.scoringFormat);
-  const activeFieldPasses = projectActiveFieldPassesAllowlist(obj.activeFieldPasses);
+  const activeFieldPasses = projectActiveFieldPassesAllowlist(
+    obj.activeFieldPasses,
+    options?.includePassCodes === true
+  );
   const rawDelay = Number(obj.meetDelayMinutes ?? 0);
   const meetDelayMinutes = Number.isFinite(rawDelay) ? Math.max(0, Math.min(240, Math.round(rawDelay))) : 0;
   const nowOnTrackLabel = sanitizeOptionalText2(obj.nowOnTrackLabel, 120);
@@ -41547,6 +43301,42 @@ function normalizeSchoolMatchKey(raw) {
 function normalizeNameMatchKey(raw) {
   return String(raw || "").toLowerCase().replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
 }
+function normalizeDistinctSchoolTokens(raw) {
+  return String(raw || "").toLowerCase().replace(
+    /\b(?:high\s+school|high|school|hs|ms|middle|track|field|xc|cross\s+country|club|athletics|academy)\b/gi,
+    " "
+  ).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((tok) => tok.length >= 2);
+}
+function isParticipatingSchoolMatch(meetSchools, hostTeamName, teamBrand) {
+  const schoolCandidates = [
+    ...Array.isArray(meetSchools) ? meetSchools : [],
+    ...hostTeamName ? [hostTeamName] : []
+  ];
+  if (schoolCandidates.length === 0) return false;
+  const brandNameTokens = normalizeDistinctSchoolTokens(teamBrand.name);
+  const brandNameCore = brandNameTokens.join(" ");
+  const brandShortNorm = normalizeSchoolMatchKey(teamBrand.shortName);
+  for (const school of schoolCandidates) {
+    const entryTokens = normalizeDistinctSchoolTokens(school);
+    const entryCore = entryTokens.join(" ");
+    const entryNorm = normalizeSchoolMatchKey(school);
+    if (!entryNorm) continue;
+    if (brandShortNorm && brandShortNorm.length >= 2 && entryNorm === brandShortNorm) {
+      return true;
+    }
+    if (!brandNameCore || !entryCore) continue;
+    if (entryCore === brandNameCore) return true;
+    const brandSet = new Set(brandNameTokens);
+    const entrySet = new Set(entryTokens);
+    if (entryCore.length >= 4 && entryTokens.every((t) => brandSet.has(t))) {
+      return true;
+    }
+    if (brandNameCore.length >= 4 && brandNameTokens.every((t) => entrySet.has(t))) {
+      return true;
+    }
+  }
+  return false;
+}
 function isHostSchoolMatch(entrySchoolName, teamBrand) {
   const entryNorm = normalizeSchoolMatchKey(entrySchoolName);
   if (!entryNorm) return false;
@@ -41612,7 +43402,7 @@ function enforceFerpaSafeNamingOnEntry(params) {
   return entry;
 }
 function mintTimerPulseToken() {
-  return `mr_tp_${crypto30.randomBytes(24).toString("hex")}`;
+  return `mr_tp_${crypto32.randomBytes(24).toString("hex")}`;
 }
 async function authorizeMeetOperator(params) {
   const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
@@ -41678,7 +43468,7 @@ async function publishPublicMeetCompanion(params) {
   const requestedSlug = sanitizePublicMeetSlug(
     String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
   );
-  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto30.randomBytes(4).toString("hex")}`;
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto32.randomBytes(4).toString("hex")}`;
   if (slug === SAMPLE_MEET_SLUG) {
     return {
       ok: false,
@@ -41836,14 +43626,22 @@ async function publishPublicMeetCompanion(params) {
     const shouldMintToken = !existing?.timerPulseTokenHash || input.rotateTimerToken === true;
     const newlyMintedToken = shouldMintToken ? mintTimerPulseToken() : void 0;
     const timerPulseTokenHash = newlyMintedToken ? hashToken(newlyMintedToken) : existing?.timerPulseTokenHash;
+    const invitedTeamIds = Array.isArray(input.invitedTeamIds) ? Array.from(
+      new Set(
+        input.invitedTeamIds.map((id) => sanitizeOptionalText2(id, 64)).filter((id) => Boolean(id))
+      )
+    ).slice(0, 64) : existing?.invitedTeamIds;
     const mergedBase = {
       ...basePayload,
       ...!basePayload.activeFieldPasses && existing?.activeFieldPasses ? { activeFieldPasses: existing.activeFieldPasses } : {}
     };
-    const projected = projectPublicMeetCompanionPayload(mergedBase);
+    const projectedForHost = projectPublicMeetCompanionPayload(mergedBase, {
+      includePassCodes: true
+    });
     const storedDoc = {
-      ...projected,
+      ...projectedForHost,
       ownerTeamId: cleanTeamId,
+      ...invitedTeamIds && invitedTeamIds.length > 0 ? { invitedTeamIds } : {},
       publishedBySid: params.callerSid,
       ...timerPulseTokenHash ? { timerPulseTokenHash } : {}
     };
@@ -41854,16 +43652,16 @@ async function publishPublicMeetCompanion(params) {
       action: "PUBLIC_MEET_COMPANION_PUBLISHED",
       targetId: slug,
       metadata: {
-        meetTitle: projected.meetTitle,
-        schoolCount: projected.schools.length,
-        participantCount: projected.participantCount,
+        meetTitle: projectedForHost.meetTitle,
+        schoolCount: projectedForHost.schools.length,
+        participantCount: projectedForHost.participantCount,
         timerTokenMinted: Boolean(newlyMintedToken)
       }
     });
     return {
       ok: true,
       slug,
-      meet: projected,
+      meet: projectedForHost,
       ...newlyMintedToken ? { timerPulseToken: newlyMintedToken } : {}
     };
   });
@@ -41905,10 +43703,13 @@ async function updatePublicMeetLiveStatus(params) {
       firstCallLabel: nextFirstCall,
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    const projected = projectPublicMeetCompanionPayload(updatedRaw);
+    const projectedStored = projectPublicMeetCompanionPayload(updatedRaw, {
+      includePassCodes: true
+    });
     const storedDoc = {
-      ...projected,
+      ...projectedStored,
       ownerTeamId: existing.ownerTeamId,
+      ...existing.invitedTeamIds?.length ? { invitedTeamIds: existing.invitedTeamIds } : {},
       publishedBySid: existing.publishedBySid,
       ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
     };
@@ -41919,14 +43720,14 @@ async function updatePublicMeetLiveStatus(params) {
       action: "PUBLIC_MEET_STATUS_UPDATED",
       targetId: cleanSlug,
       metadata: {
-        meetDelayMinutes: projected.meetDelayMinutes,
-        nowOnTrackLabel: projected.nowOnTrackLabel,
-        firstCallLabel: projected.firstCallLabel
+        meetDelayMinutes: projectedStored.meetDelayMinutes,
+        nowOnTrackLabel: projectedStored.nowOnTrackLabel,
+        firstCallLabel: projectedStored.firstCallLabel
       }
     });
     return {
       ok: true,
-      meet: projected
+      meet: projectPublicMeetCompanionPayload(storedDoc)
     };
   });
 }
@@ -42004,7 +43805,7 @@ async function applyPublicMeetTimerPulse(params) {
     if (!auth.ok) {
       return { ok: false, status: auth.status || 403, error: auth.error };
     }
-    let working = projectPublicMeetCompanionPayload(existing);
+    let working = projectPublicMeetCompanionPayload(existing, { includePassCodes: true });
     let mergedRowsCount = 0;
     if (typeof params.rawEvtText === "string" && params.rawEvtText.trim()) {
       working = mergeRawEvtNonDestructively(working, params.rawEvtText.trim());
@@ -42064,10 +43865,13 @@ async function applyPublicMeetTimerPulse(params) {
     }
     working.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
-    const projected = projectPublicMeetCompanionPayload(working);
+    const projectedStored = projectPublicMeetCompanionPayload(working, {
+      includePassCodes: true
+    });
     const storedDoc = {
-      ...projected,
+      ...projectedStored,
       ownerTeamId: existing.ownerTeamId,
+      ...existing.invitedTeamIds?.length ? { invitedTeamIds: existing.invitedTeamIds } : {},
       publishedBySid: existing.publishedBySid,
       ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
     };
@@ -42082,13 +43886,13 @@ async function applyPublicMeetTimerPulse(params) {
           viaToken: Boolean(auth.viaToken),
           mergedRowsCount,
           hasWeatherUpdate: Boolean(params.weatherStatus),
-          meetDelayMinutes: projected.meetDelayMinutes
+          meetDelayMinutes: projectedStored.meetDelayMinutes
         }
       });
     }
     return {
       ok: true,
-      meet: projected,
+      meet: projectPublicMeetCompanionPayload(storedDoc),
       mergedRowsCount
     };
   });
@@ -42106,18 +43910,8 @@ async function submitPublicMeetCoachSplits(params) {
     return { ok: false, status: 401, error: "Coach authentication required." };
   }
   const callerTeams = await loadTeamDocsForCaller(callerSid);
-  let coachTeamDoc = null;
-  let coachMembership = null;
-  for (const doc of callerTeams) {
-    if (isActiveCoachingStaff(doc, callerSid)) {
-      coachTeamDoc = doc;
-      coachMembership = (doc.memberships || []).find(
-        (m) => m.userSid === callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
-      ) || null;
-      break;
-    }
-  }
-  if (!coachTeamDoc) {
+  const activeCoachingTeams = callerTeams.filter((doc) => isActiveCoachingStaff(doc, callerSid));
+  if (activeCoachingTeams.length === 0) {
     return {
       ok: false,
       status: 403,
@@ -42132,13 +43926,6 @@ async function submitPublicMeetCoachSplits(params) {
       error: "Provide between 1 and 50 participant split entries."
     };
   }
-  const coachNameClean = stripEmailsFromPublicLabel(
-    sanitizeOptionalText2(coachMembership?.invitedName, 40) || "Coach"
-  );
-  const schoolLabelClean = stripEmailsFromPublicLabel(
-    sanitizeOptionalText2(coachTeamDoc.brand.shortName || coachTeamDoc.brand.name, 40) || "Team"
-  );
-  const capturedByLabel = `${coachNameClean || "Coach"} \xB7 ${schoolLabelClean}`.slice(0, 80);
   const reqEventCode = sanitizeOptionalText2(params.eventCode, 32) || "";
   const reqHeatNum = sanitizeOptionalPositiveInt(params.heatOrFlightNumber, 1, 200) || 1;
   return withVaultLock(`public_meet:${cleanSlug}`, async () => {
@@ -42149,7 +43936,34 @@ async function submitPublicMeetCoachSplits(params) {
     if (!existing) {
       return { ok: false, status: 404, error: "Public meet not found." };
     }
-    const working = projectPublicMeetCompanionPayload(existing);
+    const authorizedCoachTeam = activeCoachingTeams.find(
+      (doc) => Boolean(existing.ownerTeamId) && doc.brand.teamId === existing.ownerTeamId
+    ) || activeCoachingTeams.find(
+      (doc) => Array.isArray(existing.invitedTeamIds) && existing.invitedTeamIds.includes(doc.brand.teamId)
+    ) || activeCoachingTeams.find(
+      (doc) => isParticipatingSchoolMatch(existing.schools, existing.hostTeamName, doc.brand)
+    ) || null;
+    if (!authorizedCoachTeam) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Only coaches of the host team or a participating/invited team on this meet may attach coach splits."
+      };
+    }
+    const coachMembership = (authorizedCoachTeam.memberships || []).find(
+      (m) => m.userSid === callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+    ) || null;
+    const coachNameClean = stripEmailsFromPublicLabel(
+      sanitizeOptionalText2(coachMembership?.invitedName, 40) || "Coach"
+    );
+    const schoolLabelClean = stripEmailsFromPublicLabel(
+      sanitizeOptionalText2(
+        authorizedCoachTeam.brand.shortName || authorizedCoachTeam.brand.name,
+        40
+      ) || "Team"
+    );
+    const capturedByLabel = `${coachNameClean || "Coach"} \xB7 ${schoolLabelClean}`.slice(0, 80);
+    const working = projectPublicMeetCompanionPayload(existing, { includePassCodes: true });
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     let attachedCount = 0;
     for (const splitItem of splitsInput) {
@@ -42204,10 +44018,13 @@ async function submitPublicMeetCoachSplits(params) {
       };
     }
     working.updatedAt = nowIso;
-    const projected = projectPublicMeetCompanionPayload(working);
+    const projectedStored = projectPublicMeetCompanionPayload(working, {
+      includePassCodes: true
+    });
     const storedDoc = {
-      ...projected,
+      ...projectedStored,
       ownerTeamId: existing.ownerTeamId,
+      ...existing.invitedTeamIds?.length ? { invitedTeamIds: existing.invitedTeamIds } : {},
       publishedBySid: existing.publishedBySid,
       ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
     };
@@ -42220,7 +44037,7 @@ async function submitPublicMeetCoachSplits(params) {
         targetId: cleanSlug,
         metadata: {
           attachedCount,
-          coachTeamId: coachTeamDoc.brand.teamId,
+          coachTeamId: authorizedCoachTeam.brand.teamId,
           eventCode: reqEventCode,
           heatOrFlightNumber: reqHeatNum
         }
@@ -42228,7 +44045,7 @@ async function submitPublicMeetCoachSplits(params) {
     }
     return {
       ok: true,
-      meet: projected,
+      meet: projectPublicMeetCompanionPayload(storedDoc),
       attachedCount
     };
   });
@@ -42380,6 +44197,8 @@ async function createPublicFieldOfficialPass(params) {
       error: "Optional official PIN must be 4 to 8 letters or digits."
     };
   }
+  const cleanOfficialName = sanitizeOptionalText2(params.officialName, 80);
+  const cleanExpiresAt = sanitizeOptionalText2(params.expiresAt, 40);
   return withVaultLock(`public_meet:${cleanSlug}`, async () => {
     const existing = await loadTenantVaultAsync(
       `public_meet:${cleanSlug}`,
@@ -42401,10 +44220,11 @@ async function createPublicFieldOfficialPass(params) {
       return { ok: false, status: 404, error: "Flight or heat not found in meet program." };
     }
     const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
-    const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4) || "FLD";
-    const passCode = sanitizeFieldPassCode(
-      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto30.randomBytes(2).toString("hex").toUpperCase()}`
-    );
+    const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 3) || "FLD";
+    const entropyToken = crypto32.randomBytes(12).toString("hex").toUpperCase();
+    const candidateHead = `${prefix}-F${targetHeat.heatOrFlightNumber}-`;
+    const rawPassCode = candidateHead.length + entropyToken.length <= 32 ? `${candidateHead}${entropyToken}` : `FP-${entropyToken}`;
+    const passCode = sanitizeFieldPassCode(rawPassCode);
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const athletes = targetHeat.participants.map((p, idx) => ({
       participantId: p.id,
@@ -42428,6 +44248,8 @@ async function createPublicFieldOfficialPass(params) {
       isVertical,
       requirePin: Boolean(cleanPin),
       ...cleanPin ? { pinHash: hashToken(cleanPin) } : {},
+      ...cleanOfficialName ? { officialName: cleanOfficialName } : {},
+      ...cleanExpiresAt ? { expiresAt: cleanExpiresAt } : {},
       ...barProgressionMeters ? { barProgressionMeters } : {},
       athletes,
       updatedAt: nowIso,
@@ -42436,6 +44258,7 @@ async function createPublicFieldOfficialPass(params) {
     };
     await saveTenantVaultAsync(`public_field_pass:${passCode}`, passDoc);
     const summary = {
+      passId: deriveOpaqueFieldPassId(passCode),
       passCode,
       eventCode: passDoc.eventCode,
       eventLabel: passDoc.eventLabel,
@@ -42445,20 +44268,27 @@ async function createPublicFieldOfficialPass(params) {
       requirePin: passDoc.requirePin,
       athleteCount: athletes.length,
       markedCount: 0,
+      status: "ACTIVE",
+      ...cleanOfficialName ? { officialName: cleanOfficialName } : {},
+      ...cleanExpiresAt ? { expiresAt: cleanExpiresAt } : {},
       updatedAt: nowIso
     };
     const nextPasses = [
       ...(existing.activeFieldPasses || []).filter((fp) => fp.passCode !== passCode),
       summary
     ];
-    const updatedMeet = projectPublicMeetCompanionPayload({
-      ...existing,
-      activeFieldPasses: nextPasses,
-      updatedAt: nowIso
-    });
+    const updatedMeetStored = projectPublicMeetCompanionPayload(
+      {
+        ...existing,
+        activeFieldPasses: nextPasses,
+        updatedAt: nowIso
+      },
+      { includePassCodes: true }
+    );
     await saveTenantVaultAsync(`public_meet:${cleanSlug}`, {
-      ...updatedMeet,
+      ...updatedMeetStored,
       ownerTeamId: existing.ownerTeamId,
+      ...existing.invitedTeamIds?.length ? { invitedTeamIds: existing.invitedTeamIds } : {},
       publishedBySid: existing.publishedBySid,
       ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
     });
@@ -42467,7 +44297,7 @@ async function createPublicFieldOfficialPass(params) {
         teamId: existing.ownerTeamId,
         actorSid: auth.actorSid || "timer_pulse_bridge",
         action: "PUBLIC_FIELD_PASS_CREATED",
-        targetId: passCode,
+        targetId: deriveOpaqueFieldPassId(passCode),
         metadata: {
           meetSlug: cleanSlug,
           eventCode: passDoc.eventCode,
@@ -42482,6 +44312,29 @@ async function createPublicFieldOfficialPass(params) {
       pass: projectFieldOfficialPassPayload(passDoc)
     };
   });
+}
+async function listPublicFieldOfficialPasses(params) {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: "Valid meet slug is required." };
+  }
+  const existing = await loadTenantVaultAsync(
+    `public_meet:${cleanSlug}`,
+    null
+  );
+  if (!existing) {
+    return { ok: false, status: 404, error: "Public meet not found." };
+  }
+  const auth = await authorizeMeetOperator({
+    existing,
+    callerSid: params.callerSid,
+    timerToken: params.timerToken
+  });
+  if (!auth.ok) {
+    return { ok: false, status: auth.status || 403, error: auth.error };
+  }
+  const projected = projectActiveFieldPassesAllowlist(existing.activeFieldPasses, true) || [];
+  return { ok: true, passes: projected };
 }
 async function getPublicFieldOfficialPass(params) {
   const cleanCode = sanitizeFieldPassCode(params.passCode);
@@ -42632,7 +44485,7 @@ async function submitPublicFieldOfficialMarks(params) {
         null
       );
       if (!meetDoc) return void 0;
-      const working = projectPublicMeetCompanionPayload(meetDoc);
+      const working = projectPublicMeetCompanionPayload(meetDoc, { includePassCodes: true });
       const rankedById = new Map(updatedDoc.athletes.map((a) => [a.participantId, a]));
       let matchedFlight = working.heats.find(
         (h) => h.eventCode.toLowerCase() === updatedDoc.eventCode.toLowerCase() && h.division.toLowerCase() === updatedDoc.division.toLowerCase() && h.heatOrFlightNumber === updatedDoc.flightNumber && h.isField
@@ -42667,6 +44520,7 @@ async function submitPublicFieldOfficialMarks(params) {
         (a) => a.bestMarkMeters !== void 0 || a.attempts && a.attempts.length > 0
       ).length;
       const summary = {
+        passId: deriveOpaqueFieldPassId(updatedDoc.passCode),
         passCode: updatedDoc.passCode,
         eventCode: updatedDoc.eventCode,
         eventLabel: updatedDoc.eventLabel,
@@ -42676,6 +44530,9 @@ async function submitPublicFieldOfficialMarks(params) {
         requirePin: updatedDoc.requirePin,
         athleteCount: updatedDoc.athletes.length,
         markedCount,
+        status: "ACTIVE",
+        ...updatedDoc.officialName ? { officialName: updatedDoc.officialName } : {},
+        ...updatedDoc.expiresAt ? { expiresAt: updatedDoc.expiresAt } : {},
         updatedAt: nowIso
       };
       working.activeFieldPasses = [
@@ -42684,14 +44541,17 @@ async function submitPublicFieldOfficialMarks(params) {
       ];
       working.updatedAt = nowIso;
       working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
-      const projectedMeet = projectPublicMeetCompanionPayload(working);
+      const projectedStoredMeet = projectPublicMeetCompanionPayload(working, {
+        includePassCodes: true
+      });
       await saveTenantVaultAsync(`public_meet:${parentSlug}`, {
-        ...projectedMeet,
+        ...projectedStoredMeet,
         ownerTeamId: meetDoc.ownerTeamId,
+        ...meetDoc.invitedTeamIds?.length ? { invitedTeamIds: meetDoc.invitedTeamIds } : {},
         publishedBySid: meetDoc.publishedBySid,
         ...meetDoc.timerPulseTokenHash ? { timerPulseTokenHash: meetDoc.timerPulseTokenHash } : {}
       });
-      return projectedMeet;
+      return projectPublicMeetCompanionPayload(projectedStoredMeet);
     });
   }
   return {
@@ -42725,45 +44585,9 @@ async function exportPublicFieldOfficialLff(params) {
 // server/routers/publicMeetRouter.ts
 var MAX_PUBLISH_PAYLOAD_BYTES = 512 * 1024;
 var FIELD_PASS_PIN_WINDOW_MS = 10 * 6e4;
-var FIELD_PASS_PIN_INVALID_LIMIT = 8;
-var MAX_FIELD_PIN_LOCKOUT_KEYS = 2e3;
-var fieldPassPinLockouts = /* @__PURE__ */ new Map();
-function getFieldPinLockoutRetryAfterSecs(failKey) {
-  const lockedUntil = fieldPassPinLockouts.get(failKey);
-  if (!lockedUntil) return 0;
-  const remainingMs = lockedUntil - Date.now();
-  if (remainingMs <= 0) {
-    fieldPassPinLockouts.delete(failKey);
-    return 0;
-  }
-  return Math.max(1, Math.ceil(remainingMs / 1e3));
-}
-function markFieldPinLockedOut(failKey, durationMs) {
-  const now = Date.now();
-  if (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
-    for (const [k, expiresAt] of fieldPassPinLockouts.entries()) {
-      if (expiresAt <= now) fieldPassPinLockouts.delete(k);
-    }
-    while (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
-      const oldest = fieldPassPinLockouts.keys().next().value;
-      if (oldest === void 0) break;
-      fieldPassPinLockouts.delete(oldest);
-    }
-  }
-  fieldPassPinLockouts.set(failKey, now + Math.max(1e3, durationMs));
-}
-async function recordInvalidFieldPassPinAttempt(failKey) {
-  const failLimit = await checkDistributedRateLimitAsync(
-    failKey,
-    FIELD_PASS_PIN_INVALID_LIMIT,
-    FIELD_PASS_PIN_WINDOW_MS
-  );
-  if (!failLimit.allowed || failLimit.remaining <= 0) {
-    const retrySecs = failLimit.retryAfterSecs || Math.ceil(FIELD_PASS_PIN_WINDOW_MS / 1e3);
-    markFieldPinLockedOut(failKey, retrySecs * 1e3);
-    return { lockedOut: !failLimit.allowed, retryAfterSecs: retrySecs };
-  }
-  return { lockedOut: false, retryAfterSecs: 0 };
+var FIELD_PASS_PIN_ATTEMPT_LIMIT = 8;
+function hasQueryStringPin2(req) {
+  return req.query.pin !== void 0;
 }
 function extractTimerTokenHeader(req) {
   const raw = req.headers["x-meetready-timer-token"];
@@ -42784,9 +44608,6 @@ function extractFieldPassPin(req, bodyPin) {
   }
   if (Array.isArray(headerPin) && typeof headerPin[0] === "string" && headerPin[0].trim()) {
     return headerPin[0].trim();
-  }
-  if (typeof req.query.pin === "string" && req.query.pin.trim()) {
-    return req.query.pin.trim();
   }
   if (typeof bodyPin === "string" && bodyPin.trim()) {
     return bodyPin.trim();
@@ -42821,37 +44642,35 @@ publicMeetRouter.get(
         });
         return;
       }
+      if (hasQueryStringPin2(req)) {
+        res.status(400).json({
+          ok: false,
+          error: "PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string."
+        });
+        return;
+      }
       const passCode = sanitizeFieldPassCode(String(req.params.passCode || ""));
       const pin = extractFieldPassPin(req);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader("Retry-After", String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader("Retry-After", String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: "Too many invalid PIN attempts. Please wait before retrying.",
-            retryAfterSecs: lockedRetrySecs
+            retryAfterSecs: pinLimit.retryAfterSecs
           });
           return;
         }
       }
       const result = await getPublicFieldOfficialPass({ passCode, pin });
       if (!result.ok) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: "Too many invalid PIN attempts. Please wait before retrying.",
-              retryAfterSecs: lockState.retryAfterSecs
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...result.requiresPin ? { requiresPin: true } : {},
@@ -42900,19 +44719,30 @@ publicMeetRouter.post(
         });
         return;
       }
+      if (hasQueryStringPin2(req)) {
+        res.status(400).json({
+          ok: false,
+          error: "PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string."
+        });
+        return;
+      }
       const body = req.body || {};
       const clientIp = getClientRateLimitIp(req);
       const pin = extractFieldPassPin(req, body.pin);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader("Retry-After", String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader("Retry-After", String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: "Too many invalid PIN attempts. Please wait before retrying.",
-            retryAfterSecs: lockedRetrySecs
+            retryAfterSecs: pinLimit.retryAfterSecs
           });
           return;
         }
@@ -42924,19 +44754,6 @@ publicMeetRouter.post(
         athletes
       });
       if (!result.ok) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: "Too many invalid PIN attempts. Please wait before retrying.",
-              retryAfterSecs: lockState.retryAfterSecs
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...result.requiresPin ? { requiresPin: true } : {},
@@ -42978,37 +44795,35 @@ publicMeetRouter.get(
         });
         return;
       }
+      if (hasQueryStringPin2(req)) {
+        res.status(400).json({
+          ok: false,
+          error: "PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string."
+        });
+        return;
+      }
       const passCode = sanitizeFieldPassCode(String(req.params.passCode || ""));
       const pin = extractFieldPassPin(req);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader("Retry-After", String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader("Retry-After", String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: "Too many invalid PIN attempts. Please wait before retrying.",
-            retryAfterSecs: lockedRetrySecs
+            retryAfterSecs: pinLimit.retryAfterSecs
           });
           return;
         }
       }
       const result = await exportPublicFieldOfficialLff({ passCode, pin });
       if (!result.ok || !result.lffText) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: "Too many invalid PIN attempts. Please wait before retrying.",
-              retryAfterSecs: lockState.retryAfterSecs
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...result.requiresPin ? { requiresPin: true } : {},
@@ -43283,6 +45098,11 @@ publicMeetRouter.post(
         });
         return;
       }
+      const existingMeet = await getPublicMeetCompanionBySlug(cleanSlug);
+      if (!existingMeet) {
+        res.status(404).json({ ok: false, error: "Public meet not found." });
+        return;
+      }
       const body = req.body || {};
       const platform = body.platform === "android" ? "android" : "ios";
       const sub = await subscribeNativeTokenToMeetTopic({
@@ -43368,6 +45188,51 @@ publicMeetRouter.post(
     }
   }
 );
+publicMeetRouter.get(
+  "/api/meets/public/:slug/field-passes",
+  async (req, res) => {
+    try {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Cache-Control", "private, no-store");
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ""));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: "Valid meet slug is required." });
+        return;
+      }
+      const timerToken = extractTimerTokenHeader(req);
+      const claims = getVerifiedSessionClaims(req);
+      const callerSid = claims?.sid && isCanonicalAuthenticatedClaims(claims) ? claims.sid : void 0;
+      if (!timerToken && !callerSid) {
+        res.status(401).json({
+          ok: false,
+          error: "Authentication or X-MeetReady-Timer-Token header is required."
+        });
+        return;
+      }
+      const result = await listPublicFieldOfficialPasses({
+        ...callerSid ? { callerSid } : {},
+        ...timerToken ? { timerToken } : {},
+        slug: cleanSlug
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to list field official passes."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        passes: result.passes || []
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to list field official passes."
+      });
+    }
+  }
+);
 publicMeetRouter.post(
   "/api/meets/public/:slug/field-passes",
   async (req, res) => {
@@ -43404,12 +45269,16 @@ publicMeetRouter.post(
       const body = req.body || {};
       const heatKey = String(body.heatKey || "").trim();
       const pin = typeof body.pin === "string" ? body.pin.trim() : void 0;
+      const officialName = typeof body.officialName === "string" ? body.officialName.trim() : void 0;
+      const expiresAt = typeof body.expiresAt === "string" ? body.expiresAt.trim() : void 0;
       const result = await createPublicFieldOfficialPass({
         ...callerSid ? { callerSid } : {},
         ...timerToken ? { timerToken } : {},
         slug: cleanSlug,
         heatKey,
-        ...pin ? { pin } : {}
+        ...pin ? { pin } : {},
+        ...officialName ? { officialName } : {},
+        ...expiresAt ? { expiresAt } : {}
       });
       if (!result.ok) {
         res.status(result.status || 400).json({
@@ -43649,7 +45518,7 @@ healthBiometricsRouter.delete(
 );
 
 // server/routers/merchRouter.ts
-import crypto31 from "crypto";
+import crypto33 from "crypto";
 import express26 from "express";
 
 // src/data/merchCatalog.ts
@@ -43847,7 +45716,12 @@ function buildWhiteLabelFulfillmentCsv(params) {
 
 // server/routers/merchRouter.ts
 var merchRouter = express26.Router();
-var processedStripeMerchSessions = /* @__PURE__ */ new Map();
+var MERCH_SESSION_VAULT_PREFIX = "merch_stripe_session_";
+var testCreatedMerchVaultKeys = /* @__PURE__ */ new Set();
+function buildMerchSessionVaultKey(sessionId) {
+  const digest = crypto33.createHash("sha256").update(sessionId).digest("hex").slice(0, 32);
+  return `${MERCH_SESSION_VAULT_PREFIX}${digest}`;
+}
 function sanitizeShortText(raw, maxLen) {
   return String(raw ?? "").trim().replace(/\s+/g, " ").slice(0, maxLen);
 }
@@ -43866,12 +45740,28 @@ function resolveShopifyStorefrontUrl() {
     return null;
   }
 }
-function resolveOriginFromRequest(req) {
-  const configured = sanitizeShortText(process.env.PUBLIC_APP_URL || "", 200).replace(/\/+$/, "");
-  if (configured && /^https?:\/\//i.test(configured)) return configured;
-  const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "meetready.app").split(",")[0].trim();
-  return `${proto === "http" ? "http" : "https"}://${host}`;
+function resolveMerchOrigin(req) {
+  for (const envCandidate of [
+    process.env.APP_URL,
+    process.env.PUBLIC_APP_URL,
+    process.env.APP_BASE_URL
+  ]) {
+    const safeEnvOrigin = resolveSafeOrigin(envCandidate);
+    if (safeEnvOrigin && !safeEnvOrigin.includes("MY_APP_URL")) {
+      return safeEnvOrigin;
+    }
+  }
+  const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "").split(",")[0].trim().toLowerCase();
+  const scheme = req.secure || proto === "https" ? "https" : "http";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim().replace(/[^a-zA-Z0-9.:-]/g, "");
+  if (host) {
+    const candidate = resolveSafeOrigin(`${scheme}://${host}`);
+    if (candidate) {
+      const trusted = resolveTrustedCorsOrigin(candidate);
+      if (trusted) return trusted;
+    }
+  }
+  return CANONICAL_PROD_ORIGIN;
 }
 function parsePrintfulVariantMap() {
   const raw = (process.env.PRINTFUL_VARIANT_MAP_JSON || "").trim();
@@ -44104,8 +45994,6 @@ async function fulfillStripeMerchSessionOnce(session) {
   if (!sessionId) return null;
   if (session.payment_status !== "paid") return null;
   if (session.metadata?.kind !== "MERCH_ORDER") return null;
-  const existing = processedStripeMerchSessions.get(sessionId);
-  if (existing) return existing;
   let rawItems = [];
   try {
     rawItems = JSON.parse(session.metadata?.items_json || "[]");
@@ -44114,21 +46002,68 @@ async function fulfillStripeMerchSessionOnce(session) {
   }
   const check = validateMerchLineItems(rawItems);
   if (!check.ok || !check.items) return null;
-  const orderRef = sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) || `MR-ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
-  const recipient = buildRecipientFromStripeSession(session);
-  const fulfilled = await dispatchWhiteLabelMerchFulfillment({
-    orderRef,
-    recipient,
-    validatedItems: check.items,
-    autoConfirmPaid: true,
-    paymentLabel: "PAID \xB7 Stripe"
+  const orderRef = sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) || `MR-ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
+  const vaultKey = buildMerchSessionVaultKey(sessionId);
+  return withVaultLock(vaultKey, async () => {
+    const existing = await loadTenantVaultAsync(vaultKey, null);
+    if (existing && (existing.status === "FULFILLED" || existing.status === "PROCESSING")) {
+      return {
+        orderRef: existing.orderRef,
+        routing: existing.routing || [],
+        apliiqBatchCsv: existing.apliiqBatchCsv || "",
+        printfulDraftId: existing.printfulDraftId,
+        apliiqOrderId: existing.apliiqOrderId,
+        emailDispatched: Boolean(existing.emailDispatched)
+      };
+    }
+    const pgClaim = await recordStripeEventPostgresAsync({
+      eventId: `merch_session:${sessionId}`,
+      eventType: "merch.checkout.session.fulfilled"
+    });
+    if (pgClaim && !pgClaim.inserted) {
+      const raced = await loadTenantVaultAsync(vaultKey, null);
+      if (raced) {
+        return {
+          orderRef: raced.orderRef,
+          routing: raced.routing || [],
+          apliiqBatchCsv: raced.apliiqBatchCsv || "",
+          printfulDraftId: raced.printfulDraftId,
+          apliiqOrderId: raced.apliiqOrderId,
+          emailDispatched: Boolean(raced.emailDispatched)
+        };
+      }
+      return {
+        orderRef,
+        routing: [],
+        apliiqBatchCsv: "",
+        emailDispatched: false
+      };
+    }
+    const startedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await saveTenantVaultAsync(vaultKey, {
+      status: "PROCESSING",
+      startedAt,
+      orderRef,
+      routing: [],
+      apliiqBatchCsv: "",
+      emailDispatched: false
+    });
+    testCreatedMerchVaultKeys.add(vaultKey);
+    const recipient = buildRecipientFromStripeSession(session);
+    const fulfilled = await dispatchWhiteLabelMerchFulfillment({
+      orderRef,
+      recipient,
+      validatedItems: check.items,
+      autoConfirmPaid: true,
+      paymentLabel: "PAID \xB7 Stripe"
+    });
+    await saveTenantVaultAsync(vaultKey, {
+      status: "FULFILLED",
+      startedAt,
+      ...fulfilled
+    });
+    return fulfilled;
   });
-  if (processedStripeMerchSessions.size >= 500) {
-    const oldestKey = processedStripeMerchSessions.keys().next().value;
-    if (oldestKey) processedStripeMerchSessions.delete(oldestKey);
-  }
-  processedStripeMerchSessions.set(sessionId, fulfilled);
-  return fulfilled;
 }
 merchRouter.get("/api/merch/status", (_req, res) => {
   const stripeCheckoutConfigured = Boolean((process.env.STRIPE_SECRET_KEY || "").trim());
@@ -44177,7 +46112,7 @@ merchRouter.post("/api/merch/checkout", async (req, res) => {
     const shippingUsd = computeMerchShippingUsd(subtotalUsd);
     const totalUsd = subtotalUsd + shippingUsd;
     const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
-    const orderRef = `MR-ORD-${dateSlug}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
+    const orderRef = `MR-ORD-${dateSlug}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
     const stripeKey = (process.env.STRIPE_SECRET_KEY || "").trim();
     const shopifyUrl = resolveShopifyStorefrontUrl();
     if (shopifyUrl && (body.preferShopify === true || !stripeKey)) {
@@ -44200,7 +46135,7 @@ merchRouter.post("/api/merch/checkout", async (req, res) => {
       });
       return;
     }
-    const origin = resolveOriginFromRequest(req);
+    const origin = resolveMerchOrigin(req);
     const cleanEmail = sanitizeShortText(body.customerEmail, 120).toLowerCase();
     const cleanTeam = sanitizeShortText(body.teamName, 80);
     const cleanNotes = sanitizeShortText(body.notes, 240);
@@ -44330,10 +46265,7 @@ merchRouter.get("/api/merch/checkout/session", async (req, res) => {
       orderRef: fulfilled.orderRef,
       paymentStatus: session.payment_status,
       estimatedTotalUsd: typeof session.amount_total === "number" ? Math.round(session.amount_total / 100) : 0,
-      customerEmail: session.customer_details?.email || session.customer_email || void 0,
-      shippingName: session.shipping_details?.name || session.customer_details?.name || void 0,
       routing: fulfilled.routing,
-      apliiqBatchCsv: fulfilled.apliiqBatchCsv,
       ...fulfilled.printfulDraftId ? { printfulDraftId: fulfilled.printfulDraftId } : {},
       ...fulfilled.apliiqOrderId ? { apliiqOrderId: fulfilled.apliiqOrderId } : {},
       emailDispatched: fulfilled.emailDispatched
@@ -44393,6 +46325,14 @@ merchRouter.post("/api/merch/stripe/webhook", async (req, res) => {
 });
 merchRouter.post("/api/merch/orders", async (req, res) => {
   try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({
+        ok: false,
+        error: "Sign in with a MeetReady account to submit a direct white-label kit order."
+      });
+      return;
+    }
     const rl = await checkDistributedRateLimitAsync(
       `merch_order:${getClientRateLimitIp(req)}`,
       15,
@@ -44433,7 +46373,7 @@ merchRouter.post("/api/merch/orders", async (req, res) => {
     }
     const estimatedTotalUsd = validated.items.reduce((sum, line) => sum + line.lineTotalUsd, 0);
     const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
-    const orderRef = `MR-ORD-${dateSlug}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
+    const orderRef = `MR-ORD-${dateSlug}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
     const fulfilled = await dispatchWhiteLabelMerchFulfillment({
       orderRef,
       recipient,
@@ -44475,17 +46415,22 @@ function isOriginAllowedForCsrf(req, rawOrigin) {
   }
 }
 function csrfOriginCheckMiddleware(req, res, next) {
+  if (res.locals?.__mrCsrfChecked) {
+    next();
+    return;
+  }
+  res.locals.__mrCsrfChecked = true;
   const method = String(req.method || "GET").toUpperCase();
   if (SAFE_CSRF_METHODS.has(method)) {
     next();
     return;
   }
   const rawPath = (req.path || req.url || "").split("?")[0];
-  if (!rawPath.startsWith("/api/")) {
+  if (!rawPath.startsWith("/api/") && !rawPath.startsWith("/founder/")) {
     next();
     return;
   }
-  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/auth/apple/callback" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook" || rawPath === "/api/merch/stripe/webhook") {
+  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/auth/apple/callback" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook" || rawPath === "/api/merch/stripe/webhook") {
     next();
     return;
   }
@@ -44514,14 +46459,21 @@ function csrfOriginCheckMiddleware(req, res, next) {
   }
   next();
 }
-apiRouter.use(securityHeadersMiddleware);
+apiRouter.use((req, res, next) => {
+  if (res.locals?.__mrSecurityHeadersApplied) {
+    next();
+    return;
+  }
+  res.locals.__mrSecurityHeadersApplied = true;
+  securityHeadersMiddleware(req, res, next);
+});
 apiRouter.use(csrfOriginCheckMiddleware);
 apiRouter.use(express27.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
     const reqPath = (req.path || req.url || "").split("?")[0];
-    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/analytics/event" || reqPath.startsWith("/api/teams/public/") || req.method === "GET" && /^\/api\/teams\/[^/]+\/logo$/.test(reqPath) || req.method === "GET" && reqPath.startsWith("/api/meets/public/");
+    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/client-errors" || reqPath === "/api/analytics/event" || reqPath === "/api/teams" || reqPath.startsWith("/api/teams/") || reqPath === "/api/meets" || reqPath.startsWith("/api/meets/") || reqPath === "/api/push" || reqPath.startsWith("/api/push/");
     const scopeKey = skipPrewarm ? "" : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {
       Promise.all([
@@ -44533,11 +46485,63 @@ apiRouter.use((req, res, next) => {
     next();
   });
 });
+var MAX_CLIENT_ERROR_BYTES = 8 * 1024;
+apiRouter.post("/api/client-errors", async (req, res) => {
+  const rl = await checkDistributedRateLimitAsync(
+    `client_err_${getClientRateLimitIp(req)}`,
+    20,
+    60 * 1e3
+  );
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: "Too many client error reports. Please retry shortly.",
+      retryAfterSecs: rl.retryAfterSecs
+    });
+    return;
+  }
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    res.status(400).json({ ok: false, error: "Invalid client error payload." });
+    return;
+  }
+  const rawSize = Buffer.byteLength(JSON.stringify(body), "utf8");
+  if (rawSize > MAX_CLIENT_ERROR_BYTES) {
+    res.status(413).json({ ok: false, error: "Client error payload exceeds 8KB limit." });
+    return;
+  }
+  const raw = body;
+  const rawMessage = typeof raw.message === "string" ? raw.message.trim() : "";
+  if (!rawMessage) {
+    res.status(400).json({ ok: false, error: "Client error message is required." });
+    return;
+  }
+  const rawKind = typeof raw.kind === "string" ? raw.kind.trim() : "";
+  const kind = rawKind === "unhandledrejection" || rawKind === "react_boundary" ? rawKind : "error";
+  const requestId = typeof res.locals?.requestId === "string" ? res.locals.requestId : extractRequestId(req);
+  await captureClientErrorEvent(
+    {
+      kind,
+      name: typeof raw.name === "string" ? raw.name : void 0,
+      message: rawMessage,
+      stack: typeof raw.stack === "string" ? raw.stack : void 0,
+      componentStack: typeof raw.componentStack === "string" ? raw.componentStack : void 0,
+      route: typeof raw.route === "string" ? raw.route : void 0,
+      appVersion: typeof raw.appVersion === "string" ? raw.appVersion : void 0
+    },
+    {
+      requestId,
+      userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : void 0
+    }
+  );
+  res.status(202).json({ ok: true, accepted: true, requestId });
+});
 apiRouter.get("/api/health", async (_req, res) => {
-  const pgHealth = await checkPostgresHealthAsync(2e3);
-  const ok = pgHealth.configured ? pgHealth.healthy === true : true;
+  const pgHealth = await checkPostgresHealthAsync(5e3);
+  const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-25T16:20:59Z" ? "2026-12-25T16:20:59Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-25T17:41:24Z" ? "2026-12-25T17:41:24Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -44568,7 +46572,7 @@ apiRouter.get("/api/health", async (_req, res) => {
       ),
       webPushVapid: Boolean(env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()),
       nativePush: Boolean(
-        env.FCM_SERVER_KEY?.trim() || env.APNS_KEY_ID?.trim() && env.APNS_TEAM_ID?.trim() && env.APNS_PRIVATE_KEY?.trim()
+        env.FCM_SERVICE_ACCOUNT_JSON?.trim() || env.APNS_KEY_ID?.trim() && env.APNS_TEAM_ID?.trim() && env.APNS_PRIVATE_KEY?.trim()
       ),
       sentryObservability: Boolean(parseSentryDsn(env.SENTRY_DSN)),
       cronAuth: Boolean(env.CRON_SECRET?.trim())
@@ -44593,6 +46597,7 @@ apiRouter.post("/api/teams/:teamId/comments", async (req, res, next) => {
 });
 apiRouter.use(vaultAndPhysiologyRouter);
 apiRouter.use(athleteStateRouter);
+apiRouter.use(webhookRouter);
 apiRouter.use(webhooksAndExportRouter);
 apiRouter.use(teamRouter);
 apiRouter.use(teamEventsRouter);
@@ -44610,14 +46615,13 @@ apiRouter.use(intervalsRouter);
 apiRouter.use(stravaRouter);
 apiRouter.use(activitiesRouter);
 apiRouter.use(coachRouter);
-apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
 apiRouter.use(merchRouter);
 
 // server/routers/founderGtmRouter.ts
-import crypto32 from "node:crypto";
+import crypto34 from "node:crypto";
 import fs10 from "node:fs";
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44627,24 +46631,33 @@ var FOUNDER_STATE_VAULT_KEY = "founder_gtm_state_v1";
 var FOUNDER_SESSION_TTL_SECS = 60 * 60 * 24 * 30;
 var MAX_STATE_BYTES = 256 * 1024;
 var SAFE_ASSET_RE = /^[a-z0-9._-]+\.png$/i;
-var unlockAttemptsByIp = /* @__PURE__ */ new Map();
 function getSigningSecret() {
-  return (process.env.SESSION_SECRET || process.env.TOKEN_VAULT_KEY || process.env.OAUTH_ENCRYPTION_KEY || process.env.CRON_SECRET || "dev-founder-gtm-fallback-secret").trim();
+  const configured = (process.env.FOUNDER_GTM_SESSION_SECRET || process.env.SESSION_SECRET || process.env.TOKEN_VAULT_KEY || process.env.OAUTH_ENCRYPTION_KEY || process.env.FOUNDER_GTM_KEY || process.env.CRON_SECRET || "").trim();
+  if (configured) return configured;
+  if (isProductionDeployment()) {
+    return null;
+  }
+  return "dev-founder-gtm-fallback-secret";
 }
 function getConfiguredFounderKeys() {
-  const keys = [];
   const dedicated = (process.env.FOUNDER_GTM_KEY || "").trim();
+  if (dedicated.length >= 8) {
+    return [dedicated];
+  }
   const cronFallback = (process.env.CRON_SECRET || "").trim();
-  if (dedicated.length >= 8) keys.push(dedicated);
-  if (cronFallback.length >= 8 && !keys.includes(cronFallback)) keys.push(cronFallback);
-  return keys;
+  if (cronFallback.length >= 8) {
+    return [cronFallback];
+  }
+  return [];
 }
 function getConfiguredFounderEmails() {
   return String(process.env.FOUNDER_GTM_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
 }
 function signFounderCookieValue(expUnixSecs) {
+  const secret = getSigningSecret();
+  if (!secret) return null;
   const payload = `v1.${expUnixSecs}`;
-  const sig = crypto32.createHmac("sha256", getSigningSecret()).update(`founder-gtm:${payload}`).digest("base64url");
+  const sig = crypto34.createHmac("sha256", secret).update(`founder-gtm:${payload}`).digest("base64url");
   return `${payload}.${sig}`;
 }
 function verifyFounderCookieValue(rawValue) {
@@ -44654,6 +46667,7 @@ function verifyFounderCookieValue(rawValue) {
   const exp = Number(parts[1]);
   if (!Number.isFinite(exp) || Math.floor(Date.now() / 1e3) > exp) return false;
   const expected = signFounderCookieValue(exp);
+  if (!expected) return false;
   return timingSafeStringEqual(rawValue, expected);
 }
 function isHttpsRequest(req) {
@@ -44742,7 +46756,7 @@ function renderFounderAccessGateHtml(errorMsg) {
   <main class="box">
     <div style="font-family:monospace;font-size:11px;font-weight:700;color:#D8FF2A;letter-spacing:0.08em;margin-bottom:8px;">PRIVATE FOUNDER WORKSPACE</div>
     <h1>MeetReady GTM Command Center</h1>
-    <p>Enter your founder access key (FOUNDER_GTM_KEY or CRON_SECRET in Vercel) to unlock your Kanban board, calendar, 30-school CA CIF CRM, and 22 creative assets for 30 days on this device.</p>
+    <p>Enter your founder access key to unlock the private MeetReady GTM workspace for 30 days on this device.</p>
     ${errHtml}
     <form method="POST" action="/founder/gtm/unlock">
       <label for="gtm-key">Founder Access Key</label>
@@ -44759,12 +46773,16 @@ function renderFounderAccessGateHtml(errorMsg) {
 function createFounderGtmRouter() {
   const router = express28.Router();
   router.use("/founder/gtm/unlock", express28.urlencoded({ extended: false, limit: "16kb" }));
-  router.post("/founder/gtm/unlock", (req, res) => {
+  router.post("/founder/gtm/unlock", async (req, res) => {
     setPrivateNoIndexHeaders(res);
-    const clientIp = String(req.headers["x-forwarded-for"] || req.ip || "unknown").split(",")[0].trim();
-    const now = Date.now();
-    const tracker = unlockAttemptsByIp.get(clientIp);
-    if (tracker && now < tracker.resetAt && tracker.count >= 10) {
+    const clientIp = getClientRateLimitIp(req);
+    const rl = await checkDistributedRateLimitAsync(
+      `founder_gtm_unlock:${clientIp}`,
+      10,
+      15 * 60 * 1e3
+    );
+    if (!rl.allowed) {
+      res.setHeader("Retry-After", String(rl.retryAfterSecs || 60));
       res.status(429).type("text/html; charset=utf-8").send(renderFounderAccessGateHtml("Too many unlock attempts. Please wait 15 minutes."));
       return;
     }
@@ -44772,21 +46790,19 @@ function createFounderGtmRouter() {
     const submitted = String(req.body?.key || "").trim();
     const matched = submitted.length >= 8 && configuredKeys.some((candidate) => timingSafeStringEqual(submitted, candidate));
     if (!matched) {
-      const nextCount = tracker && now < tracker.resetAt ? tracker.count + 1 : 1;
-      unlockAttemptsByIp.set(clientIp, {
-        count: nextCount,
-        resetAt: tracker && now < tracker.resetAt ? tracker.resetAt : now + 15 * 60 * 1e3
-      });
       res.status(401).type("text/html; charset=utf-8").send(
         renderFounderAccessGateHtml(
-          configuredKeys.length === 0 ? "Founder access key is not configured on this server (set FOUNDER_GTM_KEY or CRON_SECRET)." : "Invalid founder access key. Please try again."
+          configuredKeys.length === 0 ? "Founder access key is not configured on this server." : "Invalid founder access key. Please try again."
         )
       );
       return;
     }
-    unlockAttemptsByIp.delete(clientIp);
     const expUnix = Math.floor(Date.now() / 1e3) + FOUNDER_SESSION_TTL_SECS;
     const cookieVal = signFounderCookieValue(expUnix);
+    if (!cookieVal) {
+      res.status(503).type("text/html; charset=utf-8").send(renderFounderAccessGateHtml("Founder workspace signing secret is not configured."));
+      return;
+    }
     const secureFlag = isHttpsRequest(req) ? "; Secure" : "";
     appendSetCookieHeader(
       res,
@@ -45367,7 +47383,14 @@ var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
 var app = express30();
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
+app.use(requestObservabilityMiddleware);
+app.use((req, res, next) => {
+  res.locals.__mrSecurityHeadersApplied = true;
+  securityHeadersMiddleware(req, res, next);
+});
+app.use(csrfOriginCheckMiddleware);
 app.use(
   express30.json({
     limit: "2mb",
@@ -45380,17 +47403,19 @@ app.use(
 app.use(apiRouter);
 app.use(founderGtmRouter);
 app.use(ogPreviewRouter);
-app.use((err, req, res, _next) => {
+app.use(async (err, req, res, _next) => {
   const statusCode = typeof err === "object" && err !== null && "status" in err && typeof err.status === "number" ? err.status : 500;
-  void captureServerException(err, {
+  const requestId = typeof res.locals?.requestId === "string" ? res.locals.requestId : extractRequestId(req);
+  await captureServerException(err, {
     scope: "vercel-app-error",
     method: req.method,
     path: req.path,
-    statusCode
-  });
+    statusCode,
+    requestId
+  }).catch(() => void 0);
   if (res.headersSent) return;
   const message = statusCode >= 500 ? "Internal server error." : err instanceof Error ? err.message : "Bad request.";
-  res.status(statusCode).json({ ok: false, error: message });
+  res.status(statusCode).json({ ok: false, error: message, requestId });
 });
 var vercelApp_default = app;
 export {

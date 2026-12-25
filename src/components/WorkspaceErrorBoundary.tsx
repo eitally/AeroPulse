@@ -8,6 +8,7 @@ import {
   purgeStaleRuntimeChunkCaches,
   triggerChunkSkewReload,
 } from '../utils/lazyWithRetry';
+import { reportClientError } from '../utils/clientErrorReporter';
 
 export interface WorkspaceErrorBoundaryProps {
   children: React.ReactNode;
@@ -48,6 +49,13 @@ export class WorkspaceErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     console.error('[MeetReady Boundary]', error, errorInfo);
+    reportClientError({
+      kind: 'react_boundary',
+      name: error?.name || 'Error',
+      message: error?.message || 'Workspace view error',
+      stack: error?.stack,
+      componentStack: errorInfo?.componentStack || undefined,
+    });
     if (errorInfo?.componentStack) {
       this.setState({ componentStack: errorInfo.componentStack });
     }

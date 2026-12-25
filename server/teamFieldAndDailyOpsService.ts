@@ -1233,15 +1233,20 @@ export async function inviteTeamCoachingStaff(params: {
       };
     }
 
+    let existingParentToPromote: StoredMembershipInternal | undefined;
     if (cleanEmail) {
       const duplicate = doc.memberships.find(
         (m) => m.status !== 'REVOKED' && m.invitedEmail?.toLowerCase() === cleanEmail
       );
       if (duplicate) {
-        return {
-          ok: false,
-          error: 'A team or coaching staff member with that email already exists on this roster.',
-        };
+        if (duplicate.role === 'PARENT_FOLLOWER' && role === 'ASSISTANT_COACH') {
+          existingParentToPromote = duplicate;
+        } else {
+          return {
+            ok: false,
+            error: 'A team or coaching staff member with that email already exists on this roster.',
+          };
+        }
       }
     }
 
@@ -1253,52 +1258,89 @@ export async function inviteTeamCoachingStaff(params: {
     const rawInviteToken = crypto.randomBytes(16).toString('base64url');
     const nowIso = new Date().toISOString();
     const cleanOrigin = (params.originUrl || 'https://meetready.app').replace(/\/+$/, '');
-    const inviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
+    const inviteUrl = existingParentToPromote?.userSid
+      ? `${cleanOrigin}/join/${doc.brand.slug}`
+      : `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
 
     const emailStatus: 'SENT_RESEND' | 'READY_MANUAL_LINK' | 'FAILED' = 'READY_MANUAL_LINK';
     const pendingEmail =
       cleanEmail && isResendConfigured()
         ? {
             to: cleanEmail,
-            subject: `Coaching staff invite: ${doc.brand.name} (${cleanSpecialty || role.replace(/_/g, ' ')}) on MeetReady`,
-            html: `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(cleanSpecialty || role.replace(/_/g, ' '))}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
-            text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, ' ')}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`,
+            subject: existingParentToPromote
+              ? `Coaching role updated: ${doc.brand.name} (${cleanSpecialty || 'Assistant Coach'}) on MeetReady`
+              : `Coaching staff invite: ${doc.brand.name} (${cleanSpecialty || role.replace(/_/g, ' ')}) on MeetReady`,
+            html: existingParentToPromote
+              ? `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been promoted from Parent / Guardian to <strong>${escapeHtml(cleanSpecialty || 'Assistant Coach')}</strong> on <strong>${escapeHtml(doc.brand.name)}</strong> in MeetReady.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Open Coach Workspace</a></p><p style="font-size:12px;color:#64748B;">Team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`
+              : `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(cleanSpecialty || role.replace(/_/g, ' '))}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
+            text: existingParentToPromote
+              ? `Hi ${cleanName}, you have been promoted to ${cleanSpecialty || 'Assistant Coach'} on ${doc.brand.name} in MeetReady. Open your workspace here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`
+              : `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, ' ')}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`,
           }
         : null;
 
-    const newMem: StoredMembershipInternal = {
-      membershipId: `mem_coach_${crypto.randomBytes(6).toString('hex')}`,
-      teamId: doc.brand.teamId,
-      role,
-      squadGroup: 'Coaching Staff',
-      ...(cleanGroups.length > 0 ? { coachEventGroups: cleanGroups } : {}),
-      ...(cleanSpecialty ? { coachSpecialtyTitle: cleanSpecialty } : {}),
-      ...(validAthleteIds && validAthleteIds.length > 0
-        ? { assignedAthleteMembershipIds: validAthleteIds }
-        : {}),
-      sharingTier: 'FULL_STREAMS',
-      invitedName: cleanName,
-      ...(cleanEmail ? { invitedEmail: cleanEmail } : {}),
-      isMinorU18: false,
-      parentConsentStatus: 'NOT_REQUIRED',
-      status: 'INVITED',
-      emailDeliveryStatus: emailStatus,
-      magicJoinUrl: inviteUrl,
-      rawInviteToken,
-      inviteTokenHash: hashToken(rawInviteToken),
-      invitedAt: nowIso,
-    };
+    let targetMem: StoredMembershipInternal;
+    if (existingParentToPromote) {
+      existingParentToPromote.role = 'ASSISTANT_COACH';
+      existingParentToPromote.squadGroup = 'Coaching Staff';
+      existingParentToPromote.sharingTier = 'FULL_STREAMS';
+      existingParentToPromote.invitedName = cleanName;
+      existingParentToPromote.isMinorU18 = false;
+      existingParentToPromote.parentConsentStatus = 'NOT_REQUIRED';
+      existingParentToPromote.coachEventGroups =
+        cleanGroups.length > 0 ? cleanGroups : undefined;
+      existingParentToPromote.coachSpecialtyTitle = cleanSpecialty || undefined;
+      existingParentToPromote.assignedAthleteMembershipIds =
+        validAthleteIds && validAthleteIds.length > 0 ? validAthleteIds : undefined;
+      if (!existingParentToPromote.userSid) {
+        existingParentToPromote.rawInviteToken = rawInviteToken;
+        existingParentToPromote.inviteTokenHash = hashToken(rawInviteToken);
+        existingParentToPromote.magicJoinUrl = inviteUrl;
+        existingParentToPromote.status = 'INVITED';
+      } else {
+        existingParentToPromote.status = 'ACTIVE';
+      }
+      existingParentToPromote.emailDeliveryStatus = emailStatus;
+      targetMem = existingParentToPromote;
+    } else {
+      const newMem: StoredMembershipInternal = {
+        membershipId: `mem_coach_${crypto.randomBytes(6).toString('hex')}`,
+        teamId: doc.brand.teamId,
+        role,
+        squadGroup: 'Coaching Staff',
+        ...(cleanGroups.length > 0 ? { coachEventGroups: cleanGroups } : {}),
+        ...(cleanSpecialty ? { coachSpecialtyTitle: cleanSpecialty } : {}),
+        ...(validAthleteIds && validAthleteIds.length > 0
+          ? { assignedAthleteMembershipIds: validAthleteIds }
+          : {}),
+        sharingTier: 'FULL_STREAMS',
+        invitedName: cleanName,
+        ...(cleanEmail ? { invitedEmail: cleanEmail } : {}),
+        isMinorU18: false,
+        parentConsentStatus: 'NOT_REQUIRED',
+        status: 'INVITED',
+        emailDeliveryStatus: emailStatus,
+        magicJoinUrl: inviteUrl,
+        rawInviteToken,
+        inviteTokenHash: hashToken(rawInviteToken),
+        invitedAt: nowIso,
+      };
+      doc.memberships.push(newMem);
+      targetMem = newMem;
+    }
 
-    doc.memberships.push(newMem);
     doc.updatedAt = nowIso;
     await saveTeamDocRaw(params.teamId, doc);
     await appendAuditLogAsync({
       teamId: params.teamId,
       actorSid: params.callerSid,
-      action: 'COACHING_STAFF_INVITED',
-      targetId: newMem.membershipId,
+      action: existingParentToPromote
+        ? 'COACHING_STAFF_PROMOTED_FROM_PARENT'
+        : 'COACHING_STAFF_INVITED',
+      targetId: targetMem.membershipId,
       metadata: {
         role,
+        ...(existingParentToPromote ? { promotedFromRole: 'PARENT_FOLLOWER' } : {}),
         coachSpecialtyTitle: cleanSpecialty || undefined,
         coachEventGroups: cleanGroups,
         assignedAthleteCount: validAthleteIds?.length ?? 0,
@@ -1306,7 +1348,7 @@ export async function inviteTeamCoachingStaff(params: {
     });
 
     const summary = projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
-    const projectedMember = summary?.memberships.find((m) => m.membershipId === newMem.membershipId);
+    const projectedMember = summary?.memberships.find((m) => m.membershipId === targetMem.membershipId);
     return {
       ok: true,
       member: projectedMember,

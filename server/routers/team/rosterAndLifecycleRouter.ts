@@ -149,7 +149,7 @@ rosterAndLifecycleRouter.get('/api/teams/join-preview', async (req: Request, res
     const clientIp = getClientRateLimitIp(req);
     const previewRl = await checkDistributedRateLimitAsync(
       `join_prev_ip:${clientIp}`,
-      60,
+      500,
       10 * 60 * 1000
     );
     if (!previewRl.allowed) {
@@ -190,7 +190,7 @@ rosterAndLifecycleRouter.post('/api/teams/join-claim', async (req: Request, res:
     const clientIp = getClientRateLimitIp(req);
     const [userClaimRl, ipClaimRl] = await Promise.all([
       checkDistributedRateLimitAsync(`join_claim_u:${claims.sid}`, 30, 10 * 60 * 1000),
-      checkDistributedRateLimitAsync(`join_claim_ip:${clientIp}`, 40, 10 * 60 * 1000),
+      checkDistributedRateLimitAsync(`join_claim_ip:${clientIp}`, 400, 10 * 60 * 1000),
     ]);
     if (!userClaimRl.allowed || !ipClaimRl.allowed) {
       const retryAfter = Math.max(userClaimRl.retryAfterSecs, ipClaimRl.retryAfterSecs, 1);

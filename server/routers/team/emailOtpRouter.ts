@@ -33,7 +33,7 @@ emailOtpRouter.post('/api/auth/email/send-otp', async (req: Request, res: Respon
     const clientIp = getClientRateLimitIp(req);
     const ipRate = await checkDistributedRateLimitAsync(
       `otp_send_ip:${clientIp}`,
-      10,
+      400,
       OTP_RATE_WINDOW_MS
     );
     const emailRate = email
@@ -81,7 +81,7 @@ emailOtpRouter.post('/api/auth/email/verify-otp', async (req: Request, res: Resp
     const clientIp = getClientRateLimitIp(req);
     const ipRate = await checkDistributedRateLimitAsync(
       `otp_verify_ip:${clientIp}`,
-      20,
+      500,
       OTP_RATE_WINDOW_MS
     );
     const emailRate = email

@@ -13,6 +13,7 @@ import {
   exportPublicFieldOfficialLff,
   getPublicFieldOfficialPass,
   getPublicMeetCompanionBySlug,
+  listPublicFieldOfficialPasses,
   publishPublicMeetCompanion,
   submitPublicFieldOfficialMarks,
   submitPublicMeetCoachSplits,
@@ -34,60 +35,15 @@ import {
 
 const MAX_PUBLISH_PAYLOAD_BYTES = 512 * 1024; // 512 KB
 const FIELD_PASS_PIN_WINDOW_MS = 10 * 60_000; // 10 minutes
-const FIELD_PASS_PIN_INVALID_LIMIT = 8;
-const MAX_FIELD_PIN_LOCKOUT_KEYS = 2000;
-
-// Tracks IP+passCode pairs that exhausted their invalid-PIN failure budget
-// so valid PIN submissions from shared stadium Wi-Fi NATs never trigger lockout.
-const fieldPassPinLockouts = new Map<string, number>();
-
-function getFieldPinLockoutRetryAfterSecs(failKey: string): number {
-  const lockedUntil = fieldPassPinLockouts.get(failKey);
-  if (!lockedUntil) return 0;
-  const remainingMs = lockedUntil - Date.now();
-  if (remainingMs <= 0) {
-    fieldPassPinLockouts.delete(failKey);
-    return 0;
-  }
-  return Math.max(1, Math.ceil(remainingMs / 1000));
-}
-
-function markFieldPinLockedOut(failKey: string, durationMs: number): void {
-  const now = Date.now();
-  if (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
-    for (const [k, expiresAt] of fieldPassPinLockouts.entries()) {
-      if (expiresAt <= now) fieldPassPinLockouts.delete(k);
-    }
-    while (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
-      const oldest = fieldPassPinLockouts.keys().next().value;
-      if (oldest === undefined) break;
-      fieldPassPinLockouts.delete(oldest);
-    }
-  }
-  fieldPassPinLockouts.set(failKey, now + Math.max(1000, durationMs));
-}
-
-async function recordInvalidFieldPassPinAttempt(failKey: string): Promise<{
-  lockedOut: boolean;
-  retryAfterSecs: number;
-}> {
-  const failLimit = await checkDistributedRateLimitAsync(
-    failKey,
-    FIELD_PASS_PIN_INVALID_LIMIT,
-    FIELD_PASS_PIN_WINDOW_MS
-  );
-  if (!failLimit.allowed || failLimit.remaining <= 0) {
-    const retrySecs = failLimit.retryAfterSecs || Math.ceil(FIELD_PASS_PIN_WINDOW_MS / 1000);
-    markFieldPinLockedOut(failKey, retrySecs * 1000);
-    return { lockedOut: !failLimit.allowed, retryAfterSecs: retrySecs };
-  }
-  return { lockedOut: false, retryAfterSecs: 0 };
-}
+const FIELD_PASS_PIN_ATTEMPT_LIMIT = 8;
 
 export function resetPublicMeetFieldPassRateLimitsForTesting(): void {
-  fieldPassPinLockouts.clear();
   resetRateLimitsForTesting('pub_fpass_');
   resetRateLimitsForTesting('pub_meet_');
+}
+
+function hasQueryStringPin(req: Request): boolean {
+  return req.query.pin !== undefined;
 }
 
 function extractTimerTokenHeader(req: Request): string | undefined {
@@ -113,9 +69,6 @@ function extractFieldPassPin(req: Request, bodyPin?: unknown): string | undefine
   }
   if (Array.isArray(headerPin) && typeof headerPin[0] === 'string' && headerPin[0].trim()) {
     return headerPin[0].trim();
-  }
-  if (typeof req.query.pin === 'string' && req.query.pin.trim()) {
-    return req.query.pin.trim();
   }
   if (typeof bodyPin === 'string' && bodyPin.trim()) {
     return bodyPin.trim();
@@ -166,19 +119,31 @@ publicMeetRouter.get(
         return;
       }
 
+      if (hasQueryStringPin(req)) {
+        res.status(400).json({
+          ok: false,
+          error: 'PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string.',
+        });
+        return;
+      }
+
       const passCode = sanitizeFieldPassCode(String(req.params.passCode || ''));
       const pin = extractFieldPassPin(req);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
 
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader('Retry-After', String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader('Retry-After', String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: 'Too many invalid PIN attempts. Please wait before retrying.',
-            retryAfterSecs: lockedRetrySecs,
+            retryAfterSecs: pinLimit.retryAfterSecs,
           });
           return;
         }
@@ -186,19 +151,6 @@ publicMeetRouter.get(
 
       const result = await getPublicFieldOfficialPass({ passCode, pin });
       if (!result.ok) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader('Retry-After', String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: 'Too many invalid PIN attempts. Please wait before retrying.',
-              retryAfterSecs: lockState.retryAfterSecs,
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...(result.requiresPin ? { requiresPin: true } : {}),
@@ -255,20 +207,32 @@ publicMeetRouter.post(
         return;
       }
 
+      if (hasQueryStringPin(req)) {
+        res.status(400).json({
+          ok: false,
+          error: 'PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string.',
+        });
+        return;
+      }
+
       const body = (req.body || {}) as Record<string, unknown>;
       const clientIp = getClientRateLimitIp(req);
       const pin = extractFieldPassPin(req, body.pin);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
 
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader('Retry-After', String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader('Retry-After', String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: 'Too many invalid PIN attempts. Please wait before retrying.',
-            retryAfterSecs: lockedRetrySecs,
+            retryAfterSecs: pinLimit.retryAfterSecs,
           });
           return;
         }
@@ -285,19 +249,6 @@ publicMeetRouter.post(
       });
 
       if (!result.ok) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader('Retry-After', String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: 'Too many invalid PIN attempts. Please wait before retrying.',
-              retryAfterSecs: lockState.retryAfterSecs,
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...(result.requiresPin ? { requiresPin: true } : {}),
@@ -346,19 +297,31 @@ publicMeetRouter.get(
         return;
       }
 
+      if (hasQueryStringPin(req)) {
+        res.status(400).json({
+          ok: false,
+          error: 'PIN must be sent via the x-field-pass-pin header or POST JSON body, not in the URL query string.',
+        });
+        return;
+      }
+
       const passCode = sanitizeFieldPassCode(String(req.params.passCode || ''));
       const pin = extractFieldPassPin(req);
-      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      const pinLimitKey = `pub_fpass_pin:${clientIp}:${passCode}`;
 
       if (pin) {
-        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
-        if (lockedRetrySecs > 0) {
-          res.setHeader('Retry-After', String(lockedRetrySecs));
+        const pinLimit = await checkDistributedRateLimitAsync(
+          pinLimitKey,
+          FIELD_PASS_PIN_ATTEMPT_LIMIT,
+          FIELD_PASS_PIN_WINDOW_MS
+        );
+        if (!pinLimit.allowed) {
+          res.setHeader('Retry-After', String(pinLimit.retryAfterSecs));
           res.status(429).json({
             ok: false,
             requiresPin: true,
             error: 'Too many invalid PIN attempts. Please wait before retrying.',
-            retryAfterSecs: lockedRetrySecs,
+            retryAfterSecs: pinLimit.retryAfterSecs,
           });
           return;
         }
@@ -366,19 +329,6 @@ publicMeetRouter.get(
 
       const result = await exportPublicFieldOfficialLff({ passCode, pin });
       if (!result.ok || !result.lffText) {
-        if (result.invalidPin) {
-          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
-          if (lockState.lockedOut) {
-            res.setHeader('Retry-After', String(lockState.retryAfterSecs));
-            res.status(429).json({
-              ok: false,
-              requiresPin: true,
-              error: 'Too many invalid PIN attempts. Please wait before retrying.',
-              retryAfterSecs: lockState.retryAfterSecs,
-            });
-            return;
-          }
-        }
         res.status(result.status || 400).json({
           ok: false,
           ...(result.requiresPin ? { requiresPin: true } : {}),
@@ -737,6 +687,11 @@ publicMeetRouter.post(
         });
         return;
       }
+      const existingMeet = await getPublicMeetCompanionBySlug(cleanSlug);
+      if (!existingMeet) {
+        res.status(404).json({ ok: false, error: 'Public meet not found.' });
+        return;
+      }
       const body = (req.body || {}) as { platform?: unknown; token?: unknown };
       const platform = body.platform === 'android' ? 'android' : 'ios';
       const sub = await subscribeNativeTokenToMeetTopic({
@@ -840,6 +795,62 @@ publicMeetRouter.post(
   }
 );
 
+publicMeetRouter.get(
+  '/api/meets/public/:slug/field-passes',
+  async (req: Request, res: Response) => {
+    try {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'private, no-store');
+
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ''));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: 'Valid meet slug is required.' });
+        return;
+      }
+
+      const timerToken = extractTimerTokenHeader(req);
+      const claims = getVerifiedSessionClaims(req);
+      const callerSid =
+        claims?.sid && isCanonicalAuthenticatedClaims(claims) ? claims.sid : undefined;
+
+      if (!timerToken && !callerSid) {
+        res.status(401).json({
+          ok: false,
+          error: 'Authentication or X-MeetReady-Timer-Token header is required.',
+        });
+        return;
+      }
+
+      const result = await listPublicFieldOfficialPasses({
+        ...(callerSid ? { callerSid } : {}),
+        ...(timerToken ? { timerToken } : {}),
+        slug: cleanSlug,
+      });
+
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || 'Unable to list field official passes.',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        passes: result.passes || [],
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Failed to list field official passes.',
+      });
+    }
+  }
+);
+
 publicMeetRouter.post(
   '/api/meets/public/:slug/field-passes',
   async (req: Request, res: Response) => {
@@ -881,6 +892,10 @@ publicMeetRouter.post(
       const body = (req.body || {}) as Record<string, unknown>;
       const heatKey = String(body.heatKey || '').trim();
       const pin = typeof body.pin === 'string' ? body.pin.trim() : undefined;
+      const officialName =
+        typeof body.officialName === 'string' ? body.officialName.trim() : undefined;
+      const expiresAt =
+        typeof body.expiresAt === 'string' ? body.expiresAt.trim() : undefined;
 
       const result = await createPublicFieldOfficialPass({
         ...(callerSid ? { callerSid } : {}),
@@ -888,6 +903,8 @@ publicMeetRouter.post(
         slug: cleanSlug,
         heatKey,
         ...(pin ? { pin } : {}),
+        ...(officialName ? { officialName } : {}),
+        ...(expiresAt ? { expiresAt } : {}),
       });
 
       if (!result.ok) {

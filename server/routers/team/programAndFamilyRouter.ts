@@ -12,7 +12,6 @@ import {
   approveParentChildLink,
   createTeamSeason,
   expandXcTeamToTrackAndField,
-  listTeamsForUser,
   requestAdditionalParentChildLink,
   updateTeamSeasonLifecycle,
 } from '../../teamService.ts';
@@ -70,11 +69,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         team: result.team,
-        teams,
         rolledOverCount: result.rolledOverCount,
         offSeasonCount: result.offSeasonCount,
         ...(result.trackCoachInviteUrl ? { trackCoachInviteUrl: result.trackCoachInviteUrl } : {}),
@@ -135,11 +132,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         team: result.team,
-        teams,
       });
     } catch (err) {
       res.status(400).json({
@@ -183,11 +178,9 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         team: result.team,
-        teams,
       });
     } catch (err) {
       res.status(400).json({
@@ -298,12 +291,10 @@ programAndFamilyRouter.post(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.status(201).json({
         ok: true,
         season: result.season,
         team: result.team,
-        teams,
       });
     } catch (err) {
       res.status(400).json({
@@ -352,12 +343,10 @@ programAndFamilyRouter.patch(
         });
         return;
       }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
       res.json({
         ok: true,
         season: result.season,
         team: result.team,
-        teams,
       });
     } catch (err) {
       res.status(400).json({

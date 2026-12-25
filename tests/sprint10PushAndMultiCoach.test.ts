@@ -476,7 +476,7 @@ describe('Wave 4: Device Push Notifications & Multi-Coach Staff Responsibility',
       athleteName: 'Active Runner',
       athleteEmail: 'active@coast.org',
       birthYear: currentYear - 16,
-      deferParentEmail: true,
+      parentGuardianEmail: 'guardian.active@coast.org',
     });
     await claimTeamJoinInvite({
       callerSid: staleSid,

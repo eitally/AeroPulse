@@ -20,25 +20,30 @@ import {
 import {
   escapeHtml,
   isPrivateOrReservedIp,
+  isProductionDeployment,
   isSafeExternalUrl,
 } from './securityUtils.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
+import { logStructuredInfo, logStructuredWarning } from './observability.ts';
 import {
   canManageTeamGovernanceRole,
   canViewSafeguardingMedicalRole,
+  getMemberGuardianEmails,
   loadTeamDocRaw,
   type StoredMembershipInternal,
   type StoredTeamDocument,
 } from './teamStoreCore.ts';
 import {
   loadTenantVaultAsync,
+  loadTenantVaultsBatchAsync,
   sanitizeTenantId,
   saveTenantVaultAsync,
   withVaultLock,
 } from './tokenVault.ts';
 import {
   dispatchNativePushToDevices,
-  listUserNativePushDevices,
   removeUserNativePushDevice,
+  type StoredNativePushDevice,
 } from './nativePushService.ts';
 
 interface StoredVapidKeys {
@@ -77,8 +82,33 @@ export function resetVapidKeyCacheForTest(): void {
   cachedVapidKeys = null;
 }
 
+const PUSH_DISPATCH_CONCURRENCY = 15;
+const PUSH_PER_DELIVERY_TIMEOUT_MS = 4000;
+
 function pushSubsVaultKey(userSid: string): string {
   return `push_subs_${sanitizeTenantId(userSid)}`;
+}
+
+function nativePushSubsVaultKey(userSid: string): string {
+  return `native_push_${sanitizeTenantId(userSid)}`;
+}
+
+async function runWithBoundedConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  const maxWorkers = Math.max(1, Math.min(concurrency, items.length));
+  let cursor = 0;
+  const workers = Array.from({ length: maxWorkers }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      await worker(items[idx]);
+    }
+  });
+  await Promise.all(workers);
 }
 
 export async function getOrInitVapidKeys(): Promise<StoredVapidKeys> {
@@ -92,6 +122,13 @@ export async function getOrInitVapidKeys(): Promise<StoredVapidKeys> {
       subject,
       createdAt: 'env',
     };
+  }
+  if (isProductionDeployment()) {
+    logStructuredWarning(
+      'push:vapid-unconfigured',
+      'VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not configured in production; failing closed without generating ephemeral VAPID keys.'
+    );
+    throw new Error('Web Push VAPID keys are not configured in production.');
   }
   if (cachedVapidKeys) return cachedVapidKeys;
 
@@ -280,7 +317,7 @@ export function resolvePushRecipientSidsForTeamEvent(params: {
       const memberSet = new Set(sg.memberIds || []);
       const effectiveIncludeLinkedParents =
         sg.includeLinkedParents !== false ||
-        params.doc.brand.orgType === 'HIGH_SCHOOL' ||
+        isYouthSafeguardedOrgType(params.doc.brand.orgType) ||
         params.doc.memberships.some(
           (member) => memberSet.has(member.membershipId) && Boolean(member.isMinorU18)
         );
@@ -296,7 +333,7 @@ export function resolvePushRecipientSidsForTeamEvent(params: {
           const hasChild = params.doc.memberships.some(
             (child) =>
               memberSet.has(child.membershipId) &&
-              child.parentGuardianEmail?.trim().toLowerCase() === parentEmail
+              getMemberGuardianEmails(child).includes(parentEmail)
           );
           if (hasChild) sids.add(m.userSid!);
         }
@@ -342,6 +379,7 @@ export function resolvePushRecipientSidsForTeamEvent(params: {
   }
 
   // Two-adult transparency + assigned specialty coach responsibility
+  const targetGuardianEmails = targetAthlete ? getMemberGuardianEmails(targetAthlete) : [];
   for (const m of activeMembers) {
     if (canViewSafeguardingMedicalRole(m.role)) {
       const ownsAthlete = doesCoachOwnAthlete({
@@ -355,9 +393,9 @@ export function resolvePushRecipientSidsForTeamEvent(params: {
       }
     } else if (
       m.role === 'PARENT_FOLLOWER' &&
-      targetAthlete?.parentGuardianEmail &&
-      m.invitedEmail?.trim().toLowerCase() ===
-        targetAthlete.parentGuardianEmail.trim().toLowerCase()
+      targetGuardianEmails.length > 0 &&
+      m.invitedEmail &&
+      targetGuardianEmails.includes(m.invitedEmail.trim().toLowerCase())
     ) {
       sids.add(m.userSid!);
     }
@@ -414,84 +452,146 @@ export async function dispatchPushPayloadToUsers(params: {
   isQuietHours?: boolean;
 }): Promise<{
   deliveredCount: number;
+  failedCount: number;
   prunedCount: number;
   deliveredSids: string[];
   undeliveredSids: string[];
 }> {
-  if (params.recipientSids.length === 0) {
-    return { deliveredCount: 0, prunedCount: 0, deliveredSids: [], undeliveredSids: [] };
+  const uniqueSids = Array.from(new Set(params.recipientSids.filter(Boolean)));
+  if (uniqueSids.length === 0) {
+    return {
+      deliveredCount: 0,
+      failedCount: 0,
+      prunedCount: 0,
+      deliveredSids: [],
+      undeliveredSids: [],
+    };
   }
 
-  const keys = await getOrInitVapidKeys();
-  const sender: PushSenderFn =
+  let vapidKeys: StoredVapidKeys | null = null;
+  if (!testSenderOverride) {
+    try {
+      vapidKeys = await getOrInitVapidKeys();
+    } catch {
+      vapidKeys = null;
+    }
+  }
+
+  const webSender: PushSenderFn | null =
     testSenderOverride ||
-    (async (sub, payloadJson) => {
-      const endpointStillSafe = await isAllowedPublicPushEndpointAsync(sub.endpoint);
-      if (!endpointStillSafe) {
-        throw new Error('Blocked unsafe Web Push subscription endpoint.');
-      }
-      const res = await sendNotification(sub, payloadJson, {
-        vapidDetails: {
-          subject: keys.subject,
-          publicKey: keys.publicKey,
-          privateKey: keys.privateKey,
-        },
-        TTL: 60 * 60,
-      });
-      return { statusCode: res.statusCode };
-    });
+    (vapidKeys
+      ? async (sub, payloadJson) => {
+          const endpointStillSafe = await isAllowedPublicPushEndpointAsync(sub.endpoint);
+          if (!endpointStillSafe) {
+            throw new Error('Blocked unsafe Web Push subscription endpoint.');
+          }
+          const res = await sendNotification(sub, payloadJson, {
+            vapidDetails: {
+              subject: vapidKeys!.subject,
+              publicKey: vapidKeys!.publicKey,
+              privateKey: vapidKeys!.privateKey,
+            },
+            TTL: 60 * 60,
+          });
+          return { statusCode: res.statusCode };
+        }
+      : null);
+
+  // Batch-load all Web Push and Native Push device vaults in 2 parallel Postgres queries instead of 2N sequential queries
+  const webKeyBySid = new Map<string, string>();
+  const nativeKeyBySid = new Map<string, string>();
+  const webKeys: string[] = [];
+  const nativeKeys: string[] = [];
+  for (const sid of uniqueSids) {
+    try {
+      const wk = pushSubsVaultKey(sid);
+      const nk = nativePushSubsVaultKey(sid);
+      webKeyBySid.set(sid, wk);
+      nativeKeyBySid.set(sid, nk);
+      webKeys.push(wk);
+      nativeKeys.push(nk);
+    } catch {
+      // skip invalid sid
+    }
+  }
+
+  const [webVaultMap, nativeVaultMap] = await Promise.all([
+    loadTenantVaultsBatchAsync<StoredWebPushSubscription[]>(webKeys),
+    loadTenantVaultsBatchAsync<StoredNativePushDevice[]>(nativeKeys),
+  ]);
 
   const payloadJson = JSON.stringify(params.payload);
   let deliveredCount = 0;
+  let failedCount = 0;
   let prunedCount = 0;
   const deliveredSids: string[] = [];
   const undeliveredSids: string[] = [];
 
-  for (const sid of params.recipientSids) {
-    const [subs, nativeDevices] = await Promise.all([
-      listUserPushSubscriptions(sid),
-      listUserNativePushDevices(sid),
-    ]);
+  await runWithBoundedConcurrency(uniqueSids, PUSH_DISPATCH_CONCURRENCY, async (sid) => {
+    const wk = webKeyBySid.get(sid);
+    const nk = nativeKeyBySid.get(sid);
+    const rawWeb = wk ? webVaultMap.get(wk) : undefined;
+    const rawNative = nk ? nativeVaultMap.get(nk) : undefined;
+    const subs = Array.isArray(rawWeb) ? rawWeb.filter((s) => s.enabled !== false) : [];
+    const nativeDevices = Array.isArray(rawNative) ? rawNative : [];
+
     if (subs.length === 0 && nativeDevices.length === 0) {
       undeliveredSids.push(sid);
-      continue;
+      return;
     }
+
     let sidDelivered = false;
     let skippedDueToQuietHours = false;
-    for (const sub of subs) {
-      if (params.isQuietHours && !params.payload.isEmergency && sub.muteQuietHours !== false) {
-        skippedDueToQuietHours = true;
-        continue;
-      }
-      try {
-        await sender({ endpoint: sub.endpoint, keys: sub.keys }, payloadJson);
-        deliveredCount += 1;
-        sidDelivered = true;
-      } catch (err: unknown) {
-        const statusCode =
-          typeof err === 'object' && err !== null && 'statusCode' in err
-            ? Number((err as { statusCode?: unknown }).statusCode)
-            : 0;
-        if (statusCode === 404 || statusCode === 410) {
-          await removeUserPushSubscription({ userSid: sid, endpoint: sub.endpoint });
-          prunedCount += 1;
+
+    if (subs.length > 0 && webSender) {
+      for (const sub of subs) {
+        if (params.isQuietHours && !params.payload.isEmergency && sub.muteQuietHours !== false) {
+          skippedDueToQuietHours = true;
+          continue;
+        }
+        try {
+          await withBoundedTimeout(
+            webSender({ endpoint: sub.endpoint, keys: sub.keys }, payloadJson),
+            PUSH_PER_DELIVERY_TIMEOUT_MS,
+            'web-push-delivery'
+          );
+          deliveredCount += 1;
+          sidDelivered = true;
+        } catch (err: unknown) {
+          failedCount += 1;
+          const statusCode =
+            typeof err === 'object' && err !== null && 'statusCode' in err
+              ? Number((err as { statusCode?: unknown }).statusCode)
+              : 0;
+          if (statusCode === 404 || statusCode === 410) {
+            await removeUserPushSubscription({ userSid: sid, endpoint: sub.endpoint });
+            prunedCount += 1;
+          }
         }
       }
     }
 
     if (nativeDevices.length > 0) {
-      const nativeRes = await dispatchNativePushToDevices({
-        devices: nativeDevices,
-        payload: params.payload,
-        isQuietHours: params.isQuietHours,
-      });
-      if (nativeRes.deliveredCount > 0) {
-        deliveredCount += nativeRes.deliveredCount;
-        sidDelivered = true;
-      }
-      for (const badToken of nativeRes.invalidTokens) {
-        await removeUserNativePushDevice({ userSid: sid, token: badToken });
-        prunedCount += 1;
+      try {
+        const nativeRes = await withBoundedTimeout(
+          dispatchNativePushToDevices({
+            devices: nativeDevices,
+            payload: params.payload,
+            isQuietHours: params.isQuietHours,
+          }),
+          PUSH_PER_DELIVERY_TIMEOUT_MS,
+          'native-push-delivery'
+        );
+        if (nativeRes.deliveredCount > 0) {
+          deliveredCount += nativeRes.deliveredCount;
+          sidDelivered = true;
+        }
+        for (const badToken of nativeRes.invalidTokens) {
+          await removeUserNativePushDevice({ userSid: sid, token: badToken });
+          prunedCount += 1;
+        }
+      } catch {
+        failedCount += 1;
       }
     }
 
@@ -500,9 +600,9 @@ export async function dispatchPushPayloadToUsers(params: {
     } else if (!skippedDueToQuietHours) {
       undeliveredSids.push(sid);
     }
-  }
+  });
 
-  return { deliveredCount, prunedCount, deliveredSids, undeliveredSids };
+  return { deliveredCount, failedCount, prunedCount, deliveredSids, undeliveredSids };
 }
 
 export async function dispatchTeamPushNotifications(params: {
@@ -522,6 +622,7 @@ export async function dispatchTeamPushNotifications(params: {
   enableEmailFallback?: boolean;
   originUrl?: string;
 }): Promise<{ deliveredCount: number; prunedCount: number; emailFallbackCount: number }> {
+  const startedAt = Date.now();
   const doc = await loadTeamDocRaw(params.teamId);
   if (!doc) return { deliveredCount: 0, prunedCount: 0, emailFallbackCount: 0 };
 
@@ -529,7 +630,9 @@ export async function dispatchTeamPushNotifications(params: {
     ? doc.memberships.find((m) => m.membershipId === params.targetMembershipId)
     : undefined;
   const isMinorTarget = Boolean(
-    targetMem?.isMinorU18 || doc.brand.orgType === 'HIGH_SCHOOL' || doc.brand.defaultSafeSportShield
+    targetMem?.isMinorU18 ||
+      isYouthSafeguardedOrgType(doc.brand.orgType) ||
+      doc.brand.defaultSafeSportShield
   );
 
   const policy = doc.messagingPolicy;
@@ -577,6 +680,18 @@ export async function dispatchTeamPushNotifications(params: {
   if (emailFallbackEnabled) {
     const undeliveredSet = new Set(pushRes.undeliveredSids);
     const deliveredSet = new Set(pushRes.deliveredSids);
+    const deliveredParentEmails = new Set<string>();
+    for (const p of doc.memberships) {
+      if (
+        p.role === 'PARENT_FOLLOWER' &&
+        p.userSid &&
+        deliveredSet.has(p.userSid) &&
+        p.invitedEmail
+      ) {
+        deliveredParentEmails.add(p.invitedEmail.trim().toLowerCase());
+      }
+    }
+
     const senderMem = doc.memberships.find((m) => m.userSid === params.senderSid);
     const excludedEmails = new Set<string>(
       [
@@ -594,6 +709,15 @@ export async function dispatchTeamPushNotifications(params: {
         : undefined;
     const subgroupMembers = new Set(subgroup?.memberIds || []);
 
+    const subgroupEffectiveIncludeParents = Boolean(
+      subgroup &&
+        (subgroup.includeLinkedParents !== false ||
+          isYouthSafeguardedOrgType(doc.brand.orgType) ||
+          doc.memberships.some(
+            (member) => subgroupMembers.has(member.membershipId) && Boolean(member.isMinorU18)
+          ))
+    );
+
     for (const m of doc.memberships) {
       if (m.status === 'REVOKED' || m.status === 'ALUMNI') continue;
       if (m.userSid && m.userSid === params.senderSid) continue;
@@ -608,17 +732,8 @@ export async function dispatchTeamPushNotifications(params: {
         doc.memberships.some(
           (child) =>
             subgroupMembers.has(child.membershipId) &&
-            child.parentGuardianEmail?.trim().toLowerCase() === parentEmailLower
+            getMemberGuardianEmails(child).includes(parentEmailLower!)
         );
-
-      const subgroupEffectiveIncludeParents = Boolean(
-        subgroup &&
-          (subgroup.includeLinkedParents !== false ||
-            doc.brand.orgType === 'HIGH_SCHOOL' ||
-            doc.memberships.some(
-              (member) => subgroupMembers.has(member.membershipId) && Boolean(member.isMinorU18)
-            ))
-      );
 
       const unlinkedParentInParentsScope =
         !m.userSid &&
@@ -630,29 +745,8 @@ export async function dispatchTeamPushNotifications(params: {
             (subgroupMembers.has(m.membershipId) ||
               (subgroupEffectiveIncludeParents && hasLinkedChildInSubgroup))));
 
-      const allGuardianEmails = Array.from(
-        new Set(
-          [
-            m.parentGuardianEmail,
-            ...(Array.isArray(m.guardians) ? m.guardians.map((g) => g.email) : []),
-          ]
-            .map((e) => (typeof e === 'string' ? e.trim().toLowerCase() : ''))
-            .filter((e) => e.includes('@'))
-        )
-      );
-
-      const guardianAlreadyDeliveredByPush =
-        allGuardianEmails.length > 0 &&
-        doc.memberships.some(
-          (p) =>
-            p.role === 'PARENT_FOLLOWER' &&
-            Boolean(p.userSid && deliveredSet.has(p.userSid)) &&
-            Boolean(p.invitedEmail) &&
-            allGuardianEmails.includes(p.invitedEmail!.trim().toLowerCase())
-        );
-
+      const allGuardianEmails = getMemberGuardianEmails(m);
       const includeGuardianForChild =
-        !guardianAlreadyDeliveredByPush &&
         allGuardianEmails.length > 0 &&
         (params.channelScope === 'PARENTS_ONLY' ||
           params.kind === 'ANNOUNCEMENT' ||
@@ -669,7 +763,7 @@ export async function dispatchTeamPushNotifications(params: {
 
       if (includeGuardianForChild) {
         for (const guardianEmail of allGuardianEmails) {
-          if (!excludedEmails.has(guardianEmail)) {
+          if (!deliveredParentEmails.has(guardianEmail) && !excludedEmails.has(guardianEmail)) {
             candidateEmails.add(guardianEmail);
           }
         }
@@ -714,7 +808,7 @@ export async function dispatchTeamPushNotifications(params: {
           ),
           15_000,
           'push-email-fallback-batch'
-        );
+        ).catch(() => ({ deliveredCount: 0, failedCount: cappedRecipients.length, suppressedCount: 0 }));
         emailFallbackCount += batchRes.deliveredCount;
       } else {
         const res = await withBoundedTimeout(
@@ -726,10 +820,26 @@ export async function dispatchTeamPushNotifications(params: {
           }),
           8000,
           'push-email-fallback'
-        );
+        ).catch(() => ({ delivered: false }));
         if (res.delivered) emailFallbackCount += 1;
       }
     }
+  }
+
+  const metrics = {
+    teamId: doc.brand.teamId,
+    kind: params.kind,
+    recipientCount: recipientSids.length,
+    sent: pushRes.deliveredCount,
+    failed: pushRes.failedCount,
+    expiredPruned: pushRes.prunedCount,
+    emailFallbackSent: emailFallbackCount,
+    durationMs: Date.now() - startedAt,
+  };
+  if (pushRes.failedCount > 0) {
+    logStructuredWarning('push-dispatch:summary', 'Team push dispatch completed with delivery failures', metrics);
+  } else {
+    logStructuredInfo('push-dispatch:summary', 'Team push dispatch completed', metrics);
   }
 
   return {

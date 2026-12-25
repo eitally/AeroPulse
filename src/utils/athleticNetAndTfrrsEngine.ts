@@ -36,9 +36,16 @@ import { getLocalDateIso } from '../physiology/stravaLoadCalibration.ts';
 
 export type ExternalPasteKind = 'ICS_CALENDAR' | 'ROSTER' | 'SCHEDULE' | 'MEET_RESULTS' | 'HY3_FILE';
 
+export interface ParsedHyTekHy3Team {
+  teamCode: string;
+  teamName: string;
+}
+
 export interface ParsedHyTekHy3Entry {
   athleteId: string;
   athleteName: string;
+  teamCode?: string;
+  teamName?: string;
   genderDivision?: 'M' | 'F';
   division?: string;
   graduationYear?: number;
@@ -54,6 +61,7 @@ export interface ParsedHyTekHy3Result {
   meetDate?: string;
   teamCode?: string;
   teamName?: string;
+  teams?: ParsedHyTekHy3Team[];
   athletes: ParsedExternalRosterAthlete[];
   entries: ParsedHyTekHy3Entry[];
   results: ParsedExternalMeetResultRow[];
@@ -84,6 +92,8 @@ export interface ParsedExternalMeetEvent {
 export interface ParsedExternalRosterAthlete {
   name: string;
   squadGroup: string;
+  teamCode?: string;
+  teamName?: string;
   eventGroup?: CoachEventGroup;
   graduationYear?: number;
   gradeLabel?: string;
@@ -2076,6 +2086,49 @@ function parseHy3DateMmDdYyyyToIso(raw: string): string | undefined {
 }
 
 /**
+ * Converts a Hy-Tek `.hy3` field mark (`E1`/`E2`) into meters, handling:
+ * - Imperial feet-inches formats (`21-04.50`, `18-06.00`, `21' 4.5"`)
+ * - Imperial decimal feet when `unitChar === 'E'` or `'F'` (e.g. `18.50` ft -> `5.639m`)
+ * - Metric meters when `unitChar === 'M'` (or metric decimal default)
+ */
+export function parseHy3FieldMarkToMeters(rawMark: string, unitChar = ''): number | null {
+  const raw = String(rawMark || '').trim();
+  if (!raw || /^(?:NT|NM|NH|FOUL|ND|SCR|DNS|DNF|DQ)$/i.test(raw)) {
+    return null;
+  }
+
+  // Feet-inches dash format common in Hy-Tek exports: FF-II.HH or FF-II
+  const dashFtIn = raw.match(/^(\d{1,3})\s*-\s*(\d{1,2}(?:\.\d+)?)$/);
+  if (dashFtIn) {
+    const feet = Number(dashFtIn[1]);
+    const inches = Number(dashFtIn[2]);
+    if (Number.isFinite(feet) && Number.isFinite(inches) && inches >= 0 && inches < 12) {
+      const meters = Number(((feet * 12 + inches) * 0.0254).toFixed(3));
+      return meters >= 0.3 && meters <= 110 ? meters : null;
+    }
+    return null;
+  }
+
+  // Explicit imperial quote / unit strings (e.g. 21' 4.5", 18.5ft)
+  if (/['"]|ft/i.test(raw)) {
+    return parseFieldMarkToMeters(raw);
+  }
+
+  const unit = String(unitChar || '').trim().toUpperCase();
+  const numericVal = Number(raw);
+  if (Number.isFinite(numericVal) && numericVal > 0) {
+    if (unit === 'E' || unit === 'F') {
+      const meters = Number((numericVal * 0.3048).toFixed(3));
+      return meters >= 0.3 && meters <= 110 ? meters : null;
+    }
+    const meters = Number(numericVal.toFixed(3));
+    return meters >= 0.3 && meters <= 110 ? meters : null;
+  }
+
+  return parseFieldMarkToMeters(raw);
+}
+
+/**
  * Parses standard Hy-Tek Meet Manager / Team Manager `.hy3` fixed-width files
  * reading B1 (meet), C1 (team), D1 (athletes), E1 (individual entries), E2 (individual results),
  * F1 (relay teams), and F3 (relay legs).
@@ -2086,37 +2139,46 @@ export function parseHyTekHy3File(
     orgType?: TeamOrgType;
     defaultDateIso?: string;
     defaultMeetName?: string;
+    filterTeamCode?: string;
   } = {}
 ): ParsedHyTekHy3Result {
   const orgType = options.orgType || 'HIGH_SCHOOL';
+  const normalizedFilterTeamCode = options.filterTeamCode?.trim().toUpperCase() || '';
   const lines = String(rawText || '')
     .split(/\r?\n/)
     .filter((l) => l.trim().length >= 4);
 
   let meetTitle = options.defaultMeetName;
   let meetDate = options.defaultDateIso || getLocalDateIso();
-  let teamCode: string | undefined;
-  let teamName: string | undefined;
+  const teamsByCode = new Map<string, string>();
+  let activeTeamCode: string | undefined;
+  let activeTeamName: string | undefined;
+  let firstTeamCode: string | undefined;
+  let firstTeamName: string | undefined;
 
-  const athletesById = new Map<
-    string,
-    {
-      numId: string;
-      name: string;
-      lastName: string;
-      genderDivision?: 'M' | 'F';
-      division: string;
-      graduationYear?: number;
-      seedMark?: string;
-      eventGroup?: CoachEventGroup;
-    }
-  >();
+  type ParsedHy3AthleteInternal = {
+    numId: string;
+    name: string;
+    lastName: string;
+    teamCode?: string;
+    teamName?: string;
+    genderDivision?: 'M' | 'F';
+    division: string;
+    graduationYear?: number;
+    seedMark?: string;
+    eventGroup?: CoachEventGroup;
+  };
+
+  const athletesByScopedId = new Map<string, ParsedHy3AthleteInternal>();
+  const athletesById = new Map<string, ParsedHy3AthleteInternal>();
 
   const entries: ParsedHyTekHy3Entry[] = [];
-  const results: ParsedExternalMeetResultRow[] = [];
+  const taggedResults: Array<{ teamCode?: string; row: ParsedExternalMeetResultRow }> = [];
   let lastIndividualEvent: {
     athleteId: string;
     athleteName: string;
+    teamCode?: string;
+    teamName?: string;
     genderDivision?: 'M' | 'F';
     division?: string;
     eventCode: string;
@@ -2126,6 +2188,8 @@ export function parseHyTekHy3File(
   } | null = null;
   let lastRelayTeam: {
     eventCode: string;
+    teamCode?: string;
+    teamName?: string;
     genderDivision?: 'M' | 'F';
     division: string;
     relayTeamCode: string;
@@ -2147,8 +2211,21 @@ export function parseHyTekHy3File(
     }
 
     if (recType === 'C1') {
-      teamCode = body.slice(2, 7).trim() || teamCode;
-      teamName = body.slice(7, 37).trim() || teamName;
+      const parsedCode = body.slice(2, 7).trim().toUpperCase();
+      const parsedName = body.slice(7, 37).trim();
+      if (parsedCode) {
+        const resolvedName = parsedName || teamsByCode.get(parsedCode) || parsedCode;
+        teamsByCode.set(parsedCode, resolvedName);
+        activeTeamCode = parsedCode;
+        activeTeamName = resolvedName;
+        if (!firstTeamCode) {
+          firstTeamCode = parsedCode;
+          firstTeamName = resolvedName;
+        }
+      } else if (parsedName) {
+        activeTeamName = parsedName;
+        if (!firstTeamName) firstTeamName = parsedName;
+      }
       continue;
     }
 
@@ -2163,19 +2240,34 @@ export function parseHyTekHy3File(
       const gradRaw = body.slice(66, 70).trim();
       const gradNum = /^\d{4}$/.test(gradRaw) ? Number(gradRaw) : undefined;
       const divRaw = body.slice(70, 82).trim();
+      const explicitTeamCode = body.slice(82, 87).trim().toUpperCase();
+      const athTeamCode =
+        (explicitTeamCode && (teamsByCode.has(explicitTeamCode) || !activeTeamCode)
+          ? explicitTeamCode
+          : activeTeamCode) || undefined;
+      const athTeamName =
+        (athTeamCode ? teamsByCode.get(athTeamCode) : undefined) || activeTeamName;
+      if (athTeamCode && !teamsByCode.has(athTeamCode)) {
+        teamsByCode.set(athTeamCode, athTeamName || athTeamCode);
+      }
       const division =
         divRaw || (genderDivision === 'F' ? 'Girls Varsity' : genderDivision === 'M' ? 'Boys Varsity' : 'Varsity');
 
       if (fullName) {
         const idKey = numId || fullName.toLowerCase();
-        athletesById.set(idKey, {
+        const scopedKey = `${athTeamCode || ''}|${idKey}`;
+        const record: ParsedHy3AthleteInternal = {
           numId: idKey,
           name: fullName,
           lastName: last,
+          ...(athTeamCode ? { teamCode: athTeamCode } : {}),
+          ...(athTeamName ? { teamName: athTeamName } : {}),
           ...(genderDivision ? { genderDivision } : {}),
           division,
           ...(gradNum ? { graduationYear: gradNum } : {}),
-        });
+        };
+        athletesByScopedId.set(scopedKey, record);
+        athletesById.set(idKey, record);
       }
       continue;
     }
@@ -2192,20 +2284,36 @@ export function parseHyTekHy3File(
       const unitChar = body.slice(46, 47).toUpperCase();
 
       const evInfo = normalizeHy3EventCodeToMeetReady(evRaw);
-      const ath = athletesById.get(numId);
+      const ath =
+        (activeTeamCode ? athletesByScopedId.get(`${activeTeamCode}|${numId}`) : undefined) ||
+        athletesById.get(numId);
       const athleteName = ath?.name || lastShort || `Athlete #${numId}`;
       const resolvedGender = ath?.genderDivision || genderDivision;
+      const entryTeamCode = ath?.teamCode || activeTeamCode;
+      const entryTeamName =
+        ath?.teamName ||
+        (entryTeamCode ? teamsByCode.get(entryTeamCode) : undefined) ||
+        activeTeamName;
 
       let formattedSeed = evInfo.isField ? 'NM' : 'NT';
-      const numericVal = Number(seedRaw);
-      if (Number.isFinite(numericVal) && numericVal > 0) {
-        if (evInfo.isField || unitChar === 'M') {
-          formattedSeed = formatFieldMarkDual(numericVal);
-        } else {
-          formattedSeed = formatFatTime(numericVal);
+      const isFieldMark =
+        evInfo.isField ||
+        unitChar === 'M' ||
+        (unitChar === 'E' && (evInfo.isField || /^\d{1,3}\s*-\s*\d/.test(seedRaw)));
+      if (isFieldMark) {
+        const meters = parseHy3FieldMarkToMeters(seedRaw, unitChar);
+        if (meters !== null) {
+          formattedSeed = formatFieldMarkDual(meters);
+        } else if (seedRaw && !/^(?:NT|NM)$/i.test(seedRaw)) {
+          formattedSeed = seedRaw;
         }
-      } else if (seedRaw && !/^(?:NT|NM)$/i.test(seedRaw)) {
-        formattedSeed = seedRaw;
+      } else {
+        const numericVal = Number(seedRaw);
+        if (Number.isFinite(numericVal) && numericVal > 0) {
+          formattedSeed = formatFatTime(numericVal);
+        } else if (seedRaw && !/^(?:NT|NM)$/i.test(seedRaw)) {
+          formattedSeed = seedRaw;
+        }
       }
 
       if (ath) {
@@ -2222,6 +2330,8 @@ export function parseHyTekHy3File(
       entries.push({
         athleteId: numId || athleteName,
         athleteName,
+        ...(entryTeamCode ? { teamCode: entryTeamCode } : {}),
+        ...(entryTeamName ? { teamName: entryTeamName } : {}),
         ...(resolvedGender ? { genderDivision: resolvedGender } : {}),
         division: divRaw || ath?.division || 'Varsity',
         ...(ath?.graduationYear ? { graduationYear: ath.graduationYear } : {}),
@@ -2232,6 +2342,8 @@ export function parseHyTekHy3File(
       lastIndividualEvent = {
         athleteId: numId || athleteName,
         athleteName,
+        teamCode: entryTeamCode,
+        teamName: entryTeamName,
         genderDivision: resolvedGender,
         division: divRaw || ath?.division,
         eventCode: evInfo.eventCode,
@@ -2250,7 +2362,7 @@ export function parseHyTekHy3File(
       const nameSlice = body.slice(22, 52).trim();
       const evInfo = evRaw ? normalizeHy3EventCodeToMeetReady(evRaw) : lastIndividualEvent;
       const numericMark = Number(markRaw);
-      const altTimeMatch = body.match(/\b(\d{1,4}\.\d{2})\s*([SMFC])?\b/);
+      const altTimeMatch = body.match(/\b(\d{1,4}\.\d{2})\s*([SMFCE])?\b/);
       const parsedNum =
         Number.isFinite(numericMark) && numericMark > 0
           ? numericMark
@@ -2258,44 +2370,68 @@ export function parseHyTekHy3File(
             ? Number(altTimeMatch[1])
             : NaN;
 
-      if (evInfo && Number.isFinite(parsedNum) && parsedNum > 0) {
+      const isFieldResult = Boolean(
+        evInfo &&
+          (evInfo.isField ||
+            unitChar === 'M' ||
+            (unitChar === 'E' && (evInfo.isField || /^\d{1,3}\s*-\s*\d/.test(markRaw))))
+      );
+      const fieldMeters = isFieldResult
+        ? parseHy3FieldMarkToMeters(
+            markRaw || (altTimeMatch ? altTimeMatch[1] : ''),
+            unitChar || altTimeMatch?.[2] || ''
+          )
+        : null;
+
+      if (evInfo && ((isFieldResult && fieldMeters !== null) || (!isFieldResult && Number.isFinite(parsedNum) && parsedNum > 0))) {
         const athleteName = nameSlice || lastIndividualEvent?.athleteName || '';
+        const resTeamCode = lastIndividualEvent?.teamCode || activeTeamCode;
+        const resTeamName =
+          lastIndividualEvent?.teamName ||
+          (resTeamCode ? teamsByCode.get(resTeamCode) : undefined) ||
+          activeTeamName;
         if (athleteName) {
-          if (evInfo.isField || unitChar === 'M') {
+          if (isFieldResult && fieldMeters !== null) {
             const fc: FieldEventCode = evInfo.fieldCode || 'LJ';
             const spec = getFieldEventSpec(fc);
-            results.push({
-              athleteName: formatAthleteDisplayName(athleteName),
-              ...(teamName ? { teamName } : {}),
-              ...(lastIndividualEvent?.genderDivision ? { genderDivision: lastIndividualEvent.genderDivision } : {}),
-              date: meetDate,
-              meetName: meetTitle || 'Hy-Tek Meet Results',
-              eventLabel: spec.label,
-              eventDistanceMeters: 0,
-              fatTimeSecs: 0,
-              displayFatTime: formatFieldMarkDual(parsedNum),
-              trackType: 'OUTDOOR_400M',
-              platform: 'Official FAT',
-              externalSource: 'ATHLETIC_NET',
-              isFieldEvent: true,
-              fieldEventCode: fc,
-              fieldMarkMeters: parsedNum,
-              displayFieldMark: formatFieldMarkDual(parsedNum),
+            taggedResults.push({
+              teamCode: resTeamCode,
+              row: {
+                athleteName: formatAthleteDisplayName(athleteName),
+                ...(resTeamName ? { teamName: resTeamName } : {}),
+                ...(lastIndividualEvent?.genderDivision ? { genderDivision: lastIndividualEvent.genderDivision } : {}),
+                date: meetDate,
+                meetName: meetTitle || 'Hy-Tek Meet Results',
+                eventLabel: spec.label,
+                eventDistanceMeters: 0,
+                fatTimeSecs: 0,
+                displayFatTime: formatFieldMarkDual(fieldMeters),
+                trackType: 'OUTDOOR_400M',
+                platform: 'Official FAT',
+                externalSource: 'ATHLETIC_NET',
+                isFieldEvent: true,
+                fieldEventCode: fc,
+                fieldMarkMeters: fieldMeters,
+                displayFieldMark: formatFieldMarkDual(fieldMeters),
+              },
             });
           } else {
-            results.push({
-              athleteName: formatAthleteDisplayName(athleteName),
-              ...(teamName ? { teamName } : {}),
-              ...(lastIndividualEvent?.genderDivision ? { genderDivision: lastIndividualEvent.genderDivision } : {}),
-              date: meetDate,
-              meetName: meetTitle || 'Hy-Tek Meet Results',
-              eventLabel: evInfo.eventCode,
-              eventDistanceMeters: evInfo.distanceMeters || 400,
-              fatTimeSecs: parsedNum,
-              displayFatTime: formatFatTime(parsedNum),
-              trackType: 'OUTDOOR_400M',
-              platform: 'Official FAT',
-              externalSource: 'ATHLETIC_NET',
+            taggedResults.push({
+              teamCode: resTeamCode,
+              row: {
+                athleteName: formatAthleteDisplayName(athleteName),
+                ...(resTeamName ? { teamName: resTeamName } : {}),
+                ...(lastIndividualEvent?.genderDivision ? { genderDivision: lastIndividualEvent.genderDivision } : {}),
+                date: meetDate,
+                meetName: meetTitle || 'Hy-Tek Meet Results',
+                eventLabel: evInfo.eventCode,
+                eventDistanceMeters: evInfo.distanceMeters || 400,
+                fatTimeSecs: parsedNum,
+                displayFatTime: formatFatTime(parsedNum),
+                trackType: 'OUTDOOR_400M',
+                platform: 'Official FAT',
+                externalSource: 'ATHLETIC_NET',
+              },
             });
           }
         }
@@ -2304,6 +2440,13 @@ export function parseHyTekHy3File(
     }
 
     if (recType === 'F1') {
+      const f1TeamCode = body.slice(2, 7).trim().toUpperCase();
+      const relayTeamOwnerCode =
+        (f1TeamCode && (teamsByCode.has(f1TeamCode) || !activeTeamCode)
+          ? f1TeamCode
+          : activeTeamCode) || undefined;
+      const relayTeamOwnerName =
+        (relayTeamOwnerCode ? teamsByCode.get(relayTeamOwnerCode) : undefined) || activeTeamName;
       const relayTeamCode = body.slice(7, 8).trim().toUpperCase() || 'A';
       const gRaw = body.slice(10, 11).toUpperCase();
       const genderDivision: 'M' | 'F' | undefined =
@@ -2316,6 +2459,8 @@ export function parseHyTekHy3File(
       const seedMark = Number.isFinite(secs) && secs > 0 ? formatFatTime(secs) : seedRaw || 'NT';
       lastRelayTeam = {
         eventCode: evInfo.eventCode,
+        ...(relayTeamOwnerCode ? { teamCode: relayTeamOwnerCode } : {}),
+        ...(relayTeamOwnerName ? { teamName: relayTeamOwnerName } : {}),
         ...(genderDivision ? { genderDivision } : {}),
         division: divRaw,
         relayTeamCode,
@@ -2340,12 +2485,23 @@ export function parseHyTekHy3File(
           | 3
           | 4;
         const lastFallback = (matchNew ? matchNew[4] : matchLegacy ? matchLegacy[3] : slot).trim();
-        const ath = numId ? athletesById.get(numId) : undefined;
+        const ath = numId
+          ? (lastRelayTeam.teamCode
+              ? athletesByScopedId.get(`${lastRelayTeam.teamCode}|${numId}`)
+              : undefined) || athletesById.get(numId)
+          : undefined;
         const athleteName = ath?.name || lastFallback;
         if (!athleteName) continue;
+        const legTeamCode = ath?.teamCode || lastRelayTeam.teamCode;
+        const legTeamName =
+          ath?.teamName ||
+          lastRelayTeam.teamName ||
+          (legTeamCode ? teamsByCode.get(legTeamCode) : undefined);
         entries.push({
           athleteId: numId || athleteName,
           athleteName,
+          ...(legTeamCode ? { teamCode: legTeamCode } : {}),
+          ...(legTeamName ? { teamName: legTeamName } : {}),
           ...(ath?.genderDivision || lastRelayTeam.genderDivision
             ? { genderDivision: ath?.genderDivision || lastRelayTeam.genderDivision }
             : {}),
@@ -2361,25 +2517,64 @@ export function parseHyTekHy3File(
     }
   }
 
-  const athletes: ParsedExternalRosterAthlete[] = Array.from(athletesById.values()).map((a) => ({
-    name: a.name,
-    squadGroup: a.division,
-    ...(a.eventGroup ? { eventGroup: a.eventGroup } : {}),
-    ...(a.graduationYear ? { graduationYear: a.graduationYear } : {}),
-    ...(a.genderDivision ? { genderDivision: a.genderDivision } : {}),
-    ...(a.seedMark ? { seedMarkOrFtp: a.seedMark } : {}),
-    externalSource: 'ATHLETIC_NET',
-    externalAthleteId: a.numId,
-    isMinorU18: orgType === 'HIGH_SCHOOL',
-  }));
+  const detectedTeams: ParsedHyTekHy3Team[] = Array.from(teamsByCode.entries()).map(
+    ([code, name]) => ({
+      teamCode: code,
+      teamName: name,
+    })
+  );
+
+  const allAthletes: ParsedExternalRosterAthlete[] = Array.from(athletesByScopedId.values()).map(
+    (a) => ({
+      name: a.name,
+      squadGroup: a.division,
+      ...(a.teamCode ? { teamCode: a.teamCode } : {}),
+      ...(a.teamName ? { teamName: a.teamName } : {}),
+      ...(a.eventGroup ? { eventGroup: a.eventGroup } : {}),
+      ...(a.graduationYear ? { graduationYear: a.graduationYear } : {}),
+      ...(a.genderDivision ? { genderDivision: a.genderDivision } : {}),
+      ...(a.seedMark ? { seedMarkOrFtp: a.seedMark } : {}),
+      externalSource: 'ATHLETIC_NET',
+      externalAthleteId: a.numId,
+      isMinorU18: orgType === 'HIGH_SCHOOL',
+    })
+  );
+
+  const athletes = normalizedFilterTeamCode
+    ? allAthletes.filter((a) => (a.teamCode || '').toUpperCase() === normalizedFilterTeamCode)
+    : allAthletes;
+
+  const filteredEntries = normalizedFilterTeamCode
+    ? entries.filter((e) => (e.teamCode || '').toUpperCase() === normalizedFilterTeamCode)
+    : entries;
+
+  const filteredTeamName = normalizedFilterTeamCode
+    ? teamsByCode.get(normalizedFilterTeamCode)
+    : undefined;
+
+  const results = normalizedFilterTeamCode
+    ? taggedResults
+        .filter(
+          (r) =>
+            (r.teamCode || '').toUpperCase() === normalizedFilterTeamCode ||
+            (filteredTeamName && r.row.teamName === filteredTeamName)
+        )
+        .map((r) => r.row)
+    : taggedResults.map((r) => r.row);
+
+  const resolvedTeamCode = normalizedFilterTeamCode || firstTeamCode;
+  const resolvedTeamName = normalizedFilterTeamCode
+    ? filteredTeamName
+    : firstTeamName || activeTeamName;
 
   return {
     ...(meetTitle ? { meetTitle } : {}),
     ...(meetDate ? { meetDate } : {}),
-    ...(teamCode ? { teamCode } : {}),
-    ...(teamName ? { teamName } : {}),
+    ...(resolvedTeamCode ? { teamCode: resolvedTeamCode } : {}),
+    ...(resolvedTeamName ? { teamName: resolvedTeamName } : {}),
+    ...(detectedTeams.length > 0 ? { teams: detectedTeams } : {}),
     athletes,
-    entries,
+    entries: filteredEntries,
     results,
   };
 }

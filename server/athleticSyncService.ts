@@ -63,6 +63,7 @@ import {
   teamFieldLogsVaultKey,
 } from './teamFieldAndDailyOpsService.ts';
 import { isResendConfigured, sendEmailViaResend } from './teamEmailAndOtpService.ts';
+import { isYouthSafeguardedOrgType } from './safeguardingHelpers.ts';
 import {
   loadTenantVaultAsync,
   sanitizeTenantId,
@@ -239,7 +240,7 @@ export async function syncTeamIcsCalendar(params: {
           },
           signal: controller.signal,
         },
-        2
+        0
       );
       clearTimeout(timer);
 
@@ -362,7 +363,7 @@ function findOrCreateExternalMembership(
   const safeSportOn = Boolean(
     doc.brand.defaultSafeSportShield ||
       candidate.isMinorU18 ||
-      doc.brand.orgType === 'HIGH_SCHOOL'
+      isYouthSafeguardedOrgType(doc.brand.orgType)
   );
   const calibrated = candidate.seedMarkOrFtp
     ? calibrateThresholdsFromSeedMark(
@@ -414,7 +415,7 @@ function findOrCreateExternalMembership(
   }
 
   const isMinorImport = Boolean(
-    candidate.isMinorU18 || doc.brand.orgType === 'HIGH_SCHOOL'
+    candidate.isMinorU18 || isYouthSafeguardedOrgType(doc.brand.orgType)
   );
   const orgDefaults = getOrgTypeSafeguardingDefaults(doc.brand.orgType);
   const rawToken = crypto.randomBytes(12).toString('base64url');
@@ -523,7 +524,7 @@ export async function applyExternalTeamSyncBatch(params: {
         externalSource: row.externalSource,
         externalAthleteId: row.externalAthleteId,
         externalProfileUrl: row.externalProfileUrl,
-        isMinorU18: doc.brand.orgType === 'HIGH_SCHOOL',
+        isMinorU18: isYouthSafeguardedOrgType(doc.brand.orgType),
       });
       if (created) addedAthletes += 1;
 
@@ -984,21 +985,23 @@ export async function getPublicTeamHubBySlugOrCode(
   };
 }
 
+export const MAX_PUBLIC_PARENT_FOLLOWERS_PER_TEAM = 500;
+
 export async function followTeamAsParentOrFan(params: {
   callerSid: string;
   codeOrSlug: string;
   followerName?: string;
   verifiedEmail?: string;
   originUrl: string;
-}): Promise<{ ok: boolean; summary?: TeamSummaryWithRole; error?: string }> {
+}): Promise<{ ok: boolean; statusCode?: number; summary?: TeamSummaryWithRole; error?: string }> {
   const initialDoc = await findTeamDocumentByCodeOrSlug(params.codeOrSlug);
   if (!initialDoc) {
-    return { ok: false, error: 'Team not found for this code or URL.' };
+    return { ok: false, statusCode: 404, error: 'Team not found for this code or URL.' };
   }
   return withTeamRowLock(initialDoc.brand.teamId, async () => {
     const doc = (await loadTeamDocRaw(initialDoc.brand.teamId)) || initialDoc;
     if (!doc.brand.externalSync?.enablePublicParentHub) {
-      return { ok: false, error: 'Public parent/supporter following is disabled for this team.' };
+      return { ok: false, statusCode: 403, error: 'Public parent/supporter following is disabled for this team.' };
     }
 
     const cleanVerifiedEmail = params.verifiedEmail?.trim().toLowerCase();
@@ -1006,6 +1009,17 @@ export async function followTeamAsParentOrFan(params: {
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
     );
     if (!mem) {
+      const activeFollowerCount = doc.memberships.filter(
+        (m) => m.role === 'PARENT_FOLLOWER' && m.status !== 'REVOKED'
+      ).length;
+      if (activeFollowerCount >= MAX_PUBLIC_PARENT_FOLLOWERS_PER_TEAM) {
+        return {
+          ok: false,
+          statusCode: 429,
+          error:
+            'This team has reached the maximum number of public followers. Use Calendar Subscribe (.ics) or Public Hub email updates instead.',
+        };
+      }
       const nowIso = new Date().toISOString();
       mem = {
         membershipId: `mem_${crypto.randomBytes(6).toString('hex')}`,
@@ -1100,7 +1114,7 @@ export async function subscribeParentEmailToPublicHub(params: {
 }): Promise<{
   ok: boolean;
   statusCode?: number;
-  status?: 'PENDING_CONFIRMATION' | 'PENDING_UNCONFIGURED_EMAIL' | 'ALREADY_CONFIRMED';
+  status?: 'PENDING_CONFIRMATION' | 'PENDING_UNCONFIGURED_EMAIL';
   emailConfigured: boolean;
   emailSent: boolean;
   message?: string;
@@ -1164,18 +1178,32 @@ export async function subscribeParentEmailToPublicHub(params: {
     return { alreadyConfirmed: false as const };
   });
 
+  const resendConfigured = isResendConfigured();
+  const genericConfirmationMessage = `If ${cleanEmail} is eligible for updates, a confirmation link has been sent. Check your inbox to confirm updates.`;
+  const unconfiguredMessage =
+    'Subscription saved. Email dispatch is not configured on this server yet. Use Calendar Subscribe (.ics / Webcal) above for instant schedule updates.';
+
   if (lockOutcome.alreadyConfirmed) {
+    if (!resendConfigured) {
+      return {
+        ok: true,
+        statusCode: 200,
+        status: 'PENDING_UNCONFIGURED_EMAIL',
+        emailConfigured: false,
+        emailSent: false,
+        message: unconfiguredMessage,
+      };
+    }
     return {
       ok: true,
       statusCode: 200,
-      status: 'ALREADY_CONFIRMED',
-      emailConfigured: isResendConfigured(),
-      emailSent: false,
-      message: `${cleanEmail} is already confirmed for ${doc.brand.shortName} schedule updates.`,
+      status: 'PENDING_CONFIRMATION',
+      emailConfigured: true,
+      emailSent: true,
+      message: genericConfirmationMessage,
     };
   }
 
-  const resendConfigured = isResendConfigured();
   if (!resendConfigured) {
     return {
       ok: true,
@@ -1183,8 +1211,7 @@ export async function subscribeParentEmailToPublicHub(params: {
       status: 'PENDING_UNCONFIGURED_EMAIL',
       emailConfigured: false,
       emailSent: false,
-      message:
-        'Subscription saved. Email dispatch is not configured on this server yet — use Calendar Subscribe (.ics / Webcal) above for instant schedule updates.',
+      message: unconfiguredMessage,
     };
   }
 
@@ -1220,7 +1247,7 @@ export async function subscribeParentEmailToPublicHub(params: {
     emailConfigured: true,
     emailSent: sendRes.delivered,
     message: sendRes.delivered
-      ? `Confirmation link sent to ${cleanEmail}. Check your inbox to activate updates.`
+      ? genericConfirmationMessage
       : `Subscription saved, but email delivery failed (${sendRes.error || 'retry shortly'}).`,
   };
 }
@@ -1545,13 +1572,17 @@ export async function fetchExternalMeetPageBestEffort(params: {
   }
 
   try {
-    const resp = await assertSafeExternalFetch(cleanUrl, {
-      signal: AbortSignal.timeout(7000),
-      headers: {
-        Accept: 'text/html,text/plain,application/json;q=0.9,*/*;q=0.8',
-        'User-Agent': 'MeetReady-CoachSync/2.1 (+https://meetready.app)',
+    const resp = await assertSafeExternalFetch(
+      cleanUrl,
+      {
+        signal: AbortSignal.timeout(7000),
+        headers: {
+          Accept: 'text/html,text/plain,application/json;q=0.9,*/*;q=0.8',
+          'User-Agent': 'MeetReady-CoachSync/2.1 (+https://meetready.app)',
+        },
       },
-    });
+      0
+    );
     if (!resp) {
       return {
         ok: false,

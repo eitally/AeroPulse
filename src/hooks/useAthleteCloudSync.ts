@@ -34,7 +34,9 @@ function buildCloudSessionHeaders(): Record<string, string> {
 const CLOUD_UPDATED_AT_KEY = 'thresh_cloud_state_updated_at';
 const CHECKINS_STORAGE_KEY = 'thresh_session_checkins_v1';
 
-type TrackedCloudField =
+export const VISIBILITY_REHYDRATE_IDLE_MS = 30_000;
+
+export type TrackedCloudField =
   | 'plannedEvents'
   | 'targetGoals'
   | 'annualMileageGoals'
@@ -42,6 +44,136 @@ type TrackedCloudField =
   | 'distanceUnit'
   | 'gearItems'
   | 'sessionCheckIns';
+
+export interface CloudSyncTrackedSnapshot {
+  plannedEvents: PlannedWorkoutEvent[];
+  targetGoals: TargetGoal[];
+  annualMileageGoals: AnnualMileageGoal[];
+  athleteProfile: AthleteProfile;
+  distanceUnit: DistanceUnit;
+  gearItems: AthleteGearItem[] | undefined;
+  sessionCheckIns: SessionCheckInRecord[];
+}
+
+export function buildCleanCloudProfile(athleteProfile: AthleteProfile): Partial<AthleteProfile> {
+  return {
+    name: athleteProfile.name,
+    primarySport: athleteProfile.primarySport,
+    weightKg: athleteProfile.weightKg,
+    restingHr: athleteProfile.restingHr,
+    ftp: athleteProfile.ftp,
+    indoorFtp: athleteProfile.indoorFtp,
+    runFtp: athleteProfile.runFtp,
+    lthr: athleteProfile.lthr,
+    maxHr: athleteProfile.maxHr,
+    runLthr: athleteProfile.runLthr,
+    runMaxHr: athleteProfile.runMaxHr,
+    thresholdPaceSecsPerKm: athleteProfile.thresholdPaceSecsPerKm,
+    thresholdHistory: athleteProfile.thresholdHistory,
+    safeSportHideWeight: athleteProfile.safeSportHideWeight,
+    birthMonthYear: athleteProfile.birthMonthYear,
+    academicDivision: athleteProfile.academicDivision,
+    competitionGender: athleteProfile.competitionGender,
+  };
+}
+
+export function buildAthleteCloudStatePutPayload(
+  snap: CloudSyncTrackedSnapshot,
+  expectedUpdatedAt?: string
+): Record<string, unknown> {
+  const cleanExpected = typeof expectedUpdatedAt === 'string' ? expectedUpdatedAt.trim() : '';
+  return {
+    plannedEvents: snap.plannedEvents,
+    targetGoals: snap.targetGoals,
+    annualMileageGoals: snap.annualMileageGoals,
+    athleteProfile: buildCleanCloudProfile(snap.athleteProfile),
+    distanceUnit: snap.distanceUnit,
+    ...(snap.gearItems !== undefined ? { gearItems: snap.gearItems } : {}),
+    sessionCheckIns: snap.sessionCheckIns,
+    ...(cleanExpected ? { expectedUpdatedAt: cleanExpected } : {}),
+  };
+}
+
+function mergeItemsByKey<T>(
+  serverItems: T[],
+  localItems: T[],
+  getKey: (item: T) => string
+): T[] {
+  const merged = new Map<string, T>();
+  for (const item of serverItems) {
+    merged.set(getKey(item), item);
+  }
+  for (const item of localItems) {
+    merged.set(getKey(item), item);
+  }
+  return Array.from(merged.values());
+}
+
+/**
+ * Resolves a 409 Conflict between a stale tab and fresher server state.
+ * Untouched fields adopt the fresher server values so edits from another device are never clobbered;
+ * locally edited list fields merge non-destructively by stable record key.
+ */
+export function mergeAthleteCloudStateOnConflict(
+  localSnap: CloudSyncTrackedSnapshot,
+  serverState: AthleteCloudStateEnvelope,
+  sessionEditedFields: ReadonlySet<TrackedCloudField>
+): CloudSyncTrackedSnapshot {
+  const plannedEvents = Array.isArray(serverState.plannedEvents)
+    ? sessionEditedFields.has('plannedEvents')
+      ? mergeItemsByKey(serverState.plannedEvents, localSnap.plannedEvents, (e) => e.id)
+      : serverState.plannedEvents
+    : localSnap.plannedEvents;
+
+  const targetGoals = Array.isArray(serverState.targetGoals)
+    ? sessionEditedFields.has('targetGoals')
+      ? mergeItemsByKey(serverState.targetGoals, localSnap.targetGoals, (g) => g.id)
+      : serverState.targetGoals
+    : localSnap.targetGoals;
+
+  const annualMileageGoals = Array.isArray(serverState.annualMileageGoals)
+    ? sessionEditedFields.has('annualMileageGoals')
+      ? mergeItemsByKey(
+          serverState.annualMileageGoals,
+          localSnap.annualMileageGoals,
+          (g) => `${g.sportCategory}:${g.year}`
+        )
+      : serverState.annualMileageGoals
+    : localSnap.annualMileageGoals;
+
+  const gearItems = Array.isArray(serverState.gearItems)
+    ? sessionEditedFields.has('gearItems')
+      ? mergeItemsByKey(serverState.gearItems, localSnap.gearItems || [], (g) => g.id)
+      : serverState.gearItems
+    : localSnap.gearItems;
+
+  const sessionCheckIns = Array.isArray(serverState.sessionCheckIns)
+    ? sessionEditedFields.has('sessionCheckIns')
+      ? mergeItemsByKey(serverState.sessionCheckIns, localSnap.sessionCheckIns, (c) => c.id)
+      : serverState.sessionCheckIns
+    : localSnap.sessionCheckIns;
+
+  const distanceUnit =
+    !sessionEditedFields.has('distanceUnit') && serverState.distanceUnit
+      ? serverState.distanceUnit
+      : localSnap.distanceUnit;
+
+  const athleteProfile = serverState.athleteProfile
+    ? sessionEditedFields.has('athleteProfile')
+      ? { ...serverState.athleteProfile, ...localSnap.athleteProfile }
+      : { ...localSnap.athleteProfile, ...serverState.athleteProfile }
+    : localSnap.athleteProfile;
+
+  return {
+    plannedEvents,
+    targetGoals,
+    annualMileageGoals,
+    athleteProfile,
+    distanceUnit,
+    gearItems,
+    sessionCheckIns,
+  };
+}
 
 export function computeTeamSnapshotLoadAndCara(
   activities: UnifiedActivity[],
@@ -247,6 +379,30 @@ export function useAthleteCloudSync({
   const prevTeamsCountRef = useRef<number>(myTeamsCount);
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
   const pendingSaveNeededRef = useRef<boolean>(false);
+  const hasPendingDebouncedSaveRef = useRef<boolean>(false);
+  const pendingDebounceTimerRef = useRef<number | null>(null);
+  const hiddenAtRef = useRef<number | null>(null);
+  const lastServerUpdatedAtRef = useRef<string>(
+    (() => {
+      if (typeof localStorage === 'undefined') return '';
+      try {
+        return localStorage.getItem(CLOUD_UPDATED_AT_KEY) || '';
+      } catch {
+        return '';
+      }
+    })()
+  );
+
+  const recordServerUpdatedAt = useCallback((updatedAt?: string | null) => {
+    const clean = typeof updatedAt === 'string' ? updatedAt.trim() : '';
+    if (!clean) return;
+    lastServerUpdatedAtRef.current = clean;
+    try {
+      localStorage.setItem(CLOUD_UPDATED_AT_KEY, clean);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const [sessionCheckIns, setSessionCheckIns] = useState<SessionCheckInRecord[]>(() => {
     try {
@@ -363,6 +519,36 @@ export function useAthleteCloudSync({
     sessionCheckIns,
   ]);
 
+  const applySyncedSnapshotToState = useCallback(
+    (snapshot: CloudSyncTrackedSnapshot) => {
+      latestSyncStateRef.current = snapshot;
+      skipNextSaveRef.current = true;
+      applyingCloudHydrationRef.current = true;
+      setPlannedEvents(snapshot.plannedEvents);
+      setTargetGoals(snapshot.targetGoals);
+      setAnnualMileageGoals(snapshot.annualMileageGoals);
+      if (setGearItems && snapshot.gearItems !== undefined) {
+        setGearItems(snapshot.gearItems);
+      }
+      setDistanceUnit(snapshot.distanceUnit);
+      setAthleteProfile(snapshot.athleteProfile);
+      setSessionCheckIns(snapshot.sessionCheckIns);
+      try {
+        localStorage.setItem(CHECKINS_STORAGE_KEY, JSON.stringify(snapshot.sessionCheckIns));
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [
+      setPlannedEvents,
+      setTargetGoals,
+      setAnnualMileageGoals,
+      setGearItems,
+      setDistanceUnit,
+      setAthleteProfile,
+    ]
+  );
+
   const flushCloudStateSave = useCallback(async () => {
     if (inFlightSaveRef.current) {
       pendingSaveNeededRef.current = true;
@@ -370,62 +556,89 @@ export function useAthleteCloudSync({
     }
 
     const runSaveLoop = async () => {
+      let conflictRetries = 0;
       do {
         pendingSaveNeededRef.current = false;
+        hasPendingDebouncedSaveRef.current = false;
         if (!hasLiveWorkspaceRef.current) break;
 
         const targetRev = localMutationRevRef.current;
         const snap = latestSyncStateRef.current;
         try {
-          const cleanProfile: Partial<AthleteProfile> = {
-            name: snap.athleteProfile.name,
-            primarySport: snap.athleteProfile.primarySport,
-            weightKg: snap.athleteProfile.weightKg,
-            restingHr: snap.athleteProfile.restingHr,
-            ftp: snap.athleteProfile.ftp,
-            indoorFtp: snap.athleteProfile.indoorFtp,
-            runFtp: snap.athleteProfile.runFtp,
-            lthr: snap.athleteProfile.lthr,
-            maxHr: snap.athleteProfile.maxHr,
-            runLthr: snap.athleteProfile.runLthr,
-            runMaxHr: snap.athleteProfile.runMaxHr,
-            thresholdPaceSecsPerKm: snap.athleteProfile.thresholdPaceSecsPerKm,
-            thresholdHistory: snap.athleteProfile.thresholdHistory,
-            safeSportHideWeight: snap.athleteProfile.safeSportHideWeight,
-            birthMonthYear: snap.athleteProfile.birthMonthYear,
-            academicDivision: snap.athleteProfile.academicDivision,
-            competitionGender: snap.athleteProfile.competitionGender,
-          };
+          const payload = buildAthleteCloudStatePutPayload(
+            snap,
+            lastServerUpdatedAtRef.current || undefined
+          );
 
           const res = await fetch('/api/athlete-state', {
             method: 'PUT',
             credentials: 'include',
             headers: buildCloudSessionHeaders(),
-            body: JSON.stringify({
-              plannedEvents: snap.plannedEvents,
-              targetGoals: snap.targetGoals,
-              annualMileageGoals: snap.annualMileageGoals,
-              athleteProfile: cleanProfile,
-              distanceUnit: snap.distanceUnit,
-              ...(snap.gearItems !== undefined ? { gearItems: snap.gearItems } : {}),
-              sessionCheckIns: snap.sessionCheckIns,
-            }),
+            body: JSON.stringify(payload),
           });
           if (res.ok) {
             const data = (await res.json()) as { state?: { updatedAt?: string } };
             if (data.state?.updatedAt) {
-              try {
-                localStorage.setItem(CLOUD_UPDATED_AT_KEY, data.state.updatedAt);
-              } catch {
-                // ignore storage errors
-              }
+              recordServerUpdatedAt(data.state.updatedAt);
             }
             syncedRevRef.current = targetRev;
             if (localMutationRevRef.current === targetRev && !pendingSaveNeededRef.current) {
+              sessionEditedFieldsRef.current.clear();
               setCloudStateDirty(false);
             } else {
               pendingSaveNeededRef.current = true;
             }
+          } else if (res.status === 409) {
+            let conflictState: AthleteCloudStateEnvelope | null = null;
+            try {
+              const conflictBody = (await res.json()) as {
+                conflict?: boolean;
+                state?: AthleteCloudStateEnvelope | null;
+              };
+              conflictState = conflictBody?.state || null;
+            } catch {
+              conflictState = null;
+            }
+
+            if (conflictState) {
+              if (
+                Array.isArray(conflictState.coachArchivedActivities) &&
+                conflictState.coachArchivedActivities.length > 0
+              ) {
+                setArchivedCoachActivities(conflictState.coachArchivedActivities);
+                setActivities?.((prev) =>
+                  mergeActivitiesNonDestructive(prev, conflictState!.coachArchivedActivities!)
+                );
+              }
+
+              const hadLocalEdits = sessionEditedFieldsRef.current.size > 0;
+              const mergedSnap = mergeAthleteCloudStateOnConflict(
+                latestSyncStateRef.current,
+                conflictState,
+                sessionEditedFieldsRef.current
+              );
+              applySyncedSnapshotToState(mergedSnap);
+              if (conflictState.updatedAt) {
+                recordServerUpdatedAt(conflictState.updatedAt);
+              }
+
+              if (hadLocalEdits && conflictRetries < 1) {
+                conflictRetries += 1;
+                pendingSaveNeededRef.current = true;
+                continue;
+              }
+
+              if (!hadLocalEdits) {
+                syncedRevRef.current = localMutationRevRef.current;
+                setCloudStateDirty(false);
+              } else {
+                setCloudStateDirty(true);
+              }
+            } else {
+              setCloudStateDirty(true);
+              setHydrateRetryNonce((n) => n + 1);
+            }
+            break;
           } else {
             setCloudStateDirty(true);
           }
@@ -440,7 +653,7 @@ export function useAthleteCloudSync({
     });
     inFlightSaveRef.current = activePromise;
     return activePromise;
-  }, []);
+  }, [applySyncedSnapshotToState, recordServerUpdatedAt, setActivities]);
 
   const resetDemoSessionCheckIns = useCallback(() => {
     setSampleDemoCheckIns([]);
@@ -454,6 +667,13 @@ export function useAthleteCloudSync({
     syncedRevRef.current = 0;
     sessionEditedFieldsRef.current.clear();
     pendingSaveNeededRef.current = false;
+    hasPendingDebouncedSaveRef.current = false;
+    lastServerUpdatedAtRef.current = '';
+    hiddenAtRef.current = null;
+    if (pendingDebounceTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(pendingDebounceTimerRef.current);
+      pendingDebounceTimerRef.current = null;
+    }
     setSessionCheckIns([]);
     setArchivedCoachActivities([]);
     try {
@@ -516,6 +736,9 @@ export function useAthleteCloudSync({
     if (!hasLiveWorkspace && !isSampleDemoMode) {
       hydratedIdentityRef.current = null;
       sessionEditedFieldsRef.current.clear();
+      lastServerUpdatedAtRef.current = '';
+      hasPendingDebouncedSaveRef.current = false;
+      hiddenAtRef.current = null;
     }
   }, [hasLiveWorkspace, isSampleDemoMode]);
 
@@ -726,11 +949,10 @@ export function useAthleteCloudSync({
             }
           }
 
-          if (cloudState.updatedAt && (serverIsNewer || didUpdateState)) {
-            try {
-              localStorage.setItem(CLOUD_UPDATED_AT_KEY, cloudState.updatedAt);
-            } catch {
-              // ignore
+          if (cloudState.updatedAt) {
+            lastServerUpdatedAtRef.current = cloudState.updatedAt;
+            if (serverIsNewer || didUpdateState) {
+              recordServerUpdatedAt(cloudState.updatedAt);
             }
           }
         }
@@ -762,6 +984,7 @@ export function useAthleteCloudSync({
     setGearItems,
     setActivities,
     flushCloudStateSave,
+    recordServerUpdatedAt,
   ]);
 
   // 1b. When leaving/graduating from a team in-session, re-pull coachArchivedActivities immediately
@@ -800,11 +1023,20 @@ export function useAthleteCloudSync({
       }
     }
 
+    hasPendingDebouncedSaveRef.current = true;
     const timer = window.setTimeout(() => {
+      pendingDebounceTimerRef.current = null;
+      hasPendingDebouncedSaveRef.current = false;
       void flushCloudStateSave();
     }, 600);
+    pendingDebounceTimerRef.current = timer;
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (pendingDebounceTimerRef.current === timer) {
+        pendingDebounceTimerRef.current = null;
+      }
+    };
   }, [
     hasLiveWorkspace,
     identityKey,
@@ -833,6 +1065,119 @@ export function useAthleteCloudSync({
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
   }, [hasLiveWorkspace, identityKey, flushCloudStateSave]);
+
+  // 2c. Re-hydrate from /api/athlete-state when returning to a tab idle >30s,
+  // and flush unsaved debounced edits with keepalive on pagehide
+  useEffect(() => {
+    if (!hasLiveWorkspace || typeof window === 'undefined') return;
+
+    const rehydrateOnResume = async () => {
+      if (!hasLiveWorkspaceRef.current) return;
+      try {
+        const res = await fetch('/api/athlete-state', {
+          credentials: 'include',
+          headers: buildCloudSessionHeaders(),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          state?: AthleteCloudStateEnvelope | null;
+        };
+        const cloudState = data?.authenticated ? data.state : null;
+        if (!cloudState) return;
+
+        if (
+          Array.isArray(cloudState.coachArchivedActivities) &&
+          cloudState.coachArchivedActivities.length > 0
+        ) {
+          setArchivedCoachActivities(cloudState.coachArchivedActivities);
+          setActivities?.((prev) =>
+            mergeActivitiesNonDestructive(prev, cloudState.coachArchivedActivities!)
+          );
+        }
+
+        const currentKnown = lastServerUpdatedAtRef.current;
+        const serverAdvanced = Boolean(
+          cloudState.updatedAt && (!currentKnown || cloudState.updatedAt > currentKnown)
+        );
+        if (serverAdvanced) {
+          const merged = mergeAthleteCloudStateOnConflict(
+            latestSyncStateRef.current,
+            cloudState,
+            sessionEditedFieldsRef.current
+          );
+          applySyncedSnapshotToState(merged);
+          recordServerUpdatedAt(cloudState.updatedAt);
+          if (isCloudStateDirty() || localMutationRevRef.current > syncedRevRef.current) {
+            void flushCloudStateSave();
+          }
+        }
+      } catch {
+        // non-fatal offline resume
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (typeof document === 'undefined') return;
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      if (document.visibilityState === 'visible') {
+        const hiddenSince = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (hiddenSince !== null && Date.now() - hiddenSince > VISIBILITY_REHYDRATE_IDLE_MS) {
+          void rehydrateOnResume();
+        }
+      }
+    };
+
+    const handlePageHide = () => {
+      if (!hasLiveWorkspaceRef.current) return;
+      if (hydratedIdentityRef.current !== identityKey) return;
+      const hasUnsavedChanges =
+        hasPendingDebouncedSaveRef.current ||
+        isCloudStateDirty() ||
+        localMutationRevRef.current > syncedRevRef.current;
+      if (!hasUnsavedChanges) return;
+
+      if (pendingDebounceTimerRef.current !== null) {
+        window.clearTimeout(pendingDebounceTimerRef.current);
+        pendingDebounceTimerRef.current = null;
+      }
+      hasPendingDebouncedSaveRef.current = false;
+
+      const payload = buildAthleteCloudStatePutPayload(
+        latestSyncStateRef.current,
+        lastServerUpdatedAtRef.current || undefined
+      );
+      void fetch('/api/athlete-state', {
+        method: 'PUT',
+        credentials: 'include',
+        keepalive: true,
+        headers: buildCloudSessionHeaders(),
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [
+    hasLiveWorkspace,
+    identityKey,
+    applySyncedSnapshotToState,
+    recordServerUpdatedAt,
+    flushCloudStateSave,
+    setActivities,
+  ]);
 
   // 3. Debounced Clean-Room readiness, check-ins & 7d productivity sync across joined teams
   useEffect(() => {
