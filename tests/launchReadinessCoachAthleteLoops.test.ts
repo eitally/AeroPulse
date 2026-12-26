@@ -489,7 +489,8 @@ describe('Launch-Readiness Coach & Athlete End-to-End Loops', () => {
     expect(opsHtml).toContain('data-testid="attendance-export-csv-btn"');
     expect(opsHtml).toContain('data-testid="roll-call-at-badge-demo-mem-ath-02"');
     expect(opsHtml).toContain('AT MODIFIED');
-    expect(opsHtml).toContain('Schedule Change');
+    expect(opsHtml).toContain('data-testid="announcement-custom-toggle-btn"');
+    expect(opsHtml).toContain('Lightning Delay');
 
     const attCsv = buildAttendanceCsv({
       dateIso: todayIso,

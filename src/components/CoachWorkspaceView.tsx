@@ -620,7 +620,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
 
   const todayIso = getLocalDateIso();
 
-  const flaggedTriageCount = useMemo(() => {
+  const flaggedAthleteIds = useMemo(() => {
     const digest = buildCoachSquadExecutionDigest({
       roster: scopedConnectedAthletes,
       selfFallback: {
@@ -633,11 +633,38 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       todayIso,
       windowDays: 7,
     });
+    const injuredIds = new Set<string>();
+    for (const c of activeTeam?.injuryCases || []) {
+      if (c.rtpStage === 'OUT' || c.rtpStage === 'MODIFIED') {
+        injuredIds.add(c.membershipId);
+        injuredIds.add(`team-mem-${c.membershipId}`);
+      }
+    }
+    const cutoffMs = Date.parse(`${todayIso}T00:00:00Z`) - 6 * 86_400_000;
     const flaggedIds = new Set<string>();
     for (const r of digest.rows) {
       if (!r.isSelfFallback && r.attentionReason !== 'ON_TRACK') flaggedIds.add(r.athleteId);
     }
     for (const ath of scopedConnectedAthletes) {
+      const memId = ath.id.startsWith('team-mem-')
+        ? ath.id.slice('team-mem-'.length)
+        : ath.id;
+      const hasRecentPainOrFatigue = (ath.sessionCheckIns || []).some(
+        (chk) =>
+          Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs &&
+          (chk.painFlag ||
+            chk.rpe >= 9 ||
+            (typeof chk.sleepQuality === 'number' && chk.sleepQuality <= 2))
+      );
+      if (
+        ath.teamMemberStatus === 'INJURED' ||
+        injuredIds.has(memId) ||
+        injuredIds.has(ath.id) ||
+        hasRecentPainOrFatigue
+      ) {
+        flaggedIds.add(ath.id);
+        continue;
+      }
       const latestW =
         ath.wellnessDays && ath.wellnessDays.length > 0
           ? ath.wellnessDays[ath.wellnessDays.length - 1]
@@ -658,8 +685,9 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         flaggedIds.add(ath.id);
       }
     }
-    return flaggedIds.size;
+    return flaggedIds;
   }, [
+    activeTeam?.injuryCases,
     scopedConnectedAthletes,
     primaryAthleteDisplayName,
     effectivePlannedEvents,
@@ -667,6 +695,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
     selfSessionCheckIns,
     todayIso,
   ]);
+  const flaggedTriageCount = flaggedAthleteIds.size;
 
   const activeInjuryBadgeCount = useMemo(() => {
     const ids = new Set<string>();
@@ -761,6 +790,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               complexityTier={complexityTier}
               effectiveAllowedEventGroups={effectiveAllowedEventGroups}
               flaggedTriageCount={flaggedTriageCount}
+              flaggedAthleteIds={flaggedAthleteIds}
               effectivePendingTimingCount={effectivePendingTimingCount}
               upcomingConflictCount={teamEventsState.upcomingConflictCount}
               teamEvents={teamEventsState.events}
@@ -849,7 +879,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 );
               })}
             </div>
-            {coachScopeControl && (
+            {coachScopeControl && activeTrainingSubView === 'LIVE' && (
               <div className="hidden md:block shrink-0">{coachScopeControl}</div>
             )}
           </div>
@@ -927,6 +957,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                   onSelectSport={onSelectSport}
                   distanceUnit={distanceUnit}
                   isDemoTeam={isDemoTeam}
+                  complexityTier={complexityTier}
                   onSelectActivityAndOpenTab={onSelectActivityAndOpenTab}
                   onCreateTeamEvent={handleTeamPlanCreate}
                   onUpdateTeamEvent={handleTeamPlanUpdate}

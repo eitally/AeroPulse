@@ -8,7 +8,7 @@ import {
   createTeamSeasonApi,
   updateTeamSeasonApi,
 } from '../../utils/teamLifecycleApi';
-import { Calendar, CheckCircle2, ChevronDown, ChevronUp, Plus, Users } from '../icons/PhosphorIcons';
+import { Calendar, ChevronDown, ChevronUp, Plus, Users } from '../icons/PhosphorIcons';
 
 export interface TeamSeasonManagerPanelProps {
   activeTeam: TeamSummaryWithRole;
@@ -74,7 +74,6 @@ export const TeamSeasonManagerPanel: React.FC<TeamSeasonManagerPanelProps> = ({
   }, [activeTeam]);
 
   const activeSeason = seasons.find((s) => s.isActive) || null;
-  const historicalSeasons = seasons.filter((s) => !s.isActive);
 
   const handleToggleActive = async (season: TeamSeasonRecord) => {
     const nextIsActive = !season.isActive;
@@ -294,20 +293,12 @@ export const TeamSeasonManagerPanel: React.FC<TeamSeasonManagerPanelProps> = ({
           <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             Seasons &amp; Historical Rosters
           </h3>
-          {activeSeason ? (
-            <span
-              data-testid="active-season-status-pill"
-              className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-prime inline-flex items-center gap-1"
-            >
-              <CheckCircle2 className="w-3 h-3" />
-              <span>Active · {activeSeason.label}</span>
-            </span>
-          ) : (
+          {!activeSeason && (
             <span
               data-testid="active-season-status-pill"
               className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution"
             >
-              Off-Season / Inactive
+              Off-Season
             </span>
           )}
         </div>
@@ -503,12 +494,6 @@ export const TeamSeasonManagerPanel: React.FC<TeamSeasonManagerPanelProps> = ({
           );
         })}
       </div>
-
-      {historicalSeasons.length > 0 && (
-        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-          Historical seasons remain readable by both coaches and rostered athletes across season rollovers.
-        </p>
-      )}
     </section>
   );
 };

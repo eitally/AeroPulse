@@ -93,6 +93,7 @@ export const TracksideModeRadioGroup: React.FC<ModeRadioGroupProps> = ({
 
 interface HeaderBarProps {
   onOpenActivitiesTab: () => void;
+  hideBackButton?: boolean;
   isOnline: boolean;
   onOpenDelegateTiming?: () => void;
   pendingTimingCount: number;
@@ -108,6 +109,7 @@ interface HeaderBarProps {
 
 export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
   onOpenActivitiesTab,
+  hideBackButton = false,
   isOnline,
   activeLabel,
   setupOpen = false,
@@ -115,15 +117,17 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
 }) => (
   <div className="mr-open-surface px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 min-w-0">
     <div className="flex items-center gap-2 min-w-0">
-      <button
-        type="button"
-        data-testid="stopwatch-back-to-log-btn"
-        onClick={onOpenActivitiesTab}
-        aria-label="Back to Activities"
-        className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center px-2.5 text-xs font-mono font-bold cursor-pointer shrink-0"
-      >
-        ←
-      </button>
+      {!hideBackButton && (
+        <button
+          type="button"
+          data-testid="stopwatch-back-to-log-btn"
+          onClick={onOpenActivitiesTab}
+          aria-label="Back to Activities"
+          className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center px-2.5 text-xs font-mono font-bold cursor-pointer shrink-0"
+        >
+          ←
+        </button>
+      )}
       <div className="min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <h1 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight whitespace-nowrap truncate">

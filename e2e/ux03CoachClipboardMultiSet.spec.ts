@@ -30,8 +30,7 @@ test.describe('UX-03 Coach Clipboard Multi-Set Workout Builder & Event Groups', 
     await groupSelect.selectOption('MID_DISTANCE');
     await expect(groupSelect).toHaveValue('MID_DISTANCE');
 
-    // Open More / Presets ▾ -> text-paste bar and paste multi-set workout
-    await page.getByTestId('clipboard-export-more-btn').click();
+    // Open top-level Paste Text bar and paste multi-set workout
     await page.getByTestId('clipboard-toggle-shorthand').click();
     const prompt =
       '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown';

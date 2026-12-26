@@ -365,7 +365,7 @@ describe('Sprint 1 Track 1C: Shoe & Spike Closet, Calendar DnD/Copy, Sync Reliab
   it('enforces honest live messaging errors, serialized dirty-safe cloud sync, Track & Field docs, and zero retired pine hexes', () => {
     const msgSrc = readRel('src/components/coach/TeamMessagingDrawer.tsx');
     expect(msgSrc).toContain('if (isSampleDemo)');
-    expect(msgSrc).toContain('Queued offline — not delivered yet');
+    expect(msgSrc).toContain('Queued offline (not delivered yet)');
     expect(msgSrc).toContain('TeamLifecycleApiError');
 
     const syncSrc = readRel('src/hooks/useAthleteCloudSync.ts');

@@ -26,12 +26,12 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await expect(page.getByTestId('desktop-live-dossier-rail')).toBeVisible({ timeout: 15000 });
     await assertZeroHorizontalOverflow(page);
 
-    const pinBtn = page.getByTestId('dossier-pin-btn');
-    await expect(pinBtn).toHaveAttribute('aria-pressed', 'true');
-    await pinBtn.click();
+    const closeDossierBtn = page.getByRole('button', { name: 'Close athlete preview' });
+    await expect(closeDossierBtn).toBeVisible();
+    await closeDossierBtn.click();
     await expect(page.getByTestId('desktop-live-dossier-rail')).toHaveCount(0);
     await page.getByTestId('desktop-squad-hover-strip').locator('[data-testid^="squad-hover-chip-"]').first().click();
-    await expect(page.getByTestId('dossier-pin-btn')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('desktop-live-dossier-rail')).toBeVisible();
 
     // Dark-mode smoke check on Coach Home
     await page.evaluate(() => document.documentElement.classList.add('dark'));

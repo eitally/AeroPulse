@@ -793,8 +793,10 @@ describe('Field Daily Usability Improvements', () => {
         onOpenStopwatchSubTab: () => {},
       })
     );
-    // Multisport presets & sport modes moved inside collapsed "More / Presets" menu
-    expect(mobileBuilderHtml).toContain('More / Presets');
+    // Streamlined Templates, Paste, and More controls with multisport sport modes inside collapsed More menu
+    expect(mobileBuilderHtml).toContain('Templates');
+    expect(mobileBuilderHtml).toContain('Paste');
+    expect(mobileBuilderHtml).toContain('More');
     expect(mobileBuilderHtml).not.toContain('data-testid="clipboard-sport-swimming"');
     expect(mobileBuilderHtml).not.toContain('data-testid="library-load-template-btn"');
     expect(mobileBuilderHtml).toMatch(/data-testid="toggle-workout-library-btn"[^>]*aria-expanded="false"/);

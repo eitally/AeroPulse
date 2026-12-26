@@ -70,8 +70,7 @@ export function computeCoachMeetSyncNudges(params: {
         id,
         kind: 'CONNECT_ATHLETIC_NET',
         title: 'Connect your Athletic.net / TFRRS team page',
-        subtitle:
-          'Link your canonical school page once for 1-click schedule imports and automatic post-meet official FAT results prompts.',
+        subtitle: 'Enable 1-click schedule and official results sync.',
       });
     }
   }
@@ -92,7 +91,7 @@ export function computeCoachMeetSyncNudges(params: {
         meetDate: ev.date,
         externalTeamUrl: canonicalTeamUrl,
         title: `Add Live Timing link for ${ev.title}`,
-        subtitle: `${ev.date} · Paste AthleticLIVE, MileSplit Live, or Finished Results so athletes & parents can follow heats live.`,
+        subtitle: `${ev.date} · Share live heats with families.`,
       });
       break;
     }
@@ -137,8 +136,8 @@ export function computeCoachMeetSyncNudges(params: {
       title: `Sync official results for ${ev.title} (${ev.date})`,
       subtitle:
         handCount > 0
-          ? `Ready to reconcile ${handCount} hand-timed stopwatch split${handCount === 1 ? '' : 's'} against official FAT marks.`
-          : 'Import official Athletic.net / TFRRS times to update athlete PRs and meet records.',
+          ? `Reconcile ${handCount} hand-timed split${handCount === 1 ? '' : 's'} with FAT.`
+          : 'Import official Athletic.net or TFRRS marks.',
     });
     break;
   }

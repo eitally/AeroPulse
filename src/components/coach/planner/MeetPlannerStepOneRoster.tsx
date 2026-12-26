@@ -16,7 +16,6 @@ import type {
 } from '../../../types';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
 import {
-  classifyEventCodeToArea,
   eventMatchesCoachGroups,
   type ScheduledMeetItem,
 } from '../../../utils/meetDayScheduleHelpers';
@@ -394,8 +393,8 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
               <CheckCircle2 className="w-4 h-4" />
               <span>
                 {isSubmitAreaSigned
-                  ? `${submitAreaTarget.label} Submitted ✓`
-                  : `Submit ${submitAreaTarget.label} to Head Coach`}
+                  ? `${submitAreaTarget.label} Ready ✓`
+                  : `Mark ${submitAreaTarget.label} Ready`}
               </span>
             </button>
           )}
@@ -412,21 +411,15 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
         </div>
       </div>
 
-      {/* RSVP Conflict Auto-Scratch Banner (compact 1-line inline strip on mobile) */}
+      {/* RSVP Conflict Auto-Scratch Banner */}
       {rsvpConflictEntries.length > 0 && (
         <div
           data-testid="meet-rsvp-conflict-banner"
-          className="border-t border-b border-[var(--mr-wb-hairline)] md:border-0 md:rounded-xl md:ap-status-caution px-1 py-0 md:py-2.5 md:px-3.5 flex items-center justify-between gap-2 text-xs"
+          className="border-t border-b border-[var(--mr-wb-hairline)] md:border-0 md:rounded-xl md:ap-status-caution px-1 py-0 md:py-2 md:px-3.5 flex items-center justify-between gap-2 text-xs"
         >
           <span className="min-w-0 truncate font-semibold text-[#9E2E1A] dark:text-[#FCA5A5] md:text-inherit">
-            <span className="md:hidden">
-              {rsvpConflictEntries.length} conflict ·{' '}
-              {Array.from(new Set(rsvpConflictEntries.map((e) => e.athleteName))).join(', ')}
-            </span>
-            <span className="hidden md:inline">
-              RSVP Conflict ({rsvpConflictEntries.length} entr{rsvpConflictEntries.length === 1 ? 'y' : 'ies'}):{' '}
-              {Array.from(new Set(rsvpConflictEntries.map((e) => e.athleteName))).join(', ')} marked Out/Conflict.
-            </span>
+            {rsvpConflictEntries.length} RSVP conflict{rsvpConflictEntries.length === 1 ? '' : 's'} ·{' '}
+            {Array.from(new Set(rsvpConflictEntries.map((e) => e.athleteName))).join(', ')}
           </span>
           <button
             type="button"
@@ -437,10 +430,9 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 entries.map((e) => (conflictIds.has(e.id) ? { ...e, scratched: true } : e))
               );
             }}
-            className="shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-1 rounded-full border border-[var(--mr-wb-hairline-strong)] bg-transparent text-[#9E2E1A] dark:text-[#FCA5A5] hover:bg-[var(--mr-wb-inset)] md:border-transparent md:bg-[#121413] md:hover:bg-[#232725] md:text-[#F6F3EC] md:dark:bg-[#D8FF2A] md:dark:hover:bg-[#c5ec1f] md:dark:text-[#121413] font-mono text-2xs font-bold cursor-pointer transition-colors"
+            className="shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[34px] px-3 sm:px-3.5 py-1 rounded-full border border-[var(--mr-wb-hairline-strong)] bg-transparent text-[#9E2E1A] dark:text-[#FCA5A5] hover:bg-[var(--mr-wb-inset)] md:border-transparent md:bg-[#121413] md:hover:bg-[#232725] md:text-[#F6F3EC] md:dark:bg-[#D8FF2A] md:dark:hover:bg-[#c5ec1f] md:dark:text-[#121413] font-mono text-2xs font-bold cursor-pointer transition-colors"
           >
-            <span className="md:hidden">Scratch</span>
-            <span className="hidden md:inline">Scratch Conflicted</span>
+            Scratch
           </button>
         </div>
       )}
@@ -498,9 +490,6 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
               <span className="md:hidden">Going only</span>
               <span className="hidden md:inline">RSVP Going only</span>
             </label>
-            <span className="hidden sm:inline font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark tabular-nums">
-              {activeEntries.length} active entr{activeEntries.length === 1 ? 'y' : 'ies'}
-            </span>
           </div>
         </div>
       )}
@@ -565,7 +554,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                             </div>
                             {isInjured && (
                               <div className="text-2xs font-bold text-rose-700 dark:text-rose-300">
-                                Medical Lock — Scratch before meet
+                                Medical Lock - Scratch before meet
                               </div>
                             )}
                             <div className="flex flex-wrap items-center gap-1">
@@ -609,9 +598,6 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                   Unassigned Roster ({rosterAthletes.filter((m) => !entriesByAthlete.has(m.membershipId)).length})
                 </h3>
               </div>
-              <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                1-tap to place into Varsity, JV, or Frosh/Soph
-              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
               {rosterAthletes
@@ -767,7 +753,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                       {exceptionPickerAthleteId === member.membershipId ? (
                         <div className="inline-flex items-center gap-1">
                           <select
-                            aria-label={`Add exception event for ${member.invitedName}`}
+                            aria-label={`Add event for ${member.invitedName}`}
                             value={exceptionEventSelect}
                             onChange={(e) => setExceptionEventSelect(e.target.value)}
                             className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs font-bold"
@@ -812,8 +798,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                           className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 sm:px-3 py-1 text-2xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                         >
                           <Plus className="w-3 h-3 shrink-0" />
-                          <span className="md:hidden">Event</span>
-                          <span className="hidden md:inline">Exception</span>
+                          <span>Event</span>
                         </button>
                       )}
                     </div>
@@ -861,7 +846,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
           {!searchQuery.trim() && rosterAthletes.length > STEP1_INITIAL_VISIBLE && (
             <div className="p-3 flex items-center justify-between gap-2 bg-[#F6F3EC]/60 dark:bg-ap-carbon/60">
               <span className="font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                Showing {visibleStep1Athletes.length} of {rosterAthletes.length} athletes (conflicts &amp; entered pinned first)
+                Showing {visibleStep1Athletes.length} of {rosterAthletes.length} athletes
               </span>
               <button
                 type="button"
@@ -919,14 +904,9 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
           {/* Right Eligible Athletes for Selected Event */}
           <div className="lg:col-span-8 rounded-xl liquid-glass p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-ap-frame/15 dark:border-white/10">
-              <div>
-                <h3 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-                  {getEventLabel(selectedEventCode)}
-                </h3>
-                <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                  Showing athletes mapped to {selectedEventCode} in their profile ({classifyEventCodeToArea(selectedEventCode)}).
-                </p>
-              </div>
+              <h3 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                {getEventLabel(selectedEventCode)}
+              </h3>
               <span className="px-2.5 py-1 rounded-md font-mono text-2xs font-bold ap-status-info">
                 {entryCountByEvent.get(selectedEventCode) || 0} Entered
               </span>
@@ -951,7 +931,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                   <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
                     {eligibleForEvent.length === 0 ? (
                       <div className="py-4 text-xs text-ap-muted dark:text-ap-muted-dark">
-                        No athletes have {selectedEventCode} mapped on their profile yet. Add an exception below or assign it in their Roster profile.
+                        No athletes mapped to {selectedEventCode} yet. Add an athlete below.
                       </div>
                     ) : (
                       eligibleForEvent.map((member) => {
@@ -1010,15 +990,15 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                   {otherAthletes.length > 0 && (
                     <div className="pt-3 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                        Add Exception Athlete:
+                        Add Athlete:
                       </span>
                       <select
-                        aria-label={`Add exception athlete to ${selectedEventCode}`}
+                        aria-label={`Add athlete to ${selectedEventCode}`}
                         value={exceptionAthleteSelect}
                         onChange={(e) => setExceptionAthleteSelect(e.target.value)}
                         className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
                       >
-                        <option value="">Choose athlete from another group…</option>
+                        <option value="">Choose athlete…</option>
                         {otherAthletes.map((m) => (
                           <option key={m.membershipId} value={m.membershipId}>
                             {m.invitedName} ({m.squadGroup})
@@ -1039,7 +1019,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                         }}
                         className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold disabled:opacity-45 cursor-pointer"
                       >
-                        + Enter Exception
+                        + Add Athlete
                       </button>
                     </div>
                   )}

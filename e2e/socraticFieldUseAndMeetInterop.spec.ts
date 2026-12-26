@@ -85,16 +85,14 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await expect(page.getByTestId('coach-today-time-practice-btn')).toBeVisible();
     await expect(page.getByTestId('quick-ops-roll-call-btn')).toBeVisible();
     await expect(page.getByTestId('coach-today-edit-plan-btn')).toBeVisible();
-    await expect(page.getByTestId('quick-ops-pending-splits-btn')).toBeVisible();
+    await expect(page.getByTestId('quick-ops-pending-splits-btn')).toHaveCount(0);
 
     // 2. Open Roll Call sub-pane -> unmarked safety check + auto-save on mark tap
     await page.getByTestId('quick-ops-roll-call-btn').click();
     const rollCounts = page.getByTestId('roll-call-counts');
     await expect(rollCounts).toBeVisible();
-    await expect(rollCounts).toContainText(/unmarked/i);
-    await page.getByTestId('roll-call-save-btn').click();
-    await expect(page.getByTestId('roll-call-saved-banner')).toBeVisible();
-    await expect(page.getByTestId('coach-daily-ops-panel')).not.toContainText('1-Tap Roll Call (12/12 Present)');
+    await expect(rollCounts).toContainText(/\d+ left/i);
+    await expect(page.getByTestId('coach-daily-ops-panel')).not.toContainText('12 / 12 present');
     await page.getByTestId('roll-call-mark-all-btn').click();
     await expect(page.getByTestId('roll-call-saved-banner')).toContainText(/Auto-saved/i, {
       timeout: 5000,

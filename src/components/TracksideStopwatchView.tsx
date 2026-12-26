@@ -78,7 +78,9 @@ export {
   type TracksideStopwatchViewProps,
 };
 
-export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
+export const TracksideStopwatchView: React.FC<
+  TracksideStopwatchViewProps & { hideBackButton?: boolean }
+> = ({
   selfName,
   selfProfile,
   roster,
@@ -93,6 +95,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
   pendingTimingCount = 0,
   launchPreset = null,
   complexityTier = 'ESSENTIALS',
+  hideBackButton = false,
 }) => {
   const {
     stopwatchRunning,
@@ -660,6 +663,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
       {/* 1. Unified Trackside Top Header & Sticky Single-Clock Control Deck */}
       <TracksideHeaderBar
         onOpenActivitiesTab={onOpenActivitiesTab}
+        hideBackButton={hideBackButton}
         isOnline={isOnline}
         onOpenDelegateTiming={onOpenDelegateTiming}
         pendingTimingCount={pendingTimingCount}
@@ -920,11 +924,6 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                 stopwatchRunning={stopwatchRunning}
                 setPodWaveOffset={setPodWaveOffset}
                 triggerPodWaveNow={triggerPodWaveNow}
-                hasActiveSession={hasActiveSession}
-                confirmReset={confirmReset}
-                setConfirmReset={setConfirmReset}
-                onResetStopwatch={resetStopwatch}
-                onClearFeedback={() => setSaveFeedbackMsg(null)}
               />
             )}
 

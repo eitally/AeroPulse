@@ -215,8 +215,6 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [copiedSheet, setCopiedSheet] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showMobileActionsSheet, setShowMobileActionsSheet] = useState(false);
-  const [showMetaDetailsMobile, setShowMetaDetailsMobile] = useState<boolean>(false);
-  const [showQuickPresetsMenu, setShowQuickPresetsMenu] = useState<boolean>(false);
   const [activePresetLabel, setActivePresetLabel] = useState<string | null>(null);
   const [showShorthandBox, setShowShorthandBox] = useState<boolean>(false);
   const [showPodPreview, setShowPodPreview] = useState<boolean>(
@@ -231,12 +229,19 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [showWorkoutLibrary, setShowWorkoutLibrary] = useState<boolean>(() =>
     shouldDefaultExpandWorkoutLibrary()
   );
-  const [showMultisportGroup, setShowMultisportGroup] = useState<boolean>(false);
+  const [showMultisportGroup] = useState<boolean>(false);
   const [individualSearch, setIndividualSearch] = useState<string>('');
   const [libraryFilter, setLibraryFilter] = useState<'ALL' | TeamWorkoutLibraryCategory>('ALL');
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
   const [deletingLibraryId, setDeletingLibraryId] = useState<string | null>(null);
   const [technicalBlocks, setTechnicalBlocks] = useState<TechnicalWorkoutBlock[]>([]);
+
+  useEffect(() => {
+    if (clipboardSport === 'Cycling') setLibraryFilter('CYCLING');
+    else if (clipboardSport === 'Swimming') setLibraryFilter('SWIMMING');
+    else if (clipboardSport === 'Multisport') setLibraryFilter('TRIATHLON');
+    else setLibraryFilter('ALL');
+  }, [clipboardSport]);
 
   const prescriptionMode = useMemo(
     () =>
@@ -1130,151 +1135,434 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
     }
   };
 
+  const sportOptions = useMemo(
+    () => [
+      { id: 'Running' as const, label: 'Track / Run' },
+      { id: 'Strength' as const, label: 'Gym / Lift', testId: 'clipboard-sport-strength' },
+      ...(isScholasticTrack || showMultisportButtons
+        ? [
+            { id: 'Cycling' as const, label: 'Cycling' },
+            { id: 'Swimming' as const, label: 'Swim', testId: 'clipboard-sport-swimming' },
+            { id: 'Multisport' as const, label: 'Tri Brick', testId: 'clipboard-sport-multisport' },
+          ]
+        : []),
+    ],
+    [isScholasticTrack, showMultisportButtons]
+  );
+
+  const handleSelectSport = (sp: SportCategory) => {
+    setClipboardSport(sp);
+    if (sp !== 'Running' && audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
+      setAudienceMode('ALL');
+    }
+    if (sp === 'Strength') {
+      setLocationCategory('GYM_WEIGHTS');
+      setLocationName('Weight Room');
+    } else if (sp === 'Swimming') {
+      setLocationCategory('POOL_CROSS');
+      setLocationName('Competition Pool');
+    } else if (sp === 'Multisport') {
+      setLocationCategory('ROAD_CAMPUS');
+      setLocationName('Transition / Loop');
+    }
+  };
+
+  const selectedEventGroup = normalizeCoachEventGroup(audienceMode);
+  const groupTechnicalPresets = useMemo(
+    () =>
+      selectedEventGroup && prescriptionMode !== 'DISTANCE_PACE'
+        ? EVENT_GROUP_QUICK_PRESETS.filter((p) => p.group === selectedEventGroup)
+        : [],
+    [selectedEventGroup, prescriptionMode]
+  );
+
+  const watchPushOptions = {
+    name: workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout',
+    sport: clipboardSport,
+    workoutSyntax: builtWorkout.workoutSyntax,
+    description: builtWorkout.setsSummary,
+    ftpWatts: selfProfile.ftp || 250,
+    lthrBpm: selfProfile.runLthr || selfProfile.lthr || 172,
+    thresholdPaceSecsPerKm: selfProfile.thresholdPaceSecsPerKm || 245,
+    dateIso: workoutDate,
+  };
+
   return (
     <section
       data-testid="coach-clipboard-builder"
       className="mr-open-surface mr-mobile-flat-card p-2.5 sm:p-5 space-y-2.5 sm:space-y-3.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
-          New Workout
-        </h2>
-        <div className="relative">
-          <button
-            type="button"
-            data-testid="clipboard-export-more-btn"
-            aria-expanded={showExportMenu || showMobileActionsSheet}
-            onClick={() => {
-              if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                setShowMobileActionsSheet(true);
-              } else {
-                setShowExportMenu((prev) => !prev);
-              }
-            }}
-            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>{copiedSheet ? 'Copied Sheet' : 'More / Presets'}</span>
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
-          </button>
-
-          {showExportMenu && (
-            <div className="hidden md:block absolute right-0 mt-1.5 w-60 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
-              <button
-                type="button"
-                data-testid="clipboard-presets-toggle"
-                aria-expanded={showQuickPresetsMenu}
-                onClick={() => { setShowQuickPresetsMenu((prev) => !prev); setShowExportMenu(false); }}
-                className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <span>Quick Presets{activePresetLabel ? ` · ${activePresetLabel}` : ''}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="clipboard-toggle-shorthand"
-                aria-expanded={showShorthandBox}
-                onClick={() => { setShowShorthandBox((prev) => !prev); setShowExportMenu(false); }}
-                className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-              >
-                <span>Paste Text</span>
-              </button>
-              <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
-                <div className="px-3 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Sport</div>
-                {([
-                  { id: 'Running' as const, label: 'Track / Run' },
-                  { id: 'Strength' as const, label: 'Gym / Lift', testId: 'clipboard-sport-strength' },
-                  ...(isScholasticTrack || showMultisportButtons
-                    ? [
-                        { id: 'Cycling' as const, label: 'Cycling' },
-                        { id: 'Swimming' as const, label: 'Swim', testId: 'clipboard-sport-swimming' },
-                        { id: 'Multisport' as const, label: 'Tri Brick', testId: 'clipboard-sport-multisport' },
-                      ]
-                    : []),
-                ]).map((sp) => (
-                  <button
-                    key={sp.id}
-                    type="button"
-                    data-testid={sp.testId}
-                    aria-pressed={clipboardSport === sp.id}
-                    onClick={() => {
-                      setClipboardSport(sp.id);
-                      if (sp.id !== 'Running' && audienceMode !== 'ALL' && audienceMode !== 'INDIVIDUAL') {
-                        setAudienceMode('ALL');
-                      }
-                      if (sp.id === 'Strength') {
-                        setLocationCategory('GYM_WEIGHTS');
-                        setLocationName('Weight Room');
-                      } else if (sp.id === 'Swimming') {
-                        setLocationCategory('POOL_CROSS');
-                        setLocationName('Competition Pool');
-                      } else if (sp.id === 'Multisport') {
-                        setLocationCategory('ROAD_CAMPUS');
-                        setLocationName('Transition / Loop');
-                      }
-                      setShowExportMenu(false);
-                    }}
-                    className={`w-full min-h-[34px] px-3 rounded-full text-left font-semibold inline-flex items-center justify-between gap-2 cursor-pointer ${
-                      clipboardSport === sp.id
-                        ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
-                        : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk'
-                    }`}
-                  >
-                    <span>{sp.label}</span>
-                    {clipboardSport === sp.id && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-              <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
-                {[
-                  { id: 'copy', label: 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />, onClick: handleCopySheet },
-                  { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-3.5 h-3.5" />, onClick: handlePrintPodSheet },
-                  { id: 'share', testId: 'clipboard-share-btn', label: 'Share Link / PNG', icon: <ShareNetwork className="w-3.5 h-3.5" />, onClick: handleShareWorkout },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-testid={item.testId}
-                    onClick={() => { item.onClick(); setShowExportMenu(false); }}
-                    className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-              <CalendarWatchPushItems
-                options={{
-                  name: workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout',
-                  sport: clipboardSport,
-                  workoutSyntax: builtWorkout.workoutSyntax,
-                  description: builtWorkout.setsSummary,
-                  ftpWatts: selfProfile.ftp || 250,
-                  lthrBpm: selfProfile.runLthr || selfProfile.lthr || 172,
-                  thresholdPaceSecsPerKm: selfProfile.thresholdPaceSecsPerKm || 245,
-                  dateIso: workoutDate,
-                }}
-                testIdPrefix="clipboard-push"
-                itemClassName="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-                onAfterClick={() => setShowExportMenu(false)}
-                onPushResult={(msg) => setAssignFeedback(msg)}
+      <div data-testid="coach-workout-library" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+            New Workout
+          </h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="toggle-workout-library-btn"
+              aria-expanded={showWorkoutLibrary}
+              onClick={() => {
+                setShowWorkoutLibrary((prev) => !prev);
+                setShowExportMenu(false);
+              }}
+              className={`ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 sm:px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                showWorkoutLibrary ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand' : ''
+              }`}
+            >
+              <span>Templates</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showWorkoutLibrary ? 'rotate-180' : ''}`}
               />
-              {complexityTier === 'ESSENTIALS' && (
-                <details data-testid="clipboard-watch-exports-details" className="pt-1 border-t border-[var(--mr-wb-hairline)]">
-                  <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
-                    Watch Exports (.FIT/.ZWO)
-                  </summary>
-                  <div className="space-y-1 pt-1">
-                    {[{ id: 'fit', label: 'Download .FIT', onClick: handleExportFit }, { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo }].map((item) => (
-                      <button key={item.id} type="button" onClick={() => { item.onClick(); setShowExportMenu(false); }} className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer">
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{item.label}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="clipboard-toggle-shorthand"
+              aria-expanded={showShorthandBox}
+              onClick={() => {
+                setShowShorthandBox((prev) => !prev);
+                setShowExportMenu(false);
+              }}
+              className={`ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 sm:px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                showShorthandBox ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand' : ''
+              }`}
+            >
+              <span className="sm:hidden">Paste</span>
+              <span className="hidden sm:inline">Paste Text</span>
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="clipboard-export-more-btn"
+                aria-expanded={showExportMenu || showMobileActionsSheet}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setShowMobileActionsSheet(true);
+                  } else {
+                    setShowExportMenu((prev) => !prev);
+                  }
+                }}
+                className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 sm:px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>{copiedSheet ? 'Copied Sheet' : 'More'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${showExportMenu ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {showExportMenu && (
+                <div className="hidden md:block absolute right-0 mt-1.5 w-60 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
+                  <div className="space-y-1">
+                    <div className="px-3 pt-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      Sport
+                    </div>
+                    {sportOptions.map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        data-testid={sp.testId}
+                        aria-pressed={clipboardSport === sp.id}
+                        onClick={() => {
+                          handleSelectSport(sp.id);
+                          setShowExportMenu(false);
+                        }}
+                        className={`w-full min-h-[34px] px-3 rounded-full text-left font-semibold inline-flex items-center justify-between gap-2 cursor-pointer ${
+                          clipboardSport === sp.id
+                            ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                            : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        <span>{sp.label}</span>
+                        {clipboardSport === sp.id && <Check className="w-3.5 h-3.5" />}
                       </button>
                     ))}
                   </div>
-                </details>
+                  <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
+                    <button
+                      type="button"
+                      data-testid="clipboard-save-library-btn"
+                      disabled={isSavingLibrary}
+                      onClick={() => {
+                        void handleSaveToLibrary();
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{isSavingLibrary ? 'Saving…' : 'Save to Library'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleCopySheet();
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      {copiedSheet ? (
+                        <Check className="w-3.5 h-3.5 text-[#059669]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Copy Split Sheet</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="clipboard-print-split-sheet-btn"
+                      onClick={() => {
+                        handlePrintPodSheet();
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <ClipboardText className="w-3.5 h-3.5" />
+                      <span>Print Sheet</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="clipboard-share-btn"
+                      onClick={() => {
+                        handleShareWorkout();
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <ShareNetwork className="w-3.5 h-3.5" />
+                      <span>Share Link / PNG</span>
+                    </button>
+                  </div>
+                  <details
+                    data-testid="clipboard-watch-exports-details"
+                    className="pt-1 border-t border-[var(--mr-wb-hairline)]"
+                  >
+                    <summary className="min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] flex items-center justify-between text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer select-none">
+                      <span>Send to Watch</span>
+                    </summary>
+                    <div className="space-y-1 pt-1">
+                      <CalendarWatchPushItems
+                        options={watchPushOptions}
+                        testIdPrefix="clipboard-push"
+                        itemClassName="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                        onAfterClick={() => setShowExportMenu(false)}
+                        onPushResult={(msg) => setAssignFeedback(msg)}
+                      />
+                      {[
+                        { id: 'fit', label: 'Download .FIT', onClick: handleExportFit },
+                        { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo },
+                        ...(clipboardSport === 'Cycling'
+                          ? [{ id: 'erg', label: 'Download .ERG', onClick: handleExportErg }]
+                          : []),
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            item.onClick();
+                            setShowExportMenu(false);
+                          }}
+                          className="w-full min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                </div>
               )}
             </div>
-          )}
+          </div>
         </div>
+
+        {/* Unified Templates Drawer (Quick Presets + Team Workout Library auto-filtered by Event Group / Sport) */}
+        {showWorkoutLibrary && (
+          <div
+            data-testid="clipboard-presets-menu"
+            className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-3"
+          >
+            {groupTechnicalPresets.length > 0 ? (
+              <div className="space-y-1.5">
+                <div className="text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Quick Presets · {audienceChips.find((c) => c.id === audienceMode)?.label || audienceMode}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                  {groupTechnicalPresets.map((preset) => {
+                    const selected = activePresetLabel === preset.title;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setActivePresetLabel(preset.title);
+                          setTechnicalBlocks(
+                            preset.blocks.map((b, idx) => ({
+                              ...b,
+                              id: `tech-blk-${preset.id}-${idx}-${Date.now()}`,
+                            }))
+                          );
+                          setWorkoutTitle(preset.title);
+                          setLocationName(preset.locationName);
+                          setLocationCategory(preset.locationCategory);
+                          setShowWorkoutLibrary(false);
+                        }}
+                        className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer flex items-center justify-between gap-2 ${
+                          selected
+                            ? 'ap-nav-volt-active'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        <span className="truncate">{preset.title}</span>
+                        {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : clipboardSport === 'Running' ? (
+              <div className="space-y-1.5">
+                <div className="text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Quick Presets
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                  {CLIPBOARD_RUNNING_QUICK_PRESETS.map((tpl) => {
+                    const selected = activePresetLabel === tpl.label;
+                    return (
+                      <button
+                        key={tpl.label}
+                        type="button"
+                        aria-pressed={selected}
+                        data-testid={
+                          tpl.label.includes('Off-Track')
+                            ? 'clipboard-offtrack-preset-btn'
+                            : undefined
+                        }
+                        onClick={() => {
+                          setActivePresetLabel(tpl.label);
+                          setShorthandInput(tpl.text);
+                          applyShorthandText(tpl.text);
+                          if (
+                            'presetLocation' in tpl &&
+                            tpl.presetLocation &&
+                            tpl.presetCategory &&
+                            tpl.presetTitle
+                          ) {
+                            setLocationName(tpl.presetLocation);
+                            setLocationCategory(tpl.presetCategory);
+                            setWorkoutTitle(tpl.presetTitle);
+                            setTitleManuallyEdited(true);
+                          }
+                          setShowWorkoutLibrary(false);
+                        }}
+                        className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer flex items-center justify-between gap-2 ${
+                          selected
+                            ? 'ap-nav-volt-active'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        <span className="truncate">{tpl.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                  Team Workout Library ({filteredLibraryTemplates.length})
+                </span>
+                <button
+                  type="button"
+                  disabled={isSavingLibrary}
+                  onClick={() => void handleSaveToLibrary()}
+                  className="mr-action-quiet rounded-full min-h-[36px] sm:min-h-[30px] px-3 text-xs font-semibold ap-text-brand inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isSavingLibrary ? 'Saving…' : 'Save Current'}</span>
+                </button>
+              </div>
+
+              <div className="mr-segmented-control" role="group" aria-label="Filter workout library">
+                {LIBRARY_CATEGORY_CHIPS.filter(
+                  (chip) =>
+                    !isScholasticTrack ||
+                    showMultisportButtons ||
+                    (chip.id !== 'CYCLING' && chip.id !== 'SWIMMING' && chip.id !== 'TRIATHLON')
+                ).map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    aria-pressed={libraryFilter === chip.id}
+                    onClick={() => setLibraryFilter(chip.id)}
+                    className="mr-segmented-btn min-h-[44px] md:min-h-[32px]"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mr-mobile-divider-list md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2">
+                {filteredLibraryTemplates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="py-2.5 md:rounded-xl md:ap-card-inset md:p-3 flex flex-col justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk leading-snug">
+                          {tpl.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark shrink-0">
+                          {tpl.category.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark line-clamp-2">
+                        {tpl.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        {Math.round(tpl.plannedDurationSecs / 60)}m
+                        {complexityTier === 'PRO' ? ` · ~${Math.round(tpl.plannedLoad)} TSS` : ''}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {!tpl.isBuiltin && (
+                          <button
+                            type="button"
+                            data-testid="library-delete-template-btn"
+                            aria-label={`Delete ${tpl.name}`}
+                            disabled={deletingLibraryId === tpl.id}
+                            onClick={() => void handleDeleteLibraryTemplate(tpl.id)}
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 text-ap-muted hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                          >
+                            <Trash className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="library-load-template-btn"
+                          onClick={() => {
+                            handleLoadLibraryTemplate(tpl);
+                            setShowWorkoutLibrary(false);
+                          }}
+                          className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[30px] px-3 py-1 ap-text-brand text-2xs font-semibold cursor-pointer"
+                        >
+                          Load
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Single Compact Row: Event Group Dropdown + Date + Time + Venue Dropdown */}
@@ -1400,40 +1688,6 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               </div>
             )}
 
-            {showQuickPresetsMenu && (
-              <div data-testid="clipboard-presets-menu" className="pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-                {CLIPBOARD_RUNNING_QUICK_PRESETS.map((tpl) => {
-                  const selected = activePresetLabel === tpl.label;
-                  return (
-                    <button
-                      key={tpl.label}
-                      type="button"
-                      aria-pressed={selected}
-                      data-testid={tpl.label.includes('Off-Track') ? 'clipboard-offtrack-preset-btn' : undefined}
-                      onClick={() => {
-                        setActivePresetLabel(tpl.label);
-                        setShorthandInput(tpl.text);
-                        applyShorthandText(tpl.text);
-                        if ('presetLocation' in tpl && tpl.presetLocation && tpl.presetCategory && tpl.presetTitle) {
-                          setLocationName(tpl.presetLocation);
-                          setLocationCategory(tpl.presetCategory);
-                          setWorkoutTitle(tpl.presetTitle);
-                          setTitleManuallyEdited(true);
-                        }
-                        setShowQuickPresetsMenu(false);
-                      }}
-                      className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer flex items-center justify-between gap-2 ${
-                        selected ? 'ap-nav-volt-active' : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
-                      }`}
-                    >
-                      <span className="truncate">{tpl.label}</span>
-                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
             {showShorthandBox && (
               <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-col sm:flex-row gap-2">
                 <input
@@ -1503,11 +1757,12 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       })()}
 
       {/* Event-Group-Adaptive Prescription vs Distance Running Sets */}
-      {prescriptionMode !== 'DISTANCE_PACE' && normalizeCoachEventGroup(audienceMode) ? (
+      {prescriptionMode !== 'DISTANCE_PACE' && selectedEventGroup ? (
         <EventGroupWorkoutBlockEditor
-          group={normalizeCoachEventGroup(audienceMode)!}
+          group={selectedEventGroup}
           mode={prescriptionMode}
           blocks={technicalBlocks}
+          complexityTier={complexityTier}
           onChangeBlocks={setTechnicalBlocks}
           onApplyPresetMeta={(meta) => {
             if (!titleManuallyEdited) setWorkoutTitle(meta.title);
@@ -1531,7 +1786,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               aria-expanded={showManualSetRows}
               onClick={() => setShowManualSetRows((prev) => !prev)}
-              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-2.5 sm:px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="inline-flex sm:hidden ap-btn-secondary rounded-full !min-h-[44px] px-2.5 py-1 text-xs font-semibold items-center gap-1 cursor-pointer"
             >
               <span>{showManualSetRows ? 'Hide Sets' : 'Edit Sets'}</span>
               <ChevronDown
@@ -1550,8 +1805,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           </div>
         </div>
 
-        {showManualSetRows && (
-        <div className="space-y-2">
+        <div className={showManualSetRows ? 'space-y-2' : 'hidden sm:block space-y-2'}>
           {sets.map((row, idx) => (
             <div
               key={row.id}
@@ -1766,7 +2020,6 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             </div>
           ))}
         </div>
-        )}
       </div>
       )}
 
@@ -1836,53 +2089,30 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </details>
       )}
 
-      {/* Primary Action Bar */}
+      {/* Primary Action Bar (2 crisp buttons: Open in Timer & Assign Workout) */}
       <div className="pt-2 sm:pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          {clipboardSport === 'Running' && (
+            <button
+              type="button"
+              data-testid="clipboard-launch-stopwatch-btn"
+              onClick={handleLaunchStopwatch}
+              className="ap-btn-secondary rounded-full flex-1 md:flex-none !min-h-[44px] sm:!min-h-[40px] px-4 py-2 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Timer className="w-4 h-4 ap-text-brand" />
+              <span>Open in Timer</span>
+            </button>
+          )}
+
           <button
             type="button"
             data-testid="clipboard-assign-workout-btn"
             disabled={isAssigning}
             onClick={() => void handleAssignWorkout()}
-            className="ap-btn-primary rounded-full w-full md:w-auto !min-h-[44px] sm:!min-h-[40px] px-5 py-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ap-btn-primary rounded-full flex-1 md:flex-none !min-h-[44px] sm:!min-h-[40px] px-5 py-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Send className="w-4 h-4" weight="bold" />
-            <span className="md:hidden">{isAssigning ? 'Publishing…' : 'Publish Workout'}</span>
-            <span className="hidden md:inline">{isAssigning ? 'Assigning…' : 'Assign Workout'}</span>
-          </button>
-
-          {clipboardSport === 'Running' && (
-            <>
-              <button
-                type="button"
-                data-testid="clipboard-launch-stopwatch-btn"
-                onClick={handleLaunchStopwatch}
-                className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-4 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
-              >
-                <Timer className="w-4 h-4 ap-text-brand" />
-                <span>Launch in Stopwatch</span>
-              </button>
-              <button
-                type="button"
-                data-testid="clipboard-print-split-sheet-btn"
-                onClick={handlePrintPodSheet}
-                className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-3.5 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
-              >
-                <ClipboardText className="w-4 h-4 ap-text-brand" />
-                <span>Print Split Sheet</span>
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            data-testid="clipboard-save-library-btn"
-            disabled={isSavingLibrary}
-            onClick={() => void handleSaveToLibrary()}
-            className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-3.5 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4 ap-text-brand" />
-            <span>{isSavingLibrary ? 'Saving…' : 'Save to Library'}</span>
+            <span>{isAssigning ? 'Assigning…' : 'Assign Workout'}</span>
           </button>
         </div>
 
@@ -1984,143 +2214,102 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </div>
       )}
 
-      {/* Reusable Team Workout Library (Directly Clickable Header) */}
-      <div
-        data-testid="coach-workout-library"
-        className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5"
-      >
-        <button
-          type="button"
-          data-testid="toggle-workout-library-btn"
-          aria-expanded={showWorkoutLibrary}
-          onClick={() => setShowWorkoutLibrary((v) => !v)}
-          className="w-full min-h-[44px] py-1 flex items-center justify-between gap-2 text-left cursor-pointer group"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
-              Team Workout Library ({libraryTemplates.length})
-            </h3>
-          </div>
-          <ChevronDown
-            className={`w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0 transition-transform ${showWorkoutLibrary ? 'rotate-180' : ''}`}
-          />
-        </button>
-
-        {showWorkoutLibrary && (
-          <div className="space-y-2">
-            <div className="mr-segmented-control" role="group" aria-label="Filter workout library">
-              {LIBRARY_CATEGORY_CHIPS.filter(
-                (chip) =>
-                  !isScholasticTrack ||
-                  showMultisportButtons ||
-                  (chip.id !== 'CYCLING' && chip.id !== 'SWIMMING' && chip.id !== 'TRIATHLON')
-              ).map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={libraryFilter === chip.id}
-                  onClick={() => setLibraryFilter(chip.id)}
-                  className="mr-segmented-btn min-h-[44px] md:min-h-[32px]"
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mr-mobile-divider-list md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2">
-              {filteredLibraryTemplates.map((tpl) => (
-                <div
-                  key={tpl.id}
-                  className="py-2.5 md:rounded-xl md:ap-card-inset md:p-3 flex flex-col justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-bold text-ap-ink dark:text-ap-chalk leading-snug">
-                        {tpl.name}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark shrink-0">
-                        {tpl.category.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark line-clamp-2">
-                      {tpl.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                      {Math.round(tpl.plannedDurationSecs / 60)}m
-                      {complexityTier === 'PRO' ? ` · ~${Math.round(tpl.plannedLoad)} TSS` : ''}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {!tpl.isBuiltin && (
-                        <button
-                          type="button"
-                          data-testid="library-delete-template-btn"
-                          aria-label={`Delete ${tpl.name}`}
-                          disabled={deletingLibraryId === tpl.id}
-                          onClick={() => void handleDeleteLibraryTemplate(tpl.id)}
-                          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 text-ap-muted hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-                        >
-                          <Trash className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        data-testid="library-load-template-btn"
-                        onClick={() => handleLoadLibraryTemplate(tpl)}
-                        className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[30px] px-3 py-1 ap-text-brand text-2xs font-semibold cursor-pointer"
-                      >
-                        Load
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
       <MobileBottomSheet
         isOpen={showMobileActionsSheet}
         onClose={() => setShowMobileActionsSheet(false)}
         testId="mobile-clipboard-actions-sheet"
-        title="Workout Tools & Export"
+        title="More Workout Tools"
         subtitle={workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout'}
       >
-        <div className="mr-mobile-divider-list text-sm">
-          {[
-            ...(clipboardSport === 'Running'
-              ? [{ id: 'stopwatch', label: 'Launch in Stopwatch', icon: <Timer className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleLaunchStopwatch }]
-              : []),
-            { id: 'library', label: isSavingLibrary ? 'Saving to Library…' : 'Save to Team Library', icon: <Plus className="w-4 h-4 ap-text-brand shrink-0" />, disabled: isSavingLibrary, onClick: () => void handleSaveToLibrary() },
-            { id: 'copy', label: copiedSheet ? 'Copied Split Sheet' : 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-4 h-4 text-[#059669] shrink-0" /> : <Copy className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleCopySheet },
-            { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handlePrintPodSheet },
-            { id: 'share', label: 'Share Link / PNG', icon: <ShareNetwork className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleShareWorkout },
-            { id: 'fit', label: 'Download .FIT', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportFit },
-            { id: 'zwo', label: 'Download .ZWO', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportZwo },
-            ...(clipboardSport === 'Cycling'
-              ? [{ id: 'erg', label: 'Download .ERG', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportErg }]
-              : []),
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={'disabled' in item ? item.disabled : false}
-              onClick={() => {
-                setShowMobileActionsSheet(false);
-                item.onClick();
-              }}
-              className="mr-mobile-divider-row w-full text-left font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
-            >
-              <span className="inline-flex items-center gap-2.5">
-                {item.icon}
-                <span>{item.label}</span>
-              </span>
-            </button>
-          ))}
+        <div className="space-y-4 text-sm">
+          <div className="space-y-1.5">
+            <div className="text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Sport
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {sportOptions.map((sp) => (
+                <button
+                  key={sp.id}
+                  type="button"
+                  aria-pressed={clipboardSport === sp.id}
+                  onClick={() => {
+                    handleSelectSport(sp.id);
+                    setShowMobileActionsSheet(false);
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                    clipboardSport === sp.id
+                      ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                      : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  <span>{sp.label}</span>
+                  {clipboardSport === sp.id && <Check className="w-3.5 h-3.5" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mr-mobile-divider-list border-t border-[var(--mr-wb-hairline)]">
+            {[
+              { id: 'library', label: isSavingLibrary ? 'Saving to Library…' : 'Save to Team Library', icon: <Plus className="w-4 h-4 ap-text-brand shrink-0" />, disabled: isSavingLibrary, onClick: () => void handleSaveToLibrary() },
+              { id: 'copy', label: copiedSheet ? 'Copied Split Sheet' : 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-4 h-4 text-[#059669] shrink-0" /> : <Copy className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleCopySheet },
+              { id: 'print', label: 'Print Sheet', icon: <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handlePrintPodSheet },
+              { id: 'share', label: 'Share Link / PNG', icon: <ShareNetwork className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleShareWorkout },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                disabled={'disabled' in item ? item.disabled : false}
+                onClick={() => {
+                  setShowMobileActionsSheet(false);
+                  item.onClick();
+                }}
+                className="mr-mobile-divider-row w-full text-left font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  {item.icon}
+                  <span>{item.label}</span>
+                </span>
+              </button>
+            ))}
+
+            <details className="py-1">
+              <summary className="mr-mobile-divider-row w-full text-left font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer select-none">
+                <span>Send to Watch</span>
+              </summary>
+              <div className="pl-2 space-y-0.5 pb-1">
+                <CalendarWatchPushItems
+                  options={watchPushOptions}
+                  testIdPrefix="mobile-clipboard-push"
+                  itemClassName="mr-mobile-divider-row w-full text-left text-sm font-medium text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2.5 cursor-pointer"
+                  onAfterClick={() => setShowMobileActionsSheet(false)}
+                  onPushResult={(msg) => setAssignFeedback(msg)}
+                />
+                {[
+                  { id: 'fit', label: 'Download .FIT', onClick: handleExportFit },
+                  { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo },
+                  ...(clipboardSport === 'Cycling'
+                    ? [{ id: 'erg', label: 'Download .ERG', onClick: handleExportErg }]
+                    : []),
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActionsSheet(false);
+                      item.onClick();
+                    }}
+                    className="mr-mobile-divider-row w-full text-left text-sm font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Download className="w-4 h-4 ap-text-brand shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          </div>
         </div>
       </MobileBottomSheet>
     </section>

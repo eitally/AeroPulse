@@ -1,5 +1,9 @@
 import React from 'react';
-import type { CoachEventGroup, PracticeVenueCategory } from '../../types';
+import type {
+  CoachComplexityTier,
+  CoachEventGroup,
+  PracticeVenueCategory,
+} from '../../types';
 import {
   EVENT_GROUP_QUICK_PRESETS,
   TECHNICAL_EVENT_OPTIONS,
@@ -14,6 +18,7 @@ export interface EventGroupWorkoutBlockEditorProps {
   group: CoachEventGroup;
   mode: Exclude<EventGroupPrescriptionMode, 'DISTANCE_PACE'>;
   blocks: TechnicalWorkoutBlock[];
+  complexityTier?: CoachComplexityTier;
   onChangeBlocks: (nextBlocks: TechnicalWorkoutBlock[]) => void;
   onApplyPresetMeta?: (meta: {
     title: string;
@@ -22,19 +27,11 @@ export interface EventGroupWorkoutBlockEditorProps {
   }) => void;
 }
 
-const MODE_LABEL: Record<Exclude<EventGroupPrescriptionMode, 'DISTANCE_PACE'>, string> = {
-  SPRINT_SPEED: 'Sprints · Speed & Acceleration Prescription',
-  HURDLE_RHYTHM: 'Hurdles · Rhythm, Heights & Cut-Downs',
-  JUMP_APPROACH: 'Jumps · Approach Steps & Takeoff Mechanics',
-  VAULT_SERIES: 'Pole Vault · Pole Weight, Grip & Vault Progression',
-  THROW_SERIES: 'Throws · Implement Weight, Spin & Standing Rounds',
-  MULTI_COMBINED: 'Combined Events · Multi-Discipline Technical Prep',
-};
-
 export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditorProps> = ({
   group,
   mode,
   blocks,
+  complexityTier = 'ESSENTIALS',
   onChangeBlocks,
   onApplyPresetMeta,
 }) => {
@@ -80,13 +77,9 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
       className="space-y-3 pt-2 border-t border-[var(--mr-wb-hairline)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
-          <div className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
-            {MODE_LABEL[mode]}
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
-            Total volume: {totalEfforts} {opts.unitNoun} · ~{Math.round(plannedDurationSecs / 60)}m · ~{plannedLoad} TSS load
-          </div>
+        <div className="text-xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
+          {totalEfforts} {opts.unitNoun} · ~{Math.round(plannedDurationSecs / 60)}m
+          {complexityTier === 'PRO' ? ` · ~${plannedLoad} TSS` : ''}
         </div>
         <button
           type="button"
@@ -95,7 +88,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
           className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add Technical Block</span>
+          <span>Add Block</span>
         </button>
       </div>
 
@@ -156,7 +149,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
               <label className="sm:col-span-4 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Event / Focus</span>
+                <span>Event</span>
                 <select
                   aria-label={`Block ${idx + 1} Event Focus`}
                   value={blk.eventLabel}
@@ -174,7 +167,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-4 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Phase / Drill Progression</span>
+                <span>Drill</span>
                 <select
                   aria-label={`Block ${idx + 1} Phase`}
                   value={blk.phaseOrDrill}
@@ -192,7 +185,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Sets / Groups</span>
+                <span>Sets</span>
                 <input
                   type="number"
                   min={1}
@@ -209,7 +202,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Reps / Attempts</span>
+                <span>Reps</span>
                 <input
                   type="number"
                   min={1}
@@ -228,12 +221,8 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               <label className="sm:col-span-4 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 <span>
                   {mode === 'JUMP_APPROACH' || mode === 'VAULT_SERIES'
-                    ? 'Approach Steps / Bar Target'
-                    : mode === 'HURDLE_RHYTHM'
-                      ? 'Hurdle Count & Spacing'
-                      : mode === 'THROW_SERIES'
-                        ? 'Throws / Round Target'
-                        : 'Zone / Fly Distance'}
+                    ? 'Height'
+                    : 'Target'}
                 </span>
                 <select
                   aria-label={`Block ${idx + 1} Target`}
@@ -254,15 +243,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-5 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>
-                  {mode === 'VAULT_SERIES'
-                    ? 'Pole Spec / Grip Height'
-                    : mode === 'THROW_SERIES'
-                      ? 'Implement Weight'
-                      : mode === 'HURDLE_RHYTHM'
-                        ? 'Hurdle Height'
-                        : 'Speed / Technical Cue'}
-                </span>
+                <span>Spec</span>
                 <select
                   aria-label={`Block ${idx + 1} Spec`}
                   value={blk.intensityOrSpec}
@@ -282,7 +263,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-3 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Recovery</span>
+                <span>Rest</span>
                 <select
                   aria-label={`Block ${idx + 1} Recovery`}
                   value={blk.recoveryLabel}
@@ -302,7 +283,7 @@ export const EventGroupWorkoutBlockEditor: React.FC<EventGroupWorkoutBlockEditor
               </label>
 
               <label className="sm:col-span-12 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Coaching Cue (optional)</span>
+                <span>Cue</span>
                 <input
                   type="text"
                   aria-label={`Block ${idx + 1} Coaching Cue`}

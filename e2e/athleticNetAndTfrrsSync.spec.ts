@@ -124,7 +124,7 @@ test.describe('Athletic.net & TFRRS Team Sync + Safe-Sport Clean-Room Parent Hub
     await expect(page.getByTestId('coach-compact-header')).toHaveCount(0);
     if (isMobile) {
       await expect(page.getByTestId('coach-today-time-practice-btn')).toBeVisible();
-      await page.getByRole('button', { name: /\+ Roll Call \/ Alert/i }).click();
+      await page.getByTestId('quick-ops-roll-call-btn').click();
     } else {
       await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
       await page.getByTestId('quick-ops-roll-call-btn').click();

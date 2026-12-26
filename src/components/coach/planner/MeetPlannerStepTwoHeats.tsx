@@ -31,7 +31,6 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardPaste,
-  Timer,
   Upload,
   Users,
 } from '../../icons/PhosphorIcons';
@@ -78,8 +77,6 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
   allowedEventGroups,
   injuredMemberIds,
   initialShowVisualOval = false,
-  onLaunchEventStopwatch,
-  onDelegateEventTimer,
   onBackToStepOne,
   onGoToStepThree,
 }) => {
@@ -291,42 +288,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
 
   return (
     <div data-testid="meet-planner-step2" className="space-y-4">
-      {/* Companion Clarity Banner + Step 2 Navigation */}
-      <div className="rounded-xl liquid-glass p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0 flex-1">
-          <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            {sportMode === 'CROSS_COUNTRY'
-              ? 'Race Sheets & Starting Boxes'
-              : 'Heats, Lanes & Field Flights'}
-          </h3>
-          <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-2xl">
-            Optional: paste a heat sheet from your timing app, or auto-seed a simple home dual.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="step2-back-roster-btn"
-            onClick={onBackToStepOne}
-            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back: Roster</span>
-          </button>
-          <button
-            type="button"
-            data-testid="step2-next-publish-btn"
-            onClick={onGoToStepThree}
-            className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>Next: Review &amp; Publish</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Mode & Action Toolbar */}
+      {/* Mode & Action Toolbar (with inline Next: Publish) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="mr-pill-group">
@@ -334,15 +296,12 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               type="button"
               data-testid="meet-authority-external"
               aria-pressed={!isHomeMeet}
-              onClick={() => {
-                onChangeSeedingAuthority('EXTERNAL_MEET');
-                setShowPasteImporter(true);
-              }}
+              onClick={() => onChangeSeedingAuthority('EXTERNAL_MEET')}
               className={`mr-pill-btn min-h-[44px] sm:min-h-[32px] px-3.5 cursor-pointer ${
                 !isHomeMeet ? 'is-active' : ''
               }`}
             >
-              Away / Invite (Host Seeds)
+              Host Seeds
             </button>
             <button
               type="button"
@@ -353,7 +312,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 isHomeMeet ? 'is-active' : ''
               }`}
             >
-              Home / Dual (Auto-Seed)
+              Auto-Seed
             </button>
           </div>
 
@@ -395,9 +354,27 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                   : 'ap-btn-secondary'
               }`}
             >
-              {showVisualOval ? 'Hide Visual 400m Oval' : 'Visual 400m Oval'}
+              {showVisualOval ? 'Hide Track Map' : 'Track Map'}
             </button>
           )}
+          <button
+            type="button"
+            data-testid="step2-back-roster-btn"
+            onClick={onBackToStepOne}
+            className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Roster</span>
+          </button>
+          <button
+            type="button"
+            data-testid="step2-next-publish-btn"
+            onClick={onGoToStepThree}
+            className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[34px] px-4 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>Next: Publish</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
@@ -436,14 +413,9 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
           className="rounded-2xl liquid-glass p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
-                Paste or Upload Canonical Heat Sheet (Hy-Tek, AthleticLIVE, FinishLynx .evt)
-              </h4>
-              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                Works for both Away invites and Home meets seeded in 3rd-party software. Any spelling mismatch, walk-on, or JV/Varsity swap is flagged immediately below.
-              </p>
-            </div>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
+              Import Heat Sheet (.evt / .txt / Paste)
+            </h4>
             <label className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
               <Upload className="w-3.5 h-3.5" />
               <span>Upload .evt / .txt</span>
@@ -521,7 +493,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Division / Race Changes Detected ({reconciliation.divisionMoves.length})</span>
+                    <span>Division Changes ({reconciliation.divisionMoves.length})</span>
                   </div>
                   {reconciliation.divisionMoves.map((mv, idx) => (
                     <div
@@ -547,7 +519,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Needs Review — Unmatched / Spelling / Walk-On ({visibleUnmatched.length})</span>
+                    <span>Unmatched Names ({visibleUnmatched.length})</span>
                   </div>
                   <div className="space-y-1.5 max-h-48 overflow-y-auto">
                     {visibleUnmatched.slice(0, 20).map((item) => (
@@ -625,7 +597,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                   className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-1.5 text-xs"
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                    Entered in Step 1, Not Found on Pasted Sheet ({reconciliation.missingEnteredEntries.length})
+                    Missing from Sheet ({reconciliation.missingEnteredEntries.length})
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {reconciliation.missingEnteredEntries.slice(0, 12).map((miss) => (
@@ -694,58 +666,15 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {isHomeMeet && !isFieldEvent && (
-                  <button
-                    type="button"
-                    onClick={() => setHostSlowToFast((v) => !v)}
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 font-mono text-2xs font-bold cursor-pointer"
-                  >
-                    Order: {hostSlowToFast ? 'Slow → Fast' : 'Fast → Slow'}
-                  </button>
-                )}
-                {onLaunchEventStopwatch && selectedEventEntries.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onLaunchEventStopwatch({
-                        meetTitle: meet.title,
-                        meetDate: meet.date,
-                        eventCode: effectiveEventCode,
-                        runners: selectedEventEntries.map((r) => ({
-                          membershipId: r.athleteId,
-                          athleteName: r.athleteName,
-                          laneOrHip: r.officialLaneOrHip,
-                        })),
-                      })
-                    }
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Timer className="w-3.5 h-3.5" />
-                    <span>Time Event</span>
-                  </button>
-                )}
-                {onDelegateEventTimer && selectedEventEntries.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onDelegateEventTimer({
-                        meetTitle: meet.title,
-                        meetDate: meet.date,
-                        eventCode: effectiveEventCode,
-                        runners: selectedEventEntries.map((r) => ({
-                          membershipId: r.athleteId,
-                          athleteName: r.athleteName,
-                          hipOrLane: r.officialLaneOrHip,
-                        })),
-                      })
-                    }
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold cursor-pointer"
-                  >
-                    Delegate Timer
-                  </button>
-                )}
-              </div>
+              {isHomeMeet && !isFieldEvent && (
+                <button
+                  type="button"
+                  onClick={() => setHostSlowToFast((v) => !v)}
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 font-mono text-2xs font-bold cursor-pointer"
+                >
+                  Order: {hostSlowToFast ? 'Slow → Fast' : 'Fast → Slow'}
+                </button>
+              )}
             </div>
 
             {/* Home Auto-Seed Preview (when in Home/Dual mode) */}

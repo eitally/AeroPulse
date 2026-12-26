@@ -206,9 +206,33 @@ describe('MEE-30: Single-Accent School Identity, Fuzzy Matching, Scoping, Bespok
     );
     expect(logisticsHtml).toContain('data-testid="bus-mode-none"');
     expect(logisticsHtml).toContain('data-testid="bus-mode-to_meet_only"');
-    expect(logisticsHtml).toContain('data-testid="coach-rsvp-bus-m1"');
-    // Pre-meet photo album inputs must NOT appear before meet date
+    // Bus & Attendance roster is collapsed by default behind the 1-line summary bar
+    expect(logisticsHtml).toContain('data-testid="coach-bus-rsvp-roster"');
+    expect(logisticsHtml).toContain('data-testid="coach-bus-rsvp-expand-btn"');
+    expect(logisticsHtml).toContain('Print Bus + ICE Sheet');
+    // Pre-meet photo album inputs must NOT appear in Step 3 logistics
     expect(logisticsHtml).not.toContain('Post-Meet Photo Album');
+    // No raw developer URL paths in visible labels
+    expect(logisticsHtml).not.toContain('/meet/:slug');
+    expect(logisticsHtml).not.toContain('/field-pass/:code');
+
+    // Host tools live inside MEET_DAY_HOST mode cleanly
+    const hostToolsHtml = renderToStaticMarkup(
+      React.createElement(CoachMeetLogisticsPanel, {
+        mode: 'MEET_DAY_HOST',
+        isHomeMeet: true,
+        meet,
+        todayIso: '2026-12-04',
+        rsvps: [],
+        memberships: [],
+        photoOptOutAthleteNames: [],
+        onSaveMeetEvent: async () => undefined,
+      })
+    );
+    expect(hostToolsHtml).toContain('data-testid="coach-stadium-weather-controls"');
+    expect(hostToolsHtml).toContain('data-testid="coach-publish-universal-meet-btn"');
+    expect(hostToolsHtml).not.toContain('/meet/:slug');
+    expect(hostToolsHtml).not.toContain('/field-pass/:code');
 
     const reportHtml = renderToStaticMarkup(
       React.createElement(CoachMeetReportView, {

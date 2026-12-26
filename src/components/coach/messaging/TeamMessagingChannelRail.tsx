@@ -140,7 +140,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       },
       {
         id: 'DIRECT_TRANSPARENT',
-        label: 'Direct (SafeSport CC)',
+        label: 'Direct 1:1',
         hint: '1:1 with automatic Parent & Coach CC',
         testId: 'msg-channel-direct',
         show: true,
@@ -251,26 +251,74 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
           </div>
         )}
 
-        {activeScope === 'DIRECT_TRANSPARENT' && showDirectAthleteSelect && (
-          <select
-            aria-label="Select Athlete for SafeSport Thread"
-            data-testid="msg-direct-athlete-select"
-            value={resolvedDirectAthlete?.membershipId || ''}
-            onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
-            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-full flex-1 sm:flex-initial"
+        {activeScope === 'PARENTS_ONLY' && (
+          <span
+            data-testid="msg-parents-only-banner"
+            title="Parents and staff only; hidden from athletes"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F6F3EC] dark:bg-[#242826] text-2xs font-semibold text-[#57544D] dark:text-[#A39E93] shrink-0"
           >
-            {(isStaff
-              ? athleteMembers
-              : athleteMembers.filter((m) =>
-                  (activeTeam.myLinkedChildMembershipIds || []).includes(m.membershipId)
-                )
-            ).map((m) => (
-              <option key={m.membershipId} value={m.membershipId}>
-                {m.invitedName}
-                {m.parentGuardianEmail ? ' (Guardian CC)' : ''}
-              </option>
-            ))}
-          </select>
+            <Users className="w-3 h-3 text-[#B83A24] dark:text-[#F07A65] shrink-0" />
+            <span>Parents &amp; Staff only</span>
+          </span>
+        )}
+
+        {activeScope === 'DIRECT_TRANSPARENT' && showDirectAthleteSelect && (() => {
+          const selectableAthletes = isStaff
+            ? athleteMembers
+            : athleteMembers.filter((m) =>
+                (activeTeam.myLinkedChildMembershipIds || []).includes(m.membershipId)
+              );
+          const recentThreadIds = new Set(directThreads.map((t) => t.membershipId));
+          const otherAthletes = selectableAthletes.filter(
+            (m) => !recentThreadIds.has(m.membershipId)
+          );
+          return (
+            <select
+              aria-label="Select Athlete for SafeSport Thread"
+              data-testid="msg-direct-athlete-select"
+              value={resolvedDirectAthlete?.membershipId || ''}
+              onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
+              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-full flex-1 sm:flex-initial"
+            >
+              {isStaff && directThreads.length > 0 ? (
+                <>
+                  <optgroup label="Recent Threads">
+                    {directThreads.map((thr) => (
+                      <option key={`recent-${thr.membershipId}`} value={thr.membershipId}>
+                        {thr.athleteName} ({thr.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                  {otherAthletes.length > 0 && (
+                    <optgroup label="All Athletes">
+                      {otherAthletes.map((m) => (
+                        <option key={m.membershipId} value={m.membershipId}>
+                          {m.invitedName}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </>
+              ) : (
+                selectableAthletes.map((m) => (
+                  <option key={m.membershipId} value={m.membershipId}>
+                    {m.invitedName}
+                  </option>
+                ))
+              )}
+            </select>
+          );
+        })()}
+
+        {activeScope === 'DIRECT_TRANSPARENT' && (
+          <span
+            data-testid="msg-safesport-cc-banner"
+            title="SafeSport CC: Coach & Parent/Guardian included"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E7F3EC] dark:bg-[#1E4D36]/30 text-[#1E4D36] dark:text-[#86EFAC] text-2xs font-semibold shrink-0"
+          >
+            <Lock className="w-3 h-3 shrink-0" />
+            <span>Parent CC</span>
+          </span>
         )}
 
         {/* Structured Audience Dropdown Popover (kept in DOM with hidden when closed for SSR checks) */}
@@ -325,24 +373,12 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
         </div>
       </div>
 
-      {/* Quiet inline scope notices & sub-group composer */}
-      {activeScope === 'PARENTS_ONLY' && (
-        <div
-          data-testid="msg-parents-only-banner"
-          className="px-4 py-1.5 bg-[#F6F3EC] dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] text-2xs text-[#57544D] dark:text-[#A39E93] flex items-center gap-1.5"
-        >
-          <Users className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#F07A65] shrink-0" />
-          <span className="truncate">
-            Parents &amp; Staff only — athletes cannot view this channel.
-          </span>
-        </div>
-      )}
-
+      {/* Sub-group composer */}
       {activeScope === 'CUSTOM_SUBGROUP' && (subgroups.length === 0 || subgroupComposerOpen) && (
         <div className="px-4 py-2 bg-[#F6F3EC] dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] text-xs space-y-2">
           {subgroups.length === 0 && !subgroupComposerOpen && (
             <p className="text-2xs text-[#57544D] dark:text-[#A39E93]">
-              No sub-groups yet — tap New to create one (e.g. Travel Bus #1, Carpool).
+              No sub-groups yet. Tap New to create one (e.g. Travel Bus #1, Carpool).
             </p>
           )}
           {subgroupComposerOpen && (
@@ -359,35 +395,6 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
               onCancel={() => setSubgroupComposerOpen(false)}
               onError={(msg) => setStatusError(msg)}
             />
-          )}
-        </div>
-      )}
-
-      {activeScope === 'DIRECT_TRANSPARENT' && (
-        <div
-          data-testid="msg-safesport-cc-banner"
-          className="px-4 py-1.5 bg-[#E7F3EC]/70 dark:bg-[#1E4D36]/20 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-2xs"
-        >
-          <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC] inline-flex items-center gap-1.5 min-w-0 truncate">
-            <Lock className="w-3 h-3 shrink-0" />
-            <span className="truncate">
-              SafeSport CC: Coach &amp; Parent/Guardian included
-            </span>
-          </span>
-          {isStaff && directThreads.length > 0 && (
-            <select
-              data-testid="msg-active-threads-inbox"
-              aria-label="Recent SafeSport direct threads"
-              value={resolvedDirectAthlete?.membershipId || ''}
-              onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-medium text-[#121413] dark:text-[#F6F3EC] max-w-[200px] truncate"
-            >
-              {directThreads.map((thr) => (
-                <option key={thr.membershipId} value={thr.membershipId}>
-                  {thr.athleteName} ({thr.count})
-                </option>
-              ))}
-            </select>
           )}
         </div>
       )}

@@ -139,7 +139,9 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
     expect(deskHtml).toContain('data-testid="coach-open-external-sync-btn"');
     expect(deskHtml).toContain('data-testid="coach-open-wizard-btn"');
     expect(deskHtml).toContain('data-testid="coach-open-district-ad-btn"');
-    expect(deskHtml).toContain('data-testid="coach-open-guide-btn"');
+    // Duplicate guide, personal settings, and team admin rows removed from Desk (live in Account Menu / top nav)
+    expect(deskHtml).not.toContain('data-testid="coach-open-guide-btn"');
+    expect(deskHtml).not.toContain('data-testid="coach-desk-open-team-admin-btn"');
   });
 
   it('collapses CoachClipboard library by default across viewports and hides multisport library chips on Track/XC squads', () => {
@@ -358,7 +360,9 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
         initialScope: 'DIRECT_TRANSPARENT',
       })
     );
-    expect(coachDrawerHtml).toContain('data-testid="msg-active-threads-inbox"');
+    expect(coachDrawerHtml).toContain('data-testid="msg-direct-athlete-select"');
+    expect(coachDrawerHtml).toContain('Recent Threads');
+    expect(coachDrawerHtml).not.toContain('data-testid="msg-active-threads-inbox"');
     expect(coachDrawerHtml).toContain('Linked Child Chloe');
 
     const headerHtml = renderToStaticMarkup(

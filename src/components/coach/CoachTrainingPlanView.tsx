@@ -18,7 +18,6 @@ import type {
 import type { PlannedEventBatchItem } from '../GoalsView';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
-import { Calendar } from '../icons/PhosphorIcons';
 
 const CalendarView = lazyWithRetry(
   () => import('../CalendarView').then((m) => ({ default: m.CalendarView })),
@@ -161,16 +160,8 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
 
   return (
     <div data-testid="coach-training-plan-view" className="space-y-3">
-      {/* Compact Header Row: Title + Group Dropdown (Feed & + Schedule live in CalendarView toolbar below — zero duplicates) */}
-      <div className="px-0.5 py-1 flex flex-wrap items-center gap-2.5">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-ap-clay dark:text-ap-volt shrink-0" />
-          <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-            Training Plan
-          </h2>
-        </div>
-
-        {activeTeam && activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
+      {activeTeam && activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
+        <div className="px-0.5 flex items-center justify-end sm:justify-start">
           <select
             data-testid="calendar-group-filter-select"
             aria-label="Filter training plan by event group"
@@ -184,8 +175,8 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
               </option>
             ))}
           </select>
-        )}
-      </div>
+        </div>
+      )}
 
       {teamPlanError && (
         <div

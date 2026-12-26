@@ -46,7 +46,7 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
           id={headingId}
           className="text-sm sm:text-base font-bold tracking-tight text-[#121413] dark:text-[#F6F3EC] truncate"
         >
-          {activeTeam.brand.shortName || activeTeam.brand.name} · Comms Hub
+          {activeTeam.brand.shortName || activeTeam.brand.name} Messages
         </h2>
       </div>
 
@@ -84,52 +84,69 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
       </div>
     </div>
 
-    <div className="shrink-0 px-4 py-2 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] overflow-x-auto no-scrollbar">
+    <div className="shrink-0 px-4 py-1.5 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
       <div
         role="tablist"
-        aria-label="Comms Hub Sections"
-        className="mr-pill-group"
+        aria-label="Team Message Sections"
+        className="flex items-center justify-between gap-2 w-full"
       >
-        {(
-          [
-            {
-              id: 'CHAT' as const,
-              label: 'Chat',
-              count: (activeTeam.teamMessages || []).length,
-              testId: 'comms-tab-chat',
-            },
-            {
-              id: 'ANNOUNCEMENTS' as const,
-              label: 'Announcements',
-              count: (activeTeam.announcements || []).length,
-              testId: 'comms-tab-announcements',
-            },
-            {
-              id: 'WORKOUT_NOTES' as const,
-              label: 'Workout Notes',
-              count: (activeTeam.workoutComments || []).length,
-              testId: 'comms-tab-workout-notes',
-            },
-          ] as const
-        ).map((tab) => {
-          const active = commsTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              data-testid={tab.testId}
-              aria-selected={active}
-              onClick={() => onSelectTab(tab.id)}
-              className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[34px] px-3.5"
-            >
-              <span>{tab.label}</span>
-              <span className="text-2xs font-mono tabular-nums opacity-65">
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+        <div className="mr-pill-group">
+          {(
+            [
+              {
+                id: 'CHAT' as const,
+                label: 'Chat',
+                count: (activeTeam.teamMessages || []).length,
+                testId: 'comms-tab-chat',
+              },
+              {
+                id: 'ANNOUNCEMENTS' as const,
+                label: 'Announcements',
+                count: (activeTeam.announcements || []).length,
+                testId: 'comms-tab-announcements',
+              },
+            ] as const
+          ).map((tab) => {
+            const active = commsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                data-testid={tab.testId}
+                aria-selected={active}
+                onClick={() => onSelectTab(tab.id)}
+                className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[34px] px-3.5"
+              >
+                <span>{tab.label}</span>
+                <span className="text-2xs font-mono tabular-nums opacity-65">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          role="tab"
+          data-testid="comms-tab-workout-notes"
+          aria-label="Workout Notes"
+          aria-selected={commsTab === 'WORKOUT_NOTES'}
+          onClick={() => onSelectTab('WORKOUT_NOTES')}
+          className={`shrink-0 rounded-full min-h-[44px] sm:min-h-[32px] px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+            commsTab === 'WORKOUT_NOTES'
+              ? 'bg-[var(--mr-wb-inset)] text-[#121413] dark:text-[#F6F3EC]'
+              : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+          }`}
+        >
+          <span>Notes</span>
+          {(activeTeam.workoutComments || []).length > 0 && (
+            <span className="text-2xs font-mono tabular-nums opacity-65">
+              {(activeTeam.workoutComments || []).length}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   </>
@@ -159,11 +176,14 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
   onToggleDevicePush,
 }) => {
   const [dismissed, setDismissed] = useState(false);
+  const [toggledInSession, setToggledInSession] = useState(false);
   const isNative = isNativeCapacitorApp();
   const nativeChannelLabel = getNativePlatform() === 'android' ? 'FCM' : 'APNs';
   const showIosWebHint = !isNative && iosStandaloneNeeded;
 
-  if (dismissed && !pushEnabled && !pushNotice) return null;
+  // Hide persistent push bar once push is already enabled on open, or once dismissed
+  if (dismissed) return null;
+  if (pushEnabled && !toggledInSession && !pushNotice) return null;
 
   const summaryText = pushNotice
     ? pushNotice
@@ -172,8 +192,8 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
       : pushEnabled
         ? 'Device push active'
         : showIosWebHint
-          ? 'Email fallback · Add to Home Screen for push'
-          : 'Email fallback active';
+          ? 'Add to Home Screen for push alerts'
+          : 'Turn on device push alerts';
 
   return (
     <div className="shrink-0 min-h-[40px] px-4 py-1 bg-[#EDE9DF]/55 dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
@@ -200,6 +220,7 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
             type="button"
             disabled={pushLoading}
             data-testid="send-test-push-btn"
+            title="Send test push notification"
             onClick={onSendTestPush}
             className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-2.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
@@ -211,7 +232,10 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
           disabled={pushLoading}
           data-testid="toggle-device-push-btn"
           aria-pressed={pushEnabled}
-          onClick={onToggleDevicePush}
+          onClick={() => {
+            setToggledInSession(true);
+            onToggleDevicePush();
+          }}
           className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
             pushEnabled
               ? 'ap-status-prime'
@@ -226,16 +250,14 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
                 : 'Enable push'}
           </span>
         </button>
-        {!pushEnabled && (
-          <button
-            type="button"
-            aria-label="Dismiss push alert notice"
-            onClick={() => setDismissed(true)}
-            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] text-[#57544D] dark:text-[#A39E93] inline-flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Dismiss push alert notice"
+          onClick={() => setDismissed(true)}
+          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] text-[#57544D] dark:text-[#A39E93] inline-flex items-center justify-center cursor-pointer"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ClipboardText,
   ExternalLink,
   Trophy,
@@ -19,6 +20,9 @@ import type {
 
 export interface CoachMeetReportViewProps {
   meet: ScheduledMeetItem | null;
+  meets?: ScheduledMeetItem[];
+  onSelectMeet?: (meetId: string) => void;
+  onOpenMobileSwitch?: () => void;
   activeTeam: TeamSummaryWithRole | null;
   connectedAthletes: ConnectedAthleteRecord[];
   photoOptOutAthleteNames: string[];
@@ -78,6 +82,9 @@ export function mergeOfficialAndHandTimedRows(rawRows: MeetReportRow[]): MeetRep
 
 export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
   meet,
+  meets,
+  onSelectMeet,
+  onOpenMobileSwitch,
   activeTeam,
   connectedAthletes,
   photoOptOutAthleteNames,
@@ -91,6 +98,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
   const [albumVisibility, setAlbumVisibility] = useState<'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB'>(
     meet?.curatedAlbumLinks?.[0]?.visibility || 'TEAM_AND_FAMILIES_ONLY'
   );
+  const [photoOptOutAttested, setPhotoOptOutAttested] = useState(false);
   const [albumSavedNotice, setAlbumSavedNotice] = useState<string | null>(null);
 
   const groupedResults = useMemo(() => {
@@ -207,7 +215,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
           markDisplay: race.displayFatTime,
           sortValue: markSecs,
           isOfficialFat: isOfficial,
-          timingLabel: isOfficial ? `Official (${race.platform})` : 'Unofficial (Hand-Timed)',
+          timingLabel: isOfficial ? 'FAT' : 'Hand',
           detailText: splitsText,
           ...(isPr ? { isPr: true } : {}),
         });
@@ -267,7 +275,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
         markDisplay,
         sortValue: bestMeters > 0 ? -bestMeters : 9999,
         isOfficialFat: true,
-        timingLabel: log.isWindAidedBest ? 'Wind-Aided' : 'Field Mark',
+        timingLabel: log.isWindAidedBest ? 'Wind-Aided' : '',
         detailText: attemptSeries ? `Series: ${attemptSeries}` : '',
         ...(isPr ? { isPr: true } : {}),
       });
@@ -330,6 +338,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
       ...(meet.coachAreaSignOffs ? { coachAreaSignOffs: meet.coachAreaSignOffs } : {}),
       visibilityScope: meet.visibilityScope || 'PUBLIC_HUB',
       curatedAlbumLinks: nextLinks,
+      ...(photoOptOutAttested ? { photoOptOutAttested: true } : {}),
     });
     setAlbumSavedNotice('Saved post-meet photo album link.');
     setAlbumOpen(false);
@@ -346,14 +355,57 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
   return (
     <div data-testid="coach-meet-report-view" className="space-y-4">
       <section className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
-          <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
-            Meet Report · {meet.title}
-          </h2>
-          <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset">
-            {formatMeetShortDate(meet.date)}
-          </span>
+        <div className="flex items-center justify-between gap-2.5">
+          {/* Desktop (md+) header with Meet <select> switcher when multiple meets exist */}
+          <div className="hidden md:flex flex-wrap items-center gap-2.5 min-w-0">
+            <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
+            {meets && meets.length > 1 && onSelectMeet ? (
+              <select
+                aria-label="Select meet report"
+                data-testid="meet-report-meet-select"
+                value={meet.id}
+                onChange={(e) => onSelectMeet(e.target.value)}
+                className="min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-base font-extrabold text-ap-ink dark:text-ap-chalk max-w-full cursor-pointer"
+              >
+                {meets.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title} · {formatMeetShortDate(m.date)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+                  Meet Report · {meet.title}
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset">
+                  {formatMeetShortDate(meet.date)}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Mobile (< md) single unified Meet Report header */}
+          <div className="md:hidden min-w-0 flex-1">
+            <h2 className="text-base font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
+              {meet.title}
+            </h2>
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+              Meet Report · {formatMeetShortDate(meet.date)}
+            </div>
+          </div>
+
+          {onOpenMobileSwitch && (
+            <button
+              type="button"
+              data-testid="mobile-meets-tools-btn"
+              onClick={onOpenMobileSwitch}
+              className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+            >
+              <span>Switch</span>
+              <ChevronDown className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -364,7 +416,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               onClick={() => onOpenImportOfficialResults(meet)}
               className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer"
             >
-              Import Official Results (Athletic.net)
+              Import Official
             </button>
           )}
           <button
@@ -373,7 +425,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
             className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardText className="w-3.5 h-3.5" />
-            <span>Print Report</span>
+            <span>Print</span>
           </button>
           {onSaveMeetEvent && (
             <button
@@ -382,7 +434,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               onClick={() => setAlbumOpen((v) => !v)}
               className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-semibold cursor-pointer"
             >
-              {meet.curatedAlbumLinks?.length ? 'Edit Post-Meet Photos' : '+ Add Post-Meet Photos'}
+              Photos
             </button>
           )}
           {meet.curatedAlbumLinks?.map((alb) => (
@@ -445,13 +497,27 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               <div
                 role="alert"
                 data-testid="event-photo-optout-warning"
-                className="rounded-xl px-3 py-2 font-semibold ap-status-caution flex items-start gap-2"
+                className="rounded-xl px-3 py-2 font-semibold ap-status-caution space-y-2"
               >
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>
-                  FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep album on
-                  Team &amp; Families or exclude those athletes before publishing.
-                </span>
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep album on
+                    Team &amp; Families or exclude those athletes before publishing.
+                  </span>
+                </div>
+                <label className="flex items-start gap-2 cursor-pointer text-2xs font-medium pl-6">
+                  <input
+                    type="checkbox"
+                    data-testid="event-photo-optout-attest-checkbox"
+                    checked={photoOptOutAttested}
+                    onChange={(e) => setPhotoOptOutAttested(e.target.checked)}
+                    className="mt-0.5 rounded"
+                  />
+                  <span>
+                    I attest that the opted-out student(s) listed above are excluded from this public photo album.
+                  </span>
+                </label>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -480,8 +546,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
             No Results Recorded for {meet.title} Yet
           </div>
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
-            Time races or record field attempts on Meet Day (unofficial hand-timed) or import official
-            results from Athletic.net after the meet — everything appears here automatically.
+            Time races or record field attempts on Meet Day, or import official results from Athletic.net after the meet.
           </p>
         </section>
       ) : (
@@ -522,15 +587,17 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                         PR
                       </span>
                     )}
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-2xs font-bold ${
-                        r.isOfficialFat
-                          ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
-                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {r.timingLabel}
-                    </span>
+                    {r.timingLabel && (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-2xs font-bold ${
+                          r.isOfficialFat
+                            ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                            : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {r.timingLabel}
+                      </span>
+                    )}
                     {r.detailText && (
                       <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
                         {r.detailText}
@@ -542,9 +609,9 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                         className="w-full pl-9 text-xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-1.5"
                       >
                         <span className="px-2 py-0.5 rounded-full ap-card-inset text-2xs font-bold text-ap-ink dark:text-ap-chalk">
-                          Coach Hand-Timed Splits (Unofficial)
+                          Splits:
                         </span>
-                        <span>{r.augmentedHandSplitsText}</span>
+                        <span>{r.augmentedHandSplitsText.replace(/^Splits:\s*/i, '')}</span>
                       </span>
                     )}
                   </div>

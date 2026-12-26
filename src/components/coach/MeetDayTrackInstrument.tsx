@@ -344,8 +344,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   : `${item.eventCode} · ${item.divisionLabel}`}
               </div>
               <div className="text-2xs sm:text-xs leading-snug text-ap-muted dark:text-ap-muted-dark truncate">
-                {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
-                runner{item.athletes.length === 1 ? '' : 's'}
+                {effectiveIsPractice
+                  ? `${item.eventLabel} · ${item.heatOrFlightLabel}`
+                  : `${item.heatOrFlightLabel} · ${item.scheduledTimeLabel} · ${item.athletes.length} runner${item.athletes.length === 1 ? '' : 's'}`}
               </div>
             </div>
           </div>
@@ -676,10 +677,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 S/F
               </text>
 
-              {/* Infield Center Identity & Live Status */}
+              {/* Infield Center Identity */}
               <text
                 x={trackCenterX}
-                y="69"
+                y="76"
                 textAnchor="middle"
                 fill="rgba(246,243,236,0.45)"
                 fontSize="11"
@@ -687,20 +688,6 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 letterSpacing="3"
               >
                 {schoolMonogram} · 400M
-              </text>
-              <text
-                x={trackCenterX}
-                y="84"
-                textAnchor="middle"
-                fill="rgba(246,243,236,0.8)"
-                fontSize="9.5"
-                fontFamily="monospace"
-              >
-                {replayMs !== null
-                  ? 'REPLAY SCRUB'
-                  : running
-                    ? 'LIVE LAP TRACKING'
-                    : 'READY ON MARKS'}
               </text>
 
               {/* Live Runner Dots */}
@@ -926,48 +913,49 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           </div>
         </div>
 
-        {/* Rolling MeetReady Split Tape Strip (hidden on mobile until clock runs or first pin drops) */}
+        {/* Sleek MeetReady Finish Tape Strip */}
         <div
           data-testid="meet-day-finish-tape"
-          className={`pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-1.5 ${
+          className={`pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5 ${
             tapePins.length === 0 && elapsedMs === 0 ? 'hidden md:block' : ''
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-            <span className="uppercase tracking-wider font-bold">Finish Tape · Split Spacing</span>
-            <span>
-              {tapePins.length > 0 ? (
-                `${tapePins.length} runner${tapePins.length === 1 ? '' : 's'} pinned`
-              ) : (
-                <>
-                  <span className="sm:hidden">Tap a lane to split</span>
-                  <span className="hidden sm:inline">Tap any lane below to drop a split pin</span>
-                </>
-              )}
-            </span>
-          </div>
-          {tapePins.length > 0 && (
-            <div
-              className="relative h-12 border-y border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.04] rounded-md overflow-hidden"
-            >
-              {tapePins.map((p) => {
-                const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
-                return (
-                  <div
-                    key={p.id}
-                    style={{ left: `${leftPct.toFixed(1)}%` }}
-                    className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent,#B83A24)]"
-                  >
-                    <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-ap-ink dark:text-[#F7F5F0]">
-                      {p.firstName}
-                    </span>
-                    <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      {formatTrackSplitTime(p.secs)}
-                    </span>
-                  </div>
-                );
-              })}
+          {tapePins.length === 0 ? (
+            <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+              <span className="uppercase tracking-wider font-bold">Finish Tape</span>
+              <div className="flex-1 h-1.5 rounded-full bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.06]" />
+              <span className="tabular-nums">0 pinned</span>
             </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                <span className="uppercase tracking-wider font-bold">Finish Tape</span>
+                <span className="tabular-nums">
+                  {tapePins.length} pinned
+                </span>
+              </div>
+              <div
+                className="relative h-12 border-y border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.04] rounded-md overflow-hidden"
+              >
+                {tapePins.map((p) => {
+                  const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
+                  return (
+                    <div
+                      key={p.id}
+                      style={{ left: `${leftPct.toFixed(1)}%` }}
+                      className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent,#B83A24)]"
+                    >
+                      <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-ap-ink dark:text-[#F7F5F0]">
+                        {p.firstName}
+                      </span>
+                      <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                        {formatTrackSplitTime(p.secs)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
           {(tapePins.length > 0 || (!running && elapsedMs > 0)) && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -1024,7 +1012,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
         <div className="px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-              Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
+              {effectiveIsPractice ? 'Runners' : 'Lanes'} ({totalRecordedRunners}/{item.athletes.length})
             </span>
             {onRenameRunner && (
               <span className="hidden sm:inline text-2xs text-ap-muted dark:text-ap-muted-dark">
@@ -1058,7 +1046,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       ? 'Saving…'
                       : saveAndNextLabel ||
                         (totalRecordedRunners > 0
-                          ? `Save ${totalRecordedRunners} & Next Event →`
+                          ? 'Save & Next →'
                           : 'Next Event →')}
                   </button>
                 </ActionTooltip>
@@ -1179,8 +1167,19 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                         )}
                       </div>
                       <div className="text-2xs sm:text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
-                        {!onRenameRunner && (ath.seedMark ? `Seed ${ath.seedMark}` : 'No seed')}
-                        {onRenameRunner && splits.length === 0 && (ath.seedMark ? `Seed ${ath.seedMark}` : 'Ready to split')}
+                        {!onRenameRunner &&
+                          (ath.seedMark
+                            ? /^(?:target|pod)\b/i.test(ath.seedMark)
+                              ? ath.seedMark
+                              : `Seed ${ath.seedMark}`
+                            : 'No seed')}
+                        {onRenameRunner &&
+                          splits.length === 0 &&
+                          (ath.seedMark
+                            ? /^(?:target|pod)\b/i.test(ath.seedMark)
+                              ? ath.seedMark
+                              : `Seed ${ath.seedMark}`
+                            : 'Ready')}
                         {splits.length > 0
                           ? `${!onRenameRunner ? ' · ' : ''}${splits
                               .map((s, i) => {
@@ -1216,7 +1215,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       </>
                     ) : (
                       <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-                        Tap for {nextSplitLabel}
+                        {nextSplitLabel.replace(/\s*\(\d+m\)$/, '')}
                       </span>
                     )}
                   </div>
@@ -1243,29 +1242,31 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           })}
         </div>
 
-        {/* Always-Visible Recorded Splits Summary Footer */}
-        <div
-          data-testid="meet-day-recorded-splits-table"
-          className="px-4 py-2.5 bg-ap-inset/60 dark:bg-ap-turf/70 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-1 text-xs"
-        >
-          {item.athletes.map((ath) => {
-            const list = splitsByRunner[ath.entryId] || [];
-            return (
-              <div key={`split-row-${ath.entryId}`} className="flex flex-wrap items-center gap-3">
-                <span className="font-bold text-ap-ink dark:text-ap-chalk min-w-[130px]">
-                  {ath.name}
-                </span>
-                <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                  {list.length > 0
-                    ? list
+        {/* Recorded Splits Summary Footer (only shown once splits exist; timed runners only) */}
+        {totalRecordedRunners > 0 && (
+          <div
+            data-testid="meet-day-recorded-splits-table"
+            className="px-4 py-2.5 bg-ap-inset/60 dark:bg-ap-turf/70 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-1 text-xs"
+          >
+            {item.athletes
+              .filter((ath) => (splitsByRunner[ath.entryId] || []).length > 0)
+              .map((ath) => {
+                const list = splitsByRunner[ath.entryId] || [];
+                return (
+                  <div key={`split-row-${ath.entryId}`} className="flex flex-wrap items-center gap-3">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk min-w-[130px]">
+                      {ath.name}
+                    </span>
+                    <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                      {list
                         .map((s, i) => `${splitLabels[i] || `L${i + 1}`}: ${formatTrackSplitTime(s)}`)
-                        .join('  ·  ')
-                    : 'No splits yet'}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+                        .join('  ·  ')}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
+        )}
       </div>
     </div>
   );

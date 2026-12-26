@@ -26,7 +26,6 @@ import {
   ChevronRight,
   ExternalLink,
   Plus,
-  SlidersHorizontal,
   Trophy,
   X,
 } from '../icons/PhosphorIcons';
@@ -116,16 +115,6 @@ const MeetPlannerStepThreePublish = lazyWithRetry(
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
 type PlanningDetailTab = 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
 type PlannerStepNumber = 1 | 2 | 3;
-
-const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
-  { id: 'ALL', label: 'All Event Groups' },
-  { id: 'DISTANCE', label: 'Distance' },
-  { id: 'SPRINTS', label: 'Sprints' },
-  { id: 'HURDLES', label: 'Hurdles' },
-  { id: 'JUMPS', label: 'Jumps' },
-  { id: 'POLE_VAULT', label: 'Pole Vault' },
-  { id: 'THROWS', label: 'Throws' },
-];
 
 export interface CoachMeetsAndPlanViewProps {
   subView: MeetsPlanSubView;
@@ -715,7 +704,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       setUnpublishedChangesByMeet((prev) => ({ ...prev, [selectedMeet.id]: false }));
       setPublishedNoticeByMeet((prev) => ({
         ...prev,
-        [selectedMeet.id]: 'Lineup saved locally — reconnect to dispatch team announcement.',
+        [selectedMeet.id]: 'Lineup saved locally. Reconnect to dispatch team announcement.',
       }));
     } finally {
       setIsPublishingMeet(false);
@@ -769,29 +758,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
         {coachScopeControl}
       </div>
 
-      {/* Mobile Compact Header for Meet Report Screen */}
-      {isReportScreen && (
-        <div className="md:hidden flex items-center justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]">
-          <div className="min-w-0">
-            <h2 className="text-base font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
-              {selectedMeet ? selectedMeet.title : 'Meet Report'}
-            </h2>
-            <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-              {selectedMeet ? `Meet Report · ${formatMeetShortDate(selectedMeet.date)}` : 'Post-meet results'}
-            </div>
-          </div>
-          <button
-            type="button"
-            data-testid="mobile-meets-tools-btn"
-            onClick={() => setMobileToolsSheetOpen(true)}
-            className="ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand" />
-            <span>Switch Meet &amp; Tools</span>
-          </button>
-        </div>
-      )}
-
       {/* SCREEN 3: MEET REPORT */}
       {isReportScreen ? (
         <WorkspaceErrorBoundary fallbackTitle="Meet Report" restoreTab="coach">
@@ -804,6 +770,9 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           >
             <CoachMeetReportView
               meet={selectedMeet}
+              meets={seasonMeets}
+              onSelectMeet={setSelectedMeetId}
+              onOpenMobileSwitch={() => setMobileToolsSheetOpen(true)}
               activeTeam={activeTeam}
               connectedAthletes={connectedAthletesOnly}
               photoOptOutAthleteNames={photoOptOutAthleteNames}
@@ -828,6 +797,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               selectedMeet={selectedMeet}
               onSelectMeet={setSelectedMeetId}
               onBackToPlanning={() => onSelectSubView('CALENDAR')}
+              onOpenMobileSwitch={() => setMobileToolsSheetOpen(true)}
               entries={activeMeetSnapshot.entries}
               partitionByDivision={activeMeetSnapshot.partitionByDivision}
               meetDelayMinutes={activeMeetSnapshot.meetDelayMinutes}
@@ -839,6 +809,13 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               selfProfile={selfProfile}
               distanceUnit={distanceUnit}
               complexityTier={complexityTier}
+              todayIso={todayIso}
+              rsvps={selectedMeetRsvps}
+              photoOptOutAthleteNames={photoOptOutAthleteNames}
+              isSavingTeamEvent={isSavingTeamEvent}
+              onSaveTeamEvent={onSaveTeamEvent}
+              onSubmitAthleteRsvp={onSubmitAthleteRsvp}
+              onDeleteMeetEvent={onDeleteScheduleEvent}
               onTeamsUpdated={onTeamsUpdated}
               onSaveStopwatchActivities={onSaveStopwatchActivities}
               onLaunchStopwatchPreset={onLaunchStopwatchPreset}
@@ -951,33 +928,14 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 max-w-full">
-                  {selectedMeet && (
+                  {selectedMeet && draftSaveState === 'SAVING' && (
                     <span
                       data-testid="meet-draft-status-pill"
                       className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark px-1"
                     >
-                      {draftSaveState === 'SAVING'
-                        ? 'Saving…'
-                        : effectivePublishedAt && !hasUnpublishedChanges
-                          ? 'Published'
-                          : hasUnpublishedChanges
-                            ? 'Unsaved edits'
-                            : 'Saved'}
+                      Saving…
                     </span>
                   )}
-
-                  <button
-                    type="button"
-                    data-testid="meet-calendar-drawer-toggle"
-                    onClick={() => {
-                      setOpenComposerSignal(0);
-                      setCalendarDrawerOpen(true);
-                    }}
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>Schedule</span>
-                  </button>
 
                   <button
                     type="button"
@@ -986,10 +944,10 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       setCalendarDrawerOpen(true);
                       setOpenComposerSignal((n) => n + 1);
                     }}
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Meet</span>
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span data-testid="meet-calendar-drawer-toggle">+ Meet / Schedule</span>
                   </button>
                 </div>
               </div>
@@ -1357,14 +1315,9 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             >
               <div className="w-full max-w-md h-full overflow-y-auto bg-[var(--ap-canvas-bg)] border-l border-[var(--mr-wb-hairline)] p-4 sm:p-5 space-y-4 shadow-2xl">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
-                  <div>
-                    <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-                      Meet Calendar &amp; Schedule
-                    </h2>
-                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      Switch meets or add a new meet without leaving your planner.
-                    </p>
-                  </div>
+                  <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                    Meet Calendar &amp; Schedule
+                  </h2>
                   <button
                     type="button"
                     aria-label="Close calendar drawer"
@@ -1508,30 +1461,13 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             </div>
           )}
 
-          {/* Coach Scope & Event Group Filter */}
-          {(coachScopeControl || hasAssignedScope || !isXcOnlyTeam) && (
+          {/* Coach Scope Control (unified under coachScopeControl) */}
+          {coachScopeControl && (
             <div className="space-y-2">
               <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
-                Coach &amp; Event Group Filter
+                Event Group Filter
               </div>
-              {coachScopeControl && <div className="w-full">{coachScopeControl}</div>}
-              {!isXcOnlyTeam && (
-                <select
-                  aria-label="Filter meet by event group"
-                  value={domainFilter}
-                  onChange={(e) =>
-                    setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
-                  }
-                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-                >
-                  {hasAssignedScope && <option value="MY_SCOPE">My Assigned Event Groups</option>}
-                  {DOMAIN_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <div className="w-full">{coachScopeControl}</div>
             </div>
           )}
 

@@ -56,12 +56,12 @@ test.describe('Wave 4: Device Push Notifications & Multi-Coach Staff (Desktop & 
     await expect(lensSelect).toBeVisible();
     await expect(lensSelect).toHaveValue('ALL_TEAM');
     await lensSelect.selectOption('demo-mem-coach-thr');
-    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('View full squad (10)');
+    await expect(page.getByTestId('coach-workspace-view')).toContainText('10 active');
     await lensSelect.selectOption('ALL_TEAM');
-    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText('View full squad (80)');
-    await expect(page.getByTestId('coach-workspace-view')).toContainText(/\d+ flagged · \d+ total/);
+    await expect(page.getByTestId('coach-workspace-view')).toContainText('80 active');
+    await expect(page.getByTestId('desktop-squad-hover-strip')).toContainText(/\d+ flagged/);
     await page.getByTestId('quick-ops-roll-call-btn').click();
-    await expect(page.getByTestId('coach-daily-ops-panel')).toContainText('1-Tap Roll Call (2/80 Present)');
+    await expect(page.getByTestId('coach-daily-ops-panel')).toContainText('Attendance · 2 / 80 present');
     await page.getByTestId('coach-back-to-home-btn').click();
 
     // 3. Open Team -> Settings & Staff -> expand Coaching Staff panel & Invite Specialty Coach

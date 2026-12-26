@@ -70,18 +70,15 @@ test.describe('Simplified Coach Onboarding & Illustrated Coach Guide (Desktop & 
       expect(layoutMetrics.copyJoinHeight).toBeGreaterThanOrEqual(44);
     }
 
-    // Open Coach Guide from Coach Desk inside Account ▾ menu (desktop) or Account sheet (mobile)
+    // Open Coach Guide from Account menu (single home on desktop and mobile)
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     await page.getByTestId('header-account-menu-trigger').click();
     if (isMobile) {
-      await page.getByTestId('mobile-sheet-coach-desk').click();
+      await page.getByTestId('mobile-sheet-help-guides-toggle').click();
+      await page.getByTestId('mobile-sheet-reference-guide').click();
     } else {
-      await page.getByTestId('coach-subtab-desk').click();
+      await page.getByRole('menuitem', { name: 'Coach Guide' }).click();
     }
-    await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
-    const openGuideBtn = page.getByTestId('coach-open-guide-btn');
-    await openGuideBtn.scrollIntoViewIfNeeded();
-    await openGuideBtn.click();
 
     const guideLink = page.locator('a[href="/docs/coach.html"]', {
       hasText: 'Illustrated Coach Guide',

@@ -57,7 +57,7 @@ export interface TeamMessagingDrawerProps extends BaseTeamMessagingDrawerProps {
   initialTargetMembershipId?: string | null;
 }
 
-const QUEUED_OFFLINE_BADGE_LABEL = 'Queued offline — not delivered yet';
+const QUEUED_OFFLINE_BADGE_LABEL = 'Queued offline (not delivered yet)';
 
 export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
   isOpen,
@@ -379,7 +379,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
         setQueuedOfflineMessages(loadChatOutbox(activeTeam.brand.teamId));
       }
       setDraftBody('');
-      setStatusInfo('Saved offline — will auto-send when back online.');
+      setStatusInfo('Saved offline. Will auto-send when back online.');
     };
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -427,7 +427,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
     setStatusError(null);
     setStatusInfo(null);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setStatusError('Still offline — reconnect to deliver queued message.');
+      setStatusError('Still offline. Reconnect to deliver queued message.');
       return;
     }
     setRetryingId(item.localId);
@@ -602,7 +602,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
       setStatusError(
         err instanceof TeamLifecycleApiError
           ? err.message
-          : 'Offline — message flag not saved. Reconnect and try again.'
+          : 'Offline: message flag not saved. Reconnect and try again.'
       );
     }
   };
@@ -628,7 +628,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
       setStatusError(
         err instanceof TeamLifecycleApiError
           ? err.message
-          : 'Offline — messaging policy update failed. Reconnect and try again.'
+          : 'Offline: messaging policy update failed. Reconnect and try again.'
       );
     }
   };

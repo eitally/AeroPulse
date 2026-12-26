@@ -8,9 +8,7 @@ import {
   Globe,
   HelpCircle,
   Layers,
-  Shield,
   Target,
-  Users,
   X,
 } from '../icons/PhosphorIcons';
 import { useModalDialog } from '../../hooks/useModalDialog';
@@ -26,7 +24,6 @@ import {
 import { DESIGN_THEME_LIST } from '../../utils/designThemeEngine';
 import { useOptionalSessionAuth, type SessionAuthContextValue } from '../../contexts/SessionAuthContext';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
-import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
   CoachComplexityTier,
   TeamProgramDiscipline,
@@ -107,9 +104,9 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   onOpenCohortPlanBuilder,
   onOpenExternalSync,
   onOpenDistrictOverview,
-  onOpenCoachGuide,
-  onOpenTeamStaffTab,
-  onOpenProfileModal,
+  onOpenCoachGuide: _onOpenCoachGuide,
+  onOpenTeamStaffTab: _onOpenTeamStaffTab,
+  onOpenProfileModal: _onOpenProfileModal,
 }) => {
   const headingId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -117,9 +114,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   const {
     designTheme = 'sunlit',
     onSelectDesignTheme,
-    sundownPolicy,
-    onSelectSundownPolicy,
-    sunsetLabel12h = '6:30 PM',
   } = sessionAuth;
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const [showAppearance, setShowAppearance] = useState<boolean>(false);
@@ -239,9 +233,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             >
               Coach Desk
             </h2>
-            <p className="text-xs text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
-              Setup, imports, coach guide, and appearance
-            </p>
           </div>
           {!inline && (
             <button
@@ -334,7 +325,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN') && (
                       <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
                         <p className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-44">
-                          Ready for winter or spring Track? Roll XC runners into Distance, batch-mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
+                          Roll XC runners into Distance and add Track event groups.
                         </p>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
@@ -374,9 +365,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                     Appearance &amp; Metrics
                   </div>
-                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-                    Themes, school colors, text size, and pro metrics
-                  </div>
                 </div>
                 {showAppearance ? (
                   <ChevronUp className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
@@ -390,13 +378,8 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             {/* 5 Curated Modern Design Themes Gallery (Full Parity with Athlete Settings) */}
             {onSelectDesignTheme && (
               <div className="space-y-2">
-                <div>
-                  <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
-                    Design Theme
-                  </div>
-                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                    Fresh open-canvas atmosphere across Coach, Team, and Athlete views
-                  </div>
+                <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                  Design Theme
                 </div>
                 <div className="divide-y divide-[var(--mr-wb-hairline)] md:divide-y-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2">
                   {DESIGN_THEME_LIST.map((theme) => {
@@ -439,37 +422,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             )}
 
             <div className="divide-y divide-[var(--mr-wb-hairline)]">
-              {/* Light / Dark / Auto Appearance */}
-              {onSelectSundownPolicy && (
-                <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                  <div>
-                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
-                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
-                    </div>
-                  </div>
-                  <div className="mr-segmented-control w-full sm:w-auto shrink-0">
-                    {(
-                      [
-                        { id: 'DAYTIME_ONLY', label: 'Light' },
-                        { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
-                        { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        aria-pressed={sundownPolicy === opt.id}
-                        onClick={() => onSelectSundownPolicy(opt.id)}
-                        className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* School Color Theme */}
               <div className="py-3.5 space-y-2">
                 <span className="text-xs font-semibold text-ap-ink dark:text-ap-chalk block">
@@ -502,84 +454,66 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Physiology & Pro Metrics */}
+              {/* Pro Metrics */}
               <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk">
-                    <Activity className="w-3.5 h-3.5 ap-text-brand" />
-                    <span>Physiology &amp; Pro Metrics</span>
-                  </div>
-                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                    Show CTL / HRV / TSB telemetry badges or keep trackside views minimal.
-                  </p>
+                <div className="flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk min-w-0">
+                  <Activity className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Pro Metrics</span>
                 </div>
                 <div
                   role="group"
                   aria-label="Coach Workspace Complexity"
                   className="mr-segmented-control w-full sm:w-auto shrink-0"
                 >
-                  <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
-                    <button
-                      type="button"
-                      data-testid="coach-complexity-essentials"
-                      aria-pressed={complexityTier === 'ESSENTIALS'}
-                      onClick={() => onSetComplexityTier('ESSENTIALS')}
-                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
-                    >
-                      Simple
-                    </button>
-                  </ActionTooltip>
-                  <ActionTooltip tip="Full sports-science telemetry — displays CTL/TSB load badges, D' balance, CV pace zones, and TSS estimates.">
-                    <button
-                      type="button"
-                      data-testid="coach-complexity-pro"
-                      aria-pressed={complexityTier === 'PRO'}
-                      onClick={() => onSetComplexityTier('PRO')}
-                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
-                    >
-                      Pro Metrics
-                    </button>
-                  </ActionTooltip>
+                  <button
+                    type="button"
+                    data-testid="coach-complexity-essentials"
+                    aria-pressed={complexityTier === 'ESSENTIALS'}
+                    onClick={() => onSetComplexityTier('ESSENTIALS')}
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
+                  >
+                    Simple
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="coach-complexity-pro"
+                    aria-pressed={complexityTier === 'PRO'}
+                    onClick={() => onSetComplexityTier('PRO')}
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
+                  >
+                    Pro
+                  </button>
                 </div>
               </div>
 
               {/* Text Size */}
               <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="font-semibold text-ap-ink dark:text-ap-chalk">
-                    Text Size (Trackside Readability)
-                  </div>
-                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                    Scale buttons, roster rows, and splits for outdoor sunlight.
-                  </p>
+                <div className="font-semibold text-ap-ink dark:text-ap-chalk min-w-0">
+                  Text Size
                 </div>
                 <div
                   role="group"
                   aria-label="Text Size Preference"
                   className="mr-segmented-control w-full sm:w-auto shrink-0"
                 >
-                  <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
-                    <button
-                      type="button"
-                      data-testid="text-scale-standard-btn"
-                      aria-pressed={textScale === 'standard'}
-                      onClick={() => handleSelectTextScale('standard')}
-                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
-                    >
-                      Standard
-                    </button>
-                  </ActionTooltip>
-                  <ActionTooltip tip="Enlarges text across the entire workspace by 12.5% for easy arm's-length reading at the track.">
-                    <button
-                      type="button"
-                      data-testid="text-scale-large-btn"
-                      aria-pressed={textScale === 'large'}
-                      onClick={() => handleSelectTextScale('large')}
-                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
-                    >
-                      Large (Trackside)
-                    </button>
-                  </ActionTooltip>
+                  <button
+                    type="button"
+                    data-testid="text-scale-standard-btn"
+                    aria-pressed={textScale === 'standard'}
+                    onClick={() => handleSelectTextScale('standard')}
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
+                  >
+                    Standard
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="text-scale-large-btn"
+                    aria-pressed={textScale === 'large'}
+                    onClick={() => handleSelectTextScale('large')}
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
+                  >
+                    Large
+                  </button>
                 </div>
               </div>
             </div>
@@ -648,24 +582,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)] md:border-0">
                 <button
                   type="button"
-                  data-testid="coach-desk-open-team-admin-btn"
-                  onClick={() => {
-                    onClose();
-                    onOpenTeamStaffTab();
-                  }}
-                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <Users className="w-4 h-4 ap-text-brand shrink-0" />
-                    <span className="truncate">Branding, QR Poster, PO &amp; Staff</span>
-                  </span>
-                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
-                    Team →
-                  </span>
-                </button>
-
-                <button
-                  type="button"
                   data-testid="coach-open-wizard-btn"
                   onClick={() => {
                     onClose();
@@ -698,45 +614,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     </span>
                     <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       AD Rollup →
-                    </span>
-                  </button>
-                )}
-
-                {onOpenCoachGuide && (
-                  <button
-                    type="button"
-                    data-testid="coach-open-guide-btn"
-                    onClick={() => {
-                      onClose();
-                      onOpenCoachGuide();
-                    }}
-                    className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <HelpCircle className="w-4 h-4 ap-text-brand shrink-0" />
-                      <span className="truncate">Illustrated Coach Guide</span>
-                    </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
-                      Help →
-                    </span>
-                  </button>
-                )}
-
-                {onOpenProfileModal && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenProfileModal();
-                    }}
-                    className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <Shield className="w-4 h-4 ap-text-brand shrink-0" />
-                      <span className="truncate">Personal Settings</span>
-                    </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
-                      Settings
                     </span>
                   </button>
                 )}

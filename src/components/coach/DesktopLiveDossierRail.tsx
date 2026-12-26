@@ -156,7 +156,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           {cleanTitle}
         </span>
         <div className="flex items-center gap-1.5">
-          {targetAthlete && (
+          {targetAthlete && !requireSelection && (
             <button
               type="button"
               data-testid="dossier-pin-btn"
@@ -186,11 +186,11 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
 
       {!targetAthlete ? (
         <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-4">
-          Select an athlete row to view readiness, parent copy status, and recovery plans.
+          Select an athlete to inspect.
         </p>
       ) : (
         <>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3
@@ -235,6 +235,15 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                     : injuryCase?.rtpStage || 'Cleared'}
               </span>
             </div>
+            {injuryCase && (
+              <p
+                data-testid="dossier-injury-restriction"
+                className="text-2xs text-[#8F2A18] dark:text-[#FCA5A5] font-medium"
+              >
+                {injuryCase.bodyRegion}:{' '}
+                {injuryCase.restrictions || injuryCase.coachGuidance || injuryCase.rtpStage}
+              </p>
+            )}
           </div>
 
           {/* 7-Day Real Check-In Strip */}
@@ -253,7 +262,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                     day.record
                       ? day.record.painFlag
                         ? `Pain flagged (${day.record.painArea || 'General'})`
-                        : `RPE ${day.record.rpe ?? '—'}`
+                        : `RPE ${day.record.rpe ?? '-'}`
                       : 'No check-in'
                   }`}
                   className={`w-3 h-3 rounded-full ${
@@ -268,25 +277,17 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             </div>
           </div>
 
-          {/* Real Telemetry / Watchless Readiness Summary (Honors Simple Mode!) */}
-          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-1 text-xs">
-            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-              {complexityTier === 'PRO' ? 'Load & availability' : 'Readiness & availability'}
+          {/* Pro Load Telemetry Summary (hidden in Essentials mode to avoid repeating check-ins/restrictions) */}
+          {complexityTier === 'PRO' && (hasRealActivities || ctlVal > 0) && (
+            <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-1 text-xs">
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                Load &amp; availability
+              </div>
+              <div className="font-mono text-xs font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
+                {`CTL ${ctlVal} · TSB ${tsbVal >= 0 ? `+${tsbVal}` : tsbVal}`}
+              </div>
             </div>
-            <div className="font-mono text-xs font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
-              {complexityTier === 'PRO' && (hasRealActivities || ctlVal > 0)
-                ? `CTL ${ctlVal} · TSB ${tsbVal >= 0 ? `+${tsbVal}` : tsbVal}`
-                : injuryCase
-                  ? `Modified: ${injuryCase.bodyRegion}`
-                  : `Ready · ${loggedCount}/7 check-ins logged`}
-            </div>
-            {injuryCase && (
-              <p className="text-2xs text-[#8F2A18] dark:text-[#FCA5A5] font-medium">
-                {injuryCase.bodyRegion}:{' '}
-                {injuryCase.restrictions || injuryCase.coachGuidance || injuryCase.rtpStage}
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Parent copied & Photo permission */}
           <div className="border-t border-[var(--mr-wb-hairline)] pt-2.5 space-y-1.5 text-2xs">

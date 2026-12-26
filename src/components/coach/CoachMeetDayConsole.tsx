@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Globe,
   Trophy,
 } from '../icons/PhosphorIcons';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
@@ -30,8 +31,12 @@ import type {
   DistanceUnit,
   FieldEventCode,
   MeetSeedingAuthority,
+  TeamEventRsvpRecord,
+  TeamEventRsvpStatus,
+  TeamEventTravelMode,
   TeamSummaryWithRole,
 } from '../../types';
+import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import type {
   SavedStopwatchEntry,
   TracksideStopwatchLaunchPreset,
@@ -107,11 +112,20 @@ const TracksideFieldEventsSheet = lazyWithRetry(
   { chunkKey: 'TracksideFieldEventsSheet', restoreTab: 'coach' }
 );
 
+const CoachMeetLogisticsPanel = lazyWithRetry(
+  () =>
+    import('./CoachMeetLogisticsPanel').then((m) => ({
+      default: m.CoachMeetLogisticsPanel,
+    })),
+  { chunkKey: 'CoachMeetLogisticsPanel', restoreTab: 'coach' }
+);
+
 export interface CoachMeetDayConsoleProps {
   meets: ScheduledMeetItem[];
   selectedMeet: ScheduledMeetItem | null;
   onSelectMeet: (meetId: string) => void;
   onBackToPlanning: () => void;
+  onOpenMobileSwitch?: () => void;
   entries: MeetEntryRecord[];
   partitionByDivision: boolean;
   meetDelayMinutes: number;
@@ -123,6 +137,20 @@ export interface CoachMeetDayConsoleProps {
   selfProfile: AthleteProfile;
   distanceUnit: DistanceUnit;
   complexityTier: CoachComplexityTier;
+  todayIso?: string;
+  rsvps?: TeamEventRsvpRecord[];
+  photoOptOutAthleteNames?: string[];
+  isSavingTeamEvent?: boolean;
+  onSaveTeamEvent?: (
+    input: SaveTeamEventInput
+  ) => Promise<{ photoReleaseOptOutNames?: string[] } | void>;
+  onSubmitAthleteRsvp?: (params: {
+    eventId: string;
+    membershipId: string;
+    status: TeamEventRsvpStatus;
+    travelMode?: TeamEventTravelMode;
+  }) => Promise<boolean>;
+  onDeleteMeetEvent?: (eventId: string) => Promise<void>;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
   onSaveStopwatchActivities: (
     entries: SavedStopwatchEntry[]
@@ -136,6 +164,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   selectedMeet,
   onSelectMeet,
   onBackToPlanning,
+  onOpenMobileSwitch,
   entries,
   partitionByDivision,
   meetDelayMinutes,
@@ -147,6 +176,13 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   selfProfile,
   distanceUnit,
   complexityTier,
+  todayIso,
+  rsvps = [],
+  photoOptOutAthleteNames = [],
+  isSavingTeamEvent = false,
+  onSaveTeamEvent,
+  onSubmitAthleteRsvp,
+  onDeleteMeetEvent,
   onTeamsUpdated,
   onSaveStopwatchActivities,
   onLaunchStopwatchPreset,
@@ -156,6 +192,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [completedHeatIds, setCompletedHeatIds] = useState<Record<string, boolean>>({});
   const [showMobileEventList, setShowMobileEventList] = useState(false);
+  const [showHostToolsDrawer, setShowHostToolsDrawer] = useState(false);
 
   // Concurrent-Safe Live Track Clock State (survives switching over to a Field Flight & reloads!)
   const [runningTrackHeatId, setRunningTrackHeatId] = useState<string | null>(() => {
@@ -603,17 +640,17 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     .slice(0, 4)
     .toUpperCase();
 
+  const isHostMeet =
+    seedingAuthority === 'HOST_DUAL_MEET' || selectedMeet.meetHostingMode === 'HOME';
+
   return (
     <div data-testid="coach-meet-day-console" className="space-y-3 md:space-y-3.5 min-w-0 overflow-x-clip">
-      {/* Ambient Venue Pulse Ribbon — Shows live running clock without duplicating field rail tabs */}
-      {runningTrackItem && (running || elapsedMs > 0) && (
+      {/* Return-to-Running-Heat Ribbon: shown ONLY when viewing a different event while clock is running */}
+      {runningTrackItem && (running || elapsedMs > 0) && activeItem?.id !== runningTrackItem.id && (
         <div
           data-testid="meet-day-venue-pulse-ribbon"
-          className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs min-w-0"
+          className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0"
         >
-          <span className="font-mono text-2xs font-bold uppercase tracking-widest text-ap-muted-dark">
-            Live Venue
-          </span>
           <button
             type="button"
             data-testid="meet-day-background-clock-pill"
@@ -621,7 +658,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               setQueueFilter('ALL');
               setSelectedQueueId(runningTrackItem.id);
             }}
-            className="mr-action-quiet rounded-full inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] px-2.5 max-w-full cursor-pointer"
+            className="mr-action-quiet rounded-full inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] px-2 max-w-full cursor-pointer"
           >
             <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent-dark,#E06B55)] shrink-0" />
             <span className="truncate">
@@ -630,9 +667,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             <span className="font-mono tabular-nums font-extrabold shrink-0">
               {formatClockTenths(elapsedMs)}
             </span>
-            {activeItem?.id !== runningTrackItem.id && (
-              <span className="text-ap-muted-dark font-medium shrink-0">Return</span>
-            )}
+            <span className="text-ap-muted-dark font-medium shrink-0">· Return</span>
           </button>
         </div>
       )}
@@ -683,7 +718,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 w-full sm:w-auto sm:ml-auto shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto sm:ml-auto shrink-0">
           {meetDelayMinutes > 0 && (
             <span className="sm:hidden mr-auto px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution shrink-0">
               +{meetDelayMinutes}m Delay
@@ -700,17 +735,76 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
           )}
+          {isHostMeet && (
+            <button
+              type="button"
+              data-testid="meet-day-host-tools-btn"
+              aria-expanded={showHostToolsDrawer}
+              onClick={() => setShowHostToolsDrawer((v) => !v)}
+              className={`rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                showHostToolsDrawer ? 'ap-status-info font-bold' : 'ap-btn-secondary'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0" />
+              <span>Host Tools</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                  showHostToolsDrawer ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+          )}
           <button
             type="button"
             data-testid="meet-day-edit-plan-btn"
             onClick={onBackToPlanning}
-            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Edit Plan</span>
           </button>
+          {onOpenMobileSwitch && (
+            <button
+              type="button"
+              data-testid="mobile-meets-tools-btn"
+              onClick={onOpenMobileSwitch}
+              className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            >
+              <span>Switch</span>
+              <ChevronDown className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Collapsible Live Host Tools Drawer (Ticker, Weather/Lightning, Lynx .LIF, Field Pass) */}
+      {isHostMeet && showHostToolsDrawer && (
+        <div data-testid="meet-day-host-tools-drawer">
+          <Suspense
+            fallback={
+              <div className="h-32 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                Loading Host Tools…
+              </div>
+            }
+          >
+            <CoachMeetLogisticsPanel
+              mode="MEET_DAY_HOST"
+              isHomeMeet
+              meet={selectedMeet}
+              teamName={activeTeam?.brand.name}
+              todayIso={todayIso || selectedMeet.date}
+              rsvps={rsvps}
+              memberships={activeTeam?.memberships || []}
+              injuryCases={activeTeam?.injuryCases || []}
+              photoOptOutAthleteNames={photoOptOutAthleteNames}
+              isSaving={isSavingTeamEvent}
+              onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
+              onSubmitAthleteRsvp={onSubmitAthleteRsvp}
+              onDeleteMeetEvent={onDeleteMeetEvent}
+            />
+          </Suspense>
+        </div>
+      )}
 
       {saveFeedback && (
         <div
@@ -805,7 +899,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           >
             <div className="px-1 md:px-4 py-2.5 md:py-3 border-b border-[var(--mr-wb-hairline)] md:border-b-2 md:border-ap-ink md:dark:border-ap-chalk/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                Order of Events ({queueItems.length})
+                Order of Events
               </h2>
               <div
                 role="group"

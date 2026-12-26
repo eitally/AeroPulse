@@ -2,7 +2,8 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Bell,
-  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardText,
   Crosshair,
   Download,
@@ -59,7 +60,7 @@ const QUICK_ALERT_PRESETS: Array<{
     id: 'lightning',
     label: 'Lightning Delay',
     category: 'WEATHER',
-    title: 'Lightning Shelter — 30m Delay',
+    title: 'Lightning Shelter: 30m Delay',
     body: 'All groups clear the track & pits immediately and shelter inside the main gym until all-clear.',
   },
   {
@@ -81,6 +82,20 @@ const QUICK_ALERT_PRESETS: Array<{
 function todayLocalIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function formatOpsDateLabel(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(y, m - 1, d, 12, 0, 0));
+  } catch {
+    return iso;
+  }
 }
 
 function shiftLocalIsoDays(baseIso: string, deltaDays: number): string {
@@ -224,7 +239,6 @@ function readSavedAttendanceMap(
 export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
   activeTeam,
   myTeams,
-  complexityTier,
   allowedEventGroups,
   todayRsvpsByMemberId = {},
   hideDuplicateLaunchers = false,
@@ -233,6 +247,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
   onTeamsUpdated,
 }) => {
   const todayIso = useMemo(() => todayLocalIso(), []);
+  const formattedToday = useMemo(() => formatOpsDateLabel(todayIso), [todayIso]);
   const minAttendanceDateIso = useMemo(() => shiftLocalIsoDays(todayIso, -45), [todayIso]);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -252,6 +267,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
   const [alertBody, setAlertBody] = useState<string>('');
   const [alertCategory, setAlertCategory] = useState<TeamAnnouncementCategory>('WEATHER');
   const [publishToHub, setPublishToHub] = useState<boolean>(true);
+  const [showCustomAlertForm, setShowCustomAlertForm] = useState<boolean>(false);
   const [postingAlert, setPostingAlert] = useState<boolean>(false);
   const [alertBanner, setAlertBanner] = useState<{
     text: string;
@@ -524,6 +540,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
       );
       setAlertTitle('');
       setAlertBody('');
+      setShowCustomAlertForm(false);
       setAlertBanner({ text: 'Team alert posted ✓', tone: 'ok' });
     };
 
@@ -552,6 +569,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
       }
       setAlertTitle('');
       setAlertBody('');
+      setShowCustomAlertForm(false);
       setAlertBanner({
         text: publishToHub
           ? 'Posted to Team + Public Parent Hub ✓'
@@ -751,8 +769,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--mr-wb-hairline)] pb-3">
         <div>
           <div className="text-2xs font-mono uppercase tracking-wider text-ap-cobalt dark:text-ap-volt font-bold">
-            Today&apos;s Practice Hub · {todayIso} ·{' '}
-            {complexityTier === 'ESSENTIALS' ? 'Essentials Mode' : 'Pro Metrics Mode'}
+            Today · {formattedToday}
           </div>
           <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
             {activeTeam ? `${activeTeam.brand.name} Daily Ops` : 'Trackside Practice Ops'}
@@ -794,13 +811,13 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
               <div className="flex flex-wrap items-center gap-1.5">
                 <ClipboardText className="w-4 h-4 ap-text-brand" />
                 <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
-                  1-Tap Roll Call ({presentCount}/{athleteMembers.length} Present)
+                  Attendance · {presentCount} / {athleteMembers.length} present
                 </span>
                 <span
                   data-testid="roll-call-counts"
                   className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums"
                 >
-                  {markedCount} marked · {unmarkedCount} unmarked
+                  {unmarkedCount} left · {savingAttendance ? 'Saving...' : 'Auto-saved ✓'}
                 </span>
                 <input
                   type="date"
@@ -1002,65 +1019,82 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
 
             {visibleMembers.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="roll-call-save-btn"
-                    disabled={savingAttendance}
-                    onClick={() => void handleSaveAttendance()}
-                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{savingAttendance ? 'Saving…' : 'Save Roll Call'}</span>
-                  </button>
-                  {!attendanceBanner && (
+                <div className="flex items-center gap-2 min-w-0">
+                  {attendanceBanner ? (
+                    <span
+                      data-testid="roll-call-saved-banner"
+                      className={`text-2xs font-mono font-semibold ${
+                        attendanceBanner.tone === 'error'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      {attendanceBanner.text}
+                    </span>
+                  ) : (
                     <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                      Auto-saves on tap
+                      {savingAttendance ? 'Saving...' : 'Auto-saved ✓'}
                     </span>
                   )}
+                  {attendanceBanner?.tone === 'error' && (
+                    <button
+                      type="button"
+                      disabled={savingAttendance}
+                      onClick={() => void handleSaveAttendance()}
+                      className="ap-btn-secondary !min-h-[36px] px-3 py-1 text-2xs font-mono font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      Retry
+                    </button>
+                  )}
                 </div>
-                {attendanceBanner && (
-                  <span
-                    data-testid="roll-call-saved-banner"
-                    className={`text-2xs font-mono font-bold ${
-                      attendanceBanner.tone === 'error'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-emerald-600 dark:text-emerald-400'
-                    }`}
-                  >
-                    {attendanceBanner.text}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {canManageVenues && (
-              <div className="border-t border-[var(--mr-wb-hairline)] pt-2 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                {canManageVenues && (
                   <button
                     type="button"
                     data-testid="practice-venues-toggle-btn"
                     aria-expanded={isVenueSetupOpen}
                     onClick={() => setIsVenueSetupOpen((prev) => !prev)}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer min-h-[36px] px-1"
                   >
                     <MapPin className="w-3.5 h-3.5 ap-text-brand" />
                     <span>
-                      Practice Venue Geofences ({venuesDraft.filter((v) => v.enabled).length}/{venuesDraft.length})
+                      Venue GPS Settings
+                      {venuesDraft.length > 0
+                        ? ` (${venuesDraft.filter((v) => v.enabled).length}/${venuesDraft.length})`
+                        : ''}
                     </span>
                   </button>
-                  {venueBanner && (
-                    <span
-                      className={`text-2xs font-mono font-semibold ${
-                        venueBanner.tone === 'error'
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-emerald-700 dark:text-emerald-300'
-                      }`}
-                    >
-                      {venueBanner.text}
-                    </span>
-                  )}
-                </div>
+                )}
+              </div>
+            )}
+
+            {canManageVenues && visibleMembers.length === 0 && (
+              <div className="border-t border-[var(--mr-wb-hairline)] pt-2 flex justify-end">
+                <button
+                  type="button"
+                  data-testid="practice-venues-toggle-btn"
+                  aria-expanded={isVenueSetupOpen}
+                  onClick={() => setIsVenueSetupOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer min-h-[36px] px-1"
+                >
+                  <MapPin className="w-3.5 h-3.5 ap-text-brand" />
+                  <span>Venue GPS Settings</span>
+                </button>
+              </div>
+            )}
+
+            {canManageVenues && (isVenueSetupOpen || venueBanner) && (
+              <div className="border-t border-[var(--mr-wb-hairline)] pt-2 space-y-2">
+                {venueBanner && (
+                  <div
+                    className={`text-2xs font-mono font-semibold ${
+                      venueBanner.tone === 'error'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {venueBanner.text}
+                  </div>
+                )}
 
                 {isVenueSetupOpen && (
                   <div
@@ -1068,7 +1102,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                     className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2.5"
                   >
                     <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      Facility pin only — athletes verify distance once on tap without storing GPS coordinates.
+                      Facility pin only. Athletes verify distance once on tap without storing GPS coordinates.
                     </p>
 
                     {venuesDraft.length > 0 && (
@@ -1251,79 +1285,97 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   Weather &amp; Practice Changes
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_ALERT_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setAlertTitle(p.title);
-                      setAlertBody(p.body);
-                      setAlertCategory(p.category);
-                      setAlertBanner({ text: 'Quick preset loaded into editor.', tone: 'ok' });
-                    }}
-                    className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-0.5 bg-[var(--mr-wb-surface)] text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                data-testid="announcement-custom-toggle-btn"
+                aria-expanded={showCustomAlertForm}
+                onClick={() => setShowCustomAlertForm((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer min-h-[36px] px-1.5"
+              >
+                <span>{showCustomAlertForm ? 'Hide editor' : 'Custom alert...'}</span>
+                {showCustomAlertForm ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
             </div>
 
-            <form onSubmit={(e) => void handlePostAnnouncement(e)} className="space-y-2">
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  data-testid="announcement-title-input"
-                  aria-label="Team alert headline"
-                  value={alertTitle}
-                  onChange={(e) => setAlertTitle(e.target.value)}
-                  placeholder="Alert headline (e.g. Track Practice Moved Inside)"
-                  className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-                />
-                <select
-                  aria-label="Alert category"
-                  value={alertCategory}
-                  onChange={(e) => setAlertCategory(e.target.value as TeamAnnouncementCategory)}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
-                >
-                  <option value="WEATHER">Weather</option>
-                  <option value="SCHEDULE_CHANGE">Schedule Change</option>
-                  <option value="MEET_LOGISTICS">Meet Logistics</option>
-                  <option value="GENERAL">General</option>
-                </select>
-              </div>
-              <textarea
-                rows={2}
-                data-testid="announcement-body-input"
-                aria-label="Team alert message"
-                value={alertBody}
-                onChange={(e) => setAlertBody(e.target.value)}
-                placeholder="Write a 1-sentence update for athletes & parents..."
-                className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk cursor-pointer">
-                  <input
-                    type="checkbox"
-                    data-testid="announcement-parent-hub-checkbox"
-                    checked={publishToHub}
-                    onChange={(e) => setPublishToHub(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-600"
-                  />
-                  <span>Pin to Public Parent Hub</span>
-                </label>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_ALERT_PRESETS.map((p) => (
                 <button
-                  type="submit"
-                  data-testid="announcement-post-btn"
-                  disabled={postingAlert || !alertTitle.trim() || !alertBody.trim()}
-                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setAlertTitle(p.title);
+                    setAlertBody(p.body);
+                    setAlertCategory(p.category);
+                    setShowCustomAlertForm(true);
+                    setAlertBanner({ text: 'Preset ready to send below.', tone: 'ok' });
+                  }}
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-0.5 text-2xs font-semibold cursor-pointer"
                 >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>{postingAlert ? 'Posting…' : 'Post Alert'}</span>
+                  {p.label}
                 </button>
-              </div>
-            </form>
+              ))}
+            </div>
+
+            {showCustomAlertForm && (
+              <form onSubmit={(e) => void handlePostAnnouncement(e)} className="space-y-2 pt-1">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    data-testid="announcement-title-input"
+                    aria-label="Team alert headline"
+                    value={alertTitle}
+                    onChange={(e) => setAlertTitle(e.target.value)}
+                    placeholder="Alert headline (e.g. Track Practice Moved Inside)"
+                    className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  />
+                  <select
+                    aria-label="Alert category"
+                    value={alertCategory}
+                    onChange={(e) => setAlertCategory(e.target.value as TeamAnnouncementCategory)}
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                  >
+                    <option value="WEATHER">Weather</option>
+                    <option value="SCHEDULE_CHANGE">Schedule Change</option>
+                    <option value="MEET_LOGISTICS">Meet Logistics</option>
+                    <option value="GENERAL">General</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={2}
+                  data-testid="announcement-body-input"
+                  aria-label="Team alert message"
+                  value={alertBody}
+                  onChange={(e) => setAlertBody(e.target.value)}
+                  placeholder="Write a 1-sentence update for athletes & parents..."
+                  className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk cursor-pointer">
+                    <input
+                      type="checkbox"
+                      data-testid="announcement-parent-hub-checkbox"
+                      checked={publishToHub}
+                      onChange={(e) => setPublishToHub(e.target.checked)}
+                      className="w-4 h-4 accent-emerald-600"
+                    />
+                    <span>Pin to Public Parent Hub</span>
+                  </label>
+                  <button
+                    type="submit"
+                    data-testid="announcement-post-btn"
+                    disabled={postingAlert || !alertTitle.trim() || !alertBody.trim()}
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>{postingAlert ? 'Posting…' : 'Post Alert'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {alertBanner && (
               <div
@@ -1404,7 +1456,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
         : 'ap-status-prime';
   const plainStatus =
     athlete.teamMemberStatus === 'INJURED' || latest?.painFlag
-      ? `Pain Flag${latest?.painArea ? ` (${latest.painArea})` : ''} — Check In Before Speed/Pits`
+      ? `Pain Flag${latest?.painArea ? ` (${latest.painArea})` : ''} · Check In Before Speed/Pits`
       : (latest?.rpe ?? 0) >= 8 || Boolean(latest?.lifeStressFlag)
         ? 'Dial Back Intensity Today'
         : 'Cleared for Full Practice';
@@ -1430,7 +1482,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-              Essentials Coach Summary
+              Athlete Check-In
             </div>
             <h3 id={drawerHeadingId} className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
               {athlete.name}
@@ -1461,7 +1513,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
           {latest ? (
             <>
               <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                {latest.date} · Effort {latest.rpe}/10 · Sleep Target {latest.sleepTargetHours ?? '—'}h
+                {latest.date} · Effort {latest.rpe}/10 · Sleep Target {latest.sleepTargetHours ?? '--'}h
                 {latest.workoutName ? ` · ${latest.workoutName}` : ''}
               </div>
               {latest.sorenessNote && (
@@ -1509,7 +1561,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
             onClick={() => onSwitchToProTelemetry(athlete.id)}
             className="ap-btn-primary !min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
           >
-            Open Full Pro Telemetry →
+            Full Profile →
           </button>
         </div>
       </div>

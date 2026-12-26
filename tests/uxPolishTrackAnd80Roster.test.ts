@@ -198,7 +198,7 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     );
     expect(homeSrc).not.toContain('Quick Launch Panels');
     expect(homeSrc).toContain('Needs Attention');
-    expect(homeSrc).toContain('View full squad');
+    expect(homeSrc).toContain('Roster →');
 
     const workspaceSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/CoachWorkspaceView.tsx'),

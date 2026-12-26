@@ -207,15 +207,16 @@ describe('MEE-29: Separate Training Plan, Blend 1 Meet Planning & Blend 1/2 Meet
 
     // Calendar must NOT appear on Meet Day
     expect(consoleHtml).not.toContain('Meet Calendar');
-    // Blend 1 Order of Events detail with athlete names
-    expect(consoleHtml).toContain('Order of Events (2)');
+    // Blend 1 Order of Events detail with athlete names (count lives on All (2) filter pill)
+    expect(consoleHtml).toContain('Order of Events');
+    expect(consoleHtml).toContain('All (2)');
     expect(consoleHtml).toContain('Lucas Alvarez');
     expect(consoleHtml).toContain('Nolan Brooks');
     expect(consoleHtml).toContain('Devon Carter');
-    // Blend 2 Live Timer + Inline Recorded Splits table + Save & Next
+    // Blend 2 Live Timer + Save & Next (no empty "No splits yet" rows before splits are recorded)
     expect(consoleHtml).toContain('data-testid="meet-day-live-clock"');
     expect(consoleHtml).toContain('Start Gun');
-    expect(consoleHtml).toContain('data-testid="meet-day-recorded-splits-table"');
+    expect(consoleHtml).not.toContain('No splits yet');
     expect(consoleHtml).toContain('data-testid="meet-day-save-next-btn"');
   });
 

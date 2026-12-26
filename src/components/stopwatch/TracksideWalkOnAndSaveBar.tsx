@@ -252,10 +252,10 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             )}
             <span>
               {isSavingToThresh
-                ? 'Saving Splits…'
+                ? 'Saving…'
                 : sessionType === 'RACE'
-                  ? 'Save Official Race Marks to MeetReady'
-                  : 'Save Workout Splits to MeetReady'}
+                  ? 'Save Race Splits'
+                  : 'Save Splits'}
             </span>
           </button>
         </div>

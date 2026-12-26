@@ -41,7 +41,6 @@ import {
   Globe,
   HeartPulse,
   Lock,
-  RefreshCw,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
@@ -1216,7 +1215,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
                     <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                      Program Safeguarding &amp; Compliance Snapshot
+                      Safety &amp; Compliance
                     </h2>
                   </div>
                   <button
@@ -1265,7 +1264,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                           ferpaAttestOn ? 'ap-status-prime' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'
                         }`}
                       >
-                        {ferpaAttestOn ? 'ON (Fail-Closed)' : 'OFF'}
+                        {ferpaAttestOn ? 'Required' : 'OFF'}
                       </span>
                       {photoOptOutCount > 0 && (
                         <span className="font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums">
@@ -1276,7 +1275,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   </div>
                   <div className="pl-3 sm:px-3.5 sm:last:pr-0">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                      Parent copy
+                      Minor Protection
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs font-bold">
                       <span className={`px-2 py-0.5 rounded-full ${safeSportOn ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'}`}>
@@ -1613,23 +1612,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
               className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <span className="inline-flex items-center gap-2.5 min-w-0">
-                <Download className="w-4 h-4 ap-text-brand shrink-0" />
-                <span className="truncate">Import CSV</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileToolsSheetOpen(false);
-                selectTab('SETTINGS');
-              }}
-              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                <RefreshCw className="w-4 h-4 ap-text-brand shrink-0" />
-                <span className="truncate">Season Rollover</span>
+                <Settings className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">Team Settings &amp; Staff</span>
               </span>
               <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
             </button>
@@ -1649,21 +1633,6 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                 <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileToolsSheetOpen(false);
-                selectTab('SETTINGS');
-              }}
-              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                <Users className="w-4 h-4 ap-text-brand shrink-0" />
-                <span className="truncate">District / Staff Matrix</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-            </button>
 
             <button
               type="button"

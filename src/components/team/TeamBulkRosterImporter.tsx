@@ -92,7 +92,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
       setQuickAddName('');
       onBannerMessage({
         tone: 'success',
-        text: `Added ${cleanName} to your roster — copy or text their Magic Join Link below.`,
+        text: `Added ${cleanName} to your roster. Copy or text their Magic Join Link below.`,
       });
       return;
     }

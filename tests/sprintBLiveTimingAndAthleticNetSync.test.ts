@@ -237,7 +237,12 @@ describe('Sprint B (MEE-25): Live Meet Timing URLs, Affiliates & Proactive Athle
     ]);
     const syncNudge = nudges.find((n) => n.kind === 'SYNC_OFFICIAL_RESULTS')!;
     expect(syncNudge.unreconciledHandSplitCount).toBe(1);
-    expect(syncNudge.subtitle).toContain('reconcile 1 hand-timed stopwatch split');
+    expect(syncNudge.subtitle).toContain('Reconcile 1 hand-timed split with FAT.');
+    for (const nudge of nudges) {
+      expect(nudge.subtitle).not.toContain('—');
+      const wordCount = nudge.subtitle.replace(/·/g, ' ').trim().split(/\s+/).length;
+      expect(wordCount).toBeLessThanOrEqual(8);
+    }
 
     const bm = decodeURIComponent(buildThreshExternalSyncBookmarklet('https://meetready.app'));
     expect(bm).toContain('liveTimingLinks');

@@ -1,6 +1,5 @@
 import React, { Suspense, useId, useMemo, useState } from 'react';
 import {
-  CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -10,7 +9,6 @@ import {
   Link2,
   Plus,
   ShareNetwork,
-  ShieldCheck,
   UserPlus,
   Users,
 } from './icons/PhosphorIcons';
@@ -109,7 +107,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   onConsumedInitialBilling,
   onSelectActiveTeam,
   onTeamsUpdated,
-  onOpenClipboard,
   onOpenExternalSync,
   onOpenPublicTeamHub,
   onOpenExpandToTrack,
@@ -599,15 +596,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
 
   const isRosterOnly = sectionMode === 'ROSTER_ONLY';
   const isSettingsOnly = sectionMode === 'SETTINGS_ONLY';
-  const activeAthleteCount = useMemo(
-    () =>
-      activeTeam
-        ? activeTeam.memberships.filter(
-            (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED'
-          ).length
-        : 0,
-    [activeTeam]
-  );
   const activeStaffCount = useMemo(
     () =>
       activeTeam
@@ -932,44 +920,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
          ==================================================================== */}
       {activeTeam && (
         <div className="space-y-4">
-          {/* Compact Header for ROSTER_ONLY mode (Borderless Open-Canvas Bar) */}
-          {isRosterOnly && (
-            <div
-              data-testid="roster-compact-header"
-              className="mr-open-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
-            >
-              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <span
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ backgroundColor: activeTeam.brand.primaryHex }}
-                />
-                <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk truncate">
-                  {activeTeam.brand.name}
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold tabular-nums">
-                  {activeAthleteCount} athletes
-                </span>
-                <span className="hidden sm:inline font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                  {activeTeam.watchConnectedCount} synced · Code {activeTeam.brand.joinCode}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {isActiveTeamCoach && (
-                  <button
-                    type="button"
-                    data-testid="roster-quick-import-toggle"
-                    aria-expanded={showQuickImporter}
-                    onClick={() => setShowQuickImporter((prev) => !prev)}
-                    className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>{showQuickImporter ? 'Hide Add / Import' : '+ Add / Import'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
           {/* Team Identity & Zero-Cost Share Banner (ALL & SETTINGS_ONLY) */}
           {!isRosterOnly && (
           <div className="mr-open-surface p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
@@ -986,12 +936,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ap-status-info">
                     Code: {activeTeam.brand.joinCode}
                   </span>
-                  {activeTeam.brand.defaultSafeSportShield && (
-                    <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ap-status-prime inline-flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3" />
-                      <span>Safe-Sport Shield ON</span>
-                    </span>
-                  )}
                 </div>
 
                 <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
@@ -1102,17 +1046,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                           School PO &amp; Billing
                         </button>
                       )}
-
-                      {onOpenClipboard && (
-                        <button
-                          type="button"
-                          onClick={onOpenClipboard}
-                          className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <CalendarPlus className="w-3.5 h-3.5" />
-                          <span>Open Clipboard</span>
-                        </button>
-                      )}
                     </>
                   )}
                 </div>
@@ -1161,47 +1094,6 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               />
             )}
 
-          {isSettingsOnly && isActiveTeamCoach && (
-            <section className="mr-open-surface overflow-hidden">
-              <button
-                type="button"
-                data-testid="settings-importer-toggle"
-                aria-expanded={showQuickImporter}
-                onClick={() => setShowQuickImporter((prev) => !prev)}
-                className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F6F3EC]/60 dark:hover:bg-white/[0.03] transition-colors"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <UserPlus className="w-4 h-4 ap-text-brand shrink-0" />
-                  <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                    Bulk Roster Import &amp; Athletic.net / TFRRS Sync
-                  </span>
-                </div>
-                {showQuickImporter ? (
-                  <ChevronUp className="w-4 h-4 text-ap-muted shrink-0" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-ap-muted shrink-0" />
-                )}
-              </button>
-              {showQuickImporter && (
-                <div className="p-4 sm:p-5 border-t border-[var(--mr-wb-hairline)]">
-                  <TeamBulkRosterImporter
-                    activeTeam={activeTeam}
-                    myTeams={myTeams}
-                    orgType={orgType}
-                    defaultSquadForImport={defaultSquadForImport}
-                    originUrl={originUrl}
-                    resendConfigured={resendConfigured}
-                    isSendingBulk={isSendingBulk}
-                    setIsSendingBulk={setIsSendingBulk}
-                    onTeamsUpdated={onTeamsUpdated}
-                    onOpenExternalSync={onOpenExternalSync}
-                    onBannerMessage={setBannerMessage}
-                  />
-                </div>
-              )}
-            </section>
-          )}
-
           {sectionMode === 'ALL' && (
             <Suspense fallback={null}>
               <CoachingStaffPanel
@@ -1224,7 +1116,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   Program Mode: Cross Country Only
                 </div>
                 <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                  When XC wraps up, expand to Indoor or Spring Track &amp; Field — carry XC runners into Distance, mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
+                  Carry XC runners into Distance, mark spring-sport athletes off-season, and invite your Track coach.
                 </p>
               </div>
               <button
@@ -1271,6 +1163,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                       activeTeam={activeTeam}
                       myTeams={myTeams}
                       isSampleDemoMode={isSampleDemoMode}
+                      embedded={true}
                       onTeamsUpdated={onTeamsUpdated}
                       onOpenExpandToTrack={onOpenExpandToTrack}
                     />
@@ -1303,6 +1196,12 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               onSelectMember={onSelectRosterMember}
               onManageSeasons={onManageSeasons}
               activeMemberId={activeRosterMemberId}
+              showQuickImporter={isRosterOnly ? showQuickImporter : undefined}
+              onToggleQuickImporter={
+                isRosterOnly && isActiveTeamCoach
+                  ? () => setShowQuickImporter((prev) => !prev)
+                  : undefined
+              }
             />
           )}
         </div>

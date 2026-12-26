@@ -19,7 +19,6 @@ import {
   SpeakerHigh,
   SpeakerSlash,
   Sun,
-  Trash,
   Waves,
 } from '../icons/PhosphorIcons';
 
@@ -76,7 +75,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
-            World Athletics Oval Lane, Environment &amp; Spike Physics
+            Oval Lane &amp; Weather
           </div>
           <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
             {activeEnvAdjustment.advisoryNote}
@@ -235,8 +234,8 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             }`}
           >
             {isStaggeredStart
-              ? 'Staggered Starts Active (Exact 400m Mark Eq)'
-              : 'Non-Staggered Lane Distance (Scaling Lap Split)'}
+              ? 'Staggered Start'
+              : 'Non-Staggered Lane'}
           </button>
         </div>
       )}
@@ -268,8 +267,8 @@ export const TracksideWaveOffsetsPanel: React.FC<TracksideWaveOffsetsPanelProps>
       <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
         <span className="font-bold uppercase tracking-wider">
           {waveMode === 'PURSUIT'
-            ? 'Pursuit Stagger Offsets — Finish Together'
-            : 'Staggered Pod Start Offsets'}
+            ? 'Pursuit Offsets'
+            : 'Staggered Pod Offsets'}
         </span>
         <span>Adjust (-5s / +5s) or tap Go Now</span>
       </div>
@@ -448,11 +447,11 @@ export interface TracksideToolsPanelProps {
   stopwatchRunning: boolean;
   setPodWaveOffset: (podKey: string, offsetSecs: number) => void;
   triggerPodWaveNow: (podKey: string) => void;
-  hasActiveSession: boolean;
-  confirmReset: boolean;
-  setConfirmReset: (val: boolean) => void;
-  onResetStopwatch: () => void;
-  onClearFeedback: () => void;
+  hasActiveSession?: boolean;
+  confirmReset?: boolean;
+  setConfirmReset?: (val: boolean) => void;
+  onResetStopwatch?: () => void;
+  onClearFeedback?: () => void;
 }
 
 export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
@@ -474,11 +473,6 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
   stopwatchRunning,
   setPodWaveOffset,
   triggerPodWaveNow,
-  hasActiveSession,
-  confirmReset,
-  setConfirmReset,
-  onResetStopwatch,
-  onClearFeedback,
 }) => {
   const toggleKeyboardShortcuts = () => {
     setKeyboardShortcutsEnabled((prev) => {
@@ -510,7 +504,7 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
         </label>
 
         <div className="flex flex-col gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
-          <span>Trackside Hardware &amp; Keys</span>
+          <span>Hardware &amp; Keys</span>
           <div className="grid grid-cols-3 gap-2">
             <ActionTooltip tip="Keep your phone or tablet screen awake during live track timing so the display never dims mid-race.">
               <button
@@ -627,42 +621,10 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                 waveMode === 'PURSUIT' ? 'is-active ap-status-prime font-bold' : ''
               }`}
             >
-              Pursuit (Finish Together)
+              Pursuit
             </button>
           </ActionTooltip>
         </div>
-
-        {!confirmReset ? (
-          <button
-            type="button"
-            data-testid="stopwatch-reset-btn"
-            onClick={() => {
-              if (hasActiveSession) {
-                setConfirmReset(true);
-              } else {
-                onResetStopwatch();
-              }
-            }}
-            disabled={!hasActiveSession}
-            className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Trash className="w-4 h-4" weight="bold" />
-            <span>Reset</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            data-testid="stopwatch-reset-confirm-btn"
-            onClick={() => {
-              onResetStopwatch();
-              setConfirmReset(false);
-              onClearFeedback();
-            }}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full ap-status-strained font-bold text-xs cursor-pointer"
-          >
-            <span>Confirm Clear Splits</span>
-          </button>
-        )}
       </div>
 
       <TracksideWaveOffsetsPanel

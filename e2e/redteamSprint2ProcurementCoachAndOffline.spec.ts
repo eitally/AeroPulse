@@ -47,19 +47,17 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
 
-    // Workout Library load & save
-    const library = page.getByTestId('coach-workout-library');
-    await expect(library).toBeVisible();
-    const libraryToggle = library.getByTestId('toggle-workout-library-btn');
-    if (
-      (await libraryToggle.count()) > 0 &&
-      (await libraryToggle.getAttribute('aria-expanded')) === 'false'
-    ) {
+    // Workout Library load & save via unified Templates drawer + More menu
+    const libraryToggle = page.getByTestId('toggle-workout-library-btn');
+    await expect(libraryToggle).toBeVisible();
+    if ((await libraryToggle.getAttribute('aria-expanded')) === 'false') {
       await libraryToggle.click();
     }
+    const library = page.getByTestId('coach-workout-library');
+    await expect(library).toBeVisible();
     await library.getByTestId('library-load-template-btn').first().click();
+    await page.getByTestId('clipboard-export-more-btn').click();
     if (isMobile) {
-      await page.getByTestId('clipboard-export-more-btn').click();
       await page.getByTestId('mobile-clipboard-actions-sheet').getByRole('button', { name: /Save to Team Library/i }).click();
     } else {
       await page.getByTestId('clipboard-save-library-btn').click();

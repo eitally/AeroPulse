@@ -614,7 +614,7 @@ describe('Phase 3: Unified Comms Hub, Push→Email Fallback, Durable Chat Outbox
         initialScope: 'ALL_TEAM',
       })
     );
-    expect(drawerHtml).toContain('Comms Hub');
+    expect(drawerHtml).toContain('Messages');
     expect(drawerHtml).toContain('comms-tab-announcements');
     expect(drawerHtml).toContain('comms-tab-workout-notes');
     expect(drawerHtml).toContain('messaging-scope-parents_only');

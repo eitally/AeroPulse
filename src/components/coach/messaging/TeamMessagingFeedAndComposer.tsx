@@ -95,7 +95,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
         ? 'Note to athlete (Parent CC)...'
         : 'Message coach (Parent CC)...'
       : activeScope === 'PARENTS_ONLY'
-        ? 'Message parents & guardians...'
+        ? 'Message parents & staff (hidden from athletes)...'
         : 'Message team...';
 
   return (

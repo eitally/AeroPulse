@@ -491,7 +491,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   setSelectedSport('ALL');
                 }}
                 className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1 rounded-full ap-status-caution text-2xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                title="Active viewport filter — click to reset to All Sports & Environments"
+                title="Active viewport filter - click to reset to All Sports & Environments"
               >
                 <span className="max-w-[120px] truncate">{activeFilterSummary}</span>
                 <span aria-hidden="true">×</span>
@@ -954,7 +954,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       >
                         <span className="flex items-center gap-2.5 font-medium">
                           <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
-                          <span>{isCoachRoleView ? 'Coach Guide & Help' : 'Help & Guide'}</span>
+                          <span>{isCoachRoleView ? 'Coach Guide' : 'Help & Guide'}</span>
                         </span>
                       </button>
                     )}
@@ -1059,9 +1059,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                   : 'Switch to Coach Workspace'}
                             </span>
                           </span>
-                          <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                            {activeTab === 'coach' ? 'Athlete' : 'Coach'}
-                          </span>
                         </button>
                       )}
 
@@ -1080,15 +1077,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           <Sliders className="w-4 h-4 ap-text-brand shrink-0" />
                           <span>Coach Desk</span>
                         </span>
-                        <span
-                          className={`text-xs font-mono ${
-                            activeTab === 'coach' && coachSubTab === 'DESK'
-                              ? 'ap-text-brand font-bold'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          {activeTab === 'coach' && coachSubTab === 'DESK' ? 'Active' : 'Open'}
-                        </span>
+                        {activeTab === 'coach' && coachSubTab === 'DESK' && (
+                          <span className="text-xs font-mono ap-text-brand font-bold">
+                            Active
+                          </span>
+                        )}
                       </button>
                     ) : !isParentMode && !isSchoolAthleteMode ? (
                       <button
@@ -1104,15 +1097,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           <Target className="w-4 h-4 ap-text-brand shrink-0" />
                           <span>Training Plans</span>
                         </span>
-                        <span
-                          className={`text-xs font-mono ${
-                            activeTab === 'totals'
-                              ? 'ap-text-brand font-bold'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          {activeTab === 'totals' ? 'Active' : 'Open'}
-                        </span>
+                        {activeTab === 'totals' && (
+                          <span className="text-xs font-mono ap-text-brand font-bold">
+                            Active
+                          </span>
+                        )}
                       </button>
                     ) : null}
 
@@ -1392,7 +1381,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             }}
                             className="min-h-[44px] w-full flex items-center px-3 rounded-full text-left text-sm text-ap-ink dark:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
                           >
-                            <span>{isCoachRoleView ? 'Coach Reference Guide' : 'Training Guide'}</span>
+                            <span>{isCoachRoleView ? 'Coach Guide' : 'Training Guide'}</span>
                           </button>
                         )}
 

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Sliders,
   UserPlus,
   Users,
@@ -32,6 +33,7 @@ export interface CoachingStaffPanelProps {
   activeTeam: TeamSummaryWithRole;
   myTeams: TeamSummaryWithRole[];
   isSampleDemoMode?: boolean;
+  embedded?: boolean;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
   onOpenExpandToTrack?: () => void;
 }
@@ -55,8 +57,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   activeTeam,
   myTeams,
   isSampleDemoMode = false,
+  embedded = false,
   onTeamsUpdated,
-  onOpenExpandToTrack,
 }) => {
   const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const isDemoTeam = Boolean(
@@ -100,6 +102,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
     isXcOnlyTeam ? ['DISTANCE'] : ['POLE_VAULT']
   );
   const [inviteAthleteIds, setInviteAthleteIds] = useState<string[]>([]);
+  const [showInviteAthletePin, setShowInviteAthletePin] = useState<boolean>(false);
+  const [inviteAthleteQuery, setInviteAthleteQuery] = useState<string>('');
   const [savingInvite, setSavingInvite] = useState<boolean>(false);
   const [latestInviteUrl, setLatestInviteUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -109,6 +113,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   const [editingTitle, setEditingTitle] = useState<string>('');
   const [editingGroups, setEditingGroups] = useState<CoachEventGroup[]>([]);
   const [editingAthleteIds, setEditingAthleteIds] = useState<string[]>([]);
+  const [showEditAthletePin, setShowEditAthletePin] = useState<boolean>(false);
+  const [editAthleteQuery, setEditAthleteQuery] = useState<string>('');
   const [savingEdit, setSavingEdit] = useState<boolean>(false);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [governanceBusyId, setGovernanceBusyId] = useState<string | null>(null);
@@ -259,6 +265,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
       setInviteName('');
       setInviteEmail('');
       setInviteAthleteIds([]);
+      setInviteAthleteQuery('');
+      setShowInviteAthletePin(false);
     };
 
     try {
@@ -291,6 +299,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
       setInviteName('');
       setInviteEmail('');
       setInviteAthleteIds([]);
+      setInviteAthleteQuery('');
+      setShowInviteAthletePin(false);
     } catch (err) {
       setStaffError(err instanceof Error ? err.message : 'Unable to invite coaching staff.');
     } finally {
@@ -307,6 +317,8 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
     setEditingTitle(member.coachSpecialtyTitle || '');
     setEditingGroups(member.coachEventGroups || []);
     setEditingAthleteIds(member.assignedAthleteMembershipIds || []);
+    setEditAthleteQuery('');
+    setShowEditAthletePin(false);
     setStaffError(null);
   };
 
@@ -363,70 +375,57 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   return (
     <section
       data-testid="coaching-staff-panel"
-      className="rounded-2xl mr-open-surface p-4 sm:p-5 space-y-4"
+      className={embedded ? 'space-y-4' : 'rounded-2xl mr-open-surface p-4 sm:p-5 space-y-4'}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <Users className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
             <h4 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               {isXcOnlyTeam
                 ? `Cross Country Coaching Staff (${staffMembers.length})`
-                : `Coaching Staff & Event Group Ownership (${staffMembers.length})`}
+                : `Coaching Staff (${staffMembers.length})`}
             </h4>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
-              <ShieldCheck className="w-3 h-3" /> {isXcOnlyTeam ? 'XC Staff' : 'Multi-Coach Scoped'}
-            </span>
           </div>
-          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-            {isXcOnlyTeam
-              ? 'Manage your Head XC Coach, Varsity/JV/Frosh-Soph assistants, and Athletic Trainer.'
-              : 'Assign Head, Distance, Sprints, Hurdles, Jumps, Pole Vault, Throws & Athletic Trainer responsibilities to specific event groups or athlete subsets.'}
-          </p>
+
+          {canManageStaff && (
+            <button
+              type="button"
+              data-testid="invite-coach-toggle-btn"
+              onClick={() => setShowInviteForm((prev) => !prev)}
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>
+                {showInviteForm
+                  ? 'Close Staff Invite'
+                  : isXcOnlyTeam
+                    ? 'Add XC Coach / Trainer'
+                    : 'Add Specialty Coach'}
+              </span>
+            </button>
+          )}
         </div>
-
-        {canManageStaff && (
-          <button
-            type="button"
-            data-testid="invite-coach-toggle-btn"
-            onClick={() => setShowInviteForm((prev) => !prev)}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>
-              {showInviteForm
-                ? 'Close Staff Invite'
-                : isXcOnlyTeam
-                  ? 'Add XC Coach / Trainer'
-                  : 'Add Specialty Coach'}
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* XC -> Track Season Transition Callout (only shown in XC-only mode) */}
-      {isXcOnlyTeam && canManageStaff && onOpenExpandToTrack && (
-        <div
-          data-testid="xc-expand-to-track-banner"
-          className="rounded-xl bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-3.5 flex flex-wrap items-center justify-between gap-3"
-        >
-          <div className="space-y-0.5 min-w-0 flex-1">
-            <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
-              Ready for Winter / Indoor or Spring Track &amp; Field?
-            </div>
-            <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              Roll your XC runners into Distance, mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach as Co-Head Coach — without losing any fall data.
-            </p>
+      ) : (
+        canManageStaff && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              data-testid="invite-coach-toggle-btn"
+              onClick={() => setShowInviteForm((prev) => !prev)}
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>
+                {showInviteForm
+                  ? 'Close Staff Invite'
+                  : isXcOnlyTeam
+                    ? 'Add XC Coach / Trainer'
+                    : 'Add Specialty Coach'}
+              </span>
+            </button>
           </div>
-          <button
-            type="button"
-            data-testid="open-expand-to-track-btn"
-            onClick={onOpenExpandToTrack}
-            className="min-h-[44px] sm:min-h-[40px] px-4 rounded-full bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0 hover:opacity-90"
-          >
-            Expand to Track &amp; Field
-          </button>
-        </div>
+        )
       )}
 
       {/* Staff Coverage Strip (XC Staff summary vs 7-Role Track & Field Matrix) */}
@@ -624,35 +623,79 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
           )}
 
           {athleteMembers.length > 0 && (
-            <div className="space-y-1.5">
-              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                Specific Individual Athletes (Optional Subset)
-              </span>
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto py-1">
-                {athleteMembers.map((ath) => {
-                  const selected = inviteAthleteIds.includes(ath.membershipId);
-                  return (
-                    <button
-                      key={ath.membershipId}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() =>
-                        setInviteAthleteIds((prev) =>
-                          toggleAthleteIdInList(prev, ath.membershipId)
-                        )
-                      }
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-semibold cursor-pointer ${
-                        selected
-                          ? 'ap-nav-volt-active'
-                          : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
-                      }`}
-                    >
-                      {ath.invitedName}
-                      {ath.eventGroup ? ` (${ath.eventGroup.replace('_', ' ')})` : ''}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                aria-expanded={showInviteAthletePin}
+                onClick={() => setShowInviteAthletePin((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer min-h-[36px]"
+              >
+                {showInviteAthletePin ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  Pin specific athletes (optional)
+                  {inviteAthleteIds.length > 0 ? ` · ${inviteAthleteIds.length} pinned` : ''}
+                </span>
+              </button>
+              {showInviteAthletePin && (() => {
+                const q = inviteAthleteQuery.trim().toLowerCase();
+                const pinnedList = athleteMembers.filter((a) =>
+                  inviteAthleteIds.includes(a.membershipId)
+                );
+                const matching = athleteMembers.filter(
+                  (a) =>
+                    !inviteAthleteIds.includes(a.membershipId) &&
+                    (!q ||
+                      a.invitedName.toLowerCase().includes(q) ||
+                      (a.eventGroup || '').toLowerCase().includes(q))
+                );
+                const visibleMatches = matching.slice(0, 12);
+                return (
+                  <div className="space-y-2 rounded-xl bg-[var(--mr-wb-surface)] p-2.5 border border-[var(--mr-wb-hairline)]">
+                    <input
+                      type="search"
+                      aria-label="Filter athletes to pin"
+                      value={inviteAthleteQuery}
+                      onChange={(e) => setInviteAthleteQuery(e.target.value)}
+                      placeholder={`Search ${athleteMembers.length} athletes by name or group...`}
+                      className="w-full min-h-[40px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/50 px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {[...pinnedList, ...visibleMatches].map((ath) => {
+                        const selected = inviteAthleteIds.includes(ath.membershipId);
+                        return (
+                          <button
+                            key={ath.membershipId}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() =>
+                              setInviteAthleteIds((prev) =>
+                                toggleAthleteIdInList(prev, ath.membershipId)
+                              )
+                            }
+                            className={`min-h-[36px] sm:min-h-[30px] px-2.5 py-0.5 rounded-full text-2xs font-semibold cursor-pointer ${
+                              selected
+                                ? 'ap-nav-volt-active'
+                                : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                            }`}
+                          >
+                            {ath.invitedName}
+                            {selected ? ' ×' : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {matching.length > 12 && (
+                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        Showing 12 of {matching.length} athletes. Type a name to narrow.
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -806,34 +849,79 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                   </div>
 
                   {athleteMembers.length > 0 && (
-                    <div className="space-y-1">
-                      <span className="text-2xs font-mono font-bold text-ap-muted dark:text-ap-muted-dark">
-                        Pin Specific Athletes
-                      </span>
-                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto py-0.5">
-                        {athleteMembers.map((ath) => {
-                          const selected = editingAthleteIds.includes(ath.membershipId);
-                          return (
-                            <button
-                              key={ath.membershipId}
-                              type="button"
-                              aria-pressed={selected}
-                              onClick={() =>
-                                setEditingAthleteIds((prev) =>
-                                  toggleAthleteIdInList(prev, ath.membershipId)
-                                )
-                              }
-                              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-full text-2xs font-semibold cursor-pointer ${
-                                selected
-                                  ? 'ap-nav-volt-active'
-                                  : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
-                              }`}
-                            >
-                              {ath.invitedName}
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        aria-expanded={showEditAthletePin}
+                        onClick={() => setShowEditAthletePin((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer min-h-[34px]"
+                      >
+                        {showEditAthletePin ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          Pin specific athletes (optional)
+                          {editingAthleteIds.length > 0 ? ` · ${editingAthleteIds.length} pinned` : ''}
+                        </span>
+                      </button>
+                      {showEditAthletePin && (() => {
+                        const q = editAthleteQuery.trim().toLowerCase();
+                        const pinnedList = athleteMembers.filter((a) =>
+                          editingAthleteIds.includes(a.membershipId)
+                        );
+                        const matching = athleteMembers.filter(
+                          (a) =>
+                            !editingAthleteIds.includes(a.membershipId) &&
+                            (!q ||
+                              a.invitedName.toLowerCase().includes(q) ||
+                              (a.eventGroup || '').toLowerCase().includes(q))
+                        );
+                        const visibleMatches = matching.slice(0, 12);
+                        return (
+                          <div className="space-y-1.5 rounded-xl bg-[var(--mr-wb-surface)] p-2 border border-[var(--mr-wb-hairline)]">
+                            <input
+                              type="search"
+                              aria-label="Filter athletes to pin for staff scope"
+                              value={editAthleteQuery}
+                              onChange={(e) => setEditAthleteQuery(e.target.value)}
+                              placeholder={`Search ${athleteMembers.length} athletes...`}
+                              className="w-full min-h-[38px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/50 px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                            />
+                            <div className="flex flex-wrap gap-1.5">
+                              {[...pinnedList, ...visibleMatches].map((ath) => {
+                                const selected = editingAthleteIds.includes(ath.membershipId);
+                                return (
+                                  <button
+                                    key={ath.membershipId}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      setEditingAthleteIds((prev) =>
+                                        toggleAthleteIdInList(prev, ath.membershipId)
+                                      )
+                                    }
+                                    className={`min-h-[36px] sm:min-h-[30px] px-2.5 py-0.5 rounded-full text-2xs font-semibold cursor-pointer ${
+                                      selected
+                                        ? 'ap-nav-volt-active'
+                                        : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                                    }`}
+                                  >
+                                    {ath.invitedName}
+                                    {selected ? ' ×' : ''}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {matching.length > 12 && (
+                              <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                                Showing 12 of {matching.length} athletes. Type a name to narrow.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
 

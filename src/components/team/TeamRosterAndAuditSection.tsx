@@ -10,6 +10,7 @@ import {
   Lock,
   Send,
   ShieldCheck,
+  UserPlus,
 } from '../icons/PhosphorIcons';
 import {
   memberHasEmergencyIce,
@@ -117,6 +118,8 @@ export interface TeamRosterAndAuditSectionProps {
   onSelectMember?: (membershipId: string) => void;
   onManageSeasons?: () => void;
   activeMemberId?: string | null;
+  showQuickImporter?: boolean;
+  onToggleQuickImporter?: () => void;
 }
 
 export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps> = ({
@@ -140,6 +143,8 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   onSelectMember,
   onManageSeasons,
   activeMemberId,
+  showQuickImporter,
+  onToggleQuickImporter,
 }) => {
   const [busyRosterMemberId, setBusyRosterMemberId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -633,16 +638,23 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   return (
     <div className="mr-open-surface overflow-hidden">
       <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-            {activeTeam.brand.name} — Roster{' '}
-            <span className="font-mono tabular-nums text-xs text-ap-muted dark:text-ap-muted-dark">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: activeTeam.brand.primaryHex }}
+          />
+          <h4 className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+            {activeTeam.brand.name}{' '}
+            <span className="font-mono tabular-nums text-xs text-ap-muted dark:text-ap-muted-dark font-semibold">
               ({filteredMemberships.length}
               {filteredMemberships.length !== baseMemberPool.length
                 ? ` / ${baseMemberPool.length}`
                 : ''})
             </span>
           </h4>
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+            Code {activeTeam.brand.joinCode}
+          </span>
           {awaitingParentCount > 0 && (
             <button
               type="button"
@@ -682,6 +694,18 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
         </div>
 
         <div className="relative flex items-center gap-2">
+          {onToggleQuickImporter && (
+            <button
+              type="button"
+              data-testid="roster-quick-import-toggle"
+              aria-expanded={Boolean(showQuickImporter)}
+              onClick={onToggleQuickImporter}
+              className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{showQuickImporter ? 'Hide Add / Import' : '+ Add / Import'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="roster-more-menu-btn"
