@@ -626,12 +626,13 @@
         <span>MeetReady Q1 2027 Post Previews</span>
       </div>
       <nav class="nav-pills" aria-label="Post jump links">
-        <a class="pill" href="#w01-mon">W01 Mon</a>
-        <a class="pill" href="#w01-wed">W01 Wed</a>
-        <a class="pill" href="#w01-sat">W01 Sat</a>
-        <a class="pill" href="#w02-mon">W02 Mon</a>
-        <a class="pill" href="#w02-wed">W02 Wed</a>
-        <a class="pill" href="#w02-sat">W02 Sat</a>
+        <a class="pill" href="#w00-mon">Dec 28</a>
+        <a class="pill" href="#w00-wed">Dec 30</a>
+        <a class="pill" href="#w00-sat">Jan 2</a>
+        <a class="pill" href="#w01-mon">Jan 4</a>
+        <a class="pill" href="#w01-sat">Jan 9</a>
+        <a class="pill" href="#w02-wed">Jan 13</a>
+        <a class="pill" href="#w02-sat">Jan 16</a>
         <a class="pill pill-cta" href="https://docs.google.com/spreadsheets/d/1C_bWji6IKSjFUvsnVOkId7G3QjnD6rh_6X13RnXn5Mk/edit" target="_blank" rel="noopener">Open CRM Sheet</a>
       </nav>
     </div>
@@ -639,8 +640,8 @@
 
   <main>
     <section class="intro">
-      <h1>Instagram Queue Visual Mockups (Weeks 1 &amp; 2)</h1>
-      <p>Review every feed card, swipe through the 5-slide launch carousel, and inspect Saturday Story stickers before flipping <strong>Approval_Status</strong> to <strong>Approved for Zapier</strong>. Feed posts auto-publish at 9:00 AM Pacific on their scheduled date; 9:16 Stories are skipped by Zapier so you can post them natively with interactive stickers.</p>
+      <h1>Instagram Queue Visual Mockups (Pre-Launch Seed + Weeks 1 &amp; 2)</h1>
+      <p>The first 3 posts (Dec 28, Dec 30, and Jan 2) build a balanced <strong>Mondo Clay / Track Asphalt / Mondo Clay</strong> top row before your Tuesday, Jan 5 Coach &amp; AD outreach emails go out. Feed posts auto-publish at 9:00 AM Pacific on their scheduled date once set to <strong>Approved for Zapier</strong>; 9:16 Stories are skipped by Zapier so you can post them natively with interactive stickers.</p>
     </section>
 
     <div id="posts-root"></div>
@@ -652,17 +653,17 @@
   <script>
     const POSTS = [
       {
-        id: "w01-mon",
-        label: "W01 Mon · Launch Carousel (5 Slides)",
-        date: "2027-01-04",
-        weekDay: "W01 / Mon",
+        id: "w00-mon",
+        label: "Dec 28 · Pre-Launch Seed #1: Launch Carousel (5 Slides)",
+        date: "2026-12-28",
+        weekDay: "W00 / Mon",
         postType: "Carousel 4:5",
         pillar: "Coaches & ADs",
         surface: "Mondo Clay",
         surfaceClass: "badge-clay",
         avatarClass: "",
         autoPublish: true,
-        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-04 once Approval_Status is set to Approved for Zapier.",
+        autoNote: "Approved for Zapier. Auto-publishes to @meetready.app at 9:00 AM PT on 2026-12-28.",
         cta: "https://meetready.app/demo",
         images: [
           "./ig-carousel-coach-01.png",
@@ -672,28 +673,62 @@
           "./ig-carousel-coach-05.png"
         ],
         caption: `Every event. Every mark. One team platform.\n\nMost high school track and XC athletes don't wear a GPS watch. That shouldn't force coaches back onto soggy paper clipboards and three separate messaging apps.\n\nSwipe through how MeetReady runs full team practices and Saturday invitationals from one screen:\n1. Offline 0.01s multi-runner stopwatch + field pit sheets\n2. Auto-scaled Varsity, JV & Frosh pace pods\n3. Parent/Guardian CC team chat + Athletic Trainer injury flags\n4. Hy-Tek, Athletic.net & FinishLynx sync\n\nAlways free for athletes & parents. Free Founding Season for coaches this spring.\nTap the link in bio to test the live Coach demo with zero login.\n\n#TrackAndField #HighSchoolTrack #CrossCountry #TrackCoach #XCCoach #MeetReady #TrackPractice #AthleticsDirector`,
-        notes: "5-slide coach launch carousel. Use arrows or dots on the preview to inspect every slide."
+        notes: "Pre-Launch Seed #1 (5-slide coach launch carousel). Use arrows or dots on the preview to inspect every slide."
       },
       {
-        id: "w01-wed",
-        label: "W01 Wed · Dual-Engine Bone Load Card",
-        date: "2027-01-06",
-        weekDay: "W01 / Wed",
+        id: "w00-wed",
+        label: "Dec 30 · Pre-Launch Seed #2: Dual-Engine Bone Load Card",
+        date: "2026-12-30",
+        weekDay: "W00 / Wed",
         postType: "Single 4:5",
         pillar: "Individual Athletes",
         surface: "Track Asphalt",
         surfaceClass: "badge-asphalt",
         avatarClass: "asphalt",
         autoPublish: true,
-        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-06 once Approval_Status is set to Approved for Zapier.",
+        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2026-12-30 once Approval_Status is set to Approved for Zapier.",
         cta: "https://meetready.app/?demo=1&sample=independent",
         images: ["./ig-solo-bone-load.png"],
         caption: `Your HRV says green. Your shins say stress fracture.\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Individual Athlete cockpit tracks both in one place: Banister CTL/ATL/TSB alongside a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo subscription paywall. No ads. Always free for individual athletes.\nTry the live Independent Athlete sample via the link in bio.\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #Intervals #StravaRun #MeetReady`,
-        notes: "Individual athlete Track Asphalt data card. Link in bio."
+        notes: "Pre-Launch Seed #2: Individual athlete Track Asphalt data card. Link in bio."
+      },
+      {
+        id: "w00-sat",
+        label: "Jan 2 · Pre-Launch Seed #3: Whole-Program Field Events",
+        date: "2027-01-02",
+        weekDay: "W00 / Sat",
+        postType: "Single 4:5",
+        pillar: "Coaches & ADs",
+        surface: "Mondo Clay",
+        surfaceClass: "badge-clay",
+        avatarClass: "",
+        autoPublish: true,
+        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-02 once Approval_Status is set to Approved for Zapier.",
+        cta: "https://meetready.app/demo",
+        images: ["./ig-coach-field-events.png"],
+        caption: `Most running apps forget High Jump, Pole Vault, Long Jump, Triple Jump, Shot Put, and Discus exist.\n\nMeetReady scores live field flights right beside your trackside stopwatch, tracks progression bars (O / XO / X), flags instant PRs, and lets volunteer officials run a 6-digit pass without exposing student PII.\n\nExplore the full 8-event-group Coach demo via the link in bio.\n\n#FieldEvents #HighJump #PoleVault #LongJump #ShotPut #TrackAndFieldCoach #HighSchoolTrack #MeetReady`,
+        notes: "Pre-Launch Seed #3: Completes the 3-post Clay / Asphalt / Clay top row before Tue Jan 5 Coach & AD outreach emails."
+      },
+      {
+        id: "w01-mon",
+        label: "Jan 4 · W01 Mon: Offline Stopwatch Hero Post",
+        date: "2027-01-04",
+        weekDay: "W01 / Mon",
+        postType: "Single 4:5",
+        pillar: "Coaches & ADs",
+        surface: "Mondo Clay",
+        surfaceClass: "badge-clay",
+        avatarClass: "",
+        autoPublish: true,
+        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-04 once Approval_Status is set to Approved for Zapier.",
+        cta: "https://meetready.app/demo",
+        images: ["./ig-coach-stopwatch-hero.png"],
+        caption: `Time 6 lanes and 3 pace pods with one thumb, even in Airplane Mode.\n\nRoughly 80% of high school track athletes do not wear GPS watches, and stadium cell towers collapse on meet day. MeetReady gives coaches an offline 0.01s stopwatch, auto-scaled Varsity/JV/Frosh pace pods, and instant Hy-Tek and Athletic.net sync.\n\nAlways free for athletes and parents. Free Founding Season for coaches this spring.\nTap the link in bio to open the live Coach demo with zero login.\n\n#TrackAndField #HighSchoolTrack #TrackCoach #XCCoach #MeetReady #TrackPractice #AthleticsDirector`,
+        notes: "Week 1 launch Monday Mondo Clay feed post (day before Batch #1 outreach)."
       },
       {
         id: "w01-sat",
-        label: "W01 Sat · Watchless Stopwatch Story",
+        label: "Jan 9 · W01 Sat: Watchless Stopwatch Story",
         date: "2027-01-09",
         weekDay: "W01 / Sat",
         postType: "Story 9:16",
@@ -715,25 +750,8 @@
         notes: "Download the PNG and upload to Instagram Stories with the Link Sticker and Poll Sticker shown on the mockup."
       },
       {
-        id: "w02-mon",
-        label: "W02 Mon · Offline Stopwatch Hero Post",
-        date: "2027-01-11",
-        weekDay: "W02 / Mon",
-        postType: "Single 4:5",
-        pillar: "Coaches & ADs",
-        surface: "Mondo Clay",
-        surfaceClass: "badge-clay",
-        avatarClass: "",
-        autoPublish: true,
-        autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-11 once Approval_Status is set to Approved for Zapier.",
-        cta: "https://meetready.app/demo",
-        images: ["./ig-coach-stopwatch-hero.png"],
-        caption: `Time 6 lanes and 3 pace pods with one thumb, even in Airplane Mode.\n\nRoughly 80% of high school track athletes do not wear GPS watches, and stadium cell towers collapse on meet day. MeetReady gives coaches an offline 0.01s stopwatch, auto-scaled Varsity/JV/Frosh pace pods, and instant Hy-Tek and Athletic.net sync.\n\nAlways free for athletes and parents. Free Founding Season for coaches this spring.\nTap the link in bio to open the live Coach demo with zero login.\n\n#TrackAndField #HighSchoolTrack #TrackCoach #XCCoach #MeetReady #TrackPractice #AthleticsDirector`,
-        notes: "Week 2 Monday Mondo Clay feed post."
-      },
-      {
         id: "w02-wed",
-        label: "W02 Wed · Track Asphalt Cockpit Card",
+        label: "Jan 13 · W02 Wed: Track Asphalt Cockpit Card",
         date: "2027-01-13",
         weekDay: "W02 / Wed",
         postType: "Single 4:5",
@@ -750,7 +768,7 @@
       },
       {
         id: "w02-sat",
-        label: "W02 Sat · Meet Companion Sneak Peek Story",
+        label: "Jan 16 · W02 Sat: Meet Companion Sneak Peek Story",
         date: "2027-01-16",
         weekDay: "W02 / Sat",
         postType: "Story 9:16",
