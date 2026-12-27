@@ -35,6 +35,10 @@ These always-on rules govern all human contributors and Antigravity agents worki
 7. **Serverless Bundle Hygiene (`api/index.js`):**
    - Only commit rebuilt `api/index.js` when files under `server/` changed. Revert `api/index.js` (`git checkout -- api/index.js`) after docs-only or client-only builds.
 
+## Infrastructure & Ops Ownership
+
+- **Execute infrastructure changes directly:** Agents MUST perform infrastructure and platform changes directly using available connected plugins, MCP servers, and CLIs (**Vercel** env vars/deployments/domains, **Sentry** projects/alerts/uptime monitors, **Zapier** workflows, **Linear**, **Google Workspace**, etc.) rather than handing manual dashboard steps to the user. Only ask the user to step in manually when a tool or plugin is genuinely unavailable, lacks required permissions, or requires human sign-in or explicit approval (such as outbound email/social publishing in Mode A or destructive actions).
+
 ## Required Verification, Commit & Push
 
 Run all local CI-parity checks on code changes:
