@@ -184,9 +184,9 @@ export interface MobileSamplePreviewStripProps {
 }
 
 export const MobileSamplePreviewStrip: React.FC<MobileSamplePreviewStripProps> = ({
-  onConnect: _onConnect,
+  onConnect,
   onExit,
-  onDismiss,
+  onDismiss: _onDismiss,
 }) => (
   <div
     data-testid="mobile-sample-preview-strip"
@@ -205,19 +205,18 @@ export const MobileSamplePreviewStrip: React.FC<MobileSamplePreviewStripProps> =
     <div className="flex items-center gap-1 shrink-0">
       <button
         type="button"
+        onClick={onConnect}
+        className="ap-btn-primary !min-h-[44px] !px-3.5 !py-1 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
+      >
+        Start Free
+      </button>
+      <button
+        type="button"
         aria-label="Exit Demo"
         onClick={onExit}
         className="min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
       >
         Exit
-      </button>
-      <button
-        type="button"
-        aria-label="Dismiss sample preview banner"
-        onClick={onDismiss}
-        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-sm text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
-      >
-        ×
       </button>
     </div>
   </div>

@@ -3,5 +3,6 @@ Allow: /
 Disallow: /api/
 Disallow: /auth/
 Disallow: /founder/
+Disallow: /media/gtm/preview.html
 
 Sitemap: https://meetready.app/sitemap.xml

@@ -695,7 +695,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                     }}
                     className="min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
-                    <option value="ALL">All Pods ({connectedAthletes.length})</option>
+                    <option value="ALL">All Groups ({connectedAthletes.length})</option>
                     {podOptions.map((pod) => (
                       <option key={pod} value={pod}>
                         {pod}

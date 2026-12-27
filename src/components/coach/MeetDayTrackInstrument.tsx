@@ -339,7 +339,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="min-w-0">
               <div className="text-sm sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
                 {item.divisionLabel &&
-                item.divisionLabel.toLowerCase().startsWith(item.eventCode.toLowerCase())
+                item.divisionLabel.toLowerCase().includes(item.eventCode.toLowerCase())
                   ? item.divisionLabel
                   : `${item.eventCode} · ${item.divisionLabel}`}
               </div>
@@ -924,14 +924,14 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               <span className="uppercase tracking-wider font-bold">Finish Tape</span>
               <div className="flex-1 h-1.5 rounded-full bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.06]" />
-              <span className="tabular-nums">0 pinned</span>
+              <span className="tabular-nums">0 timed</span>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 <span className="uppercase tracking-wider font-bold">Finish Tape</span>
                 <span className="tabular-nums">
-                  {tapePins.length} pinned
+                  {tapePins.length} timed
                 </span>
               </div>
               <div

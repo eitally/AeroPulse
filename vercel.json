@@ -132,6 +132,36 @@
       "source": "/share",
       "destination": "/share/workout?preset=8x400&utm_source=share&utm_medium=card&utm_campaign=share_card",
       "permanent": false
+    },
+    {
+      "source": "/ig",
+      "destination": "/?demo=1&sample=coach&utm_source=instagram&utm_medium=social&utm_campaign=spring27_coach#coach",
+      "permanent": false
+    },
+    {
+      "source": "/ig-ad",
+      "destination": "/?demo=1&sample=coach&utm_source=instagram&utm_medium=paid&utm_campaign=spring27_coach#coach",
+      "permanent": false
+    },
+    {
+      "source": "/ig-solo",
+      "destination": "/?demo=1&sample=independent&utm_source=instagram&utm_medium=social&utm_campaign=spring27_solo",
+      "permanent": false
+    },
+    {
+      "source": "/li",
+      "destination": "/?demo=1&sample=coach&utm_source=linkedin&utm_medium=social&utm_campaign=spring27_coach#coach",
+      "permanent": false
+    },
+    {
+      "source": "/li-ad",
+      "destination": "/for-athletic-directors?utm_source=linkedin&utm_medium=paid&utm_campaign=spring27_ad",
+      "permanent": false
+    },
+    {
+      "source": "/fb",
+      "destination": "/?demo=1&sample=coach&utm_source=facebook&utm_medium=social&utm_campaign=spring27_coach#coach",
+      "permanent": false
     }
   ],
   "rewrites": [

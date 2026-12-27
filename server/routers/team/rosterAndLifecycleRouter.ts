@@ -39,11 +39,13 @@ import {
   listTeamsForUser,
   previewTeamJoinInvite,
   resendPendingTeamInvites,
+  sanitizeCoachAttribution,
   syncAthleteSnapshotAcrossTeams,
   updateTeamBranding,
   updateTeamMemberEventGroup,
   updateTeamMemberPhotoRelease,
 } from '../../teamService.ts';
+import { sendFounderNewTeamAlertAsync } from '../../teamEmailAndOtpService.ts';
 import {
   normalizeCoachEventGroup,
   sanitizeTargetEventGroups,
@@ -129,6 +131,15 @@ rosterAndLifecycleRouter.post('/api/teams', async (req: Request, res: Response) 
       externalSync: req.body?.externalSync,
       attribution: req.body?.attribution,
       coachEventGroups: sanitizeTargetEventGroups(req.body?.eventGroups),
+    });
+    void sendFounderNewTeamAlertAsync({
+      teamName: team.brand.name,
+      orgType: team.brand.orgType,
+      primarySport: team.brand.primarySport,
+      programDiscipline: team.brand.programDiscipline,
+      coachDisplayName: team.brand.coachDisplayName,
+      coachEmail: typeof req.body?.coachEmail === 'string' ? req.body.coachEmail : undefined,
+      attribution: sanitizeCoachAttribution(req.body?.attribution),
     });
     res.json({
       ok: true,

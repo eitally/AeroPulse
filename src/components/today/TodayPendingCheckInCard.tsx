@@ -471,7 +471,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     <span
                       className={`w-7 h-7 sm:w-[26px] sm:h-[26px] rounded-full inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors ${
                         selected
-                          ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
                           : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk group-hover:bg-[var(--mr-wb-hairline)]'
                       }`}
                     >

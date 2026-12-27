@@ -1296,7 +1296,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     {weatherEval.thermalSum !== undefined && (
                       <span className="inline-flex items-center gap-1.5">
                         <span className="hidden sm:inline">
-                          Hadley Sum: <strong>{weatherEval.thermalSum}</strong>
+                          Temp+RH: <strong>{weatherEval.thermalSum}</strong>
                         </span>
                         {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
                           <span className="px-2 py-0.5 rounded-full bg-[#B83A24] text-white text-2xs font-extrabold uppercase tracking-wider">
@@ -1435,7 +1435,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             </section>
 
             {/* 4 Clean Section Tabs */}
-            <nav aria-label="Meet companion sections" className="mr-pill-group w-full grid grid-cols-2 sm:grid-cols-4 gap-1" role="tablist">
+            <nav aria-label="Meet companion sections" className="mr-pill-group w-full flex overflow-x-auto sm:grid sm:grid-cols-4 gap-1" role="tablist">
               {([
                 { id: 'HEATS', testId: 'meet-tab-heats', label: 'Heats & Flights' },
                 { id: 'SCOREBOARD', testId: 'meet-tab-scoreboard', label: 'Scoreboard', icon: true },
@@ -1451,7 +1451,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     data-testid={tab.testId}
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`mr-pill-btn min-h-[44px] px-3 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                    className={`mr-pill-btn shrink-0 whitespace-nowrap min-h-[44px] px-3 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       'mono' in tab && tab.mono ? 'font-mono tabular-nums ' : ''
                     }${active ? 'is-active' : 'text-ap-ink dark:text-ap-chalk'}`}
                   >
@@ -1467,12 +1467,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               <section className="space-y-4">
                 {/* School Filter Strip + Search Input */}
                 <div className={`rounded-2xl p-3.5 sm:p-4 space-y-3 ${cardBg}`}>
-                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by attending school">
+                  <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-2 pb-1 sm:pb-0" role="group" aria-label="Filter by attending school">
                     <button
                       type="button"
                       aria-pressed={selectedSchool === 'ALL'}
                       onClick={() => setSelectedSchool('ALL')}
-                      className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                      className={`shrink-0 whitespace-nowrap min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                         selectedSchool === 'ALL'
                           ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
                           : isDark
@@ -1491,7 +1491,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSelectedSchool(active ? 'ALL' : school)}
-                          className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          className={`shrink-0 whitespace-nowrap min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#1E4D36] text-white'
                               : isDark
@@ -1514,7 +1514,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       data-testid="meet-search-input"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search athlete, event, school, or bib #…"
+                      placeholder="Search athlete, event, or bib…"
                       aria-label="Search athlete, event, school, or bib number"
                       className={`w-full min-h-[44px] pl-10 pr-10 py-2 rounded-[10px] border text-sm outline-none ${inputClasses}`}
                     />

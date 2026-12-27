@@ -1363,6 +1363,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                           <button
                             type="button"
                             data-testid={`roster-edit-contacts-btn-${m.membershipId}`}
+                            aria-label={`Edit ${m.invitedName}`}
                             onClick={() => setEditingMemberId(m.membershipId)}
                             className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-3 py-1 text-2xs font-bold cursor-pointer"
                           >
@@ -1373,6 +1374,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                           <ActionTooltip tip="Copy this athlete's personalized Magic Join Link.">
                             <button
                               type="button"
+                              aria-label={`Copy invite link for ${m.invitedName}`}
                               onClick={() => onCopyText(m.membershipId, joinLink)}
                               className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-2.5 py-1 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
                             >
@@ -1382,7 +1384,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                                 <Copy className="w-3 h-3" />
                               )}
                               <span className="hidden sm:inline">
-                                {copiedId === m.membershipId ? "Copied" : "Link"}
+                                {copiedId === m.membershipId ? "Copied" : "Invite"}
                               </span>
                             </button>
                           </ActionTooltip>

@@ -825,3 +825,101 @@ export async function verifyEmailOtpCode(
     displayName: account.displayName,
   };
 }
+
+export interface FounderNewTeamAlertInput {
+  teamName: string;
+  orgType: string;
+  primarySport?: string;
+  programDiscipline?: string;
+  coachDisplayName?: string;
+  coachEmail?: string;
+  attribution?: {
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    selfReportedChannel?: string;
+  };
+}
+
+export function buildFounderNewTeamAlertContent(input: FounderNewTeamAlertInput): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  const safeName = String(input.teamName || 'New Team').trim().slice(0, 120);
+  const safeOrg = String(input.orgType || 'HIGH_SCHOOL').trim().slice(0, 40);
+  const safeSport = String(input.programDiscipline || input.primarySport || 'Running')
+    .trim()
+    .slice(0, 60);
+  const safeCoach = String(input.coachDisplayName || 'Not provided').trim().slice(0, 100);
+  const safeCoachEmail = String(input.coachEmail || 'Not provided').trim().slice(0, 160);
+  const attr = input.attribution || {};
+  const safeSource = String(attr.utm_source || 'direct').trim().slice(0, 80);
+  const safeMedium = String(attr.utm_medium || 'none').trim().slice(0, 80);
+  const safeCampaign = String(attr.utm_campaign || 'none').trim().slice(0, 80);
+  const safeSelfReported = String(attr.selfReportedChannel || 'none').trim().slice(0, 60);
+
+  const subject = `[MeetReady] New team created: ${safeName} (${safeSource})`;
+  const text = [
+    `A new adult coach team was created on MeetReady.`,
+    ``,
+    `Team: ${safeName}`,
+    `Org Type: ${safeOrg}`,
+    `Sport / Discipline: ${safeSport}`,
+    `Coach: ${safeCoach}`,
+    `Coach Email: ${safeCoachEmail}`,
+    `Attribution: utm_source=${safeSource}, utm_medium=${safeMedium}, utm_campaign=${safeCampaign}`,
+    `Self-Reported Source: ${safeSelfReported}`,
+    ``,
+    `(Adult coach metadata only — zero student or minor PII.)`,
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:Archivo,Arial,sans-serif;max-width:560px;padding:16px;color:#121413;">
+      <h2 style="margin:0 0 12px;font-size:18px;">New team created on MeetReady</h2>
+      <table style="border-collapse:collapse;width:100%;font-size:14px;">
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Team</td><td>${escapeHtml(safeName)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Org Type</td><td>${escapeHtml(safeOrg)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Sport</td><td>${escapeHtml(safeSport)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Coach</td><td>${escapeHtml(safeCoach)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Coach Email</td><td>${escapeHtml(safeCoachEmail)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">UTM Source</td><td>${escapeHtml(safeSource)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">UTM Medium</td><td>${escapeHtml(safeMedium)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">UTM Campaign</td><td>${escapeHtml(safeCampaign)}</td></tr>
+        <tr><td style="padding:4px 8px 4px 0;font-weight:700;">Self-Reported</td><td>${escapeHtml(safeSelfReported)}</td></tr>
+      </table>
+      <p style="margin:12px 0 0;font-size:12px;color:#57544D;">Adult coach metadata only. Zero student or minor PII included.</p>
+    </div>
+  `.trim();
+
+  return { subject, text, html };
+}
+
+export async function sendFounderNewTeamAlertAsync(
+  input: FounderNewTeamAlertInput
+): Promise<boolean> {
+  if (process.env.VITEST === 'true') return false;
+  if (!isResendConfigured()) return false;
+  const recipient = (process.env.FOUNDER_ALERT_EMAIL || 'hello@meetready.app').trim();
+  if (!recipient || !recipient.includes('@')) return false;
+  try {
+    const content = buildFounderNewTeamAlertContent(input);
+    const result = await withBoundedTimeout(
+      sendEmailViaResend({
+        to: recipient,
+        subject: content.subject,
+        text: content.text,
+        html: content.html,
+      }),
+      6000,
+      'founder_new_team_alert'
+    );
+    return result.delivered;
+  } catch (err) {
+    logStructuredWarning(
+      'founder:new_team_alert_failed',
+      err instanceof Error ? err.message : 'Founder alert failed'
+    );
+    return false;
+  }
+}

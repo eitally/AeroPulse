@@ -98,6 +98,47 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
         '/for-athletic-directors?utm_source=print&utm_medium=ad_packet&utm_campaign=school_po'
       );
 
+      const expectedSocialRedirects: Array<{ source: string; destination: string }> = [
+        {
+          source: '/ig',
+          destination:
+            '/?demo=1&sample=coach&utm_source=instagram&utm_medium=social&utm_campaign=spring27_coach#coach',
+        },
+        {
+          source: '/ig-ad',
+          destination:
+            '/?demo=1&sample=coach&utm_source=instagram&utm_medium=paid&utm_campaign=spring27_coach#coach',
+        },
+        {
+          source: '/ig-solo',
+          destination:
+            '/?demo=1&sample=independent&utm_source=instagram&utm_medium=social&utm_campaign=spring27_solo',
+        },
+        {
+          source: '/li',
+          destination:
+            '/?demo=1&sample=coach&utm_source=linkedin&utm_medium=social&utm_campaign=spring27_coach#coach',
+        },
+        {
+          source: '/li-ad',
+          destination:
+            '/for-athletic-directors?utm_source=linkedin&utm_medium=paid&utm_campaign=spring27_ad',
+        },
+        {
+          source: '/fb',
+          destination:
+            '/?demo=1&sample=coach&utm_source=facebook&utm_medium=social&utm_campaign=spring27_coach#coach',
+        },
+      ];
+
+      for (const item of expectedSocialRedirects) {
+        const match = vercel.redirects.find((r) => r.source === item.source);
+        expect(match, `Missing social redirect ${item.source}`).toBeDefined();
+        expect(match?.permanent).toBe(false);
+        expect(match?.destination).toBe(item.destination);
+        expect(match?.destination).not.toContain('utm_source=print');
+      }
+
       const spaCatchAllIdx = vercel.rewrites.findIndex((r) => r.destination === '/index.html');
       expect(spaCatchAllIdx).toBeGreaterThan(-1);
 

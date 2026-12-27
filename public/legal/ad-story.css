@@ -301,9 +301,9 @@ html.dark .ad-theme-icon-btn .icon-moon {
   min-height: 40px;
   padding: 0 18px;
   border-radius: 9999px;
-  border: 0;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-primary);
   font-family: var(--sans);
   font-size: 0.875rem;
   font-weight: 700;
@@ -315,7 +315,7 @@ html.dark .ad-theme-icon-btn .icon-moon {
 }
 
 .ad-cta-header:hover {
-  background: var(--btn-primary-hover);
+  background: var(--bg-recessed);
 }
 
 /* Scene 1: Option A True Light Mode Stadium Chalk vs Dark Mode Track Asphalt Hero */
@@ -795,24 +795,27 @@ html.dark .compliance-grid p {
 @media (max-width: 768px) {
   .ad-header {
     position: static;
-    flex-wrap: wrap;
-    gap: 6px 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
     padding: 10px 14px;
   }
   .ad-nav {
-    width: 100%;
-    flex-wrap: wrap;
-    overflow-x: visible;
+    width: auto;
+    flex-wrap: nowrap;
     gap: 6px;
     font-size: 0.8125rem;
   }
+  .ad-nav-link[aria-current='page'],
+  .ad-nav-link[href='/docs/'] {
+    display: none;
+  }
   .ad-nav-link {
     padding: 6px 10px;
-    min-height: 38px;
+    min-height: 44px;
   }
   .ad-cta-header {
     padding: 0 14px;
-    min-height: 38px;
+    min-height: 44px;
     font-size: 0.8125rem;
   }
   .ad-nav-link.hide-sm {

@@ -1,9 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Native Push & HealthKit)', () => {
-  test('Public homepage renders Sign in with Apple alongside Google with >=44px touch targets and zero overflow', async ({
+  test('Public homepage renders Sign in with Apple alongside Google when configured, with >=44px touch targets and zero overflow', async ({
     page,
   }) => {
+    await page.route('**/api/health', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          integrations: {
+            appleAuth: true,
+            googleAuth: true,
+            strava: true,
+            resendEmail: true,
+          },
+        }),
+      });
+    });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('open-signin-modal-btn').click();
     const appleBtn = page.getByTestId('continue-with-apple-btn');
@@ -16,6 +31,32 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
       () => document.documentElement.scrollWidth - window.innerWidth
     );
     expect(overflow).toBeLessThanOrEqual(2);
+  });
+
+  test('Public homepage hides Sign in with Apple when /api/health reports appleAuth: false', async ({
+    page,
+  }) => {
+    await page.route('**/api/health', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          integrations: {
+            appleAuth: false,
+            googleAuth: true,
+            strava: true,
+            resendEmail: true,
+          },
+        }),
+      });
+    });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('open-signin-modal-btn').click();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByTestId('continue-with-apple-btn')).toHaveCount(0);
   });
 
   test('Simulated Capacitor iOS shell hides Stripe card checkout (Guideline 3.1.1), shows Native APNs Push & syncs HealthKit SDNN', async ({

@@ -157,6 +157,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   onSaveStravaDirectToken,
 }) => {
   const isEmbeddedWebView = useMemo(() => detectEmbeddedWebView(), []);
+  const [appleAuthConfigured, setAppleAuthConfigured] = useState(false);
   const [magicLinkEmail, setMagicLinkEmail] = useState(initialEmail);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [magicLinkDevUrl, setMagicLinkDevUrl] = useState<string | null>(null);
@@ -204,6 +205,24 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       return false;
     }
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    let cancelled = false;
+    fetch('/api/health', { credentials: 'omit' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { integrations?: { appleAuth?: boolean } } | null) => {
+        if (!cancelled && data?.integrations?.appleAuth === true) {
+          setAppleAuthConfigured(true);
+        }
+      })
+      .catch(() => {
+        // Leave Apple Sign-In hidden when health status cannot be confirmed
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (activeBrand || invitePreview || errorMessage || joinError || stepNotice) {
@@ -489,7 +508,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             : 'border-b border-transparent bg-transparent text-[#F6F3EC]'
         }`}
       >
-        <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-[1400px] w-full mx-auto px-3 sm:px-8 xl:px-10 py-3 flex items-center justify-between gap-2 sm:gap-3">
           <a
             href="#top"
             onClick={(e) => {
@@ -518,7 +537,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
           <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0" aria-label="Primary actions">
             <a
               href="/for-athletic-directors"
-              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
+              className={`hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
                 isHeaderScrolled
                   ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                   : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
@@ -630,15 +649,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     </button>
                   </div>
                 )}
-
-                {isEmbeddedWebView && (
-                  <div className="ap-status-caution rounded-md p-3 text-xs leading-relaxed">
-                    <strong>Tip for iMessage / Band / Instagram links:</strong> External Google &amp;
-                    Strava sign-in is often blocked inside in-app browsers. Tap{' '}
-                    <strong>⋯</strong> or <strong>Share → Open in Safari / Chrome</strong>, or sign in
-                    with an instant Email Link.
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -720,7 +730,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 data-testid="homepage-season-switcher"
                 role="group"
                 aria-label="Seasonal workflow previews"
-                className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl bg-[#121413]/78 backdrop-blur-md border border-[#F6F3EC]/18 overflow-hidden divide-x divide-y lg:divide-y-0 divide-[#F6F3EC]/12"
+                className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl bg-[#121413]/92 border border-[#F6F3EC]/18 overflow-hidden divide-x divide-y lg:divide-y-0 divide-[#F6F3EC]/12"
               >
                 {HOMEPAGE_SEASON_EDITIONS.map((ed) => {
                   const active = activeEdition.id === ed.id;
@@ -800,7 +810,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 setIsSignInModalOpen(false);
               }
             }}
-            className="fixed inset-0 z-50 bg-[#0A0C0B]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-[#121413]/78 flex items-center justify-center p-4 overflow-y-auto"
           >
             <aside
               id="homepage-auth-dock"
@@ -809,7 +819,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               aria-label="Sign in or get started"
               data-testid="homepage-auth-card"
               style={{ borderTopColor: activeEdition.ctaBg }}
-              className="relative w-full max-w-[440px] rounded-[12px] bg-[#FAF8F4] text-[#121413] border border-[#121413]/15 border-t-[4px] shadow-[0_28px_64px_rgba(10,12,11,0.55),0_4px_16px_rgba(10,12,11,0.22)] p-5 sm:p-6 space-y-4 my-auto"
+              className="relative w-full max-w-[440px] rounded-[12px] overflow-hidden bg-[#FAF8F4] text-[#121413] border border-[#121413]/15 border-t-[4px] shadow-[0_28px_64px_rgba(10,12,11,0.55),0_4px_16px_rgba(10,12,11,0.22)] p-5 sm:p-6 space-y-4 my-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -974,74 +984,104 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 </button>
               </form>
 
-              <div className="flex items-center gap-3 text-xs font-semibold text-[#6B675E]">
-                <span className="h-px flex-1 bg-[#121413]/15" />
-                <span>or continue with</span>
-                <span className="h-px flex-1 bg-[#121413]/15" />
-              </div>
-
-              <div
-                className={`grid gap-2 ${
-                  effectiveAuthTab !== 'PARENT' && activeBrand?.orgType !== 'HIGH_SCHOOL'
+              {(() => {
+                const showGoogleBtn = !isEmbeddedWebView;
+                const showAppleBtn = appleAuthConfigured;
+                const showStravaBtn =
+                  !isEmbeddedWebView &&
+                  effectiveAuthTab !== 'PARENT' &&
+                  activeBrand?.orgType !== 'HIGH_SCHOOL';
+                const visibleOAuthCount =
+                  Number(showGoogleBtn) + Number(showAppleBtn) + Number(showStravaBtn);
+                const gridColsClass =
+                  visibleOAuthCount === 3
                     ? 'grid-cols-3'
-                    : 'grid-cols-2'
-                }`}
-              >
-                <button
-                  type="button"
-                  aria-label="Continue with Google"
-                  onClick={() => void handleGoogleSignIn()}
-                  disabled={step1Busy}
-                  className="min-h-[48px] px-2.5 rounded-[7px] bg-white border border-[#121413]/20 text-[#121413] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#F3EFE6] cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  {isGoogleRedirecting ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <GoogleGIcon className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>{isGoogleRedirecting ? 'Connecting…' : 'Google'}</span>
-                </button>
+                    : visibleOAuthCount === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-1';
 
-                <button
-                  type="button"
-                  data-testid="continue-with-apple-btn"
-                  aria-label="Continue with Apple"
-                  onClick={() => void handleAppleSignIn()}
-                  disabled={step1Busy}
-                  className="min-h-[48px] px-2.5 rounded-[7px] bg-[#121413] border border-[#121413] text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#232624] cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  {isAppleRedirecting ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <AppleLogoIcon className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>
-                    <span className="sr-only">Continue with </span>
-                    {isAppleRedirecting ? 'Connecting…' : 'Apple'}
-                  </span>
-                </button>
+                if (visibleOAuthCount === 0) {
+                  return (
+                    <p
+                      data-testid="inapp-email-only-note"
+                      className="text-xs leading-relaxed text-[#57544D] text-center"
+                    >
+                      Instant 1-tap email link. No password needed inside Instagram.
+                    </p>
+                  );
+                }
 
-                {effectiveAuthTab !== 'PARENT' && activeBrand?.orgType !== 'HIGH_SCHOOL' && (
-                  <button
-                    type="button"
-                    aria-label={
-                      activeBrand
-                        ? `Connect with Strava to Join ${activeBrand.shortName}`
-                        : 'Connect with Strava'
-                    }
-                    onClick={() => void handleStravaLaunchClick('cloud', false)}
-                    disabled={step1Busy}
-                    className="min-h-[48px] px-2.5 rounded-[7px] bg-white border border-[#121413]/20 text-[#121413] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#F3EFE6] cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    {isRedirecting ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <StravaChevronMark className="w-4 h-4 text-[#FC4C02] shrink-0" />
-                    )}
-                    <span>{isRedirecting ? 'Opening…' : 'Strava'}</span>
-                  </button>
-                )}
-              </div>
+                return (
+                  <>
+                    <div className="flex items-center gap-3 text-xs font-semibold text-[#6B675E]">
+                      <span className="h-px flex-1 bg-[#121413]/15" />
+                      <span>or continue with</span>
+                      <span className="h-px flex-1 bg-[#121413]/15" />
+                    </div>
+
+                    <div className={`grid gap-2 ${gridColsClass}`}>
+                      {showGoogleBtn && (
+                        <button
+                          type="button"
+                          aria-label="Continue with Google"
+                          onClick={() => void handleGoogleSignIn()}
+                          disabled={step1Busy}
+                          className="min-h-[48px] px-2.5 rounded-[7px] bg-white border border-[#121413]/20 text-[#121413] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#F3EFE6] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          {isGoogleRedirecting ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <GoogleGIcon className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{isGoogleRedirecting ? 'Connecting…' : 'Google'}</span>
+                        </button>
+                      )}
+
+                      {showAppleBtn && (
+                        <button
+                          type="button"
+                          data-testid="continue-with-apple-btn"
+                          aria-label="Continue with Apple"
+                          onClick={() => void handleAppleSignIn()}
+                          disabled={step1Busy}
+                          className="min-h-[48px] px-2.5 rounded-[7px] bg-[#121413] border border-[#121413] text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#232624] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          {isAppleRedirecting ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <AppleLogoIcon className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            <span className="sr-only">Continue with </span>
+                            {isAppleRedirecting ? 'Connecting…' : 'Apple'}
+                          </span>
+                        </button>
+                      )}
+
+                      {showStravaBtn && (
+                        <button
+                          type="button"
+                          aria-label={
+                            activeBrand
+                              ? `Connect with Strava to Join ${activeBrand.shortName}`
+                              : 'Connect with Strava'
+                          }
+                          onClick={() => void handleStravaLaunchClick('cloud', false)}
+                          disabled={step1Busy}
+                          className="min-h-[48px] px-2.5 rounded-[7px] bg-white border border-[#121413]/20 text-[#121413] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#F3EFE6] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          {isRedirecting ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <StravaChevronMark className="w-4 h-4 text-[#FC4C02] shrink-0" />
+                          )}
+                          <span>{isRedirecting ? 'Opening…' : 'Strava'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
 
               {magicLinkSent && (
                 <div className="rounded-md ap-status-prime p-3 text-xs space-y-1.5">

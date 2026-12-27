@@ -316,10 +316,14 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   <span className="font-semibold ap-text-brand">
                     {todayEvent?.date === todayIso ? "Today's Session" : 'Practice Plan'}
                   </span>
-                  <span>·</span>
-                  <span className="font-mono tabular-nums">
-                    {(todayEvent?.date || todayIso) === todayIso ? 'Today' : todayEvent!.date}
-                  </span>
+                  {todayEvent?.date !== todayIso && (
+                    <>
+                      <span>·</span>
+                      <span className="font-mono tabular-nums">
+                        {(todayEvent?.date || todayIso) === todayIso ? 'Today' : todayEvent!.date}
+                      </span>
+                    </>
+                  )}
                   <span>·</span>
                   <span className="font-mono tabular-nums">{scopedConnectedAthletes.length} active</span>
                   {rsvpCounts.present > 0 && (
