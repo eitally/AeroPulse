@@ -616,6 +616,131 @@
     }
 
     .extra-card-body a:hover { text-decoration: underline; }
+
+    /* Paid Ad Campaign Kit (Spring '27 Launch) */
+    .shortlinks-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+    .shortlinks-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .shortlinks-head h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.015em;
+    }
+    .shortlinks-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .shortlinks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .shortlink-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--chalk);
+      border: 1px solid var(--border);
+    }
+    .shortlink-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .shortlink-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .shortlink-url {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--clay);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .shortlink-url:hover { text-decoration: underline; }
+    .btn-mini {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--asphalt);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-mini:hover { background: #EBE5D9; }
+    .ad-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      margin-bottom: 36px;
+    }
+    .ad-card {
+      scroll-margin-top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--clay);
+      border-radius: 14px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+      box-shadow: 0 6px 22px rgba(18, 20, 19, 0.05);
+    }
+    @media (max-width: 880px) {
+      .ad-card {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+    }
+    .ad-media-frame {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--asphalt);
+    }
+    .ad-media-frame img {
+      width: 100%;
+      max-height: 460px;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .ad-copy-box {
+      background: #F9F7F2;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-line;
+      color: var(--asphalt);
+      margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
@@ -626,6 +751,7 @@
         <span>MeetReady Q1 2027 Post Previews</span>
       </div>
       <nav class="nav-pills" aria-label="Post jump links">
+        <a class="pill" href="#paid-ads">Paid Ads</a>
         <a class="pill" href="#w00-mon">Dec 28</a>
         <a class="pill" href="#w00-wed">Dec 30</a>
         <a class="pill" href="#w00-sat">Jan 2</a>
@@ -644,6 +770,18 @@
       <p>The first 3 posts (Dec 28, Dec 30, and Jan 2) build a balanced <strong>Mondo Clay / Track Asphalt / Mondo Clay</strong> top row before your Tuesday, Jan 5 Coach &amp; AD outreach emails go out. Feed posts auto-publish at 9:00 AM Pacific on their scheduled date once set to <strong>Approved for Zapier</strong>; 9:16 Stories are skipped by Zapier so you can post them natively with interactive stickers.</p>
     </section>
 
+    <div class="section-divider" id="paid-ads" style="margin-top:0;">Paid Ad Campaign Kit (Spring &rsquo;27 Launch · Atelier v5.0 Visuals)</div>
+    <section class="shortlinks-panel" aria-label="Tracked digital campaign shortlinks">
+      <div class="shortlinks-head">
+        <h2>Tracked Shortlinks (1-Click Copy)</h2>
+        <span class="shortlinks-note">Keep <strong>/demo</strong> and <strong>/ad</strong> strictly for printed flyers &amp; QR codes.</span>
+      </div>
+      <div class="shortlinks-grid" id="shortlinks-root"></div>
+    </section>
+
+    <section class="ad-grid" id="ads-root" aria-label="Paid Instagram ad sets"></section>
+
+    <div class="section-divider">Organic Instagram Queue Visual Mockups (Pre-Launch Seed + Weeks 1 &amp; 2)</div>
     <div id="posts-root"></div>
 
     <div class="section-divider">Other Public Q1 2027 Calendar Assets (LinkedIn, Print &amp; Reserve Carousels)</div>
@@ -651,6 +789,58 @@
   </main>
 
   <script>
+    const SHORTLINKS = [
+      { label: "Instagram Paid · Coaches", url: "https://meetready.app/ig-ad" },
+      { label: "Instagram Bio / Organic · Coaches", url: "https://meetready.app/ig" },
+      { label: "Instagram Organic · Solo Athletes", url: "https://meetready.app/ig-solo" },
+      { label: "LinkedIn Paid · ADs & Districts", url: "https://meetready.app/li-ad" },
+      { label: "LinkedIn Organic · Coaches", url: "https://meetready.app/li" },
+      { label: "Facebook Coach Groups", url: "https://meetready.app/fb" }
+    ];
+
+    const AD_SETS = [
+      {
+        id: "ad-stopwatch",
+        label: "Ad Set A · Watchless Offline Stopwatch + Injury Lock",
+        role: "Lead Coach Ad",
+        badgeClass: "badge-asphalt",
+        image: "./ig-ad-atelier-stopwatch.png",
+        headline: "Offline 0.01s Splits. Zero Watches Required.",
+        description: "$0 Founding Season for coaches · Zero ads",
+        ctaButton: "Learn More",
+        url: "https://meetready.app/ig-ad",
+        targeting: "US High School & Club Track / XC Coaches · Ages 23-62 · Interests: Track & field, Cross country running, Athletic coaching, Hy-Tek / Athletic.net. Start at $10-$20/day across Sets A, B & C for 3-5 days.",
+        primaryText: `80% of high school track athletes don't wear a GPS watch. That shouldn't force coaches back onto soggy clipboards and three stopwatches.\n\nMeetReady runs multi-runner 0.01s timing offline in Airplane Mode with:\n• Live 200m & 1000m backstretch oval view + 1-tap Sun mode\n• Auto-scaled Varsity, JV & Frosh pace pods\n• Automatic injured-athlete lock (Held / Bike swap) so nobody gets timed on a shin hold\n\n$0 Founding Season for coaches. Free forever for athletes & parents. Zero ads.\nTap to try the live Coach demo with zero login.`
+      },
+      {
+        id: "ad-coach-home",
+        label: "Ad Set B · 80-Athlete Readiness Matrix & Practice Ops",
+        role: "Head Coach & Ops Ad",
+        badgeClass: "badge-clay",
+        image: "./ig-ad-atelier-coach-home.png",
+        headline: "Your Entire 80-Athlete Squad on One Screen",
+        description: "Parent CC chat + Athletic.net & Hy-Tek sync",
+        ctaButton: "Learn More",
+        url: "https://meetready.app/ig-ad",
+        targeting: "Head Track & XC Coaches managing 30-120+ athlete programs. Pair with Ad Set A in the same Meta ad set so Meta allocates spend to the highest-CTR creative.",
+        primaryText: `Stop juggling soggy paper clipboards, spreadsheets, and three separate group chats before 3:15 practice.\n\nMeetReady puts your whole program on one calm trackside screen:\n• 80-athlete readiness matrix by event group (see who's ready, sore, or missing)\n• Automatic Parent/Guardian CC messaging (SafeSport ready)\n• Hy-Tek, Athletic.net & FinishLynx roster/results sync\n\n$0 Founding Season for coaches this spring. Free forever for students & parents. Zero ads.\nTap to explore the live Coach sample (no signup required).`
+      },
+      {
+        id: "ad-meet-day",
+        label: "Ad Set C · Saturday Meet Companion & Shareable Split Cards",
+        role: "Coach + Parent Viral Hook",
+        badgeClass: "badge-pine",
+        image: "./ig-ad-atelier-meet-day.png",
+        headline: "Turn Any Heat Sheet Into Live Meet Day in 30s",
+        description: "Zero login · Free forever · Shareable PR cards",
+        ctaButton: "Learn More",
+        url: "https://meetready.app/ig-ad",
+        optionalUrl: "https://meetready.app/meet/valley-classic-2026",
+        targeting: "Track & Field / XC Coaches AND parents/boosters. Great remarketing creative or high-share organic pin for meet week.",
+        primaryText: `Turn any FinishLynx or Hy-Tek heat sheet into a zero-login Saturday Meet Companion in 30 seconds.\n\nCoaches and parents get:\n• Live heats, lanes, rolling delay shifts & honest T+Dew / wind legality conditions\n• Bleacher stopwatch for hand-timed splits (kept clearly separate from Official FAT)\n• Frame-worthy Mondo Clay PR split poster cards families actually text to the group chat\n\nFree forever for parents and fans. Zero ads, ever.\nTap to try MeetReady live with zero login.`
+      }
+    ];
+
     const POSTS = [
       {
         id: "w00-mon",
@@ -664,7 +854,7 @@
         avatarClass: "",
         autoPublish: true,
         autoNote: "Approved for Zapier. Auto-publishes to @meetready.app at 9:00 AM PT on 2026-12-28.",
-        cta: "https://meetready.app/demo",
+        cta: "https://meetready.app/ig",
         images: [
           "./ig-carousel-coach-01.png",
           "./ig-carousel-coach-02.png",
@@ -687,7 +877,7 @@
         avatarClass: "asphalt",
         autoPublish: true,
         autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2026-12-30 once Approval_Status is set to Approved for Zapier.",
-        cta: "https://meetready.app/?demo=1&sample=independent",
+        cta: "https://meetready.app/ig-solo",
         images: ["./ig-solo-bone-load.png"],
         caption: `Your HRV says green. Your shins say stress fracture.\n\nCardio fitness adapts faster than bone and tendon tissue. MeetReady's Individual Athlete cockpit tracks both in one place: Banister CTL/ATL/TSB alongside a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability.\n\nNo subscription paywall. No ads. Always free for individual athletes.\nTry the live Independent Athlete sample via the link in bio.\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #Intervals #StravaRun #MeetReady`,
         notes: "Pre-Launch Seed #2: Individual athlete Track Asphalt data card. Link in bio."
@@ -704,7 +894,7 @@
         avatarClass: "",
         autoPublish: true,
         autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-02 once Approval_Status is set to Approved for Zapier.",
-        cta: "https://meetready.app/demo",
+        cta: "https://meetready.app/ig",
         images: ["./ig-coach-field-events.png"],
         caption: `Most running apps forget High Jump, Pole Vault, Long Jump, Triple Jump, Shot Put, and Discus exist.\n\nMeetReady scores live field flights right beside your trackside stopwatch, tracks progression bars (O / XO / X), flags instant PRs, and lets volunteer officials run a 6-digit pass without exposing student PII.\n\nExplore the full 8-event-group Coach demo via the link in bio.\n\n#FieldEvents #HighJump #PoleVault #LongJump #ShotPut #TrackAndFieldCoach #HighSchoolTrack #MeetReady`,
         notes: "Pre-Launch Seed #3: Completes the 3-post Clay / Asphalt / Clay top row before Tue Jan 5 Coach & AD outreach emails."
@@ -721,7 +911,7 @@
         avatarClass: "",
         autoPublish: true,
         autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-04 once Approval_Status is set to Approved for Zapier.",
-        cta: "https://meetready.app/demo",
+        cta: "https://meetready.app/ig",
         images: ["./ig-coach-stopwatch-hero.png"],
         caption: `Time 6 lanes and 3 pace pods with one thumb, even in Airplane Mode.\n\nRoughly 80% of high school track athletes do not wear GPS watches, and stadium cell towers collapse on meet day. MeetReady gives coaches an offline 0.01s stopwatch, auto-scaled Varsity/JV/Frosh pace pods, and instant Hy-Tek and Athletic.net sync.\n\nAlways free for athletes and parents. Free Founding Season for coaches this spring.\nTap the link in bio to open the live Coach demo with zero login.\n\n#TrackAndField #HighSchoolTrack #TrackCoach #XCCoach #MeetReady #TrackPractice #AthleticsDirector`,
         notes: "Week 1 launch Monday Mondo Clay feed post (day before Batch #1 outreach)."
@@ -738,8 +928,8 @@
         avatarClass: "",
         autoPublish: false,
         autoNote: "Skipped by Zapier so you can post natively in Instagram Stories with clickable Link & Poll stickers.",
-        cta: "https://meetready.app/demo",
-        stickerLabel: "Link: meetready.app/demo",
+        cta: "https://meetready.app/ig",
+        stickerLabel: "Link: meetready.app/ig",
         poll: {
           q: "Timing practice this spring?",
           a: "Paper clipboards",
@@ -761,7 +951,7 @@
         avatarClass: "asphalt",
         autoPublish: true,
         autoNote: "Auto-publishes to @meetready.app at 9:00 AM PT on 2027-01-13 once Approval_Status is set to Approved for Zapier.",
-        cta: "https://meetready.app/?demo=1&sample=independent",
+        cta: "https://meetready.app/ig-solo",
         images: ["./ig-solo-bone-load.png"],
         caption: `Tired of paying for cardio-only training apps that miss bone and tendon stress?\n\nMeetReady's Track Asphalt cockpit pairs Banister Cardio PMC (CTL/ATL/TSB) with a 7-day Orthopedic Impact Guardrail, dewpoint heat pacing, and fatigue-sliced durability after 1,500 kJ. Syncs with Strava, Polar, and Intervals.icu, plus .FIT/.GPX uploads from Garmin, Wahoo, and COROS.\n\nAlways free for individual athletes, with zero ads.\nTry the live Independent Athlete sample via the link in bio.\n\n#DistanceRunning #TrackAndField #MarathonTraining #RunningData #EnduranceTraining #StravaRun #MeetReady`,
         notes: "Week 2 Wednesday Track Asphalt card (optional 5-slide upgrade available below: ig-carousel-solo-01..05.png)."
@@ -788,6 +978,7 @@
     ];
 
     const EXTRAS = [
+      { file: "ig-ad-atelier-physiology.png", title: "Atelier v5.0: Solo Athlete Dual-Engine Physiology Ad Visual" },
       { file: "li-banner-coach-platform.png", title: "LinkedIn Banner: Coach Platform (1200x628)" },
       { file: "li-square-ad-compliance.png", title: "LinkedIn Square: AD & District Compliance (1200x1200)" },
       { file: "li-banner-solo-asphalt.png", title: "LinkedIn Banner: Track Asphalt Physiology (1200x628)" },
@@ -966,6 +1157,92 @@
       });
     }
 
+    async function copyTextWithFeedback(text, btn, defaultLabel) {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1600);
+      } catch {
+        btn.textContent = "Select manually";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 2200);
+      }
+    }
+
+    function renderShortlinks() {
+      const root = document.getElementById("shortlinks-root");
+      SHORTLINKS.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "shortlink-item";
+        row.innerHTML = `
+          <div class="shortlink-meta">
+            <span class="shortlink-label">${item.label}</span>
+            <a class="shortlink-url" href="${item.url}" target="_blank" rel="noopener">${item.url.replace("https://", "")}</a>
+          </div>
+          <button type="button" class="btn-mini">Copy URL</button>
+        `;
+        const btn = row.querySelector("button");
+        btn.addEventListener("click", () => copyTextWithFeedback(item.url, btn, "Copy URL"));
+        root.appendChild(row);
+      });
+    }
+
+    function renderAds() {
+      const root = document.getElementById("ads-root");
+      AD_SETS.forEach((ad) => {
+        const card = document.createElement("article");
+        card.className = "ad-card";
+        card.id = ad.id;
+        const optRow = ad.optionalUrl
+          ? `<tr><th>Parent Preview</th><td><a href="${ad.optionalUrl}" target="_blank" rel="noopener">${ad.optionalUrl}</a></td></tr>`
+          : "";
+        card.innerHTML = `
+          <div>
+            <div class="ad-media-frame">
+              <a href="${ad.image}" target="_blank" rel="noopener">
+                <img src="${ad.image}" alt="${ad.label}" loading="lazy" />
+              </a>
+            </div>
+            <div class="asset-links" style="margin-top:10px;margin-bottom:0;">
+              <a class="btn btn-secondary" href="${ad.image}" target="_blank" rel="noopener">Open Full PNG</a>
+            </div>
+          </div>
+          <div class="details">
+            <h2>${ad.label}</h2>
+            <div class="badges">
+              <span class="badge ${ad.badgeClass}">${ad.role}</span>
+              <span class="badge badge-pine">Atelier v5.0 Live Screen</span>
+              <span class="badge badge-neutral">CTA: ${ad.ctaButton}</span>
+            </div>
+            <div class="ad-copy-box">${ad.primaryText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+            <div class="asset-links">
+              <button type="button" class="btn btn-primary" data-copy-primary>Copy Primary Text</button>
+              <button type="button" class="btn btn-secondary" data-copy-headline>Copy Headline</button>
+              <button type="button" class="btn btn-secondary" data-copy-url>Copy URL</button>
+            </div>
+            <table class="meta-table" style="margin-bottom:0;">
+              <tr><th>Headline</th><td><strong>${ad.headline}</strong></td></tr>
+              <tr><th>Description</th><td>${ad.description}</td></tr>
+              <tr><th>Destination URL</th><td><a href="${ad.url}" target="_blank" rel="noopener">${ad.url}</a></td></tr>
+              ${optRow}
+              <tr><th>Targeting &amp; Budget</th><td>${ad.targeting}</td></tr>
+            </table>
+          </div>
+        `;
+        card.querySelector("[data-copy-primary]").addEventListener("click", (e) =>
+          copyTextWithFeedback(ad.primaryText, e.currentTarget, "Copy Primary Text")
+        );
+        card.querySelector("[data-copy-headline]").addEventListener("click", (e) =>
+          copyTextWithFeedback(ad.headline, e.currentTarget, "Copy Headline")
+        );
+        card.querySelector("[data-copy-url]").addEventListener("click", (e) =>
+          copyTextWithFeedback(ad.url, e.currentTarget, "Copy URL")
+        );
+        root.appendChild(card);
+      });
+    }
+
+    renderShortlinks();
+    renderAds();
     renderPosts();
     renderExtras();
   </script>
