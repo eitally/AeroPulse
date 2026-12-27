@@ -466,6 +466,27 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
   }, []);
 
   const practiceQueueItem = useMemo<MeetDayQueueItem>(() => {
+    const injuredMemberById = new Map<string, string>();
+    for (const m of activeTeam?.memberships || []) {
+      if (m.status === 'INJURED') {
+        injuredMemberById.set(m.membershipId, 'Medical hold');
+        injuredMemberById.set(`team-mem-${m.membershipId}`, 'Medical hold');
+      }
+    }
+    for (const ic of activeTeam?.injuryCases || []) {
+      const rtp = String(ic.rtpStage || '').toUpperCase();
+      if (rtp !== 'FULL_CLEARED' && rtp !== 'CLEARED' && rtp !== 'RESOLVED') {
+        const regionLabel = ic.bodyRegion
+          ? String(ic.bodyRegion).replace(/_/g, ' ').toLowerCase()
+          : '';
+        const label = regionLabel
+          ? `${regionLabel.charAt(0).toUpperCase()}${regionLabel.slice(1)} · Held`
+          : 'Medical hold';
+        injuredMemberById.set(ic.membershipId, label);
+        injuredMemberById.set(`team-mem-${ic.membershipId}`, label);
+      }
+    }
+
     const runners =
       visiblePracticeAthletes.length > 0
         ? visiblePracticeAthletes.map((ath, idx) => {
@@ -473,7 +494,9 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             const targetRepSecs =
               tpSecsPerKm && tpSecsPerKm > 0
                 ? (tpSecsPerKm * repDistanceMeters) / 1000
-                : null;
+                : undefined;
+            const injuryNote = injuredMemberById.get(ath.id);
+            const isInjured = Boolean(injuryNote);
             return {
               entryId: ath.id,
               membershipId: ath.id.startsWith('team-mem-')
@@ -481,6 +504,9 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 : ath.id,
               name: ath.name,
               laneOrHip: memberPodById.get(ath.id)?.slice(0, 3).toUpperCase() || `#${idx + 1}`,
+              isInjured,
+              injuryNote,
+              targetRepSecs,
               seedMark: targetRepSecs
                 ? `Target ${formatTrackSplitTime(targetRepSecs)} · ${memberPodById.get(ath.id) || 'General'}`
                 : memberPodById.get(ath.id)

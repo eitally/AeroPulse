@@ -98,6 +98,8 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const [isReplaying, setIsReplaying] = useState(false);
   const [showMobileOval, setShowMobileOval] = useState(false);
   const [showMoreInstrumentActions, setShowMoreInstrumentActions] = useState(false);
+  const [sunMode, setSunMode] = useState(false);
+  const [unlockedInjuredIds, setUnlockedInjuredIds] = useState<Record<string, boolean>>({});
   const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   const formatHundredthsClock = (ms: number) => {
     const safe = Math.max(0, Math.floor(ms));
@@ -195,6 +197,14 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const chuteBottomY = OVAL_CY + trackOuterR; // 130.5
   const chuteHeight = trackOuterR - trackInnerR; // 17.6
 
+  const isBackstretch200Start =
+    eventConfig.eventCode === '200m' ||
+    eventConfig.eventCode === '1000m' ||
+    (effectiveIsPractice && eventConfig.distanceMeters % 400 === 200);
+  const heldCount = item.athletes.filter(
+    (a) => a.isInjured && !unlockedInjuredIds[a.entryId]
+  ).length;
+
   const tapePins = item.athletes
     .map((ath) => {
       const list = splitsByRunner[ath.entryId] || [];
@@ -204,11 +214,31 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             id: ath.entryId,
             firstName: ath.name.split(' ')[0],
             secs: last,
+            deltaSecs:
+              typeof ath.targetRepSecs === 'number' && ath.targetRepSecs > 0
+                ? Number((last - ath.targetRepSecs).toFixed(1))
+                : null,
           }
         : null;
     })
-    .filter((p): p is { id: string; firstName: string; secs: number } => Boolean(p))
+    .filter(
+      (p): p is { id: string; firstName: string; secs: number; deltaSecs: number | null } =>
+        Boolean(p)
+    )
     .sort((a, b) => a.secs - b.secs);
+
+  const deltaPins = tapePins.filter((p) => p.deltaSecs !== null);
+  const waveRushCount = (() => {
+    let best = 0;
+    for (let i = 0; i < tapePins.length; i++) {
+      let c = 1;
+      for (let j = i + 1; j < tapePins.length; j++) {
+        if (tapePins[j].secs - tapePins[i].secs <= 1.5) c += 1;
+      }
+      if (c > best) best = c;
+    }
+    return best;
+  })();
 
   const minSecs = tapePins.length > 0 ? tapePins[0].secs : 0;
   const maxSecs =
@@ -222,6 +252,21 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     1000
   );
   const effectiveElapsedMs = replayMs !== null ? replayMs : elapsedMs;
+  const remainingMeters =
+    eventConfig.distanceMeters > 0 && effectiveElapsedMs > 0
+      ? Math.max(
+          0,
+          Math.round(
+            eventConfig.distanceMeters *
+              (1 -
+                Math.min(
+                  1,
+                  effectiveElapsedMs /
+                    Math.max(1000, eventConfig.estLapMs * (eventConfig.distanceMeters / 400))
+                ))
+          )
+        )
+      : eventConfig.distanceMeters;
 
   useEffect(() => {
     setReplayMs(null);
@@ -293,6 +338,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
       if (replayMs !== null) return;
       const ath = item.athletes[Number(e.key) - 1];
       if (!ath) return;
+      if (ath.isInjured && !unlockedInjuredIds[ath.entryId]) return;
       const athSplits = splitsByRunner[ath.entryId] || [];
       const athFinished = athSplits.length >= maxSplits;
       e.preventDefault();
@@ -328,31 +374,52 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 
   return (
     <div className="space-y-2.5 sm:space-y-4">
-      {/* Trackside Instrument Stage: Complies with Selected Light / Dark Theme */}
+      {/* Swiss Chronometer Console: Material-true Instrument Dark + 1-tap Sun mode */}
       <div
         data-testid="meet-day-track-instrument"
-        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514] text-ap-ink dark:text-[#F7F5F0] border border-black/[0.08] dark:border-white/[0.12] p-2.5 sm:p-5 space-y-2 sm:space-y-3.5 shadow-sm"
+        className={`sticky top-[52px] md:static z-20 p-3 sm:p-5 space-y-3 sm:space-y-4 border-t-2 border-b transition-colors ${
+          sunMode
+            ? 'bg-[#F6F3EC] text-[#121413] border-t-[#121413] border-b-[#CFC9BC]'
+            : 'bg-[#121413] text-[#F6F3EC] border-t-[#B83A24] border-b-[#2C312E]'
+        }`}
       >
         <div className="flex flex-wrap md:grid md:grid-cols-[164px_1fr] gap-x-2 gap-y-2 md:gap-x-5 md:gap-y-3 items-center">
-          {/* Event Heading (mobile: compact row 1; desktop: right column row 1) */}
+          {/* Event Heading + 1-tap Sun Mode toggle */}
           <div className="w-full min-w-0 md:col-start-2 md:row-start-1 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-sm sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
+              <div className="text-sm sm:text-lg font-extrabold leading-tight truncate">
                 {item.divisionLabel &&
                 item.divisionLabel.toLowerCase().includes(item.eventCode.toLowerCase())
                   ? item.divisionLabel
                   : `${item.eventCode} · ${item.divisionLabel}`}
               </div>
-              <div className="text-2xs sm:text-xs leading-snug text-ap-muted dark:text-ap-muted-dark truncate">
+              <div
+                className={`text-[13px] leading-snug truncate tabular-nums ${
+                  sunMode ? 'text-[#524E46]' : 'text-[#A39E93]'
+                }`}
+              >
                 {effectiveIsPractice
-                  ? `${item.eventLabel} · ${item.heatOrFlightLabel}`
-                  : `${item.heatOrFlightLabel} · ${item.scheduledTimeLabel} · ${item.athletes.length} runner${item.athletes.length === 1 ? '' : 's'}`}
+                  ? `${item.eventLabel} · ${item.heatOrFlightLabel}${heldCount > 0 ? ` · ${heldCount} held` : ''}`
+                  : `${item.heatOrFlightLabel} · ${item.scheduledTimeLabel} · ${item.athletes.length} runner${item.athletes.length === 1 ? '' : 's'}${heldCount > 0 ? ` · ${heldCount} held` : ''}`}
               </div>
             </div>
+            <button
+              type="button"
+              data-testid="stopwatch-sun-mode-toggle"
+              aria-pressed={sunMode}
+              onClick={() => setSunMode((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[34px] px-3 border text-[13px] font-bold shrink-0 cursor-pointer transition-colors ${
+                sunMode
+                  ? 'border-[#121413] bg-[#121413] text-[#F6F3EC]'
+                  : 'border-[#2C312E] bg-[#1A1D1B] text-[#F6F3EC] hover:border-[#D8FF2A]'
+              }`}
+            >
+              {sunMode ? 'Night mode' : 'Sun mode'}
+            </button>
           </div>
 
-          {/* Clock Readout: compact inline value on mobile (< md), 60s Radial-Sweep Chronometer on md+ */}
-          <div className="relative flex items-center justify-center shrink-0 md:col-start-1 md:row-start-1 md:row-span-3 md:w-[152px] md:h-[152px] md:mx-0">
+          {/* Clock Readout: Barlow Condensed Starter Volt in Asphalt, high-contrast Ink in Sun Mode */}
+          <div className="relative flex items-center justify-center shrink-0 md:col-start-1 md:row-start-1 md:row-span-3 md:w-[156px] md:h-[156px] md:mx-0">
             <svg
               width="132"
               height="132"
@@ -365,18 +432,17 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 cy="84"
                 r={radius}
                 fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                className="text-black/[0.10] dark:text-white/[0.14]"
+                stroke={sunMode ? '#CFC9BC' : '#2C312E'}
+                strokeWidth="3.5"
               />
               <circle
                 cx="84"
                 cy="84"
                 r={radius}
                 fill="none"
-                stroke="var(--ap-school-accent, #B83A24)"
+                stroke={sunMode ? '#B83A24' : '#D8FF2A'}
                 strokeWidth="4.5"
-                strokeLinecap="round"
+                strokeLinecap="butt"
                 strokeDasharray={circumference.toFixed(1)}
                 strokeDashoffset={dashOffset.toFixed(1)}
               />
@@ -384,11 +450,17 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="relative z-10 md:text-center">
               <div
                 data-testid="meet-day-live-clock"
-                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-ap-ink dark:text-[#F7F5F0] min-w-[58px] md:min-w-0"
+                className={`font-display tabular-nums text-[36px] sm:text-[40px] font-extrabold tracking-[-0.02em] leading-none min-w-[68px] md:min-w-0 ${
+                  sunMode ? 'text-[#121413]' : 'text-[#D8FF2A]'
+                }`}
               >
                 {formatHundredthsClock(effectiveElapsedMs)}
               </div>
-              <div className="hidden md:block mt-1 text-2xs font-semibold uppercase tracking-widest text-ap-muted dark:text-ap-muted-dark">
+              <div
+                className={`hidden md:block mt-1.5 text-[11px] font-bold uppercase tracking-widest ${
+                  sunMode ? 'text-[#524E46]' : 'text-[#D4CFC4]'
+                }`}
+              >
                 {replayMs !== null
                   ? 'Replay'
                   : running
@@ -397,8 +469,12 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       ? 'Paused'
                       : 'Ready'}
               </div>
-              <div className="hidden md:block mt-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                {maxSplits === 1 ? '1 finish' : `${maxSplits} splits max`}
+              <div
+                className={`hidden md:block mt-0.5 text-[11px] tabular-nums ${
+                  sunMode ? 'text-[#524E46]' : 'text-[#A39E93]'
+                }`}
+              >
+                {maxSplits === 1 ? '1 finish' : `${maxSplits} splits`}
               </div>
             </div>
           </div>
@@ -562,36 +638,30 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 100m
               </text>
 
-              {/* 200m Curve Start Chalk Mark */}
+              {/* 200m Backstretch Start Chalk Mark (also highlighted for 1000m = 2.5 laps!) */}
               {(() => {
                 const pInner = pointOn400mOval(OVAL_START_FINISH_U - 0.5, 0);
                 const pOuter = pointOn400mOval(OVAL_START_FINISH_U - 0.5, 7);
-                const is200 = eventConfig.eventCode === '200m';
                 return (
                   <>
                     <line
-                      data-testid={is200 ? 'oval-start-mark-200m' : undefined}
+                      data-testid={isBackstretch200Start ? 'oval-start-mark-200m' : undefined}
                       x1={pInner.x.toFixed(1)}
                       y1={pInner.y.toFixed(1)}
                       x2={pOuter.x.toFixed(1)}
                       y2={pOuter.y.toFixed(1)}
-                      stroke={is200 ? '#D8FF2A' : 'rgba(246,243,236,0.62)'}
-                      strokeWidth={is200 ? '2.2' : '1.1'}
+                      stroke={isBackstretch200Start ? '#D8FF2A' : 'rgba(246,243,236,0.62)'}
+                      strokeWidth={isBackstretch200Start ? '2.5' : '1.1'}
                     />
                     <text
                       x={(pOuter.x - 4).toFixed(1)}
                       y="10"
                       textAnchor="middle"
-                      className={
-                        is200
-                          ? 'fill-ap-clay dark:fill-[#D8FF2A]'
-                          : 'fill-ap-muted dark:fill-ap-muted-dark'
-                      }
+                      fill={isBackstretch200Start ? (sunMode ? '#B83A24' : '#D8FF2A') : '#A39E93'}
                       fontSize="8.5"
-                      fontWeight={is200 ? '700' : '600'}
-                      fontFamily="monospace"
+                      fontWeight={isBackstretch200Start ? '800' : '600'}
                     >
-                      200m
+                      {isBackstretch200Start ? '200m START' : '200m'}
                     </text>
                   </>
                 );
@@ -669,25 +739,26 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 x={OVAL_CX2}
                 y="142"
                 textAnchor="middle"
-                className="fill-ap-ink dark:fill-[#F6F3EC]"
-                fontSize="9"
+                fill={sunMode ? '#121413' : '#F6F3EC'}
+                fontSize="8.5"
                 fontWeight="700"
-                fontFamily="monospace"
               >
-                S/F
+                {isBackstretch200Start ? 'FINISH' : 'S/F'}
               </text>
 
-              {/* Infield Center Identity */}
+              {/* Infield Center Identity / Live Remaining Distance */}
               <text
                 x={trackCenterX}
-                y="76"
+                y="74"
                 textAnchor="middle"
-                fill="rgba(246,243,236,0.45)"
-                fontSize="11"
+                fill={effectiveElapsedMs > 0 ? '#F6F3EC' : 'rgba(246,243,236,0.55)'}
+                fontSize={effectiveElapsedMs > 0 ? '13' : '10.5'}
                 fontWeight="800"
-                letterSpacing="3"
+                letterSpacing={effectiveElapsedMs > 0 ? '1' : '2.5'}
               >
-                {schoolMonogram} · 400M
+                {effectiveElapsedMs > 0 && remainingMeters > 0
+                  ? `${remainingMeters}m TO FINISH`
+                  : `${schoolMonogram} · 400M`}
               </text>
 
               {/* Live Runner Dots */}
@@ -913,49 +984,133 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           </div>
         </div>
 
-        {/* Sleek MeetReady Finish Tape Strip */}
+        {/* Arrival Wave & Split Delta Ribbon (preserves finish tape + replay controls) */}
         <div
           data-testid="meet-day-finish-tape"
-          className={`pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5 ${
-            tapePins.length === 0 && elapsedMs === 0 ? 'hidden md:block' : ''
-          }`}
+          className={`pt-2.5 border-t space-y-2 ${
+            sunMode ? 'border-[#CFC9BC]' : 'border-[#2C312E]'
+          } ${tapePins.length === 0 && elapsedMs === 0 ? 'hidden md:block' : ''}`}
         >
-          {tapePins.length === 0 ? (
-            <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-              <span className="uppercase tracking-wider font-bold">Finish Tape</span>
-              <div className="flex-1 h-1.5 rounded-full bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.06]" />
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+            <span className="font-bold">
+              Arrival wave &amp; split delta ribbon
+            </span>
+            <span className={sunMode ? 'text-[#524E46]' : 'text-[#A39E93]'}>
+              {waveRushCount >= 2 ? (
+                <>
+                  <strong className={sunMode ? 'text-[#B83A24]' : 'text-[#D8FF2A]'}>
+                    Wave rush:
+                  </strong>{' '}
+                  {waveRushCount} runners within 1.5s
+                </>
+              ) : (
+                `${tapePins.length} timed`
+              )}
+            </span>
+          </div>
+
+          {deltaPins.length > 0 ? (
+            <svg
+              width="100%"
+              viewBox="0 0 1200 84"
+              className="w-full h-auto block"
+              role="img"
+              aria-label="Finish arrival delta ribbon relative to target pace"
+            >
+              <line
+                x1="24"
+                y1="44"
+                x2="1176"
+                y2="44"
+                stroke={sunMode ? '#CFC9BC' : '#2C312E'}
+                strokeWidth="2"
+              />
+              <line
+                x1="600"
+                y1="14"
+                x2="600"
+                y2="62"
+                stroke={sunMode ? '#B83A24' : '#D8FF2A'}
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              <text
+                x="600"
+                y="78"
+                textAnchor="middle"
+                fill={sunMode ? '#B83A24' : '#D8FF2A'}
+                fontSize="13"
+                fontWeight="700"
+              >
+                Target (0.0s)
+              </text>
+              <text x="120" y="78" textAnchor="middle" fill={sunMode ? '#1E4D36' : '#86EFAC'} fontSize="13">
+                −4.0s fast
+              </text>
+              <text x="1080" y="78" textAnchor="middle" fill={sunMode ? '#B83A24' : '#F07A65'} fontSize="13">
+                +4.0s behind
+              </text>
+              {deltaPins.map((p) => {
+                const clamped = Math.max(-4, Math.min(4, p.deltaSecs || 0));
+                const cx = 600 + (clamped / 4) * 520;
+                const dotFill =
+                  clamped <= -0.15
+                    ? sunMode
+                      ? '#1E4D36'
+                      : '#86EFAC'
+                    : clamped >= 0.35
+                      ? sunMode
+                        ? '#B83A24'
+                        : '#F07A65'
+                      : sunMode
+                        ? '#121413'
+                        : '#D8FF2A';
+                return (
+                  <g key={p.id}>
+                    <line x1={cx} y1="44" x2={cx} y2="24" stroke={dotFill} strokeWidth="2" />
+                    <circle cx={cx} cy="24" r="5" fill={dotFill} />
+                    <text x={cx} y="13" textAnchor="middle" fill={dotFill} fontSize="12" fontWeight="700">
+                      {p.firstName}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          ) : tapePins.length === 0 ? (
+            <div className="flex items-center justify-between gap-2 text-[12px] text-[#A39E93]">
+              <div className={`flex-1 h-1 ${sunMode ? 'bg-[#E8E3D7]' : 'bg-[#2C312E]'}`} />
               <span className="tabular-nums">0 timed</span>
             </div>
           ) : (
-            <>
-              <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span className="uppercase tracking-wider font-bold">Finish Tape</span>
-                <span className="tabular-nums">
-                  {tapePins.length} timed
-                </span>
-              </div>
-              <div
-                className="relative h-12 border-y border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.04] rounded-md overflow-hidden"
-              >
-                {tapePins.map((p) => {
-                  const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
-                  return (
-                    <div
-                      key={p.id}
-                      style={{ left: `${leftPct.toFixed(1)}%` }}
-                      className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent,#B83A24)]"
+            <div
+              className={`relative h-12 border-y overflow-hidden ${
+                sunMode ? 'border-[#CFC9BC] bg-[#EDE9DF]' : 'border-[#2C312E] bg-[#1A1D1B]'
+              }`}
+            >
+              {tapePins.map((p) => {
+                const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
+                return (
+                  <div
+                    key={p.id}
+                    style={{ left: `${leftPct.toFixed(1)}%` }}
+                    className={`absolute top-0 bottom-0 w-[2px] ${
+                      sunMode ? 'bg-[#B83A24]' : 'bg-[#D8FF2A]'
+                    }`}
+                  >
+                    <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold">
+                      {p.firstName}
+                    </span>
+                    <span
+                      className={`absolute bottom-1 left-1.5 whitespace-nowrap text-[11px] tabular-nums ${
+                        sunMode ? 'text-[#524E46]' : 'text-[#A39E93]'
+                      }`}
                     >
-                      <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-ap-ink dark:text-[#F7F5F0]">
-                        {p.firstName}
-                      </span>
-                      <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                        {formatTrackSplitTime(p.secs)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
+                      {formatTrackSplitTime(p.secs)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           )}
           {(tapePins.length > 0 || (!running && elapsedMs > 0)) && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -1068,19 +1223,24 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             const isFinished = splits.length >= maxSplits;
             const nextSplitLabel = splitLabels[splits.length] || `Split ${splits.length + 1}`;
             const hasSplit = lastSplit !== undefined;
+            const isLockedInjured = Boolean(ath.isInjured && !unlockedInjuredIds[ath.entryId]);
             return (
               <div
                 key={ath.entryId}
                 className={`flex items-stretch transition-colors ${
+                  isLockedInjured ? 'opacity-80 col-span-2 sm:col-span-1' : ''
+                } ${
                   !onRenameRunner
-                    ? `rounded-xl border sm:rounded-none sm:border-0 ${
-                        hasSplit ? 'col-span-2 sm:col-span-1 border-[var(--ap-school-accent)]/40' : 'border-[var(--mr-wb-hairline)]'
+                    ? `border-b sm:border-b-0 ${
+                        hasSplit ? 'col-span-2 sm:col-span-1 border-[var(--ap-school-accent)]/40' : 'border-[#CFC9BC] dark:border-[#2C312E]'
                       }`
                     : ''
                 } ${
                   isFinished || hasSplit
                     ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)]'
-                    : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
+                    : isLockedInjured
+                      ? 'border-l-[3px] border-l-[#B83A24]'
+                      : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
                 }`}
               >
                 {onRenameRunner && (
@@ -1122,6 +1282,45 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   </div>
                 )}
 
+                {isLockedInjured ? (
+                  <div
+                    data-testid={`meet-day-runner-injured-lock-${idx}`}
+                    className="flex-1 min-w-0 px-3 sm:px-4 py-3 min-h-[64px] flex flex-wrap items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-display text-[22px] font-bold text-[#A39E93] tabular-nums shrink-0">
+                        {ath.laneOrHip || `#${idx + 1}`}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span className="text-[15px] font-bold text-ap-ink dark:text-ap-chalk truncate">
+                            {ath.name}
+                          </span>
+                          <span className="text-[13px] font-bold text-[#B83A24] dark:text-[#F07A65]">
+                            Injured{ath.injuryNote ? ` · ${ath.injuryNote}` : ''}
+                          </span>
+                        </div>
+                        <div className="text-[13px] text-ap-muted dark:text-ap-muted-dark truncate">
+                          Locked off interval timer · {ath.seedMark || 'Modified workout'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-[13px] font-bold text-[#B83A24] dark:text-[#F07A65]">
+                        Held
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setUnlockedInjuredIds((prev) => ({ ...prev, [ath.entryId]: true }))
+                        }
+                        className="min-h-[44px] sm:min-h-[36px] px-3 border border-[#B83A24] text-[13px] font-bold text-[#B83A24] dark:text-[#F07A65] cursor-pointer hover:bg-[#B83A24]/10"
+                      >
+                        Bike swap
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <button
                   type="button"
                   aria-disabled={isFinished ? 'true' : undefined}
@@ -1220,6 +1419,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     )}
                   </div>
                 </button>
+                )}
 
                 {/* Dedicated Undo Button Separated From Tap-To-Split Lane Row */}
                 {lastSplit !== undefined && (

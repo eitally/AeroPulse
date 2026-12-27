@@ -16,6 +16,10 @@ import type {
 } from '../../../types';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
 import {
+  isSeedMarkCompatibleWithEvent,
+  resolveEventMatchedSeedMark,
+} from '../../../utils/atelierMetricsHelpers';
+import {
   eventMatchesCoachGroups,
   type ScheduledMeetItem,
 } from '../../../utils/meetDayScheduleHelpers';
@@ -94,7 +98,7 @@ function buildEntryForAthleteEvent(params: {
     genderDivision: resolveMemberGender(member),
     division: divisionOverride || inferDivisionFromSquadGroup(member.squadGroup),
     eventCode,
-    seedMark: member.seedMarkOrFtp || 'NT',
+    seedMark: resolveEventMatchedSeedMark(member.seedMarkOrFtp, eventCode),
     ...(spec?.category === 'RELAY' ? { relayTeamCode: 'A' } : {}),
   };
 }
@@ -743,7 +747,12 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                     </div>
                     <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
                       {member.squadGroup}
-                      {member.seedMarkOrFtp ? ` · ${member.seedMarkOrFtp}` : ''}
+                      {member.seedMarkOrFtp &&
+                      isSeedMarkCompatibleWithEvent(member.seedMarkOrFtp, selectedEventCode)
+                        ? ` · ${resolveEventMatchedSeedMark(member.seedMarkOrFtp, selectedEventCode)}`
+                        : member.seedMarkOrFtp
+                          ? ` · ${member.seedMarkOrFtp}`
+                          : ''}
                     </div>
                   </div>
 

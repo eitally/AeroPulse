@@ -109,6 +109,12 @@ export interface MeetDayQueueAthlete {
   laneOrHip?: string;
   seedMark?: string;
   division?: string;
+  /** True when athlete has an active injury / medical hold and must be locked off interval taps */
+  isInjured?: boolean;
+  /** Short clinical / coaching hold reason shown inline on Stopwatch strip */
+  injuryNote?: string;
+  /** Expected rep time (seconds) for arrival wave & split delta ribbon */
+  targetRepSecs?: number;
   /** Preserves all 4 relay leg athletes for per-leg split attribution on save */
   relayLegs?: Array<{ membershipId?: string; athleteName: string; legOrder: number }>;
 }

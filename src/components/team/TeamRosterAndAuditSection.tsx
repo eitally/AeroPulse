@@ -561,6 +561,11 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   });
 
   const totalFiltered = filteredMemberships.length;
+  const activeAthleteRows = activeTeam.memberships.filter(
+    (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+  );
+  const allActiveAthletesMinor =
+    activeAthleteRows.length > 0 && activeAthleteRows.every((m) => Boolean(m.isMinorU18));
   const totalPages = Math.max(1, Math.ceil(totalFiltered / ROSTER_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
   const pageStartIdx = showAllMembers ? 0 : (safePage - 1) * ROSTER_PAGE_SIZE;
@@ -655,6 +660,15 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark">
             Code {activeTeam.brand.joinCode}
           </span>
+          {allActiveAthletesMinor && (
+            <span
+              data-testid="roster-all-u18-note"
+              className="text-2xs font-medium text-[#1E4D36] dark:text-[#86EFAC]"
+              title="Safe-Sport Weight Shield Active for every athlete on this roster"
+            >
+              All athletes U18 · SafeSport weight shield active
+            </span>
+          )}
           {awaitingParentCount > 0 && (
             <button
               type="button"
@@ -1078,7 +1092,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                                     : 'Invited'}
                           </span>
                         )}
-                        {m.isMinorU18 && (
+                        {m.isMinorU18 && !allActiveAthletesMinor && (
                           <span
                             className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-prime"
                             title="Safe-Sport Weight Shield Active"
@@ -1113,9 +1127,13 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         )}
                       </div>
                       {(m.invitedEmail || m.parentGuardianEmail) && (
-                        <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
-                          {m.invitedEmail || ''}
-                          {m.parentGuardianEmail ? ` · CC: ${m.parentGuardianEmail}` : ''}
+                        <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5 space-y-0.5 break-all">
+                          {m.invitedEmail && <div>{m.invitedEmail}</div>}
+                          {m.parentGuardianEmail && (
+                            <div className="font-medium text-[#524E46] dark:text-[#D4CFC4]">
+                              Parent CC: {m.parentGuardianEmail}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1247,7 +1265,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                       >
                         {m.invitedName}
                       </button>
-                      {m.isMinorU18 && (
+                      {m.isMinorU18 && !allActiveAthletesMinor && (
                         <span
                           className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-prime"
                           title="Safe-Sport Weight Shield Active"
@@ -1267,9 +1285,13 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                       )}
                     </div>
                     {(m.invitedEmail || m.parentGuardianEmail) && (
-                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate max-w-[260px]">
-                        {m.invitedEmail || ""}
-                        {m.parentGuardianEmail ? ` · CC: ${m.parentGuardianEmail}` : ""}
+                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5 space-y-0.5 leading-snug">
+                        {m.invitedEmail && <div className="break-all">{m.invitedEmail}</div>}
+                        {m.parentGuardianEmail && (
+                          <div className="text-[#524E46] dark:text-[#D4CFC4] break-all">
+                            Parent CC: {m.parentGuardianEmail}
+                          </div>
+                        )}
                       </div>
                     )}
                   </td>

@@ -303,7 +303,8 @@ describe('MEE-30: Single-Accent School Identity, Fuzzy Matching, Scoping, Bespok
     expect(html3).toContain('data-testid="fan-chute-tap-btn"');
     expect(html3).toContain('Chute Tap');
     expect(html3).toContain('md:max-w-[640px]');
-    expect(html3).toContain('bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514]');
+    expect(html3).toContain('bg-[#121413] text-[#F6F3EC]');
+    expect(html3).toContain('data-testid="stopwatch-sun-mode-toggle"');
     expect(html3).toContain('aria-label="Rename runner 1"');
     expect(html3).toContain('data-testid="fan-runner-chip-0"');
     expect(html3).toContain('data-testid="meet-day-runner-card-0"');

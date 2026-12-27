@@ -75,6 +75,17 @@ colors:
   ink-aa-rose-dark: "#FB7185"
   ink-aa-violet: "#6D28D9"
   ink-aa-violet-dark: "#C4B5FD"
+  atelier-muted-ink: "#524E46"
+  atelier-ochre: "#9A6414"
+  atelier-vermilion: "#8F2414"
+  atelier-pine-ready: "#3D7057"
+  atelier-slate-z1: "#8E887B"
+  atelier-missing-ring: "#938C7E"
+  atelier-infield-dark: "#172820"
+  atelier-beam-track: "#E8E3D7"
+  atelier-grid-hairline: "#E2DDD1"
+  atelier-corridor-rule: "#E5E0D5"
+  atelier-dark-label: "#D4CFC4"
 typography:
   display:
     fontFamily: "'Barlow Condensed', 'Archivo', system-ui, sans-serif"
@@ -101,18 +112,18 @@ typography:
     lineHeight: 1.5
     letterSpacing: "-0.01em"
   label:
-    fontFamily: "'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace"
-    fontSize: "0.75rem"
+    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
+    fontSize: "0.8125rem"
     fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "0.05em"
+    letterSpacing: "0em"
     fontFeature: "\"tnum\" 1"
   kpi:
-    fontFamily: "'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace"
-    fontSize: "clamp(1.5rem, 3vw, 3rem)"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.03em"
+    fontFamily: "'Barlow Condensed', 'Archivo', system-ui, sans-serif"
+    fontSize: "clamp(1.75rem, 3.4vw, 3.25rem)"
+    fontWeight: 800
+    lineHeight: 0.95
+    letterSpacing: "-0.02em"
     fontFeature: "\"tnum\" 1"
 rounded:
   badge: "0.375rem"
@@ -247,11 +258,16 @@ The system bridges two visual registers cleanly without fragmenting into separat
 MeetReady explicitly rejects pale SaaS greens, decorative frosted-glass `backdrop-filter` blur passes, clipart arrows, gradient-shaded vector marks, parallelogram-sheared navigation tabs, stacked uppercase kickers above headings, and fabricated Day-1 physiological scores.
 
 **Key Characteristics:**
-- **Edge-to-Edge Chalk & Asphalt Ground:** Open Stadium Chalk (`#F6F3EC`) and Track Asphalt (`#121413`) canvases replace outer green bezels, separated by `1px` ink hairlines (`rgba(18, 20, 19, 0.14)` light / `rgba(246, 243, 236, 0.13)` dark).
+- **Edge-to-Edge Chalk & Asphalt Ground:** Open Stadium Chalk (`#F6F3EC`) and Track Asphalt (`#121413`) canvases replace outer green bezels, separated by `1px` ink hairlines (`#CFC9BC` light / `#2C312E` dark).
+- **Five Trackside Atelier v5.0 Principles:**
+  1. **Two fonts (`Barlow Condensed` + `Archivo tabular-nums`), zero eyebrows, zero 3rd mono font in UI:** Sentence case, `>= 13px` readable floor across primary Atelier views, and exact arithmetic (`40.5 - 36.2 = +4.3`, `70/28/2 = 100%`, `T+Dew 130`). (Printable PDF/clipboard helpers retain `JetBrains Mono` strictly for monospace print tables.)
+  2. **Open hairline canvas:** `1px` architectural rules (`#CFC9BC` chalk / `#2C312E` asphalt) replace floating white cards on cream, drop shadows, nested dark boxes, and pill soup.
+  3. **Material-true dual polarity + 1-tap Sun mode:** Daylight Paper (`#F6F3EC`) for Coach Home, Planning, and Physiology; Instrument Dark (`#121413` + restrained `Starter Volt #D8FF2A` live focal signal) for Stopwatch & Night Meets, with prominent 1-tap `Sun mode` toggles and `>= 44px` Mondo Clay triggers.
+  4. **One-story working instruments over decoration:** Twin Horizontal Balance Beam (`91%` vs `26%`, limiting factor leads), stacked 42d load/TSB strips, linear `0.8-1.3x` ACWR sweet-spot corridor, proportional track-material zone ribbon, 80-dot Readiness Matrix with hollow dashed missingness rings, 200m-start Pace-Pod Oval + Arrival Wave Ribbon, and Parent PR Chase Bar + Bell-Lap Surge Curve.
+  5. **Safety & provenance permanently visible:** Exception-only routine flags (suppress repetitive `U18` stamps when 100% of athletes are minors), while NEVER hiding `Injured` (locked right on the Stopwatch), `Awaiting Parent`, `No Photos`, `missing ICE`, `Official FAT`, `Wind` legality, or `n/total` denominators.
 - **Mondo Clay Authority & `<= 5%` Starter Volt Discipline:** Committed Mondo Track Clay (`#B83A24` / `#9E2E1A` / `#E05238`) owns the hero field, active header indicator bar, and stopwatch console top rule, reserving Starter Volt (`#D8FF2A` with `#121413` ink) for primary triggers and live clock digits.
-- **3-Font Trackside Hierarchy:** `Barlow Condensed` ExtraBold uppercase powers Persuade display `<h1>` statements, `Archivo` anchors UI headings, body copy, and the native web wordmark, and `JetBrains Mono` (`tabular-nums`) locks `0.01s` splits, pace pods, and `1Hz` telemetry above a hard `0.6875rem` (`11px`) `rem` floor.
 - **Flat Orthogonal Controls + Concept A Velocity Chevron `M`:** Angular momentum lives solely inside the flat two-ink **Velocity Chevron `M`** mark; Operate workspace tabs, split cards, and lane badges stay strictly flat and orthogonal (`transform: none`).
-- **Protected Physiological Encodings:** Six effort zones (`Z1–Z6`), Banister `CTL`/`ATL`/`TSB` series, `.ap-ink-*` WCAG AA semantic text tokens, and `.ap-status-*` readiness pills remain invariant even when school/club co-branding overrides outer chrome.
+- **Protected Physiological Encodings:** Six effort zones (`Z1-Z6`), Banister `CTL`/`ATL`/`TSB` series, `.ap-ink-*` WCAG AA semantic text tokens, and `.ap-status-*` readiness pills remain invariant even when school/club co-branding overrides outer chrome.
 
 ## Colors
 

@@ -53,6 +53,10 @@ import {
 import { generateQrCodeSvgMarkup, generateQrMatrix } from '../../utils/qrCodeSvg';
 import { isSafePublicHttpsUrl } from '../../utils/liveTimingUrl';
 import { getSavedIntervalsHeaders } from '../../utils/telemetryStorage';
+import {
+  MeetCompanionSpotlightAndPoster,
+  type MeetSpotlightData,
+} from './MeetCompanionSpotlightAndPoster';
 import { escapeHtml } from '../../utils/htmlEscape';
 import {
   listLocalUniversalMeets,
@@ -969,11 +973,18 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
             <button
               type="button"
+              data-testid="meet-companion-sun-mode-toggle"
+              aria-pressed={!isDark}
               onClick={onToggleDark}
-              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className={`min-w-[44px] min-h-[44px] p-2 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${btnSurface}`}
+              aria-label={isDark ? 'Switch to light theme (Sun mode)' : 'Switch to dark theme (Night mode)'}
+              className={`min-h-[44px] px-3.5 py-2 border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-[#2C312E] bg-[#1A1D1B] text-[#F6F3EC] hover:border-[#D8FF2A]'
+                  : 'border-[#121413] bg-[#121413] text-[#F6F3EC]'
+              }`}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <span>{isDark ? 'Sun mode' : 'Night mode'}</span>
             </button>
 
             <button
@@ -1240,129 +1251,124 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 )}
               </div>
 
-              {/* Live Stadium Conditions & 30:00 NFHS Lightning Countdown / Heat Abort Banners */}
-              {program.weatherStatus && weatherEval && (
-                <div data-testid="meet-weather-banner" className="space-y-1.5">
-                  {program.weatherStatus.lightningActive && (
-                    <div
-                      role="alert"
-                      data-testid="meet-lightning-countdown"
-                      className="rounded-2xl px-3.5 py-2 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
-                    >
-                      <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
-                        <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
-                        <span>
-                          {lightningRemainingMs > 0
-                            ? `⚡ LIGHTNING SHELTER · ${formatCountdownMmSs(lightningRemainingMs)} TO ALL-CLEAR`
-                            : '⚡ LIGHTNING HOLD · AWAITING DIRECTOR ALL-CLEAR'}
+              {/* Live 30:00 NFHS Lightning Countdown / Heat Abort Banners + Single 4-Column Scoreboard Strip */}
+              <div data-testid="meet-weather-banner" className="space-y-1.5">
+                {program.weatherStatus && weatherEval && (
+                  <>
+                    {program.weatherStatus.lightningActive && (
+                      <div
+                        role="alert"
+                        data-testid="meet-lightning-countdown"
+                        className="px-3.5 py-2 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 tabular-nums"
+                      >
+                        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
+                          <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
+                          <span>
+                            {lightningRemainingMs > 0
+                              ? `LIGHTNING SHELTER · ${formatCountdownMmSs(lightningRemainingMs)} TO ALL-CLEAR`
+                              : 'LIGHTNING HOLD · AWAITING DIRECTOR ALL-CLEAR'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#F6F3EC]">
+                          NFHS 30:00 Rule
                         </span>
                       </div>
-                      <span className="text-2xs font-bold uppercase tracking-wider text-[#F6F3EC]">
-                        NFHS 30:00 Rule
-                      </span>
-                    </div>
-                  )}
+                    )}
 
-                  {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
-                    <div
-                      role="alert"
-                      data-testid="meet-heat-abort-banner"
-                      className="rounded-2xl px-3.5 py-2 bg-[#7F1D1D] text-white flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold"
-                    >
-                      <span>
-                        HEAT ABORT ADVISORY (Hadley {weatherEval.thermalSum}) · Pause distance heats &amp; enforce mandatory cooling / hydration breaks.
-                      </span>
-                    </div>
-                  )}
-
-                  <div
-                    className={`rounded-2xl px-3 py-2 flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 text-2xs sm:text-xs font-mono tabular-nums ${insetBg}`}
-                  >
-                    <span className="hidden sm:inline font-bold uppercase tracking-wider text-2xs">
-                      Stadium Conditions
-                    </span>
-                    {weatherEval.tempF !== undefined && (
-                      <span>
-                        <span className="hidden sm:inline">Temp: </span>
-                        <strong>{weatherEval.tempF}°F</strong>
-                      </span>
-                    )}
-                    {weatherEval.dewPointF !== undefined && (
-                      <span>
-                        <span className="sm:hidden" aria-hidden="true">· </span>
-                        Dew <strong>{weatherEval.dewPointF}°F</strong>
-                      </span>
-                    )}
-                    {weatherEval.thermalSum !== undefined && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="hidden sm:inline">
-                          Temp+RH: <strong>{weatherEval.thermalSum}</strong>
-                        </span>
-                        {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#B83A24] text-white text-2xs font-extrabold uppercase tracking-wider">
-                            HEAT ABORT
-                          </span>
-                        )}
-                        {weatherEval.thermalAdvisory === 'CAUTION' && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#92400E] text-white text-2xs font-extrabold uppercase tracking-wider">
-                            CAUTION
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    {weatherEval.windMps !== undefined && (
-                      <span className="inline-flex items-center gap-1.5">
+                    {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
+                      <div
+                        role="alert"
+                        data-testid="meet-heat-abort-banner"
+                        className="px-3.5 py-2 bg-[#8F2414] text-white flex flex-wrap items-center justify-between gap-2 text-xs font-bold"
+                      >
                         <span>
-                          <span className="sm:hidden" aria-hidden="true">· </span>
-                          Wind <strong>{formatWindMps(weatherEval.windMps)}</strong>
-                          <span className="hidden sm:inline"> m/s</span>
+                          HEAT ABORT ADVISORY (T+Dew {weatherEval.thermalSum}) · Pause distance heats &amp; enforce mandatory cooling / hydration breaks.
                         </span>
+                      </div>
+                    )}
+                  </>
+                )}
+
+              {/* Single 4-Column Scoreboard Hairline Strip (Concept 03) */}
+              <div
+                data-testid="meet-scoreboard-strip"
+                className={`grid grid-cols-2 lg:grid-cols-4 border-t-2 border-b ${
+                  isDark
+                    ? 'border-t-[#F6F3EC] border-b-[#2C312E]'
+                    : 'border-t-[#121413] border-b-[#CFC9BC]'
+                }`}
+              >
+                <div
+                  className={`py-3 pr-3 border-r border-b lg:border-b-0 ${
+                    isDark ? 'border-[#2C312E]' : 'border-[#CFC9BC]'
+                  }`}
+                >
+                  <div className={`text-[12px] flex items-center gap-1.5 ${mutedText}`}>
+                    <i className={`w-2 h-2 inline-block ${isDark ? 'bg-[#D8FF2A]' : 'bg-[#B83A24]'}`} aria-hidden="true" />
+                    Now on track
+                  </div>
+                  <div className="text-[15px] font-bold mt-0.5 truncate">
+                    {program.nowOnTrackLabel || 'See schedule below'}
+                  </div>
+                </div>
+
+                <div
+                  className={`py-3 pl-3 lg:px-3.5 lg:border-r border-b lg:border-b-0 ${
+                    isDark ? 'border-[#2C312E]' : 'border-[#CFC9BC]'
+                  }`}
+                >
+                  <div className={`text-[12px] ${mutedText}`}>First call</div>
+                  <div className="text-[15px] font-bold mt-0.5 truncate">
+                    {program.firstCallLabel || 'Check paddock board'}
+                  </div>
+                </div>
+
+                <div
+                  className={`py-3 pr-3 lg:px-3.5 border-r tabular-nums ${
+                    isDark ? 'border-[#2C312E]' : 'border-[#CFC9BC]'
+                  }`}
+                >
+                  <div className={`text-[12px] ${mutedText}`}>Conditions</div>
+                  <div className="text-[15px] font-bold mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    {weatherEval?.tempF !== undefined ? (
+                      <span>{weatherEval.tempF}°F</span>
+                    ) : (
+                      <span>Clear</span>
+                    )}
+                    {weatherEval?.windMps !== undefined && (
+                      <span>
+                        {formatWindMps(weatherEval.windMps)} m/s{' '}
                         <span
-                          className={`px-2 py-0.5 rounded-full text-2xs font-extrabold uppercase tracking-wider ${
+                          className={`text-[11px] font-extrabold uppercase ${
                             weatherEval.isWindLegal
-                              ? 'bg-[#1E4D36] text-white'
-                              : 'bg-[#B83A24] text-white'
+                              ? isDark
+                                ? 'text-[#86EFAC]'
+                                : 'text-[#1E4D36]'
+                              : isDark
+                                ? 'text-[#F07A65]'
+                                : 'text-[#B83A24]'
                           }`}
                         >
                           {weatherEval.isWindLegal ? 'LEGAL' : 'Wind-Aided'}
                         </span>
                       </span>
                     )}
+                    {weatherEval?.thermalSum !== undefined && (
+                      <span className={`text-[12px] font-semibold whitespace-nowrap ${mutedText}`}>
+                        T+Dew {weatherEval.thermalSum}
+                      </span>
+                    )}
                   </div>
                 </div>
-              )}
 
-              {/* Live Status Ticker: Now on Track & First Call */}
-              {(program.nowOnTrackLabel || program.firstCallLabel) && (
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {program.nowOnTrackLabel && (
-                    <div
-                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:py-1.5 rounded-full text-2xs sm:text-xs font-mono font-bold ${
-                        isDark
-                          ? 'bg-[#151816] text-[#F6F3EC]'
-                          : 'bg-[#EDE9DF] text-[#121413]'
-                      }`}
-                    >
-                      <span className="px-2 py-0.5 rounded-full bg-[#D8FF2A] text-[#121413] text-2xs font-extrabold uppercase tracking-wider">
-                        Now on Track
-                      </span>
-                      <span className="truncate">{program.nowOnTrackLabel}</span>
-                    </div>
-                  )}
-                  {program.firstCallLabel && (
-                    <div
-                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:py-1.5 rounded-full text-2xs sm:text-xs font-mono font-semibold ${
-                        isDark
-                          ? 'bg-[#151816] text-[#D6D1C7]'
-                          : 'bg-[#FFFBEB] text-[#92400E]'
-                      }`}
-                    >
-                      <span className="uppercase font-extrabold tracking-wider">First Call:</span>
-                      <span className="truncate">{program.firstCallLabel}</span>
-                    </div>
-                  )}
+                <div className="py-3 pl-3 lg:pl-3.5 tabular-nums">
+                  <div className={`text-[12px] ${mutedText}`}>Schedule</div>
+                  <div className="text-[15px] font-bold mt-0.5">
+                    {delayMinutes > 0 ? `+${delayMinutes} min Adjusted` : 'On time'}
+                  </div>
                 </div>
-              )}
+              </div>
+              </div>
 
               {/* Interactive Rolling Delay Shift Bar (1-tap collapsible on mobile, always open on sm:+) */}
               <div
@@ -1465,6 +1471,57 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             {/* TAB 1: Heats & Flights */}
             {activeTab === 'HEATS' && (
               <section className="space-y-4">
+                {/* Concept 03 Spotlight + Mondo Clay Shareable Split Poster Card */}
+                {(() => {
+                  const firstHeatObj = filteredHeats[0];
+                  const topAth = firstHeatObj?.participants?.[0];
+                  const rawMark = topAth?.officialResult || topAth?.seedMark;
+                  if (!firstHeatObj || !topAth || !rawMark) return null;
+                  const latestCoachSplit =
+                    topAth.coachSplits && topAth.coachSplits.length > 0
+                      ? topAth.coachSplits[topAth.coachSplits.length - 1]
+                      : null;
+                  const realCoachSplits =
+                    latestCoachSplit && latestCoachSplit.lapSplitsSecs.length >= 2
+                      ? latestCoachSplit.lapSplitsSecs.filter(
+                          (s) => typeof s === 'number' && Number.isFinite(s) && s > 0
+                        )
+                      : undefined;
+                  const spotlight: MeetSpotlightData = {
+                    meetTitle: program.meetTitle,
+                    venueLabel: program.venueName || program.hostTeamName,
+                    eventTitle: firstHeatObj.heat.eventLabel,
+                    athleteName: topAth.athleteName,
+                    schoolName: topAth.schoolName,
+                    laneOrBib: topAth.laneOrHip
+                      ? /^(?:lane|box|hip|alley)/i.test(topAth.laneOrHip)
+                        ? topAth.laneOrHip
+                        : `Lane ${topAth.laneOrHip}`
+                      : undefined,
+                    finishMark: rawMark,
+                    placeLabel: topAth.placeNumeric
+                      ? `${formatOrdinalPlace(topAth.placeNumeric)} place`
+                      : topAth.place || undefined,
+                    isOfficialFat: Boolean(topAth.officialResult),
+                    windMps: weatherEval?.windMps,
+                    isWindLegal: weatherEval?.isWindLegal,
+                    lapSplitsSecs:
+                      realCoachSplits && realCoachSplits.length >= 2 ? realCoachSplits : undefined,
+                    deltaNote: topAth.officialResult
+                      ? topAth.placeNumeric === 1
+                        ? 'Heat leader · Official FAT'
+                        : 'Official FAT result'
+                      : `Seed mark · ${firstHeatObj.adjustedStartTime || 'Scheduled'}`,
+                  };
+                  return (
+                    <MeetCompanionSpotlightAndPoster
+                      spotlight={spotlight}
+                      isDark={isDark}
+                      onOpenBleacherStopwatch={() => handleTimeHeat(firstHeatObj.heat, firstHeatObj.participants)}
+                    />
+                  );
+                })()}
+
                 {/* School Filter Strip + Search Input */}
                 <div className={`rounded-2xl p-3.5 sm:p-4 space-y-3 ${cardBg}`}>
                   <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-2 pb-1 sm:pb-0" role="group" aria-label="Filter by attending school">

@@ -448,15 +448,15 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
 
         {/* Row 1: Connected 1-10 Linear RPE Rail + Legs + Gear Used */}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-          <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-1.5">
-            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark sm:mr-1 shrink-0">
-              RPE
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2">
+            <span className="text-[13px] font-semibold text-[#524E46] dark:text-[#A39E93] shrink-0">
+              Effort (RPE)
             </span>
-            <div className="relative grid grid-cols-5 sm:flex sm:items-center sm:gap-1 w-full sm:w-auto">
-              <span
-                aria-hidden="true"
-                className="hidden sm:block absolute left-3 right-3 top-1/2 -translate-y-1/2 h-px bg-[var(--mr-wb-hairline-strong)] pointer-events-none"
-              />
+            <div
+              role="group"
+              aria-label="Effort rating 1 to 10"
+              className="grid grid-cols-10 sm:inline-flex items-stretch border-t border-[#121413] dark:border-[#F6F3EC] border-b border-b-[#CFC9BC] dark:border-b-[#2C312E] w-full sm:w-auto"
+            >
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
                 const selected = rpe === n;
                 return (
@@ -466,17 +466,13 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     data-testid={`today-checkin-rpe-${n}`}
                     aria-pressed={selected}
                     onClick={() => setRpe(n)}
-                    className="relative z-10 min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[28px] rounded-full inline-flex items-center justify-center cursor-pointer group"
+                    className={`min-w-[30px] sm:min-w-[34px] min-h-[44px] border-r last:border-r-0 border-[#CFC9BC] dark:border-[#2C312E] text-[13px] tabular-nums transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] font-extrabold'
+                        : 'bg-transparent text-[#524E46] dark:text-[#A39E93] font-semibold hover:bg-[#EDE9DF] dark:hover:bg-[#1A1D1B]'
+                    }`}
                   >
-                    <span
-                      className={`w-7 h-7 sm:w-[26px] sm:h-[26px] rounded-full inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors ${
-                        selected
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk group-hover:bg-[var(--mr-wb-hairline)]'
-                      }`}
-                    >
-                      {n}
-                    </span>
+                    {n}
                   </button>
                 );
               })}
