@@ -27968,6 +27968,9 @@ async function createStripeCheckoutSession(params) {
   ).trim().toLowerCase();
   const form = new URLSearchParams();
   form.set("mode", "subscription");
+  if ((process.env.STRIPE_MANAGED_PAYMENTS || "").trim().toLowerCase() !== "true") {
+    form.set("managed_payments[enabled]", "false");
+  }
   form.set("success_url", `${cleanOrigin}/?billing=success#coach/roster`);
   form.set("cancel_url", `${cleanOrigin}/?billing=cancelled#coach/roster`);
   form.set("client_reference_id", doc.brand.teamId);
@@ -27993,16 +27996,24 @@ async function createStripeCheckoutSession(params) {
     form.set("line_items[0][quantity]", "1");
   }
   try {
-    const resp = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${stripeKey}`,
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: form.toString(),
-      signal: AbortSignal.timeout(1e4)
-    });
-    const data = await resp.json().catch(() => ({}));
+    const postCheckoutSession = async () => {
+      const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(1e4)
+      });
+      const d = await r.json().catch(() => ({}));
+      return { r, d };
+    };
+    let { r: resp, d: data } = await postCheckoutSession();
+    if (resp.status === 400 && /unknown parameter.*managed_payments/i.test(data.error?.message || "")) {
+      form.delete("managed_payments[enabled]");
+      ({ r: resp, d: data } = await postCheckoutSession());
+    }
     if (!resp.ok || !data.id || !data.url) {
       return {
         ok: false,
@@ -46224,6 +46235,7 @@ merchRouter.post("/api/merch/checkout", async (req, res) => {
     const cleanNotes = sanitizeShortText(body.notes, 240);
     const form = new URLSearchParams();
     form.set("mode", "payment");
+    form.set("managed_payments[enabled]", "false");
     form.set("allow_promotion_codes", "true");
     form.set("shipping_address_collection[allowed_countries][0]", "US");
     form.set("phone_number_collection[enabled]", "true");
@@ -46268,16 +46280,24 @@ merchRouter.post("/api/merch/checkout", async (req, res) => {
     form.set("metadata[items_json]", JSON.stringify(compactItems).slice(0, 490));
     if (cleanTeam) form.set("metadata[team_name]", cleanTeam);
     if (cleanNotes) form.set("metadata[notes]", cleanNotes);
-    const stripeResp = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${stripeKey}`,
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: form.toString(),
-      signal: AbortSignal.timeout(1e4)
-    });
-    const stripeData = await stripeResp.json().catch(() => ({}));
+    const postCheckoutSession = async () => {
+      const resp = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(1e4)
+      });
+      const json = await resp.json().catch(() => ({}));
+      return { resp, json };
+    };
+    let { resp: stripeResp, json: stripeData } = await postCheckoutSession();
+    if (stripeResp.status === 400 && /unknown parameter.*managed_payments/i.test(stripeData.error?.message || "")) {
+      form.delete("managed_payments[enabled]");
+      ({ resp: stripeResp, json: stripeData } = await postCheckoutSession());
+    }
     if (!stripeResp.ok || !stripeData.id || !stripeData.url) {
       res.status(502).json({
         ok: false,
@@ -46624,7 +46644,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-27T16:43:36Z" ? "2026-12-27T16:43:36Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-27T17:30:30Z" ? "2026-12-27T17:30:30Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

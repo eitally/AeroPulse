@@ -631,6 +631,8 @@ merchRouter.post('/api/merch/checkout', async (req: Request, res: Response) => {
 
     const form = new URLSearchParams();
     form.set('mode', 'payment');
+    // Physical white-label merch requires shipping parameters, which are incompatible with Stripe Managed Payments.
+    form.set('managed_payments[enabled]', 'false');
     form.set('allow_promotion_codes', 'true');
     form.set('shipping_address_collection[allowed_countries][0]', 'US');
     form.set('phone_number_collection[enabled]', 'true');
@@ -682,20 +684,32 @@ merchRouter.post('/api/merch/checkout', async (req: Request, res: Response) => {
     if (cleanTeam) form.set('metadata[team_name]', cleanTeam);
     if (cleanNotes) form.set('metadata[notes]', cleanNotes);
 
-    const stripeResp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${stripeKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: form.toString(),
-      signal: AbortSignal.timeout(10_000),
-    });
-    const stripeData = (await stripeResp.json().catch(() => ({}))) as {
-      id?: string;
-      url?: string;
-      error?: { message?: string };
+    const postCheckoutSession = async () => {
+      const resp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const json = (await resp.json().catch(() => ({}))) as {
+        id?: string;
+        url?: string;
+        error?: { message?: string };
+      };
+      return { resp, json };
     };
+
+    let { resp: stripeResp, json: stripeData } = await postCheckoutSession();
+    if (
+      stripeResp.status === 400 &&
+      /unknown parameter.*managed_payments/i.test(stripeData.error?.message || '')
+    ) {
+      form.delete('managed_payments[enabled]');
+      ({ resp: stripeResp, json: stripeData } = await postCheckoutSession());
+    }
 
     if (!stripeResp.ok || !stripeData.id || !stripeData.url) {
       res.status(502).json({

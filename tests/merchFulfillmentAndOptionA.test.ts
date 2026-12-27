@@ -221,6 +221,8 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
 
       const sentForm = stripeForms[0];
       expect(sentForm.get('mode')).toBe('payment');
+      expect(sentForm.get('managed_payments[enabled]')).toBe('false');
+      expect(sentForm.get('shipping_address_collection[allowed_countries][0]')).toBe('US');
       expect(sentForm.get('line_items[0][price_data][unit_amount]')).toBe('6800');
       expect(sentForm.get('line_items[0][quantity]')).toBe('2');
       expect(sentForm.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]')).toBe('0');

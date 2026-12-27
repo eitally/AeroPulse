@@ -365,6 +365,9 @@ export async function createStripeCheckoutSession(params: {
 
   const form = new URLSearchParams();
   form.set('mode', 'subscription');
+  if ((process.env.STRIPE_MANAGED_PAYMENTS || '').trim().toLowerCase() !== 'true') {
+    form.set('managed_payments[enabled]', 'false');
+  }
   form.set('success_url', `${cleanOrigin}/?billing=success#coach/roster`);
   form.set('cancel_url', `${cleanOrigin}/?billing=cancelled#coach/roster`);
   form.set('client_reference_id', doc.brand.teamId);
@@ -395,20 +398,32 @@ export async function createStripeCheckoutSession(params: {
   }
 
   try {
-    const resp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${stripeKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: form.toString(),
-      signal: AbortSignal.timeout(10_000),
-    });
-    const data = (await resp.json().catch(() => ({}))) as {
-      id?: string;
-      url?: string;
-      error?: { message?: string };
+    const postCheckoutSession = async () => {
+      const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const d = (await r.json().catch(() => ({}))) as {
+        id?: string;
+        url?: string;
+        error?: { message?: string };
+      };
+      return { r, d };
     };
+
+    let { r: resp, d: data } = await postCheckoutSession();
+    if (
+      resp.status === 400 &&
+      /unknown parameter.*managed_payments/i.test(data.error?.message || '')
+    ) {
+      form.delete('managed_payments[enabled]');
+      ({ r: resp, d: data } = await postCheckoutSession());
+    }
     if (!resp.ok || !data.id || !data.url) {
       return {
         ok: false,
