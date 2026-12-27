@@ -20,6 +20,9 @@ public class MeetReadyHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
   private func readTypesSet() -> Set<HKObjectType> {
     var types: Set<HKObjectType> = [HKObjectType.workoutType()]
+    if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) {
+      types.insert(hr)
+    }
     if let hrv = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) {
       types.insert(hrv)
     }
@@ -30,6 +33,32 @@ public class MeetReadyHealthPlugin: CAPPlugin, CAPBridgedPlugin {
       types.insert(sleep)
     }
     return types
+  }
+
+  private func mapWorkoutActivityType(_ type: HKWorkoutActivityType) -> String {
+    switch type {
+    case .running:
+      return "Run"
+    case .cycling:
+      return "Ride"
+    case .swimming:
+      return "Swim"
+    case .walking:
+      return "Walk"
+    case .hiking:
+      return "Hike"
+    case .functionalStrengthTraining,
+         .traditionalStrengthTraining,
+         .coreTraining,
+         .highIntensityIntervalTraining:
+      return "Strength"
+    case .rowing:
+      return "Row"
+    case .elliptical:
+      return "Elliptical"
+    default:
+      return "Workout"
+    }
   }
 
   private func writeTypesSet() -> Set<HKSampleType> {
@@ -180,19 +209,42 @@ public class MeetReadyHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         return
       }
       let workouts = (samples as? [HKWorkout] ?? []).map { w -> [String: Any] in
+        let isIndoor =
+          (w.metadata?[HKMetadataKeyIndoorWorkout] as? Bool) ??
+          (w.metadata?[HKMetadataKeyIndoorWorkout] as? NSNumber)?.boolValue ??
+          false
         var item: [String: Any] = [
           "id": w.uuid.uuidString,
           "startDateIso": iso.string(from: w.startDate),
           "endDateIso": iso.string(from: w.endDate),
           "durationSecs": Int(w.duration.rounded()),
-          "workoutType": w.workoutActivityType == .running ? "Run" : "Workout",
-          "sourceName": w.sourceRevision.source.name
+          "workoutType": self.mapWorkoutActivityType(w.workoutActivityType),
+          "sourceName": w.sourceRevision.source.name,
+          "sourceBundleId": w.sourceRevision.source.bundleIdentifier,
+          "isIndoor": isIndoor
         ]
+        if let brandTitle = w.metadata?[HKMetadataKeyWorkoutBrandName] as? String, !brandTitle.isEmpty {
+          item["title"] = brandTitle
+        }
         if let dist = w.totalDistance {
           item["distanceMeters"] = dist.doubleValue(for: .meter())
         }
         if let energy = w.totalEnergyBurned {
           item["caloriesKcal"] = energy.doubleValue(for: .kilocalorie())
+        }
+        if let elevQty = w.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity {
+          item["elevationGainMeters"] = elevQty.doubleValue(for: .meter())
+        }
+        if #available(iOS 16.0, *),
+           let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate),
+           let hrStats = w.statistics(for: hrType) {
+          let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+          if let avg = hrStats.averageQuantity()?.doubleValue(for: bpmUnit), avg > 0 {
+            item["avgHr"] = round(avg)
+          }
+          if let max = hrStats.maximumQuantity()?.doubleValue(for: bpmUnit), max > 0 {
+            item["maxHr"] = round(max)
+          }
         }
         return item
       }
@@ -248,6 +300,11 @@ public class MeetReadyHealthPlugin: CAPPlugin, CAPBridgedPlugin {
       HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
       HKObjectType.categoryType(forIdentifier: .sleepAnalysis)
     ].compactMap { $0 }
+
+    for existingQuery in activeObserverQueries {
+      healthStore.stop(existingQuery)
+    }
+    activeObserverQueries.removeAll()
 
     for sampleType in typesToObserve {
       let query = HKObserverQuery(sampleType: sampleType, predicate: nil) { [weak self] _, completionHandler, _ in

@@ -38,6 +38,12 @@ export interface NativeHealthWorkoutRecord {
   caloriesKcal?: number;
   workoutType?: string;
   sourceName?: string;
+  sourceBundleId?: string;
+  title?: string;
+  isIndoor?: boolean;
+  avgHr?: number;
+  maxHr?: number;
+  elevationGainMeters?: number;
 }
 
 export interface NativeBleDeviceInfo {
@@ -93,6 +99,10 @@ interface MeetReadyHealthPlugin {
     caloriesKcal?: number;
   }) => Promise<{ saved: boolean; id?: string }>;
   enableBackgroundSync?: () => Promise<{ enabled: boolean }>;
+  addListener?: (
+    eventName: 'healthDataUpdated',
+    listener: (ev: { sampleType?: string }) => void
+  ) => Promise<PluginListenerHandle> | PluginListenerHandle;
 }
 
 interface MeetReadyBlePlugin {
@@ -345,6 +355,28 @@ export async function enableNativeHealthBackgroundSync(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export function registerNativeHealthUpdateListener(
+  onUpdate: (ev: { sampleType?: string }) => void
+): () => void {
+  if (!isNativeCapacitorApp()) return () => {};
+  const plugin = getHardwarePlugins().MeetReadyHealth;
+  if (!plugin?.addListener) return () => {};
+  let handle: PluginListenerHandle | null = null;
+  let disposed = false;
+  void Promise.resolve(
+    plugin.addListener('healthDataUpdated', (ev) => {
+      if (!disposed) onUpdate(ev || {});
+    })
+  ).then((h) => {
+    if (disposed) void h?.remove?.();
+    else handle = h || null;
+  });
+  return () => {
+    disposed = true;
+    void handle?.remove?.();
+  };
 }
 
 // ---------------------------------------------------------------------------

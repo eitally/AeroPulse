@@ -638,7 +638,7 @@ export async function readNativeHealthRecoveryDays(days = 14): Promise<{
     }
     if (healthPlugin.requestAuthorization) {
       await healthPlugin.requestAuthorization({
-        read: ['sleep', 'heartRateVariability', 'restingHeartRate'],
+        read: ['sleep', 'heartRateVariability', 'restingHeartRate', 'workouts', 'heartRate'],
       });
     }
     const res = await healthPlugin.queryRecoveryDays?.({ days: Math.max(1, Math.min(30, days)) });

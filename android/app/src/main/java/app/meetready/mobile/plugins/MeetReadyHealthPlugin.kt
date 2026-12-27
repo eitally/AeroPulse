@@ -192,13 +192,42 @@ class MeetReadyHealthPlugin : Plugin() {
                 )
                 val arr = JSArray()
                 for (rec in resp.records) {
+                    val mappedType = when (rec.exerciseType) {
+                        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+                        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> "Run"
+                        ExerciseSessionRecord.EXERCISE_TYPE_BIKING,
+                        ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> "Ride"
+                        ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL,
+                        ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> "Swim"
+                        ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> "Walk"
+                        ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> "Hike"
+                        ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                        ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING,
+                        ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS,
+                        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING -> "Strength"
+                        ExerciseSessionRecord.EXERCISE_TYPE_ROWING,
+                        ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> "Row"
+                        ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> "Elliptical"
+                        else -> "Workout"
+                    }
+                    val isIndoor =
+                        rec.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL ||
+                        rec.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY ||
+                        rec.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL ||
+                        rec.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE ||
+                        rec.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
                     val item = JSObject().apply {
                         put("id", rec.metadata.id)
                         put("startDateIso", rec.startTime.toString())
                         put("endDateIso", rec.endTime.toString())
                         put("durationSecs", Duration.between(rec.startTime, rec.endTime).seconds)
-                        put("workoutType", "Run")
+                        put("workoutType", mappedType)
+                        put("isIndoor", isIndoor)
                         put("sourceName", rec.metadata.dataOrigin.packageName)
+                        put("sourceBundleId", rec.metadata.dataOrigin.packageName)
+                        if (!rec.title.isNullOrBlank()) {
+                            put("title", rec.title)
+                        }
                     }
                     arr.put(item)
                 }

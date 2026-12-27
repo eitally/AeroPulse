@@ -1,5 +1,15 @@
-import type { UnifiedWellnessDay } from '../types.ts';
+import type {
+  ActivityEnvironment,
+  ActivitySubType,
+  AthleteProfile,
+  SportCategory,
+  UnifiedActivity,
+  UnifiedWellnessDay,
+} from '../types.ts';
+import type { NativeHealthWorkoutRecord } from './nativeHardwarePlugins.ts';
 import type { NativeHealthRecoverySample } from './nativeMobileBridge.ts';
+
+export const NATIVE_HEALTH_ENABLED_STORAGE_KEY = 'meetready_native_health_enabled';
 
 /**
  * Sports-Science Native Biometrics Normalization Engine
@@ -250,4 +260,294 @@ export function mergeNativeBiometricsIntoWellnessDays(
     });
   }
   return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+function formatLocalWallClockIso(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(
+    date.getHours()
+  )}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+}
+
+/**
+ * Classifies whether a HealthKit / Health Connect workout record originated from
+ * Strava (must be skipped for Strava API Sec 5.3 Clean-Room compliance) or from
+ * MeetReady itself (must be skipped to prevent self-echo duplicates).
+ */
+export function isThirdPartyOrSelfEchoHealthWorkout(
+  rec: NativeHealthWorkoutRecord
+): 'strava' | 'self' | null {
+  const combined = `${rec.sourceName || ''} ${rec.sourceBundleId || ''}`.toLowerCase();
+  if (combined.includes('strava')) return 'strava';
+  if (
+    combined.includes('meetready') ||
+    combined.includes('aeropulse') ||
+    combined.includes('app.meetready.')
+  ) {
+    return 'self';
+  }
+  return null;
+}
+
+function mapNativeWorkoutType(
+  rawType: string | undefined,
+  isIndoor: boolean
+): {
+  sportCategory: SportCategory;
+  subType: ActivitySubType;
+  environment: ActivityEnvironment;
+  label: string;
+} {
+  const key = String(rawType || '').trim().toLowerCase();
+  switch (key) {
+    case 'run':
+    case 'running':
+      return {
+        sportCategory: 'Running',
+        subType: isIndoor ? 'Treadmill' : 'Road',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: isIndoor ? 'Treadmill Run' : 'Apple Watch Run',
+      };
+    case 'ride':
+    case 'cycling':
+    case 'bike':
+      return {
+        sportCategory: 'Cycling',
+        subType: isIndoor ? 'Smart Trainer' : 'Road',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: isIndoor ? 'Indoor Ride' : 'Ride',
+      };
+    case 'swim':
+    case 'swimming':
+      return {
+        sportCategory: 'Swimming',
+        subType: isIndoor ? 'Pool' : 'Open Water',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: isIndoor ? 'Pool Swim' : 'Open Water Swim',
+      };
+    case 'strength':
+      return {
+        sportCategory: 'Strength',
+        subType: 'Gym',
+        environment: 'INDOOR',
+        label: 'Strength Training',
+      };
+    case 'walk':
+    case 'walking':
+      return {
+        sportCategory: 'Multisport',
+        subType: 'Walking',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: 'Walk',
+      };
+    case 'hike':
+    case 'hiking':
+      return {
+        sportCategory: 'Multisport',
+        subType: 'Hiking',
+        environment: 'OUTDOOR',
+        label: 'Hike',
+      };
+    case 'row':
+    case 'rowing':
+      return {
+        sportCategory: 'Multisport',
+        subType: 'Rowing',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: isIndoor ? 'Indoor Row' : 'Row',
+      };
+    case 'elliptical':
+      return {
+        sportCategory: 'Multisport',
+        subType: 'Elliptical',
+        environment: 'INDOOR',
+        label: 'Elliptical',
+      };
+    default:
+      return {
+        sportCategory: 'Multisport',
+        subType: 'Gym',
+        environment: isIndoor ? 'INDOOR' : 'OUTDOOR',
+        label: 'Workout',
+      };
+  }
+}
+
+export interface NormalizeNativeWorkoutsResult {
+  activities: UnifiedActivity[];
+  skippedStravaCount: number;
+  skippedSelfEchoCount: number;
+  skippedInvalidCount: number;
+}
+
+/**
+ * Pure normalization engine converting native Apple HealthKit (`HKWorkout`) or
+ * Android Health Connect (`ExerciseSessionRecord`) workout rows into clean-room
+ * first-party `UnifiedActivity` records ready for `mergeActivitiesNonDestructive`.
+ */
+export function normalizeNativeHealthWorkoutsToActivities(
+  workouts: NativeHealthWorkoutRecord[],
+  options?: {
+    source?: 'APPLE_HEALTHKIT' | 'HEALTH_CONNECT';
+    athleteProfile?: Partial<AthleteProfile> | null;
+  }
+): NormalizeNativeWorkoutsResult {
+  const source = options?.source === 'HEALTH_CONNECT' ? 'HEALTH_CONNECT' : 'APPLE_HEALTHKIT';
+  const profile = options?.athleteProfile || null;
+  const thresholdPace =
+    typeof profile?.thresholdPaceSecsPerKm === 'number' && profile.thresholdPaceSecsPerKm > 0
+      ? profile.thresholdPaceSecsPerKm
+      : 270;
+  const lthr = typeof profile?.lthr === 'number' && profile.lthr > 0 ? profile.lthr : 170;
+  const rhr = typeof profile?.restingHr === 'number' && profile.restingHr > 0 ? profile.restingHr : 52;
+
+  const activities: UnifiedActivity[] = [];
+  let skippedStravaCount = 0;
+  let skippedSelfEchoCount = 0;
+  let skippedInvalidCount = 0;
+
+  for (const rec of workouts || []) {
+    const cleanId = String(rec?.id || '').trim();
+    const parsedDate = rec?.startDateIso ? new Date(rec.startDateIso) : null;
+    const durationSecs = Number(rec?.durationSecs);
+
+    if (
+      !cleanId ||
+      !parsedDate ||
+      !Number.isFinite(parsedDate.getTime()) ||
+      !Number.isFinite(durationSecs) ||
+      durationSecs < 60
+    ) {
+      skippedInvalidCount += 1;
+      continue;
+    }
+
+    const originFlag = isThirdPartyOrSelfEchoHealthWorkout(rec);
+    if (originFlag === 'strava') {
+      skippedStravaCount += 1;
+      continue;
+    }
+    if (originFlag === 'self') {
+      skippedSelfEchoCount += 1;
+      continue;
+    }
+
+    const isIndoor = Boolean(rec.isIndoor);
+    const mapped = mapNativeWorkoutType(rec.workoutType, isIndoor);
+    const movingTimeSecs = Math.round(durationSecs);
+    const distanceMeters =
+      typeof rec.distanceMeters === 'number' && Number.isFinite(rec.distanceMeters) && rec.distanceMeters > 0
+        ? Math.round(rec.distanceMeters)
+        : 0;
+    const elevationGainMeters =
+      typeof rec.elevationGainMeters === 'number' &&
+      Number.isFinite(rec.elevationGainMeters) &&
+      rec.elevationGainMeters > 0
+        ? Math.round(rec.elevationGainMeters)
+        : 0;
+    const calories =
+      typeof rec.caloriesKcal === 'number' && Number.isFinite(rec.caloriesKcal) && rec.caloriesKcal > 0
+        ? Math.round(rec.caloriesKcal)
+        : undefined;
+    const avgHr =
+      typeof rec.avgHr === 'number' && Number.isFinite(rec.avgHr) && rec.avgHr >= 35 && rec.avgHr <= 230
+        ? Math.round(rec.avgHr)
+        : 0;
+    const rawMaxHr =
+      typeof rec.maxHr === 'number' && Number.isFinite(rec.maxHr) && rec.maxHr >= 35 && rec.maxHr <= 230
+        ? Math.round(rec.maxHr)
+        : 0;
+    const maxHr = rawMaxHr > 0 ? Math.max(rawMaxHr, avgHr) : avgHr;
+
+    const avgPaceSecsPerKm =
+      mapped.sportCategory === 'Running' && distanceMeters >= 100
+        ? Math.round(movingTimeSecs / (distanceMeters / 1000))
+        : undefined;
+
+    let trainingLoad: number;
+    if (mapped.sportCategory === 'Running' && distanceMeters >= 400 && avgPaceSecsPerKm && avgPaceSecsPerKm > 0) {
+      const intensityFactor = clamp(thresholdPace / avgPaceSecsPerKm, 0.45, 1.35);
+      trainingLoad = Math.round(clamp((movingTimeSecs / 3600) * intensityFactor * intensityFactor * 100, 1, 450));
+    } else if (avgHr >= 70) {
+      const hrr = clamp((avgHr - rhr) / Math.max(30, lthr - rhr), 0.3, 1.25);
+      trainingLoad = Math.round(clamp((movingTimeSecs / 3600) * ((0.64 * Math.exp(1.92 * hrr)) / 2.2) * 100, 1, 450));
+    } else {
+      trainingLoad = Math.round(
+        clamp((movingTimeSecs / 3600) * (mapped.sportCategory === 'Strength' ? 42 : 52), 1, 300)
+      );
+    }
+
+    const efficiencyFactor =
+      mapped.sportCategory === 'Running' && avgHr > 0 && distanceMeters > 0
+        ? Math.round((((distanceMeters / movingTimeSecs) * 60) / avgHr) * 100) / 100
+        : 0;
+
+    const hrZones = [0, 0, 0, 0, 0, 0, 0];
+    if (avgHr > 0) {
+      const ratio = avgHr / lthr;
+      const idx =
+        ratio < 0.72
+          ? 0
+          : ratio < 0.81
+            ? 1
+            : ratio < 0.89
+              ? 2
+              : ratio < 0.96
+                ? 3
+                : ratio < 1.03
+                  ? 4
+                  : ratio < 1.1
+                    ? 5
+                    : 6;
+      hrZones[idx] = movingTimeSecs;
+    }
+
+    const defaultLabel =
+      source === 'HEALTH_CONNECT' && mapped.label === 'Apple Watch Run'
+        ? 'Health Connect Run'
+        : mapped.label;
+
+    const activity: UnifiedActivity = {
+      id: `${source === 'HEALTH_CONNECT' ? 'hc' : 'apple-hk'}-${cleanId}`,
+      ...(source === 'HEALTH_CONNECT'
+        ? { healthConnectId: cleanId }
+        : { appleHealthId: cleanId }),
+      startDateLocal: formatLocalWallClockIso(parsedDate),
+      startDateUtcMs: parsedDate.getTime(),
+      name: rec.title?.trim() || defaultLabel,
+      sportCategory: mapped.sportCategory,
+      environment: mapped.environment,
+      subType: mapped.subType,
+      movingTimeSecs,
+      distanceMeters,
+      elevationGainMeters,
+      trainingLoad,
+      loadModelVersion: 3,
+      avgHr,
+      maxHr,
+      ...(avgPaceSecsPerKm !== undefined ? { avgPaceSecsPerKm } : {}),
+      aerobicDecouplingPct: 0,
+      efficiencyFactor,
+      firstHalfEf: efficiencyFactor,
+      secondHalfEf: efficiencyFactor,
+      ...(calories !== undefined ? { calories } : {}),
+      deviceName: rec.sourceName?.trim() || (source === 'HEALTH_CONNECT' ? 'Health Connect' : 'Apple Watch'),
+      zoneSecs: { hr: hrZones },
+      stravaPrCount: 0,
+      segmentEfforts: [],
+      sourceBadges: [source === 'HEALTH_CONNECT' ? 'Health Connect' : 'Apple Watch'],
+    };
+
+    activities.push(activity);
+  }
+
+  return {
+    activities,
+    skippedStravaCount,
+    skippedSelfEchoCount,
+    skippedInvalidCount,
+  };
 }

@@ -12270,6 +12270,10 @@ var FIRST_PARTY_HARDWARE_TOKENS = [
   "polar",
   "apple_watch",
   "apple watch",
+  "apple_health",
+  "apple health",
+  "health_connect",
+  "health connect",
   "intervals"
 ];
 var ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
@@ -46620,7 +46624,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-27T06:26:40Z" ? "2026-12-27T06:26:40Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-27T16:43:36Z" ? "2026-12-27T16:43:36Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

@@ -13,6 +13,10 @@ const FIRST_PARTY_HARDWARE_TOKENS = [
   'polar',
   'apple_watch',
   'apple watch',
+  'apple_health',
+  'apple health',
+  'health_connect',
+  'health connect',
   'intervals',
 ];
 

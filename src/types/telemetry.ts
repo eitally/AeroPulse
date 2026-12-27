@@ -226,6 +226,8 @@ export type ActivitySourceBadge =
   | 'Wahoo'
   | 'Polar'
   | 'COROS'
+  | 'Apple Watch'
+  | 'Health Connect'
   | 'Athletic.net'
   | 'TFRRS'
   | 'MileSplit'
@@ -282,6 +284,8 @@ export interface UnifiedActivity {
   polarId?: string;
   corosId?: string;
   garminId?: string;
+  appleHealthId?: string;
+  healthConnectId?: string;
   startDateLocal: string; // Local wall-clock ISO string YYYY-MM-DDTHH:mm:ss (no trailing Z)
   startDateUtcMs?: number; // Canonical UTC epoch ms for timezone- & DST-safe dedup/fusion
   name: string;

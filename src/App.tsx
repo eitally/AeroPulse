@@ -46,6 +46,7 @@ import { useWorkspaceOnboarding } from './hooks/useWorkspaceOnboarding';
 import { useSampleDemoWorkspace } from './hooks/useSampleDemoWorkspace';
 import { useStopwatchSyncBridge } from './hooks/useStopwatchSyncBridge';
 import { useAthleteProfileAndGoals } from './hooks/useAthleteProfileAndGoals';
+import { useNativeHealthWorkoutAutoSync } from './hooks/useNativeHealthWorkoutAutoSync';
 import { useBillingReturnNotice } from './hooks/useBillingReturnNotice';
 import { emitFunnelEvent } from './utils/funnelTelemetry';
 import { getLocalDateIso } from './utils/dateIso';
@@ -554,25 +555,11 @@ export default function App() {
   );
 
   useAppPersistenceAndPushBridge({
-    isSampleDemoMode,
-    hasEnteredWorkspace,
-    isSessionLoggedOut,
-    idbHydratedRef,
-    activities,
-    wellnessDays,
-    plannedEvents,
-    gearItems,
-    athleteProfile,
-    redactedStravaCount,
-    setIdbSavedAt,
-    annualMileageGoals,
-    targetGoals,
-    selfPrivacySettings,
-    connectedAthletes,
-    distanceUnit,
-    effectiveTeams,
-    effectiveOnSelectActiveTeam,
-    setTeamMessagesScope,
+    isSampleDemoMode, hasEnteredWorkspace, isSessionLoggedOut, idbHydratedRef,
+    activities, wellnessDays, plannedEvents, gearItems, athleteProfile,
+    redactedStravaCount, setIdbSavedAt, annualMileageGoals, targetGoals,
+    selfPrivacySettings, connectedAthletes, distanceUnit, effectiveTeams,
+    effectiveOnSelectActiveTeam, setTeamMessagesScope,
   });
 
   const completeStravaAuthHandshakeRef = useRef<CompleteStravaAuthFn | null>(null);
@@ -780,6 +767,8 @@ export default function App() {
     setSampleDemoGearItems,
     setSampleDemoConnectedAthletes,
   });
+
+  useNativeHealthWorkoutAutoSync({ hasEnteredWorkspace, isSampleDemoMode, isSessionLoggedOut, athleteProfile, onImportActivities: handleImportMultipleParsedActivities });
 
   const {
     handleFlushStopwatchOutbox,

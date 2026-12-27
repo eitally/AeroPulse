@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import type { UnifiedActivity } from '../types';
 import { Heart, RefreshCw, ShieldCheck } from './icons/PhosphorIcons';
+import { useOptionalTelemetryWorkspace } from '../contexts/TelemetryWorkspaceContext';
+import {
+  enableNativeHealthBackgroundSync,
+  queryNativeHealthWorkouts,
+} from '../utils/nativeHardwarePlugins';
 import {
   getNativePlatform,
   isNativeCapacitorApp,
@@ -7,7 +13,9 @@ import {
   type NativeHealthRecoverySample,
 } from '../utils/nativeMobileBridge';
 import {
+  NATIVE_HEALTH_ENABLED_STORAGE_KEY,
   normalizeNativeHealthSamples,
+  normalizeNativeHealthWorkoutsToActivities,
   type NativeHealthSyncSummary,
 } from '../utils/nativeHealthSync';
 import { buildThreshSessionHeaders } from '../utils/teamLifecycleApi';
@@ -15,12 +23,15 @@ import { buildThreshSessionHeaders } from '../utils/teamLifecycleApi';
 export interface NativeHealthConnectCardProps {
   isSampleDemoMode?: boolean;
   onBiometricsSynced?: (summary: NativeHealthSyncSummary) => void;
+  onWorkoutsSynced?: (activities: UnifiedActivity[]) => void;
 }
 
 export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = ({
   isSampleDemoMode = false,
   onBiometricsSynced,
+  onWorkoutsSynced,
 }) => {
+  const workspace = useOptionalTelemetryWorkspace();
   const platform = getNativePlatform();
   const isNative = isNativeCapacitorApp();
   const defaultSource: 'APPLE_HEALTHKIT' | 'HEALTH_CONNECT' =
@@ -28,6 +39,7 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
 
   const [summary, setSummary] = useState<NativeHealthSyncSummary | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [syncedWorkoutCount, setSyncedWorkoutCount] = useState<number | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [manualSleepHours, setManualSleepHours] = useState('8.1');
   const [manualRhr, setManualRhr] = useState('48');
@@ -116,15 +128,62 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
   const handleNativeSync = async () => {
     setSyncing(true);
     setStatusNote(null);
-    const res = await readNativeHealthRecoveryDays(14);
-    if (!res.ok || res.samples.length === 0) {
+    try {
+      const recoveryRes = await readNativeHealthRecoveryDays(14);
+      const rawWorkouts = recoveryRes.ok ? await queryNativeHealthWorkouts(30) : [];
+      const normalizedWorkouts = normalizeNativeHealthWorkoutsToActivities(rawWorkouts, {
+        source: defaultSource,
+        athleteProfile: workspace?.effectiveAthleteProfile,
+      });
+
+      const importedCount = normalizedWorkouts.activities.length;
+      if (importedCount > 0) {
+        workspace?.handleImportMultipleParsedActivities(normalizedWorkouts.activities);
+        onWorkoutsSynced?.(normalizedWorkouts.activities);
+        setSyncedWorkoutCount(importedCount);
+      }
+
+      if (recoveryRes.ok) {
+        try {
+          window.localStorage.setItem(NATIVE_HEALTH_ENABLED_STORAGE_KEY, '1');
+        } catch {
+          // ignore storage failures
+        }
+        void enableNativeHealthBackgroundSync();
+      }
+
+      const recoveryCount = recoveryRes.ok ? recoveryRes.samples.length : 0;
+      if (recoveryCount > 0) {
+        await submitSamples(recoveryRes.source, recoveryRes.samples);
+      }
+
+      if (importedCount === 0 && recoveryCount === 0) {
+        setStatusNote(
+          recoveryRes.error ||
+            (normalizedWorkouts.skippedStravaCount > 0
+              ? `Skipped ${normalizedWorkouts.skippedStravaCount} Strava-authored HealthKit workout${normalizedWorkouts.skippedStravaCount === 1 ? '' : 's'} (use Strava connect instead).`
+              : 'No recent workouts, sleep, or HRV samples returned by the device health bridge.')
+        );
+        return;
+      }
+
+      const parts: string[] = [];
+      if (importedCount > 0) {
+        parts.push(`${importedCount} workout${importedCount === 1 ? '' : 's'}`);
+      }
+      if (recoveryCount > 0) {
+        parts.push(`${recoveryCount} recovery day${recoveryCount === 1 ? '' : 's'}`);
+      }
+      const skipSuffix =
+        normalizedWorkouts.skippedStravaCount > 0
+          ? ` (skipped ${normalizedWorkouts.skippedStravaCount} Strava duplicate${normalizedWorkouts.skippedStravaCount === 1 ? '' : 's'})`
+          : '';
+      const sourceLabel =
+        defaultSource === 'APPLE_HEALTHKIT' ? 'Apple HealthKit' : 'Android Health Connect';
+      setStatusNote(`Synced ${parts.join(' and ')} from ${sourceLabel}${skipSuffix}.`);
+    } finally {
       setSyncing(false);
-      setStatusNote(
-        res.error || 'No recent sleep or HRV samples returned by the device health bridge.'
-      );
-      return;
     }
-    await submitSamples(res.source, res.samples);
   };
 
   const handleManualRecoverySync = async (e: React.FormEvent) => {
@@ -151,6 +210,11 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
   };
 
   const handleDisconnect = async () => {
+    try {
+      window.localStorage.removeItem(NATIVE_HEALTH_ENABLED_STORAGE_KEY);
+    } catch {
+      // ignore storage failures
+    }
     if (!isSampleDemoMode) {
       await fetch('/api/health/biometrics/disconnect', {
         method: 'DELETE',
@@ -159,7 +223,8 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
       }).catch(() => undefined);
     }
     setSummary(null);
-    setStatusNote('Disconnected Apple Health / Health Connect recovery sync.');
+    setSyncedWorkoutCount(null);
+    setStatusNote('Disconnected Apple Health / Health Connect sync.');
   };
 
   const isConnected = Boolean(summary?.connected);
@@ -188,7 +253,7 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
             )}
           </div>
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
-            Pulls nocturnal sleep stages, resting HR, and overnight HRV (normalizing Apple Watch SDNN separately from pre-wake RMSSD).
+            Syncs Apple Watch workouts, nocturnal sleep stages, resting HR, and overnight HRV (SDNN normalized separately from RMSSD).
           </p>
         </div>
         <span className="text-xs font-semibold ap-text-brand">
@@ -216,10 +281,10 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
               <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
               <span>
                 {syncing
-                  ? 'Syncing Recovery…'
+                  ? 'Syncing Health…'
                   : defaultSource === 'APPLE_HEALTHKIT'
-                    ? 'Sync Apple Health (HealthKit)'
-                    : 'Sync Android Health Connect'}
+                    ? 'Sync Apple Health (Workouts, Sleep & HRV)'
+                    : 'Sync Health Connect (Workouts, Sleep & HRV)'}
               </span>
             </button>
             {isConnected && (
@@ -306,16 +371,23 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
           </div>
         </form>
 
-        {summary?.latestDay && (
+        {(summary?.latestDay || (syncedWorkoutCount !== null && syncedWorkoutCount > 0)) && (
           <div
             data-testid="native-health-summary-pill"
             className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap gap-2"
           >
-            <span>Latest: {summary.latestDay.date}</span>
-            {summary.latestDay.sleepScore !== undefined && (
+            {syncedWorkoutCount !== null && syncedWorkoutCount > 0 && (
+              <span>{syncedWorkoutCount} workout{syncedWorkoutCount === 1 ? '' : 's'} imported</span>
+            )}
+            {summary?.latestDay && (
+              <span>
+                {syncedWorkoutCount ? '· ' : ''}Latest: {summary.latestDay.date}
+              </span>
+            )}
+            {summary?.latestDay?.sleepScore !== undefined && (
               <span>· Sleep {summary.latestDay.sleepScore}/100</span>
             )}
-            {summary.latestDay.hrvMetricType && summary.latestDay.hrvBaselineMs !== undefined && (
+            {summary?.latestDay?.hrvMetricType && summary?.latestDay?.hrvBaselineMs !== undefined && (
               <span>
                 · {summary.latestDay.hrvMetricType} baseline {summary.latestDay.hrvBaselineMs}ms
               </span>

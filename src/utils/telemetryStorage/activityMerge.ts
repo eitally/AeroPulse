@@ -52,6 +52,8 @@ const WEARABLE_ORIGIN_BADGES = new Set<ActivitySourceBadge>([
   'Wahoo',
   'Polar',
   'COROS',
+  'Apple Watch',
+  'Health Connect',
 ]);
 
 export function isSelfReportedPlaceholderActivity(
@@ -66,6 +68,8 @@ export function isSelfReportedPlaceholderActivity(
     !act.intervalsId &&
     !act.wahooId &&
     !act.polarId &&
+    !act.appleHealthId &&
+    !act.healthConnectId &&
     !badges.some((b) => WEARABLE_ORIGIN_BADGES.has(b))
   );
 }
@@ -80,7 +84,9 @@ export function hasWearableDeviceProvenance(
     act.intervalsId ||
     (act as { intervalsActivityId?: string }).intervalsActivityId ||
     act.wahooId ||
-    act.polarId
+    act.polarId ||
+    act.appleHealthId ||
+    act.healthConnectId
   ) {
     return true;
   }
@@ -812,6 +818,8 @@ export function mergeActivitiesNonDestructive(
   const intervalsIdToPrimaryId = new Map<string, string>();
   const wahooIdToPrimaryId = new Map<string, string>();
   const polarIdToPrimaryId = new Map<string, string>();
+  const appleHealthIdToPrimaryId = new Map<string, string>();
+  const healthConnectIdToPrimaryId = new Map<string, string>();
   const matchedStopwatchIdToPrimaryId = new Map<string, string>();
 
   const indexPrimaryAct = (act: UnifiedActivity, primaryId: string) => {
@@ -820,6 +828,8 @@ export function mergeActivitiesNonDestructive(
     if (actIntId) intervalsIdToPrimaryId.set(String(actIntId), primaryId);
     if (act.wahooId) wahooIdToPrimaryId.set(String(act.wahooId), primaryId);
     if (act.polarId) polarIdToPrimaryId.set(String(act.polarId), primaryId);
+    if (act.appleHealthId) appleHealthIdToPrimaryId.set(String(act.appleHealthId), primaryId);
+    if (act.healthConnectId) healthConnectIdToPrimaryId.set(String(act.healthConnectId), primaryId);
     const swId = act.matchedStopwatchId || act.stopwatchFusionMeta?.stopwatchActivityId;
     if (swId && swId !== primaryId) {
       matchedStopwatchIdToPrimaryId.set(swId, primaryId);
@@ -892,7 +902,9 @@ export function mergeActivitiesNonDestructive(
         (existingAct.stravaId && inc.stravaId && String(existingAct.stravaId) !== String(inc.stravaId)) ||
         (exIntervalsId && incIntervalsId && String(exIntervalsId) !== String(incIntervalsId)) ||
         (existingAct.wahooId && inc.wahooId && String(existingAct.wahooId) !== String(inc.wahooId)) ||
-        (existingAct.polarId && inc.polarId && String(existingAct.polarId) !== String(inc.polarId))
+        (existingAct.polarId && inc.polarId && String(existingAct.polarId) !== String(inc.polarId)) ||
+        (existingAct.appleHealthId && inc.appleHealthId && String(existingAct.appleHealthId) !== String(inc.appleHealthId)) ||
+        (existingAct.healthConnectId && inc.healthConnectId && String(existingAct.healthConnectId) !== String(inc.healthConnectId))
       ) {
         continue;
       }
@@ -946,6 +958,8 @@ export function mergeActivitiesNonDestructive(
       (inc.stravaId ? stravaIdToPrimaryId.get(String(inc.stravaId)) : undefined) ||
       (inc.wahooId ? wahooIdToPrimaryId.get(String(inc.wahooId)) : undefined) ||
       (inc.polarId ? polarIdToPrimaryId.get(String(inc.polarId)) : undefined) ||
+      (inc.appleHealthId ? appleHealthIdToPrimaryId.get(String(inc.appleHealthId)) : undefined) ||
+      (inc.healthConnectId ? healthConnectIdToPrimaryId.get(String(inc.healthConnectId)) : undefined) ||
       matchedStopwatchIdToPrimaryId.get(inc.id) ||
       (incLinkedSwId && byId.has(incLinkedSwId) ? incLinkedSwId : undefined) ||
       (incLinkedSwId ? matchedStopwatchIdToPrimaryId.get(incLinkedSwId) : undefined) ||
@@ -1057,6 +1071,8 @@ export function mergeActivitiesNonDestructive(
       stravaId: inc.stravaId || prev.stravaId,
       wahooId: inc.wahooId || prev.wahooId,
       polarId: inc.polarId || prev.polarId,
+      appleHealthId: prev.appleHealthId || inc.appleHealthId,
+      healthConnectId: prev.healthConnectId || inc.healthConnectId,
       matchedStopwatchId: inc.matchedStopwatchId || prev.matchedStopwatchId,
       stopwatchFusionMeta: resolvedFusionMeta,
       environment: resolvedEnv,
