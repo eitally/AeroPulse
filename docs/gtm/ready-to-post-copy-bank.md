@@ -55,7 +55,7 @@ MeetReady's Individual Athlete workspace (Track Asphalt mode) runs a dual-engine
 - Fatigue-sliced durability curves after 1,500 kJ with automatic Kalman outlier quarantine
 - Morning Workout Morph that recommends a zero-impact swap when bone load spikes
 
-Syncs with Strava, Garmin, Wahoo, Polar, and COROS. Always free for individual athletes, with zero ads.
+Syncs with Strava, Polar, and Intervals.icu, plus .FIT/.GPX uploads from Garmin, Wahoo, and COROS. Always free for individual athletes, with zero ads.
 
 Explore the interactive sample cockpit: https://meetready.app/?demo=1&sample=independent
 ```
