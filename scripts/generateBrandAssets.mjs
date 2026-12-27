@@ -65,10 +65,14 @@ const pngTargets = [
 const lockupDarkSvg = BRAND_ASSET_CATALOG.find((a) => a.id === 'meetready-lockup-dark')?.svgMarkup || '';
 const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">`;
 
-const homeSceneUri = webpToDataUri(path.join(p2Dir, 'home-track-scene-3840.webp'));
-const homeMidUri = webpToDataUri(path.join(p2Dir, 'home-track-mid-3840.webp'));
-const adSceneUri = webpToDataUri(path.join(p2Dir, 'ad-night-scene-3840.webp'));
-const adNearUri = webpToDataUri(path.join(p2Dir, 'ad-night-near-3840.webp'));
+function optionalWebpToDataUri(filePath) {
+  return fs.existsSync(filePath) ? webpToDataUri(filePath) : '';
+}
+
+const homeSceneUri = optionalWebpToDataUri(path.join(p2Dir, 'home-track-scene-3840.webp'));
+const homeMidUri = optionalWebpToDataUri(path.join(p2Dir, 'home-track-mid-3840.webp'));
+const adSceneUri = optionalWebpToDataUri(path.join(p2Dir, 'ad-night-scene-3840.webp'));
+const adNearUri = optionalWebpToDataUri(path.join(p2Dir, 'ad-night-near-3840.webp'));
 const emblem3dPath = path.join(kit4kDir, 'meetready-emblem-3d-4k.png');
 const emblem3dUri = fs.existsSync(emblem3dPath) ? pngToDataUri(emblem3dPath) : '';
 
@@ -152,29 +156,60 @@ function buildPhotorealHeroCardHtml({ width, height, sceneUri, midUri, variant }
 }
 
 const photorealTargets = [
+  ...(homeSceneUri && homeMidUri
+    ? [
+        {
+          outPath: path.join(outDir, 'meetready-og-1200x630.png'),
+          width: 1200,
+          height: 630,
+          html: buildPhotorealHeroCardHtml({ width: 1200, height: 630, sceneUri: homeSceneUri, midUri: homeMidUri, variant: 'HOME' }),
+        },
+        {
+          outPath: path.join(kit4kDir, 'meetready-press-hero-4k.png'),
+          width: 3840,
+          height: 2160,
+          html: buildPhotorealHeroCardHtml({ width: 3840, height: 2160, sceneUri: homeSceneUri, midUri: homeMidUri, variant: 'HOME' }),
+        },
+      ]
+    : []),
+  ...(adSceneUri && adNearUri
+    ? [
+        {
+          outPath: path.join(outDir, 'meetready-og-ad-1200x630.png'),
+          width: 1200,
+          height: 630,
+          html: buildPhotorealHeroCardHtml({ width: 1200, height: 630, sceneUri: adSceneUri, midUri: adNearUri, variant: 'AD' }),
+        },
+        {
+          outPath: path.join(kit4kDir, 'meetready-press-ad-4k.png'),
+          width: 3840,
+          height: 2160,
+          html: buildPhotorealHeroCardHtml({ width: 3840, height: 2160, sceneUri: adSceneUri, midUri: adNearUri, variant: 'AD' }),
+        },
+      ]
+    : []),
+];
+
+const avatarJpgTargets = [
   {
-    outPath: path.join(outDir, 'meetready-og-1200x630.png'),
-    width: 1200,
-    height: 630,
-    html: buildPhotorealHeroCardHtml({ width: 1200, height: 630, sceneUri: homeSceneUri, midUri: homeMidUri, variant: 'HOME' }),
+    outPath: path.join(kit4kDir, 'meetready-avatar-asphalt-1080.jpg'),
+    html: `<!doctype html><html><head><style>html,body{margin:0;padding:0;width:1080px;height:1080px;background:#121413;display:flex;align-items:center;justify-content:center;overflow:hidden;}</style></head><body><svg width="580" height="580" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 6 106 L 34 22 L 52 22 L 60.5 47.5 L 51 76 L 43 52 L 25 106 Z" fill="#F6F3EC"/><path d="M 48 106 L 76 22 L 94 22 L 122 106 L 103 106 L 85 52 L 67 106 Z" fill="#D8FF2A"/></svg></body></html>`,
   },
   {
-    outPath: path.join(outDir, 'meetready-og-ad-1200x630.png'),
-    width: 1200,
-    height: 630,
-    html: buildPhotorealHeroCardHtml({ width: 1200, height: 630, sceneUri: adSceneUri, midUri: adNearUri, variant: 'AD' }),
+    outPath: path.join(kit4kDir, 'meetready-avatar-clay-1080.jpg'),
+    html: `<!doctype html><html><head><style>html,body{margin:0;padding:0;width:1080px;height:1080px;background:#B83A24;display:flex;align-items:center;justify-content:center;overflow:hidden;}</style></head><body><svg width="580" height="580" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 6 106 L 34 22 L 52 22 L 60.5 47.5 L 51 76 L 43 52 L 25 106 Z" fill="#F6F3EC"/><path d="M 48 106 L 76 22 L 94 22 L 122 106 L 103 106 L 85 52 L 67 106 Z" fill="#FFFFFF"/></svg></body></html>`,
   },
+  ...(emblem3dUri
+    ? [
+        {
+          outPath: path.join(kit4kDir, 'meetready-avatar-3d-asphalt-1080.jpg'),
+          html: `<!doctype html><html><head><style>html,body{margin:0;padding:0;width:1080px;height:1080px;background:radial-gradient(circle at 50% 36%, #232724 0%, #121413 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;}img{width:660px;height:660px;object-fit:contain;display:block;}</style></head><body><img src="${emblem3dUri}" alt="MeetReady 3D Emblem" /></body></html>`,
+        },
+      ]
+    : []),
   {
-    outPath: path.join(kit4kDir, 'meetready-press-hero-4k.png'),
-    width: 3840,
-    height: 2160,
-    html: buildPhotorealHeroCardHtml({ width: 3840, height: 2160, sceneUri: homeSceneUri, midUri: homeMidUri, variant: 'HOME' }),
-  },
-  {
-    outPath: path.join(kit4kDir, 'meetready-press-ad-4k.png'),
-    width: 3840,
-    height: 2160,
-    html: buildPhotorealHeroCardHtml({ width: 3840, height: 2160, sceneUri: adSceneUri, midUri: adNearUri, variant: 'AD' }),
+    outPath: path.join(kit4kDir, 'meetready-avatar-chalk-1080.jpg'),
+    html: `<!doctype html><html><head><style>html,body{margin:0;padding:0;width:1080px;height:1080px;background:#F6F3EC;display:flex;align-items:center;justify-content:center;overflow:hidden;}</style></head><body><svg width="580" height="580" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 6 106 L 34 22 L 52 22 L 60.5 47.5 L 51 76 L 43 52 L 25 106 Z" fill="#121413"/><path d="M 48 106 L 76 22 L 94 22 L 122 106 L 103 106 L 85 52 L 67 106 Z" fill="#B83A24"/></svg></body></html>`,
   },
 ];
 
@@ -234,6 +269,26 @@ try {
     });
     const size = fs.statSync(card.outPath).size;
     console.log(`[Brand Gen 4K] -> ${path.relative(process.cwd(), card.outPath)} (${card.width}x${card.height}, ${size} bytes)`);
+  }
+
+  for (const avatar of avatarJpgTargets) {
+    await page.setViewportSize({ width: 1080, height: 1080 });
+    await page.setContent(avatar.html, { waitUntil: 'load' });
+    await page.evaluate(async () => {
+      await Promise.all(
+        Array.from(document.querySelectorAll('img')).map((img) =>
+          img.complete ? Promise.resolve() : new Promise((res) => { img.onload = res; img.onerror = res; })
+        )
+      );
+    });
+    await page.screenshot({
+      path: avatar.outPath,
+      type: 'jpeg',
+      quality: 96,
+      clip: { x: 0, y: 0, width: 1080, height: 1080 },
+    });
+    const size = fs.statSync(avatar.outPath).size;
+    console.log(`[Brand Gen JPG] -> ${path.relative(process.cwd(), avatar.outPath)} (1080x1080, ${size} bytes)`);
   }
 
   if (emblem3dUri) {

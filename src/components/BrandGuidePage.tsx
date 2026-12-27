@@ -866,6 +866,70 @@ export default function BrandGuidePage({
                   </div>
                 ))}
               </div>
+
+              {/* Circle-Safe Social & Email Profile Avatars (1080x1080 Baseline sRGB JPG) */}
+              <div className="pt-4 border-t border-ap-frame/12 dark:border-white/10 space-y-3">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-bold text-[#121413] dark:text-[#F6F3EC]">
+                    Social &amp; Email Profile Avatars (Circle-Safe 1080x1080 JPG)
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Opaque baseline sRGB JPEGs padded for circular crops on Instagram, Gmail, Google Workspace, and LinkedIn.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    {
+                      title: 'Asphalt + Volt (Primary)',
+                      file: 'meetready-avatar-asphalt-1080.jpg',
+                      spec: '1080x1080 · Instagram & Gmail',
+                    },
+                    {
+                      title: '3D Emblem on Asphalt',
+                      file: 'meetready-avatar-3d-asphalt-1080.jpg',
+                      spec: '1080x1080 · Studio Metallic',
+                    },
+                    {
+                      title: 'Mondo Clay + Chalk',
+                      file: 'meetready-avatar-clay-1080.jpg',
+                      spec: '1080x1080 · Coach & Meet Day',
+                    },
+                    {
+                      title: 'Stadium Chalk + Clay',
+                      file: 'meetready-avatar-chalk-1080.jpg',
+                      spec: '1080x1080 · Light Surfaces',
+                    },
+                  ].map((avatar) => (
+                    <div
+                      key={avatar.file}
+                      className="flex flex-col items-center gap-3 rounded-xl border border-ap-frame/15 dark:border-white/10 bg-[#FAF8F4] dark:bg-[#121413] p-4"
+                    >
+                      <img
+                        src={`/brand/4k/${avatar.file}`}
+                        alt={avatar.title}
+                        className="w-20 h-20 rounded-full object-cover ring-1 ring-ap-frame/15 dark:ring-white/15"
+                        decoding="async"
+                      />
+                      <div className="text-center space-y-0.5">
+                        <div className="text-xs font-bold text-[#121413] dark:text-[#F6F3EC]">
+                          {avatar.title}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                          {avatar.spec}
+                        </div>
+                      </div>
+                      <a
+                        href={`/brand/4k/${avatar.file}`}
+                        download={avatar.file}
+                        className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#202421] px-3 py-2 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-ap-clay dark:hover:border-[#D8FF2A] transition-colors"
+                      >
+                        <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+                        <span>Download JPG</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </section>
 
             {/* Consolidated 5-Link Colophon Footer */}
