@@ -35,8 +35,8 @@ describe('BRD-01 Brand Studio, True Compound Stencils & Asset Exporter', () => {
     expect(isBrandStudioLocation('/', '#stopwatch')).toBe(false);
   });
 
-  it('ships all 23 canonical vectors with unique IDs, solid 2-ink fills (zero gradients), and outlined wordmarks', () => {
-    expect(BRAND_ASSET_CATALOG).toHaveLength(23);
+  it('ships all 26 canonical vectors with unique IDs, solid 2-ink fills (zero gradients), and outlined wordmarks', () => {
+    expect(BRAND_ASSET_CATALOG).toHaveLength(26);
 
     const seenIds = new Set<string>();
     const editorialTextAssets = new Set(['meetready-og-1200x630']);
@@ -91,7 +91,7 @@ describe('BRD-01 Brand Studio, True Compound Stencils & Asset Exporter', () => {
     }
   });
 
-  it('matches all 23 generated SVGs, AD OG banner, and 15 PNGs on disk in public/brand/ with exact pixel dimensions', () => {
+  it('matches all 26 generated SVGs, AD OG banner, and 18 PNGs on disk in public/brand/ with exact pixel dimensions', () => {
     const brandDir = path.resolve(process.cwd(), 'public', 'brand');
 
     for (const asset of BRAND_ASSET_CATALOG) {
@@ -112,6 +112,9 @@ describe('BRD-01 Brand Studio, True Compound Stencils & Asset Exporter', () => {
       { file: 'meetready-stacked-light-2x.png', width: 640, height: 480 },
       { file: 'meetready-sticker-diecut-2x.png', width: 944, height: 248 },
       { file: 'meetready-sticker-crest-2x.png', width: 720, height: 720 },
+      { file: 'meetready-sticker-bib-2x.png', width: 900, height: 600 },
+      { file: 'meetready-sticker-stopwatch-2x.png', width: 760, height: 880 },
+      { file: 'meetready-sticker-xc-arrow-2x.png', width: 860, height: 500 },
       { file: 'meetready-sticker-mark-diecut-2x.png', width: 600, height: 600 },
       { file: 'meetready-1ink-stencil-2x.png', width: 944, height: 248 },
       { file: 'meetready-1ink-stencil-white-2x.png', width: 944, height: 248 },
@@ -180,7 +183,7 @@ describe('BRD-01 Brand Studio, True Compound Stencils & Asset Exporter', () => {
     ]);
   });
 
-  it('packages all 23 SVGs, tokens JSON, and permissions guide into a valid fflate ZIP', async () => {
+  it('packages all 26 SVGs, tokens JSON, and permissions guide into a valid fflate ZIP', async () => {
     const bytes = await buildBrandKitZipUint8Array({
       'sample-test.png': new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
     });

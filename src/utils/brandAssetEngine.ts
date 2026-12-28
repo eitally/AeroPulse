@@ -10,13 +10,23 @@ import {
   BANNER_HEADLINE_OUTLINE_PATH,
   BANNER_PILL_TEXT_OUTLINE_PATH,
   BANNER_QR_CAPTION_OUTLINE_PATH,
+  BIB_FOOTER_DISCIPLINES_OUTLINE_PATH,
+  BIB_FOOTER_URL_OUTLINE_PATH,
+  BIB_HEADER_MEETREADY_OUTLINE_PATH,
+  BIB_NUMERAL_ONE_OUTLINE_PATH,
+  COMPACT_MARK_URL_OUTLINE_PATH,
   CREST_BOTTOM_SUBTITLE_OUTLINE_PATH,
   CREST_DOMAIN_LABEL_OUTLINE_PATH,
   CREST_TOP_MEETREADY_OUTLINE_PATH,
   DIECUT_DOMAIN_LABEL_OUTLINE_PATH,
+  STOPWATCH_DISCIPLINES_OUTLINE_PATH,
+  STOPWATCH_WORDMARK_OUTLINE_PATH,
   TEE_FOOTER_OUTLINE_PATH,
   TEE_HEADLINE_OUTLINE_PATH,
   TEE_SUBHEAD_OUTLINE_PATH,
+  XC_ARROW_BADGE_OUTLINE_PATH,
+  XC_ARROW_TAGLINE_OUTLINE_PATH,
+  XC_ARROW_WORDMARK_OUTLINE_PATH,
 } from './brandPrintOutlines.ts';
 import { generateQrCodeSvgMarkup, generateQrMatrix } from './qrCodeSvg.ts';
 
@@ -196,9 +206,121 @@ export function buildCircularCrestStickerSvg(): string {
 export function buildContourMarkStickerSvg(): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none">`,
-    `<rect x="14" y="14" width="272" height="272" rx="64" fill="#F6F3EC" stroke="#121413" stroke-width="3"/>`,
-    `<rect x="28" y="28" width="244" height="244" rx="52" fill="#121413" stroke="#B83A24" stroke-width="6"/>`,
-    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(150 150) scale(1.42) translate(-64 -64)'),
+    `<rect x="12.5" y="12.5" width="275" height="275" rx="65" fill="#F6F3EC" stroke="#121413" stroke-width="1.85"/>`,
+    `<rect x="17.5" y="17.5" width="265" height="265" rx="60" fill="#B83A24" stroke="#F6F3EC" stroke-width="1"/>`,
+    `<rect x="24.17" y="24.17" width="251.67" height="251.67" rx="53.33" stroke="#F6F3EC" stroke-opacity="0.9" stroke-width="1.17" fill="none"/>`,
+    `<rect x="30.83" y="30.83" width="238.33" height="238.33" rx="46.67" stroke="#F6F3EC" stroke-opacity="0.9" stroke-width="1.17" fill="none"/>`,
+    `<rect x="37.5" y="37.5" width="225" height="225" rx="40" stroke="#F6F3EC" stroke-opacity="0.9" stroke-width="1.17" fill="none"/>`,
+    `<rect x="44.17" y="44.17" width="211.67" height="211.67" rx="36.67" fill="#121413" stroke="#F6F3EC" stroke-width="1.33"/>`,
+    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(150 126.67) scale(1.35) translate(-64 -64)'),
+    `<path d="${COMPACT_MARK_URL_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `</svg>`,
+  ].join('');
+}
+
+export function buildMeetBibStickerSvg(): string {
+  const bibQrUrl = 'https://meetready.app';
+  const qrMatrix = generateQrMatrix(bibQrUrl);
+  const qrTotal = qrMatrix.length + 8;
+  const bibQrInner = generateQrCodeSvgMarkup(bibQrUrl, '#121413', 100).replace(
+    /^<svg[^>]*>|<\/svg>$/g,
+    ''
+  );
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 300" fill="none">`,
+    `<defs><clipPath id="tyvekClip"><rect x="18" y="18" width="414" height="264" rx="12"/></clipPath></defs>`,
+    `<rect x="12" y="12" width="426" height="276" rx="16" fill="#FFFFFF" stroke="#121413" stroke-width="2"/>`,
+    `<rect x="18" y="18" width="414" height="264" rx="12" fill="#F8F6F1" stroke="#D8D4CA" stroke-width="1"/>`,
+    `<g clip-path="url(#tyvekClip)">`,
+    `<rect x="18" y="18" width="414" height="62" fill="#121413"/>`,
+    `<rect x="18" y="80" width="414" height="6" fill="#B83A24"/>`,
+    `<rect x="18" y="236" width="414" height="46" fill="#B83A24"/>`,
+    `<line x1="18" y1="234" x2="432" y2="234" stroke="#121413" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 5"/>`,
+    `</g>`,
+    `<circle cx="42" cy="40" r="5" fill="#D8D4CA" stroke="#525856" stroke-width="1.2"/>`,
+    `<circle cx="408" cy="40" r="5" fill="#D8D4CA" stroke="#525856" stroke-width="1.2"/>`,
+    `<circle cx="42" cy="216" r="5" fill="#E3DFD6" stroke="#8A8E8C" stroke-width="1.2"/>`,
+    `<circle cx="408" cy="216" r="5" fill="#E3DFD6" stroke="#8A8E8C" stroke-width="1.2"/>`,
+    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(138 49) scale(0.36) translate(-64 -64)'),
+    `<path d="${BIB_HEADER_MEETREADY_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `<path d="${BIB_NUMERAL_ONE_OUTLINE_PATH}" fill="#121413" fill-rule="nonzero"/>`,
+    `<line x1="258" y1="106" x2="258" y2="212" stroke="#121413" stroke-opacity="0.16" stroke-width="1.6"/>`,
+    `<g transform="translate(284 106)">`,
+    `<rect x="0" y="0" width="108" height="108" rx="8" fill="#FFFFFF" stroke="#D8D4CA" stroke-width="1.5"/>`,
+    `<g transform="translate(4 4)"><svg viewBox="0 0 ${qrTotal} ${qrTotal}" width="100" height="100" shape-rendering="crispEdges">${bibQrInner}</svg></g>`,
+    `</g>`,
+    `<path d="${BIB_FOOTER_DISCIPLINES_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `<path d="${BIB_FOOTER_URL_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `</svg>`,
+  ].join('');
+}
+
+export function buildStopwatchSealStickerSvg(): string {
+  const cx = 190;
+  const cy = 242;
+  const ticks: string[] = [];
+  for (let i = 0; i < 60; i += 1) {
+    const angle = (i * 6 - 90) * (Math.PI / 180);
+    const isMajor = i % 5 === 0;
+    const isTwelve = i === 0;
+    const rOut = 132;
+    const rIn = isMajor ? 117 : 124;
+    const x1 = (cx + Math.cos(angle) * rIn).toFixed(2);
+    const y1 = (cy + Math.sin(angle) * rIn).toFixed(2);
+    const x2 = (cx + Math.cos(angle) * rOut).toFixed(2);
+    const y2 = (cy + Math.sin(angle) * rOut).toFixed(2);
+    const stroke = isTwelve ? '#B83A24' : '#121413';
+    const opacity = isTwelve ? '1' : isMajor ? '0.88' : '0.32';
+    const width = isMajor ? '3' : '1.4';
+    ticks.push(
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-opacity="${opacity}" stroke-width="${width}" stroke-linecap="round"/>`
+    );
+  }
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 440" fill="none">`,
+    `<g fill="#F6F3EC" stroke="#121413" stroke-width="2.2">`,
+    `<circle cx="190" cy="242" r="167"/>`,
+    `<rect x="167" y="34" width="46" height="52" rx="11"/>`,
+    `<rect x="152" y="18" width="76" height="28" rx="10"/>`,
+    `<g transform="translate(302 121) rotate(42)"><rect x="-21" y="-19" width="42" height="38" rx="10"/></g>`,
+    `</g>`,
+    `<g fill="#F6F3EC">`,
+    `<circle cx="190" cy="242" r="164.5"/>`,
+    `<rect x="169" y="36" width="42" height="52" rx="9"/>`,
+    `<rect x="154" y="20" width="72" height="24" rx="8"/>`,
+    `<g transform="translate(302 121) rotate(42)"><rect x="-19" y="-17" width="38" height="34" rx="8"/></g>`,
+    `</g>`,
+    `<rect x="176" y="42" width="28" height="38" rx="4" fill="#121413"/>`,
+    `<rect x="160" y="24" width="60" height="20" rx="8" fill="#B83A24"/>`,
+    `<g transform="translate(301 122) rotate(42)">`,
+    `<rect x="-14" y="-8" width="28" height="22" rx="4" fill="#121413"/>`,
+    `<rect x="-16" y="-14" width="32" height="10" rx="4" fill="#525856"/>`,
+    `</g>`,
+    `<circle cx="190" cy="242" r="158" fill="#121413"/>`,
+    `<circle cx="190" cy="242" r="144" fill="#F6F3EC" stroke="#B83A24" stroke-width="4"/>`,
+    ticks.join(''),
+    `<polygon points="190,104 182,118 198,118" fill="#B83A24"/>`,
+    buildBreakLaneMSymbolInnerSvg('#121413', '#B83A24', 'translate(190 194) scale(0.98) translate(-64 -64)'),
+    `<path d="${STOPWATCH_WORDMARK_OUTLINE_PATH}" fill="#B83A24" fill-rule="nonzero"/>`,
+    `<line x1="118" y1="290" x2="262" y2="290" stroke="#121413" stroke-width="2"/>`,
+    `<path d="${STOPWATCH_DISCIPLINES_OUTLINE_PATH}" fill="#525856" fill-rule="nonzero"/>`,
+    `</svg>`,
+  ].join('');
+}
+
+export function buildXcTrailheadArrowStickerSvg(): string {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 250" fill="none">`,
+    `<path d="M 28 24 L 330 24 L 414 125 L 330 226 L 28 226 C 18 226 12 218 12 208 L 12 42 C 12 32 18 24 28 24 Z" fill="#F6F3EC" stroke="#121413" stroke-width="2.2"/>`,
+    `<path d="M 32 32 L 326 32 L 403 125 L 326 218 L 32 218 C 24 218 20 213 20 205 L 20 45 C 20 37 24 32 32 32 Z" fill="#121413"/>`,
+    `<polyline points="296,62 348,125 296,188" stroke="#D8FF2A" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>`,
+    `<polyline points="334,62 386,125 334,188" stroke="#D8FF2A" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter" fill="none" stroke-opacity="0.78"/>`,
+    `<rect x="98" y="54" width="108" height="21" rx="4.5" fill="#D8FF2A"/>`,
+    `<path d="${XC_ARROW_BADGE_OUTLINE_PATH}" fill="#121413" fill-rule="nonzero"/>`,
+    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(71 128) scale(0.64) translate(-64 -64)'),
+    `<path d="${XC_ARROW_WORDMARK_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `<line x1="40" y1="176" x2="264" y2="176" stroke="#F6F3EC" stroke-opacity="0.28" stroke-width="1.6"/>`,
+    `<path d="${XC_ARROW_TAGLINE_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
     `</svg>`,
   ].join('');
 }
@@ -305,7 +427,7 @@ export function buildAdOgBannerSvg(): string {
 }
 
 // =============================================================================
-// Canonical 23-Asset Print, Apparel, Social & Digital Catalog
+// Canonical 26-Asset Print, Apparel, Social & Digital Catalog
 // =============================================================================
 export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
   {
@@ -437,6 +559,63 @@ export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
     recommendedFor: 'Hydro Flask / water bottle stickers, lifestyle tee backs, tote bags',
     minPhysicalSpec: '3.0" × 3.0" matte UV vinyl · min 2.25" diameter for arched typography',
     svgMarkup: buildCircularCrestStickerSvg(),
+  },
+  {
+    id: 'meetready-sticker-bib',
+    title: 'Tyvek Race Bib Sticker — #1 + QR (4" × 2.67")',
+    subtitle: 'Authentic meet bib with numeral 1, pin holes, pull-tag & scannable QR code',
+    category: 'LOCKUPS',
+    width: 450,
+    height: 300,
+    viewBox: '0 0 450 300',
+    svgPath: '/brand/meetready-sticker-bib.svg',
+    staticPngPath: '/brand/meetready-sticker-bib-2x.png',
+    pngSizes: [
+      { key: '1x', label: '1x (450×300)', width: 450, height: 300 },
+      { key: '2x', label: '2x (900×600)', width: 900, height: 600 },
+      { key: '4x', label: '4x Print (2700×1800)', width: 2700, height: 1800 },
+    ],
+    recommendedFor: 'Coach clipboards, invitational swag bags, race check-in tables, water bottles',
+    minPhysicalSpec: '3.75" × 2.5" matte UV vinyl · EC-M QR links directly to https://meetready.app',
+    svgMarkup: buildMeetBibStickerSvg(),
+  },
+  {
+    id: 'meetready-sticker-stopwatch',
+    title: 'Chrono Stopwatch Seal Sticker (2.6" × 3.0")',
+    subtitle: 'Die-cut trackside stopwatch with Slate Steel split button & Mondo Clay wordmark',
+    category: 'LOCKUPS',
+    width: 380,
+    height: 440,
+    viewBox: '0 0 380 440',
+    svgPath: '/brand/meetready-sticker-stopwatch.svg',
+    staticPngPath: '/brand/meetready-sticker-stopwatch-2x.png',
+    pngSizes: [
+      { key: '1x', label: '1x (380×440)', width: 380, height: 440 },
+      { key: '2x', label: '2x (760×880)', width: 760, height: 880 },
+      { key: '4x', label: '4x Print (2280×2640)', width: 2280, height: 2640 },
+    ],
+    recommendedFor: 'Stopwatches cases, coach laptops, meet binders, starting-block carts',
+    minPhysicalSpec: '2.6" × 3.0" contour die-cut vinyl · zero gradients · 0 font dependency',
+    svgMarkup: buildStopwatchSealStickerSvg(),
+  },
+  {
+    id: 'meetready-sticker-xc-arrow',
+    title: 'XC Trailhead Course Arrow Sticker (4.3" × 2.5")',
+    subtitle: 'Track Asphalt directional arrow with Starter Volt chevrons (FOLLOW THE COURSE)',
+    category: 'LOCKUPS',
+    width: 430,
+    height: 250,
+    viewBox: '0 0 430 250',
+    svgPath: '/brand/meetready-sticker-xc-arrow.svg',
+    staticPngPath: '/brand/meetready-sticker-xc-arrow-2x.png',
+    pngSizes: [
+      { key: '1x', label: '1x (430×250)', width: 430, height: 250 },
+      { key: '2x', label: '2x (860×500)', width: 860, height: 500 },
+      { key: '4x', label: '4x Print (2580×1500)', width: 2580, height: 1500 },
+    ],
+    recommendedFor: 'Cross-country course stakes, team tent coolers, spikes bags, travel trunks',
+    minPhysicalSpec: '4.3" × 2.5" weatherproof matte vinyl · flat solid inks · 0 font dependency',
+    svgMarkup: buildXcTrailheadArrowStickerSvg(),
   },
   {
     id: 'meetready-1ink-stencil',
@@ -647,7 +826,7 @@ export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
   {
     id: 'meetready-sticker-mark-diecut',
     title: 'Hydro Flask Contour Mark Sticker (2.5" × 2.5")',
-    subtitle: 'Waterproof UV-laminated matte vinyl Velocity Chevron M contour sticker',
+    subtitle: '4-lane Mondo Clay rim, thin chalk border, Velocity Chevron M & meetready.app',
     category: 'ICONS',
     width: 300,
     height: 300,
@@ -657,10 +836,10 @@ export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
     pngSizes: [
       { key: '1x', label: '1x (300×300)', width: 300, height: 300 },
       { key: '2x', label: '2x (600×600)', width: 600, height: 600 },
-      { key: '4x', label: '4x Print (1200×1200)', width: 1200, height: 1200 },
+      { key: '4x', label: '4x Print (1800×1800)', width: 1800, height: 1800 },
     ],
     recommendedFor: 'Water bottles, laptops, pole tubes, throwing-implement bags',
-    minPhysicalSpec: '2.5" × 2.5" contour die-cut with 0.125" chalk vinyl frame',
+    minPhysicalSpec: '2.5" × 2.5" contour die-cut with thin chalk vinyl frame',
     svgMarkup: buildContourMarkStickerSvg(),
   },
   {
@@ -866,6 +1045,9 @@ const LIGHT_FIRST_IDS = new Set([
 const SELF_FRAMED_IDS = new Set([
   'meetready-sticker-diecut',
   'meetready-sticker-crest',
+  'meetready-sticker-bib',
+  'meetready-sticker-stopwatch',
+  'meetready-sticker-xc-arrow',
   'meetready-sticker-mark-diecut',
   'meetready-icon-tile-dark',
   'meetready-icon-tile-light',
@@ -1274,7 +1456,7 @@ export const BRAND_KIT_README_MD = `# MeetReady Official Brand Kit & Permissions
   - Starter Volt \`#D8FF2A\` (Dark Right Peak & Primary CTAs): PMS 809 C fluorescent plastisol over flash-cured white underbase · Madeira #1902.
   - Track Asphalt \`#121413\`: PMS Black 6 C · Madeira #1800.
   - Stadium Chalk \`#F6F3EC\`: Warm Off-White · Madeira #1801.
-- **Included Vectors (\`/svg/\`):** Primary & Stacked Dark/Light Velocity Chevron M lockups (outlined <path> zero <text>), True Compound-Path 1-Ink Stencils, Velocity Chevron M Emblems, Circular Varsity Crest Sticker, 2.5" Contour Mark Sticker, 2-Ink Tee Back (BUILT FOR MEET DAY. / RUN. JUMP. THROW. MEET READY.), 10ft × 3ft QR Trackside Banner, Full-Bleed App Icons, and 1200×630 OpenGraph Card.
+- **Included Vectors (\`/svg/\`):** Primary & Stacked Dark/Light Velocity Chevron M lockups (outlined <path> zero <text>), True Compound-Path 1-Ink Stencils, Velocity Chevron M Emblems, Circular Varsity Crest Sticker, Tyvek Meet Bib #1 + QR Sticker, Chrono Stopwatch Seal Sticker, XC Trailhead Course Arrow Sticker, 2.5" 4-Lane Compact Mark Sticker, 2-Ink Tee Back (BUILT FOR MEET DAY. / RUN. JUMP. THROW. MEET READY.), 10ft × 3ft QR Trackside Banner, Full-Bleed App Icons, and 1200×630 OpenGraph Card.
 - **Usage & Print Policy:**
   - **Permitted:** Unmodified editorial coverage, podcasts, race meet heat sheets & programs, API partner directories, and active team tent banners, warm-ups, & roster posters using \`Team × MeetReady\` co-branding (following NFHS/NCAA competition uniform area limits <= 2.25 sq in on race singlets without implied institutional sponsorship).
   - **Prohibited:** Commercial merchandise resale, altering mark/wordmark proportions, using retired legacy brand names in public copy, adding gradients to embroidery files, or recoding Z1–Z6 / Banister CTL-ATL-TSB physiology colors.

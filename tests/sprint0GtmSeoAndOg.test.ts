@@ -472,6 +472,10 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
     it('eliminates <text> and <textPath> from print/sticker/merch SVGs and uses dynamic QR sizing', () => {
       const printIds = [
         'meetready-sticker-crest',
+        'meetready-sticker-bib',
+        'meetready-sticker-stopwatch',
+        'meetready-sticker-xc-arrow',
+        'meetready-sticker-mark-diecut',
         'meetready-sticker-diecut',
         'meetready-merch-tee-back',
         'meetready-banner-10x3-qr',
@@ -503,7 +507,7 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
     });
 
     it('updates stale pine surface swatch & copy while keeping exact copier badge labels', () => {
-      expect(BRAND_ASSET_CATALOG).toHaveLength(23);
+      expect(BRAND_ASSET_CATALOG).toHaveLength(26);
       const nightPhoto = BRAND_SURFACES.find((s) => s.id === 'photo-night');
       expect(nightPhoto?.swatchHex).toBe('#121413');
 

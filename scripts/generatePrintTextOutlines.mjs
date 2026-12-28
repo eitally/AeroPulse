@@ -265,6 +265,83 @@ async function main() {
     align: 'center',
   });
 
+  // 5. meetready-sticker-bib (450x300)
+  const bibHeaderMeetReady = layoutHorizontalText(archivo800, 'MeetReady', {
+    fontSize: 29,
+    letterSpacing: -0.6,
+    x: 164,
+    y: 60,
+    align: 'left',
+  });
+  const bibNumeralOne = layoutHorizontalText(barlow800, '1', {
+    fontSize: 148,
+    x: 158,
+    y: 206,
+    align: 'center',
+  });
+  const bibFooterDisciplines = layoutHorizontalText(barlow800, 'TRACK · FIELD · XC', {
+    fontSize: 16,
+    letterSpacing: 3.5,
+    x: 40,
+    y: 264,
+    align: 'left',
+  });
+  const bibFooterUrl = layoutHorizontalText(mono700, 'www.meetready.app', {
+    fontSize: 13,
+    letterSpacing: 0.4,
+    x: 410,
+    y: 263,
+    align: 'right',
+  });
+
+  // 6. meetready-sticker-stopwatch (380x440)
+  const stopwatchWordmark = layoutHorizontalText(archivo800, 'MeetReady', {
+    fontSize: 37,
+    letterSpacing: -0.8,
+    x: 190,
+    y: 276,
+    align: 'center',
+  });
+  const stopwatchDisciplines = layoutHorizontalText(barlow800, 'TRACK · FIELD · XC', {
+    fontSize: 16.5,
+    letterSpacing: 4,
+    x: 190,
+    y: 314,
+    align: 'center',
+  });
+
+  // 7. meetready-sticker-xc-arrow (430x250)
+  const xcArrowBadge = layoutHorizontalText(barlow800, 'XC · TRAIL', {
+    fontSize: 13.5,
+    letterSpacing: 2.8,
+    x: 152,
+    verticalCenterY: 64.5,
+    align: 'center',
+  });
+  const xcArrowWordmark = layoutHorizontalText(archivo800, 'MeetReady', {
+    fontSize: 29.5,
+    letterSpacing: -0.6,
+    x: 112,
+    y: 140,
+    align: 'left',
+  });
+  const xcArrowTagline = layoutHorizontalText(mono700, 'FOLLOW THE COURSE', {
+    fontSize: 12,
+    letterSpacing: 1.2,
+    x: 152,
+    y: 198,
+    align: 'center',
+  });
+
+  // 8. meetready-sticker-mark-diecut v4 (300x300, scaled from 360x360 × 5/6)
+  const compactMarkUrl = layoutHorizontalText(mono700, 'meetready.app', {
+    fontSize: 18.75,
+    letterSpacing: 0.17,
+    x: 150,
+    y: 223.33,
+    align: 'center',
+  });
+
   console.log('[Outline Gen] crestTop span deg:', crestTop.spanDegrees);
   console.log('[Outline Gen] crestBottom span deg:', crestBottom.spanDegrees);
   console.log('[Outline Gen] crestDomain bbox:', crestDomain.bbox);
@@ -275,6 +352,16 @@ async function main() {
   console.log('[Outline Gen] bannerHeadline bbox:', bannerHeadline.bbox);
   console.log('[Outline Gen] bannerPillText bbox:', bannerPillText.bbox);
   console.log('[Outline Gen] bannerQrCaption bbox:', bannerQrCaption.bbox);
+  console.log('[Outline Gen] bibHeaderMeetReady bbox:', bibHeaderMeetReady.bbox);
+  console.log('[Outline Gen] bibNumeralOne bbox:', bibNumeralOne.bbox);
+  console.log('[Outline Gen] bibFooterDisciplines bbox:', bibFooterDisciplines.bbox);
+  console.log('[Outline Gen] bibFooterUrl bbox:', bibFooterUrl.bbox);
+  console.log('[Outline Gen] stopwatchWordmark bbox:', stopwatchWordmark.bbox);
+  console.log('[Outline Gen] stopwatchDisciplines bbox:', stopwatchDisciplines.bbox);
+  console.log('[Outline Gen] xcArrowBadge bbox:', xcArrowBadge.bbox);
+  console.log('[Outline Gen] xcArrowWordmark bbox:', xcArrowWordmark.bbox);
+  console.log('[Outline Gen] xcArrowTagline bbox:', xcArrowTagline.bbox);
+  console.log('[Outline Gen] compactMarkUrl bbox:', compactMarkUrl.bbox);
 
   const output = `/**
  * Auto-generated outlined SVG vector paths for MeetReady print, sticker, banner, and merch assets.
@@ -311,6 +398,36 @@ export const BANNER_PILL_TEXT_OUTLINE_PATH =
 
 export const BANNER_QR_CAPTION_OUTLINE_PATH =
   ${JSON.stringify(bannerQrCaption.d)};
+
+export const BIB_HEADER_MEETREADY_OUTLINE_PATH =
+  ${JSON.stringify(bibHeaderMeetReady.d)};
+
+export const BIB_NUMERAL_ONE_OUTLINE_PATH =
+  ${JSON.stringify(bibNumeralOne.d)};
+
+export const BIB_FOOTER_DISCIPLINES_OUTLINE_PATH =
+  ${JSON.stringify(bibFooterDisciplines.d)};
+
+export const BIB_FOOTER_URL_OUTLINE_PATH =
+  ${JSON.stringify(bibFooterUrl.d)};
+
+export const STOPWATCH_WORDMARK_OUTLINE_PATH =
+  ${JSON.stringify(stopwatchWordmark.d)};
+
+export const STOPWATCH_DISCIPLINES_OUTLINE_PATH =
+  ${JSON.stringify(stopwatchDisciplines.d)};
+
+export const XC_ARROW_BADGE_OUTLINE_PATH =
+  ${JSON.stringify(xcArrowBadge.d)};
+
+export const XC_ARROW_WORDMARK_OUTLINE_PATH =
+  ${JSON.stringify(xcArrowWordmark.d)};
+
+export const XC_ARROW_TAGLINE_OUTLINE_PATH =
+  ${JSON.stringify(xcArrowTagline.d)};
+
+export const COMPACT_MARK_URL_OUTLINE_PATH =
+  ${JSON.stringify(compactMarkUrl.d)};
 `;
 
   const outPath = path.resolve(process.cwd(), 'src', 'utils', 'brandPrintOutlines.ts');

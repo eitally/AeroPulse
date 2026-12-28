@@ -39,6 +39,9 @@ const pngTargets = [
   { id: 'meetready-stacked-light', outPath: path.join(outDir, 'meetready-stacked-light-2x.png'), width: 640, height: 480, omitBackground: true },
   { id: 'meetready-sticker-diecut', outPath: path.join(outDir, 'meetready-sticker-diecut-2x.png'), width: 944, height: 248, omitBackground: true },
   { id: 'meetready-sticker-crest', outPath: path.join(outDir, 'meetready-sticker-crest-2x.png'), width: 720, height: 720, omitBackground: true },
+  { id: 'meetready-sticker-bib', outPath: path.join(outDir, 'meetready-sticker-bib-2x.png'), width: 900, height: 600, omitBackground: true },
+  { id: 'meetready-sticker-stopwatch', outPath: path.join(outDir, 'meetready-sticker-stopwatch-2x.png'), width: 760, height: 880, omitBackground: true },
+  { id: 'meetready-sticker-xc-arrow', outPath: path.join(outDir, 'meetready-sticker-xc-arrow-2x.png'), width: 860, height: 500, omitBackground: true },
   { id: 'meetready-sticker-mark-diecut', outPath: path.join(outDir, 'meetready-sticker-mark-diecut-2x.png'), width: 600, height: 600, omitBackground: true },
   { id: 'meetready-1ink-stencil', outPath: path.join(outDir, 'meetready-1ink-stencil-2x.png'), width: 944, height: 248, omitBackground: true },
   { id: 'meetready-1ink-stencil-white', outPath: path.join(outDir, 'meetready-1ink-stencil-white-2x.png'), width: 944, height: 248, omitBackground: true },
@@ -60,6 +63,10 @@ const pngTargets = [
   { id: 'meetready-1ink-stencil', outPath: path.join(kit4kDir, 'meetready-1ink-stencil-4k.png'), width: 3840, height: 1008, omitBackground: true },
   { id: 'meetready-1ink-stencil-white', outPath: path.join(kit4kDir, 'meetready-1ink-stencil-white-4k.png'), width: 3840, height: 1008, omitBackground: true },
   { id: 'meetready-icon-square-fullbleed', outPath: path.join(kit4kDir, 'meetready-icon-app-4k.png'), width: 2048, height: 2048, omitBackground: false },
+  { id: 'meetready-sticker-bib', outPath: path.join(kit4kDir, 'meetready-sticker-bib-4k.png'), width: 2700, height: 1800, omitBackground: true },
+  { id: 'meetready-sticker-stopwatch', outPath: path.join(kit4kDir, 'meetready-sticker-stopwatch-4k.png'), width: 2280, height: 2640, omitBackground: true },
+  { id: 'meetready-sticker-xc-arrow', outPath: path.join(kit4kDir, 'meetready-sticker-xc-arrow-4k.png'), width: 2580, height: 1500, omitBackground: true },
+  { id: 'meetready-sticker-mark-diecut', outPath: path.join(kit4kDir, 'meetready-sticker-mark-diecut-4k.png'), width: 1800, height: 1800, omitBackground: true },
 ];
 
 const lockupDarkSvg = BRAND_ASSET_CATALOG.find((a) => a.id === 'meetready-lockup-dark')?.svgMarkup || '';
