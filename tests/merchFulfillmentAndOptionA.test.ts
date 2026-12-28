@@ -335,6 +335,94 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     });
   });
 
+  it('sends sync_variant_id (not variant_id) and MERCH_OPS_EMAIL packing_slip email for Printful sync: mappings', async () => {
+    const whSecret = 'whsec_test_printful_sync_88';
+    const prevOps = process.env.MERCH_OPS_EMAIL;
+    process.env.STRIPE_MERCH_WEBHOOK_SECRET = whSecret;
+    process.env.PRINTFUL_API_KEY = 'pf-sync-token';
+    process.env.MERCH_OPS_EMAIL = 'hello@meetready.app';
+    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({
+      'MR-TEE-01|Track Asphalt|M': 'sync:5123456789',
+    });
+
+    let capturedBody: {
+      items?: Array<{ sync_variant_id?: number; variant_id?: number }>;
+      packing_slip?: { email?: string };
+    } | null = null;
+
+    try {
+      await withMerchServer(async (baseUrl) => {
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (String(input).startsWith('https://api.printful.com/orders')) {
+            capturedBody = JSON.parse(String(init?.body || '{}'));
+            return new Response(JSON.stringify({ result: { id: 909555 } }), { status: 200 });
+          }
+          return new Response(JSON.stringify({}), { status: 404 });
+        }) as typeof fetch;
+
+        const payload = JSON.stringify({
+          id: 'evt_merch_sync_1',
+          type: 'checkout.session.completed',
+          data: {
+            object: {
+              id: 'cs_live_merch_sync_1',
+              payment_status: 'paid',
+              amount_total: 4200,
+              client_reference_id: 'MR-ORD-20261227-SYNC01',
+              customer_details: { name: 'Coach Rivera', email: 'rivera@school.edu' },
+              shipping_details: {
+                name: 'Coach Rivera',
+                address: {
+                  line1: '100 Track Lane',
+                  city: 'San Jose',
+                  state: 'CA',
+                  postal_code: '95125',
+                  country: 'US',
+                },
+              },
+              metadata: {
+                kind: 'MERCH_ORDER',
+                order_ref: 'MR-ORD-20261227-SYNC01',
+                items_json: JSON.stringify([
+                  { sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'M', quantity: 1 },
+                ]),
+              },
+            },
+          },
+        });
+        const ts = Math.floor(Date.now() / 1000);
+        const sig = crypto.createHmac('sha256', whSecret).update(`${ts}.${payload}`).digest('hex');
+
+        const resp = await realFetch(`${baseUrl}/api/merch/stripe/webhook`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${sig}` },
+          body: payload,
+        });
+        expect(resp.status).toBe(200);
+        const json = (await resp.json()) as {
+          ok: boolean;
+          fulfilled: boolean;
+          routing: Array<{ channel: string; status: string; externalOrderId?: string }>;
+        };
+        expect(json.ok).toBe(true);
+        expect(json.fulfilled).toBe(true);
+        expect(json.routing[0]).toMatchObject({
+          channel: 'PRINTFUL',
+          status: 'SUBMITTED_API',
+          externalOrderId: '909555',
+        });
+      });
+
+      expect(capturedBody).not.toBeNull();
+      expect(capturedBody!.items?.[0]?.sync_variant_id).toBe(5123456789);
+      expect(capturedBody!.items?.[0]?.variant_id).toBeUndefined();
+      expect(capturedBody!.packing_slip?.email).toBe('hello@meetready.app');
+    } finally {
+      if (prevOps === undefined) delete process.env.MERCH_OPS_EMAIL;
+      else process.env.MERCH_OPS_EMAIL = prevOps;
+    }
+  });
+
   it('rejects unauthenticated requests, empty items, unknown SKUs, and incomplete shipping fields on POST /api/merch/orders', async () => {
     await withMerchServer(async (baseUrl) => {
       const unauthResp = await realFetch(`${baseUrl}/api/merch/orders`, {

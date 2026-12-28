@@ -151,16 +151,35 @@ function resolveMerchOrigin(req: Request): string {
   return CANONICAL_PROD_ORIGIN;
 }
 
-function parsePrintfulVariantMap(): Record<string, number> {
+type PrintfulVariantMapping =
+  | { kind: 'catalog'; id: number }
+  | { kind: 'sync'; id: number };
+
+function parsePrintfulVariantMap(): Record<string, PrintfulVariantMapping> {
   const raw = (process.env.PRINTFUL_VARIANT_MAP_JSON || '').trim();
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<string, number> = {};
+    const out: Record<string, PrintfulVariantMapping> = {};
     for (const [k, v] of Object.entries(parsed)) {
+      const key = k.trim().toUpperCase();
+      if (typeof v === 'string' && /^sync:\d+$/i.test(v.trim())) {
+        const id = Number(v.trim().slice(5));
+        if (Number.isInteger(id) && id > 0) {
+          out[key] = { kind: 'sync', id };
+        }
+        continue;
+      }
+      if (v && typeof v === 'object' && 'sync_variant_id' in v) {
+        const id = Number((v as { sync_variant_id?: unknown }).sync_variant_id);
+        if (Number.isInteger(id) && id > 0) {
+          out[key] = { kind: 'sync', id };
+        }
+        continue;
+      }
       const n = Number(v);
       if (Number.isInteger(n) && n > 0) {
-        out[k.trim().toUpperCase()] = n;
+        out[key] = { kind: 'catalog', id: n };
       }
     }
     return out;
@@ -170,9 +189,9 @@ function parsePrintfulVariantMap(): Record<string, number> {
 }
 
 function resolvePrintfulVariantId(
-  variantMap: Record<string, number>,
+  variantMap: Record<string, PrintfulVariantMapping>,
   item: MerchOrderLineInput
-): number | undefined {
+): PrintfulVariantMapping | undefined {
   const specificKey = `${item.sku}|${item.color}|${item.size}`.toUpperCase();
   const sizeKey = `${item.sku}|${item.size}`.toUpperCase();
   return variantMap[specificKey] || variantMap[sizeKey] || variantMap[item.sku.toUpperCase()];
@@ -244,19 +263,27 @@ async function dispatchWhiteLabelMerchFulfillment(params: {
     const printfulApiKey = (process.env.PRINTFUL_API_KEY || '').trim();
     const variantMap = parsePrintfulVariantMap();
     const mappedPrintfulItems = printfulItems
-      .map((line) => ({
-        variant_id: resolvePrintfulVariantId(variantMap, line),
-        quantity: line.quantity,
-        retail_price: line.product.priceUsd.toFixed(2),
-        name: `${line.product.name} (${line.color} · ${line.size})`,
-      }))
-      .filter((i) => typeof i.variant_id === 'number' && i.variant_id > 0);
+      .map((line) => {
+        const mapping = resolvePrintfulVariantId(variantMap, line);
+        if (!mapping) return null;
+        return {
+          ...(mapping.kind === 'sync'
+            ? { sync_variant_id: mapping.id }
+            : { variant_id: mapping.id }),
+          quantity: line.quantity,
+          retail_price: line.product.priceUsd.toFixed(2),
+          name: `${line.product.name} (${line.color} · ${line.size})`,
+        };
+      })
+      .filter((i): i is NonNullable<typeof i> => i !== null);
 
     let submittedPrintful = false;
     if (printfulApiKey && mappedPrintfulItems.length === printfulItems.length) {
       const autoConfirm = autoConfirmPaid || process.env.PRINTFUL_AUTO_CONFIRM === 'true';
       const endpoint = `https://api.printful.com/orders${autoConfirm ? '?confirm=true' : ''}`;
       const storeId = (process.env.PRINTFUL_STORE_ID || '').trim();
+      const opsPackingSlipEmail =
+        sanitizeShortText(process.env.MERCH_OPS_EMAIL, 120) || 'merch@meetready.app';
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${printfulApiKey}`,
@@ -280,7 +307,7 @@ async function dispatchWhiteLabelMerchFulfillment(params: {
           },
           items: mappedPrintfulItems,
           packing_slip: {
-            email: 'merch@meetready.app',
+            email: opsPackingSlipEmail,
             message: 'MeetReady — Every split. Zero watches. White-label direct dispatch.',
             logo_url: 'https://meetready.app/brand/meetready-lockup-light-2x.png',
             store_name: 'MeetReady',

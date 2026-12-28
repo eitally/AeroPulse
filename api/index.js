@@ -45864,9 +45864,24 @@ function parsePrintfulVariantMap() {
     const parsed = JSON.parse(raw);
     const out = {};
     for (const [k, v] of Object.entries(parsed)) {
+      const key = k.trim().toUpperCase();
+      if (typeof v === "string" && /^sync:\d+$/i.test(v.trim())) {
+        const id = Number(v.trim().slice(5));
+        if (Number.isInteger(id) && id > 0) {
+          out[key] = { kind: "sync", id };
+        }
+        continue;
+      }
+      if (v && typeof v === "object" && "sync_variant_id" in v) {
+        const id = Number(v.sync_variant_id);
+        if (Number.isInteger(id) && id > 0) {
+          out[key] = { kind: "sync", id };
+        }
+        continue;
+      }
       const n = Number(v);
       if (Number.isInteger(n) && n > 0) {
-        out[k.trim().toUpperCase()] = n;
+        out[key] = { kind: "catalog", id: n };
       }
     }
     return out;
@@ -45929,17 +45944,22 @@ async function dispatchWhiteLabelMerchFulfillment(params) {
   if (printfulItems.length > 0) {
     const printfulApiKey = (process.env.PRINTFUL_API_KEY || "").trim();
     const variantMap = parsePrintfulVariantMap();
-    const mappedPrintfulItems = printfulItems.map((line) => ({
-      variant_id: resolvePrintfulVariantId(variantMap, line),
-      quantity: line.quantity,
-      retail_price: line.product.priceUsd.toFixed(2),
-      name: `${line.product.name} (${line.color} \xB7 ${line.size})`
-    })).filter((i) => typeof i.variant_id === "number" && i.variant_id > 0);
+    const mappedPrintfulItems = printfulItems.map((line) => {
+      const mapping = resolvePrintfulVariantId(variantMap, line);
+      if (!mapping) return null;
+      return {
+        ...mapping.kind === "sync" ? { sync_variant_id: mapping.id } : { variant_id: mapping.id },
+        quantity: line.quantity,
+        retail_price: line.product.priceUsd.toFixed(2),
+        name: `${line.product.name} (${line.color} \xB7 ${line.size})`
+      };
+    }).filter((i) => i !== null);
     let submittedPrintful = false;
     if (printfulApiKey && mappedPrintfulItems.length === printfulItems.length) {
       const autoConfirm = autoConfirmPaid || process.env.PRINTFUL_AUTO_CONFIRM === "true";
       const endpoint = `https://api.printful.com/orders${autoConfirm ? "?confirm=true" : ""}`;
       const storeId = (process.env.PRINTFUL_STORE_ID || "").trim();
+      const opsPackingSlipEmail = sanitizeShortText(process.env.MERCH_OPS_EMAIL, 120) || "merch@meetready.app";
       const headers = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${printfulApiKey}`,
@@ -45963,7 +45983,7 @@ async function dispatchWhiteLabelMerchFulfillment(params) {
           },
           items: mappedPrintfulItems,
           packing_slip: {
-            email: "merch@meetready.app",
+            email: opsPackingSlipEmail,
             message: "MeetReady \u2014 Every split. Zero watches. White-label direct dispatch.",
             logo_url: "https://meetready.app/brand/meetready-lockup-light-2x.png",
             store_name: "MeetReady",
@@ -46644,7 +46664,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-27T17:30:30Z" ? "2026-12-27T17:30:30Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-28T02:02:53Z" ? "2026-12-28T02:02:53Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
