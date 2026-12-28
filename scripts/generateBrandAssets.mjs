@@ -42,6 +42,8 @@ const pngTargets = [
   { id: 'meetready-sticker-bib', outPath: path.join(outDir, 'meetready-sticker-bib-2x.png'), width: 900, height: 600, omitBackground: true },
   { id: 'meetready-sticker-stopwatch', outPath: path.join(outDir, 'meetready-sticker-stopwatch-2x.png'), width: 760, height: 880, omitBackground: true },
   { id: 'meetready-sticker-xc-arrow', outPath: path.join(outDir, 'meetready-sticker-xc-arrow-2x.png'), width: 860, height: 500, omitBackground: true },
+  { id: 'meetready-sticker-track-oval', outPath: path.join(outDir, 'meetready-sticker-track-oval-2x.png'), width: 960, height: 560, omitBackground: true },
+  { id: 'meetready-sticker-xc-crest', outPath: path.join(outDir, 'meetready-sticker-xc-crest-2x.png'), width: 780, height: 780, omitBackground: true },
   { id: 'meetready-sticker-mark-diecut', outPath: path.join(outDir, 'meetready-sticker-mark-diecut-2x.png'), width: 600, height: 600, omitBackground: true },
   { id: 'meetready-1ink-stencil', outPath: path.join(outDir, 'meetready-1ink-stencil-2x.png'), width: 944, height: 248, omitBackground: true },
   { id: 'meetready-1ink-stencil-white', outPath: path.join(outDir, 'meetready-1ink-stencil-white-2x.png'), width: 944, height: 248, omitBackground: true },
@@ -66,6 +68,8 @@ const pngTargets = [
   { id: 'meetready-sticker-bib', outPath: path.join(kit4kDir, 'meetready-sticker-bib-4k.png'), width: 2700, height: 1800, omitBackground: true },
   { id: 'meetready-sticker-stopwatch', outPath: path.join(kit4kDir, 'meetready-sticker-stopwatch-4k.png'), width: 2280, height: 2640, omitBackground: true },
   { id: 'meetready-sticker-xc-arrow', outPath: path.join(kit4kDir, 'meetready-sticker-xc-arrow-4k.png'), width: 2580, height: 1500, omitBackground: true },
+  { id: 'meetready-sticker-track-oval', outPath: path.join(kit4kDir, 'meetready-sticker-track-oval-4k.png'), width: 2880, height: 1680, omitBackground: true },
+  { id: 'meetready-sticker-xc-crest', outPath: path.join(kit4kDir, 'meetready-sticker-xc-crest-4k.png'), width: 2340, height: 2340, omitBackground: true },
   { id: 'meetready-sticker-mark-diecut', outPath: path.join(kit4kDir, 'meetready-sticker-mark-diecut-4k.png'), width: 1800, height: 1800, omitBackground: true },
 ];
 

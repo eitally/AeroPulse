@@ -475,6 +475,8 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
         'meetready-sticker-bib',
         'meetready-sticker-stopwatch',
         'meetready-sticker-xc-arrow',
+        'meetready-sticker-track-oval',
+        'meetready-sticker-xc-crest',
         'meetready-sticker-mark-diecut',
         'meetready-sticker-diecut',
         'meetready-merch-tee-back',
@@ -507,7 +509,7 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
     });
 
     it('updates stale pine surface swatch & copy while keeping exact copier badge labels', () => {
-      expect(BRAND_ASSET_CATALOG).toHaveLength(26);
+      expect(BRAND_ASSET_CATALOG).toHaveLength(28);
       const nightPhoto = BRAND_SURFACES.find((s) => s.id === 'photo-night');
       expect(nightPhoto?.swatchHex).toBe('#121413');
 

@@ -24,9 +24,14 @@ import {
   TEE_FOOTER_OUTLINE_PATH,
   TEE_HEADLINE_OUTLINE_PATH,
   TEE_SUBHEAD_OUTLINE_PATH,
+  TRACK_OVAL_MEET_OUTLINE_PATH,
+  TRACK_OVAL_READY_OUTLINE_PATH,
   XC_ARROW_BADGE_OUTLINE_PATH,
   XC_ARROW_TAGLINE_OUTLINE_PATH,
   XC_ARROW_WORDMARK_OUTLINE_PATH,
+  XC_CREST_FOOTER_XC_OUTLINE_PATH,
+  XC_CREST_MEET_OUTLINE_PATH,
+  XC_CREST_READY_OUTLINE_PATH,
 } from './brandPrintOutlines.ts';
 import { generateQrCodeSvgMarkup, generateQrMatrix } from './qrCodeSvg.ts';
 
@@ -325,6 +330,71 @@ export function buildXcTrailheadArrowStickerSvg(): string {
   ].join('');
 }
 
+export function buildTrackOvalStickerSvg(): string {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" fill="none">`,
+    `<rect x="15" y="15" width="450" height="250" rx="125" fill="#F6F3EC" stroke="#121413" stroke-width="2"/>`,
+    `<rect x="21" y="21" width="438" height="238" rx="119" fill="#B83A24" stroke="#F6F3EC" stroke-width="1.5"/>`,
+    `<rect x="30" y="30" width="420" height="220" rx="110" stroke="#F6F3EC" stroke-opacity="0.92" stroke-width="1.35" fill="none"/>`,
+    `<rect x="39" y="39" width="402" height="202" rx="101" stroke="#F6F3EC" stroke-opacity="0.92" stroke-width="1.35" fill="none"/>`,
+    `<rect x="48" y="48" width="384" height="184" rx="92" stroke="#F6F3EC" stroke-opacity="0.92" stroke-width="1.35" fill="none"/>`,
+    `<rect x="57" y="57" width="366" height="166" rx="83" stroke="#F6F3EC" stroke-opacity="0.92" stroke-width="1.35" fill="none"/>`,
+    `<rect x="66" y="66" width="348" height="148" rx="74" stroke="#F6F3EC" stroke-opacity="0.92" stroke-width="1.35" fill="none"/>`,
+    `<rect x="75" y="75" width="330" height="130" rx="65" fill="#1E4D36" stroke="#F6F3EC" stroke-width="1.8"/>`,
+    `<rect x="336" y="205" width="8" height="54" fill="#F6F3EC"/>`,
+    `<rect x="336" y="205" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="209.5" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="336" y="214" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="218.5" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="336" y="223" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="227.5" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="336" y="232" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="236.5" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="336" y="241" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="245.5" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="336" y="250" width="4" height="4.5" fill="#121413"/>`,
+    `<rect x="340" y="254.5" width="4" height="4.5" fill="#121413"/>`,
+    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(142 140) scale(0.60) translate(-64 -64)'),
+    `<path d="${TRACK_OVAL_MEET_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `<path d="${TRACK_OVAL_READY_OUTLINE_PATH}" fill="#D8FF2A" fill-rule="nonzero"/>`,
+    `</svg>`,
+  ].join('');
+}
+
+export function buildXcTrailCrestStickerSvg(): string {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 390" fill="none">`,
+    `<defs><clipPath id="xcCrestClip"><path d="M 195 26 L 342 86 L 342 232 C 342 296 274 342 195 366 C 116 342 48 296 48 232 L 48 86 Z"/></clipPath></defs>`,
+    `<path d="M 195 16 L 351 79 L 351 232 C 351 302 279 351 195 376 C 111 351 39 302 39 232 L 39 79 Z" fill="#F6F3EC" stroke="#121413" stroke-width="2.2"/>`,
+    `<path d="M 195 26 L 342 86 L 342 232 C 342 296 274 342 195 366 C 116 342 48 296 48 232 L 48 86 Z" fill="#121C17"/>`,
+    `<g clip-path="url(#xcCrestClip)">`,
+    `<path d="M 38 228 L 78 192 L 106 206 L 148 176 L 194 202 L 242 168 L 284 198 L 320 182 L 356 218 L 356 380 L 38 380 Z" fill="#223D30"/>`,
+    `<path d="M 38 248 Q 92 214 148 236 Q 214 208 274 234 Q 320 218 356 244 L 356 380 L 38 380 Z" fill="#1E4D36"/>`,
+    `<path d="M 72 194 Q 75.4944 202.32 77.9904 205.44 L 74.9952 206.48 Q 78.9888 212.72 80.9856 215.84 L 76.992 217.4 Q 81.4848 224.16 83.4816 227.28 L 78.4896 228.32 Q 83.4816 234.56 84.9792 237.16 Q 78.24 239.76 73.56 237.68 L 73.56 246 L 70.44 246 L 70.44 237.68 Q 65.0112 239.24 59.519999999999996 236.12 Q 61.5168 233 65.76 227.8 L 61.0176 226.24 Q 63.0144 222.07999999999998 67.2576 216.88 L 63.5136 214.8 Q 65.76 210.64 69.2544 205.96 L 66.5088 204.4 Q 69.0048 200.24 72 194 Z" fill="#112B1E"/>`,
+    `<path d="M 96 182 Q 100.1664 191.92000000000002 103.1424 195.64 L 99.5712 196.88 Q 104.3328 204.32 106.7136 208.04 L 101.952 209.9 Q 107.3088 217.96 109.6896 221.68 L 103.7376 222.92 Q 109.6896 230.36 111.4752 233.46 Q 103.44 236.56 97.86 234.08 L 97.86 244 L 94.14 244 L 94.14 234.08 Q 87.6672 235.94 81.12 232.22 Q 83.5008 228.5 88.56 222.3 L 82.9056 220.44 Q 85.2864 215.48 90.3456 209.28 L 85.8816 206.8 Q 88.56 201.84 92.7264 196.26 L 89.4528 194.4 Q 92.4288 189.44 96 182 Z" fill="#0E2419"/>`,
+    `<path d="M 120 205 Q 122.9568 212.04 125.0688 214.68 L 122.5344 215.56 Q 125.9136 220.84 127.6032 223.48 L 124.224 224.8 Q 128.0256 230.52 129.7152 233.16 L 125.49119999999999 234.04 Q 129.7152 239.32 130.98239999999998 241.52 Q 125.28 243.72 121.32 241.96 L 121.32 249 L 118.68 249 L 118.68 241.96 Q 114.0864 243.28 109.44 240.64 Q 111.1296 238 114.72 233.6 L 110.7072 232.28 Q 112.3968 228.76 115.9872 224.36 L 112.8192 222.6 Q 114.72 219.07999999999998 117.6768 215.12 L 115.3536 213.8 Q 117.4656 210.28 120 205 Z" fill="#133122"/>`,
+    `<path d="M 272 194 Q 275.2256 201.68 277.5296 204.56 L 274.7648 205.51999999999998 Q 278.4512 211.28 280.2944 214.16 L 276.608 215.6 Q 280.7552 221.84 282.5984 224.72 L 277.9904 225.68 Q 282.5984 231.44 283.9808 233.84 Q 277.76 236.24 273.44 234.32 L 273.44 242 L 270.56 242 L 270.56 234.32 Q 265.5488 235.76 260.48 232.88 Q 262.3232 230 266.24 225.2 L 261.8624 223.76 Q 263.7056 219.92 267.6224 215.12 L 264.1664 213.2 Q 266.24 209.36 269.4656 205.04 L 266.9312 203.6 Q 269.2352 199.76 272 194 Z" fill="#133122"/>`,
+    `<path d="M 296 180 Q 300.4352 190.56 303.6032 194.51999999999998 L 299.8016 195.84 Q 304.8704 203.76 307.4048 207.72 L 302.336 209.7 Q 308.0384 218.28 310.57280000000003 222.24 L 304.2368 223.56 Q 310.57280000000003 231.48 312.4736 234.78 Q 303.92 238.08 297.98 235.44 L 297.98 246 L 294.02 246 L 294.02 235.44 Q 287.1296 237.42 280.16 233.46 Q 282.6944 229.5 288.08 222.9 L 282.0608 220.92 Q 284.5952 215.64 289.9808 209.04 L 285.2288 206.4 Q 288.08 201.12 292.5152 195.18 L 289.0304 193.2 Q 292.1984 187.92000000000002 296 180 Z" fill="#0E2419"/>`,
+    `<path d="M 322 200 Q 325.36 208 327.76 211 L 324.88 212 Q 328.72 218 330.64 221 L 326.8 222.5 Q 331.12 229 333.04 232 L 328.24 233 Q 333.04 239 334.48 241.5 Q 328 244 323.5 242 L 323.5 250 L 320.5 250 L 320.5 242 Q 315.28 243.5 310 240.5 Q 311.92 237.5 316 232.5 L 311.44 231 Q 313.36 227 317.44 222 L 313.84 220 Q 316 216 319.36 211.5 L 316.72 210 Q 319.12 206 322 200 Z" fill="#112B1E"/>`,
+    `<path d="M 38 282 Q 112 240 202 270 Q 282 246 356 276 L 356 380 L 38 380 Z" fill="#153526"/>`,
+    `<path d="M 164 318 C 176 292 222 280 202 258 C 188 244 206 234 218 222 L 222 222 C 214 235 198 244 214 258 C 242 280 198 295 196 318 Z" fill="#D8FF2A" fill-opacity="0.92"/>`,
+    `<line x1="220" y1="222" x2="220" y2="202" stroke="#F6F3EC" stroke-width="1.8"/>`,
+    `<polygon points="220,202 234,207.5 220,213" fill="#D8FF2A"/>`,
+    `<path d="M 56 236 Q 59.8976 245.28 62.6816 248.76 L 59.3408 249.92000000000002 Q 63.7952 256.88 66.0224 260.36 L 61.568 262.1 Q 66.5792 269.64 68.8064 273.12 L 63.2384 274.28 Q 68.8064 281.24 70.4768 284.14 Q 62.96 287.04 57.74 284.72 L 57.74 294 L 54.26 294 L 54.26 284.72 Q 48.2048 286.46 42.08 282.98 Q 44.3072 279.5 49.04 273.7 L 43.7504 271.96 Q 45.9776 267.32 50.7104 261.52 L 46.5344 259.2 Q 49.04 254.56 52.9376 249.34 L 49.8752 247.6 Q 52.6592 242.96 56 236 Z" fill="#0D1C15"/>`,
+    `<path d="M 334 236 Q 338.032 245.6 340.912 249.2 L 337.456 250.4 Q 342.064 257.6 344.368 261.2 L 339.76 263 Q 344.944 270.8 347.248 274.4 L 341.488 275.6 Q 347.248 282.8 348.976 285.8 Q 341.2 288.8 335.8 286.4 L 335.8 296 L 332.2 296 L 332.2 286.4 Q 325.936 288.2 319.6 284.6 Q 321.904 281 326.8 275 L 321.328 273.2 Q 323.632 268.4 328.528 262.4 L 324.208 260 Q 326.8 255.2 330.832 249.8 L 327.664 248 Q 330.544 243.2 334 236 Z" fill="#0D1C15"/>`,
+    `<rect x="40" y="302" width="310" height="72" fill="#121413"/>`,
+    `</g>`,
+    `<path d="M 195 34 L 334 91 L 334 231 C 334 290 270 334 195 357 C 120 334 56 290 56 231 L 56 91 Z" stroke="#D8FF2A" stroke-opacity="0.50" stroke-width="1.6" fill="none"/>`,
+    buildBreakLaneMSymbolInnerSvg('#F6F3EC', '#D8FF2A', 'translate(195 86) scale(0.64) translate(-64 -64)'),
+    `<path d="${XC_CREST_MEET_OUTLINE_PATH}" fill="#F6F3EC" fill-rule="nonzero"/>`,
+    `<path d="${XC_CREST_READY_OUTLINE_PATH}" fill="#D8FF2A" fill-rule="nonzero"/>`,
+    `<line x1="126" y1="324" x2="164" y2="324" stroke="#D8FF2A" stroke-opacity="0.55" stroke-width="1.6"/>`,
+    `<path d="${XC_CREST_FOOTER_XC_OUTLINE_PATH}" fill="#D8FF2A" fill-rule="nonzero"/>`,
+    `<line x1="226" y1="324" x2="264" y2="324" stroke="#D8FF2A" stroke-opacity="0.55" stroke-width="1.6"/>`,
+    `</svg>`,
+  ].join('');
+}
+
 export function buildMerchTeeBackSvg(): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" fill="none">`,
@@ -427,7 +497,7 @@ export function buildAdOgBannerSvg(): string {
 }
 
 // =============================================================================
-// Canonical 26-Asset Print, Apparel, Social & Digital Catalog
+// Canonical 28-Asset Print, Apparel, Social & Digital Catalog
 // =============================================================================
 export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
   {
@@ -616,6 +686,44 @@ export const BRAND_ASSET_CATALOG: BrandAssetDefinition[] = [
     recommendedFor: 'Cross-country course stakes, team tent coolers, spikes bags, travel trunks',
     minPhysicalSpec: '4.3" × 2.5" weatherproof matte vinyl · flat solid inks · 0 font dependency',
     svgMarkup: buildXcTrailheadArrowStickerSvg(),
+  },
+  {
+    id: 'meetready-sticker-track-oval',
+    title: '6-Lane Track Oval Sticker (4.8" × 2.8")',
+    subtitle: 'Mondo Clay 6-lane oval with CCW Start/Finish line & two-tone MeetReady lockup',
+    category: 'LOCKUPS',
+    width: 480,
+    height: 280,
+    viewBox: '0 0 480 280',
+    svgPath: '/brand/meetready-sticker-track-oval.svg',
+    staticPngPath: '/brand/meetready-sticker-track-oval-2x.png',
+    pngSizes: [
+      { key: '1x', label: '1x (480×280)', width: 480, height: 280 },
+      { key: '2x', label: '2x (960×560)', width: 960, height: 560 },
+      { key: '4x', label: '4x Print (2880×1680)', width: 2880, height: 1680 },
+    ],
+    recommendedFor: 'Coach clipboards, water bottles, equipment carts, car bumpers, laptop lids',
+    minPhysicalSpec: '4.8" × 2.8" matte UV die-cut vinyl · flat solid inks · 0 font dependency',
+    svgMarkup: buildTrackOvalStickerSvg(),
+  },
+  {
+    id: 'meetready-sticker-xc-crest',
+    title: 'XC Trail Crest Sticker (3.25" × 3.25")',
+    subtitle: 'Shield crest with mountain pines, winding Volt trail, two-tone MeetReady & XC footer',
+    category: 'LOCKUPS',
+    width: 390,
+    height: 390,
+    viewBox: '0 0 390 390',
+    svgPath: '/brand/meetready-sticker-xc-crest.svg',
+    staticPngPath: '/brand/meetready-sticker-xc-crest-2x.png',
+    pngSizes: [
+      { key: '1x', label: '1x (390×390)', width: 390, height: 390 },
+      { key: '2x', label: '2x (780×780)', width: 780, height: 780 },
+      { key: '4x', label: '4x Print (2340×2340)', width: 2340, height: 2340 },
+    ],
+    recommendedFor: 'Cross-country water bottles, backpacks, team tents, spike bags, jackets',
+    minPhysicalSpec: '3.25" × 3.25" weatherproof die-cut vinyl · flat solid inks · 0 font dependency',
+    svgMarkup: buildXcTrailCrestStickerSvg(),
   },
   {
     id: 'meetready-1ink-stencil',
@@ -1048,6 +1156,8 @@ const SELF_FRAMED_IDS = new Set([
   'meetready-sticker-bib',
   'meetready-sticker-stopwatch',
   'meetready-sticker-xc-arrow',
+  'meetready-sticker-track-oval',
+  'meetready-sticker-xc-crest',
   'meetready-sticker-mark-diecut',
   'meetready-icon-tile-dark',
   'meetready-icon-tile-light',
@@ -1456,7 +1566,7 @@ export const BRAND_KIT_README_MD = `# MeetReady Official Brand Kit & Permissions
   - Starter Volt \`#D8FF2A\` (Dark Right Peak & Primary CTAs): PMS 809 C fluorescent plastisol over flash-cured white underbase · Madeira #1902.
   - Track Asphalt \`#121413\`: PMS Black 6 C · Madeira #1800.
   - Stadium Chalk \`#F6F3EC\`: Warm Off-White · Madeira #1801.
-- **Included Vectors (\`/svg/\`):** Primary & Stacked Dark/Light Velocity Chevron M lockups (outlined <path> zero <text>), True Compound-Path 1-Ink Stencils, Velocity Chevron M Emblems, Circular Varsity Crest Sticker, Tyvek Meet Bib #1 + QR Sticker, Chrono Stopwatch Seal Sticker, XC Trailhead Course Arrow Sticker, 2.5" 4-Lane Compact Mark Sticker, 2-Ink Tee Back (BUILT FOR MEET DAY. / RUN. JUMP. THROW. MEET READY.), 10ft × 3ft QR Trackside Banner, Full-Bleed App Icons, and 1200×630 OpenGraph Card.
+- **Included Vectors (\`/svg/\`):** Primary & Stacked Dark/Light Velocity Chevron M lockups (outlined <path> zero <text>), True Compound-Path 1-Ink Stencils, Velocity Chevron M Emblems, Circular Varsity Crest Sticker, Tyvek Meet Bib #1 + QR Sticker, Chrono Stopwatch Seal Sticker, XC Trailhead Course Arrow Sticker, 6-Lane Track Oval Sticker, XC Trail Crest Sticker, 2.5" 4-Lane Compact Mark Sticker, 2-Ink Tee Back (BUILT FOR MEET DAY. / RUN. JUMP. THROW. MEET READY.), 10ft × 3ft QR Trackside Banner, Full-Bleed App Icons, and 1200×630 OpenGraph Card.
 - **Usage & Print Policy:**
   - **Permitted:** Unmodified editorial coverage, podcasts, race meet heat sheets & programs, API partner directories, and active team tent banners, warm-ups, & roster posters using \`Team × MeetReady\` co-branding (following NFHS/NCAA competition uniform area limits <= 2.25 sq in on race singlets without implied institutional sponsorship).
   - **Prohibited:** Commercial merchandise resale, altering mark/wordmark proportions, using retired legacy brand names in public copy, adding gradients to embroidery files, or recoding Z1–Z6 / Banister CTL-ATL-TSB physiology colors.

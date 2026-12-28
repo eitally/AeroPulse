@@ -123,6 +123,59 @@ function layoutHorizontalText(font, text, { fontSize, letterSpacing = 0, x = 0, 
   return { d, bbox: finalBb };
 }
 
+function layoutSplitHorizontalText(
+  font,
+  prefix,
+  suffix,
+  { fontSize, letterSpacing = 0, x = 0, y = 0, align = 'left', verticalCenterY = null }
+) {
+  const scale = fontSize / font.unitsPerEm;
+  const fullText = prefix + suffix;
+  const glyphs = textToGlyphs(font, fullText);
+  const splitIdx = Array.from(prefix).length;
+
+  const combined = new opentype.Path();
+  const prefixPath = new opentype.Path();
+  const suffixPath = new opentype.Path();
+
+  let cursorX = 0;
+  for (let i = 0; i < glyphs.length; i += 1) {
+    const glyph = glyphs[i];
+    if (i > 0) {
+      cursorX += font.getKerningValue(glyphs[i - 1], glyph) * scale + letterSpacing;
+    }
+    const glyphPath = glyph.getPath(cursorX, 0, fontSize);
+    const target = i < splitIdx ? prefixPath : suffixPath;
+    for (const cmd of glyphPath.commands) {
+      combined.commands.push(cmd);
+      target.commands.push(cmd);
+    }
+    cursorX += glyph.advanceWidth * scale;
+  }
+
+  const bb = combined.getBoundingBox();
+  const dx =
+    align === 'center'
+      ? x - (bb.x1 + bb.x2) / 2
+      : align === 'right'
+        ? x - bb.x2
+        : x - bb.x1;
+  const dy =
+    verticalCenterY !== null
+      ? verticalCenterY - (bb.y1 + bb.y2) / 2
+      : y;
+
+  const prefixD = commandsToSvgPath(prefixPath.commands, dx, dy, 0);
+  const suffixD = commandsToSvgPath(suffixPath.commands, dx, dy, 0);
+  const finalBb = {
+    x1: Number((bb.x1 + dx).toFixed(1)),
+    y1: Number((bb.y1 + dy).toFixed(1)),
+    x2: Number((bb.x2 + dx).toFixed(1)),
+    y2: Number((bb.y2 + dy).toFixed(1)),
+  };
+  return { prefixD, suffixD, bbox: finalBb };
+}
+
 function layoutCircularArcText(
   font,
   text,
@@ -342,6 +395,31 @@ async function main() {
     align: 'center',
   });
 
+  // 9. meetready-sticker-track-oval (480x280) — two-tone MeetReady
+  const trackOvalWordmark = layoutSplitHorizontalText(archivo800, 'Meet', 'Ready', {
+    fontSize: 33.5,
+    letterSpacing: -0.7,
+    x: 184,
+    y: 150,
+    align: 'left',
+  });
+
+  // 10. meetready-sticker-xc-crest (390x390) — two-tone MeetReady + XC footer
+  const xcCrestWordmark = layoutSplitHorizontalText(archivo800, 'Meet', 'Ready', {
+    fontSize: 43,
+    letterSpacing: -0.9,
+    x: 195,
+    y: 152,
+    align: 'center',
+  });
+  const xcCrestFooterXc = layoutHorizontalText(archivo800, 'XC', {
+    fontSize: 25,
+    letterSpacing: 3.2,
+    x: 195,
+    y: 332,
+    align: 'center',
+  });
+
   console.log('[Outline Gen] crestTop span deg:', crestTop.spanDegrees);
   console.log('[Outline Gen] crestBottom span deg:', crestBottom.spanDegrees);
   console.log('[Outline Gen] crestDomain bbox:', crestDomain.bbox);
@@ -362,6 +440,9 @@ async function main() {
   console.log('[Outline Gen] xcArrowWordmark bbox:', xcArrowWordmark.bbox);
   console.log('[Outline Gen] xcArrowTagline bbox:', xcArrowTagline.bbox);
   console.log('[Outline Gen] compactMarkUrl bbox:', compactMarkUrl.bbox);
+  console.log('[Outline Gen] trackOvalWordmark bbox:', trackOvalWordmark.bbox);
+  console.log('[Outline Gen] xcCrestWordmark bbox:', xcCrestWordmark.bbox);
+  console.log('[Outline Gen] xcCrestFooterXc bbox:', xcCrestFooterXc.bbox);
 
   const output = `/**
  * Auto-generated outlined SVG vector paths for MeetReady print, sticker, banner, and merch assets.
@@ -428,6 +509,21 @@ export const XC_ARROW_TAGLINE_OUTLINE_PATH =
 
 export const COMPACT_MARK_URL_OUTLINE_PATH =
   ${JSON.stringify(compactMarkUrl.d)};
+
+export const TRACK_OVAL_MEET_OUTLINE_PATH =
+  ${JSON.stringify(trackOvalWordmark.prefixD)};
+
+export const TRACK_OVAL_READY_OUTLINE_PATH =
+  ${JSON.stringify(trackOvalWordmark.suffixD)};
+
+export const XC_CREST_MEET_OUTLINE_PATH =
+  ${JSON.stringify(xcCrestWordmark.prefixD)};
+
+export const XC_CREST_READY_OUTLINE_PATH =
+  ${JSON.stringify(xcCrestWordmark.suffixD)};
+
+export const XC_CREST_FOOTER_XC_OUTLINE_PATH =
+  ${JSON.stringify(xcCrestFooterXc.d)};
 `;
 
   const outPath = path.resolve(process.cwd(), 'src', 'utils', 'brandPrintOutlines.ts');
