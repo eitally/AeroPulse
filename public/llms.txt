@@ -1,0 +1,50 @@
+# MeetReady
+
+> Every mark. Every mile. Meet ready. MeetReady is a watchless Track & Field and Cross Country team platform built for high school, club, and collegiate programs—uniting offline 0.01s multi-runner splits, digital field event sheets, auto-scaled pace pods, Hy-Tek / Athletic.net / FinishLynx sync, and district-ready U18 SafeSport, COPPA, and FERPA compliance with zero ads.
+
+## Primary Audience
+
+- **High School & Club Track & Field / Cross Country Teams:** Coaches and assistant staffs managing sprints, hurdles, mid-distance, distance, jumps, pole vault, throws, and multi-events without requiring student GPS watches or Strava accounts.
+- **Athletic Directors & School Districts:** District procurement, IT privacy, and athletic trainer teams requiring annual Purchase Orders, W-9, CA SDPC NDPA v2 readiness, FERPA controls, and SafeSport MAAPP oversight.
+- **Student-Athletes & Families:** Free ($0 forever) ad-free workspace for daily pod splits, official PR ledgers, meet RSVPs, bus schedules, bleacher fan stopwatches, and Guardian-CC'd coach messaging.
+
+## Core Capabilities
+
+- **Offline 0.01s Multi-Runner Stopwatch:** Turn any phone into a trackside split timer that works offline on spotty stadium Wi-Fi with one-handed ergonomics and audible lap feedback.
+- **Digital Field Event Sheets:** Live logging for jumps, throws, and pole vault to replace paper clipboards.
+- **Visual Workout Planner & Auto-Scaled Pace Pods:** Write a workout once and auto-scale target splits across Varsity, JV, and Frosh ability pods, plus 4-up printable trackside clipboards.
+- **Meet & Results Sync:** Import heat sheets, export entries, and pull verified official marks via Hy-Tek, Athletic.net, and FinishLynx workflows.
+- **Team Operations & Family Hub:** 1-tap practice roll call, meet RSVPs, bus departure calls, `.ics` team calendars, and Parent/Guardian-CC'd announcements and event-group channels.
+- **Athletic Trainer Injury & Return-to-Play Hub:** Role-isolated injury tracking tied directly to meet lineups.
+
+## Pricing
+
+- **Individual Athletes & Parents:** $0 forever (zero ads, no GPS watch required).
+- **Founding Season Pilot (Teams):** $0 first season.
+- **High School / Club Institutional PO:** $250/yr flat per program (unlimited athletes).
+- **Collegiate / NCAA Program PO:** $1,200/yr flat (combined Men's and Women's rosters).
+- **School District Multi-School PO:** $2,000/yr flat covering every school in the district.
+
+## Privacy, Youth Safeguarding & Procurement
+
+- Zero third-party advertising trackers or retargeting pixels on student, team, or invite routes.
+- COPPA <13 hard signup block with conservative birth-year verification and immutable minor DOB locks.
+- SafeSport MAAPP mandatory Parent/Guardian CC enforcement on coach-to-minor messaging.
+- FERPA directory and photo-release opt-out controls plus U18 body-weight shielding.
+- CA SDPC NDPA v2 readiness, IRS W-9, and Net-30 institutional Purchase Orders via `procurement@meetready.app`.
+
+## Key Pages & Docs
+
+- [MeetReady Home](https://meetready.app/)
+- [Schools & Athletic Directors Overview](https://meetready.app/for-athletic-directors)
+- [District Procurement & Compliance Packet (FERPA / CA SDPC NDPA)](https://meetready.app/procurement)
+- [Coach & Athlete Documentation](https://meetready.app/docs/)
+- [Coach Playbook & Trackside Timing Guide](https://meetready.app/docs/coach.html)
+- [Privacy Policy & Youth Data Protection](https://meetready.app/privacy)
+- [Terms of Service](https://meetready.app/terms)
+- [Subprocessors](https://meetready.app/subprocessors)
+
+## Contact
+
+- General Support: support@meetready.app
+- District Procurement & NDPA: procurement@meetready.app

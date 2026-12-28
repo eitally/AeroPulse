@@ -1082,10 +1082,15 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       ))}
                     </div>
 
-                    <div className="rounded-md bg-[#121413] text-[#F6F3EC] px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-2xs">
+                    <a
+                      href="/for-athletic-directors"
+                      className="min-h-[44px] rounded-md bg-[#121413] hover:bg-[#1E2220] text-[#F6F3EC] px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-2xs transition-colors"
+                    >
                       <span className="font-bold text-[#D8FF2A]">PROCUREMENT READY</span>
-                      <span className="text-[#D4CFC5]">W-9 · NDPA v2 · FLAT SCHOOL PO</span>
-                    </div>
+                      <span className="text-[#D4CFC5] underline underline-offset-2">
+                        Schools &amp; ADs Overview &rarr;
+                      </span>
+                    </a>
                   </>
                 )}
               </div>

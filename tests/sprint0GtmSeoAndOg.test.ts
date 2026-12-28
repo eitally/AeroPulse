@@ -198,8 +198,17 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
       }
     });
 
-    it('ships semantic index.html noscript crawler fallback and RFC 9116 security.txt', () => {
+    it('ships semantic index.html static crawler shell, noscript links, llms.txt, and RFC 9116 security.txt', () => {
       const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      expect(indexHtml).toContain("document.documentElement.classList.add('mr-js')");
+      expect(indexHtml).toContain('.mr-js #mr-static-shell');
+      expect(indexHtml).toContain('<div id="mr-static-shell"');
+      expect(indexHtml).toContain('Every mark. Every mile. Meet ready.');
+      expect(indexHtml).toContain('0.01s');
+      expect(indexHtml).toContain('$250/yr');
+      expect(indexHtml).not.toContain('JavaScript is required');
+      expect(indexHtml).not.toContain('Endurance Training');
+
       const noscriptMatch = indexHtml.match(/<noscript>([\s\S]*?)<\/noscript>/i);
       expect(noscriptMatch, 'index.html missing <noscript> fallback').not.toBeNull();
       const noscriptBody = noscriptMatch?.[1] ?? '';
@@ -208,10 +217,23 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
         '/for-athletic-directors',
         '/procurement',
         '/docs/',
+        '/docs/coach.html',
         '/privacy',
         '/terms',
       ]) {
         expect(noscriptBody).toContain(`href="${href}"`);
+      }
+
+      const llmsTxt = fs.readFileSync(path.join(ROOT, 'public', 'llms.txt'), 'utf8');
+      expect(llmsTxt).toContain('# MeetReady');
+      for (const token of [
+        '/for-athletic-directors',
+        '/procurement',
+        '/docs/coach.html',
+        '/privacy',
+        'procurement@meetready.app',
+      ]) {
+        expect(llmsTxt).toContain(token);
       }
 
       const securityTxt = fs.readFileSync(

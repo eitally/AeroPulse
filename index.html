@@ -3,6 +3,9 @@
   <head>
     <script>
       (function () {
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.classList.add('mr-js');
+        }
         // Self-migrate any stale PWA / cached Service Worker tab off legacy aeropulse-eta.vercel.app
         if (typeof window !== 'undefined' && window.location.hostname === 'aeropulse-eta.vercel.app') {
           var targetUrl =
@@ -81,12 +84,12 @@
     <title>MeetReady — Track &amp; Field &amp; Cross Country</title>
     <meta
       name="description"
-      content="Every mark. Every mile. Meet ready. Track, Field &amp; Cross Country team platform uniting watchless 0.01s splits, field event sheets, auto-scaled pace pods, and U18 SafeSport &amp; FERPA guardrails."
+      content="Every mark. Every mile. Meet ready. High school &amp; club Track &amp; Field and Cross Country platform—offline 0.01s splits, field event sheets, auto-scaled pace pods, no athlete GPS watches required. $0 founding season, $0 forever for athletes, SafeSport &amp; FERPA ready."
     />
     <meta property="og:title" content="MeetReady — Track &amp; Field &amp; Cross Country" />
     <meta
       property="og:description"
-      content="Every event. Every mark. Capture offline splits, log jumps, throws and vaults on the field sheet, auto-scale distance pace pods, and protect U18 athletes with SafeSport &amp; FERPA guardrails."
+      content="Built for high school &amp; club Track &amp; XC. Offline 0.01s splits, digital field sheets, and auto-scaled pace pods—no athlete watches required. Free founding season, zero ads, SafeSport &amp; FERPA ready."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://meetready.app/" />
@@ -99,7 +102,7 @@
     <meta name="twitter:title" content="MeetReady — Track &amp; Field &amp; Cross Country" />
     <meta
       name="twitter:description"
-      content="Offline 0.01s splits, jumps/throws/vaults field sheets, auto-scaled pace pods, and built-in SafeSport &amp; FERPA guardrails."
+      content="High school &amp; club Track &amp; XC: offline 0.01s splits, field sheets, and auto-scaled pace pods—no watches required. Free founding season, SafeSport &amp; FERPA ready."
     />
     <meta name="twitter:image" content="https://meetready.app/brand/meetready-og-1200x630.png" />
     <script type="application/ld+json">
@@ -169,6 +172,7 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>.mr-js #mr-static-shell { display: none; }</style>
   </head>
   <body class="bg-[var(--ap-outer-bg)] text-[#121413] dark:text-[#F6F3EC] antialiased selection:bg-[#D8FF2A] selection:text-[#121413]">
     <!--
@@ -179,25 +183,56 @@
       FORM: Split Manifesto Hero & Ledger (Comp 1, Index 3, seed: 5561f13e).
       FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
     -->
-    <div id="root"></div>
+    <div id="root">
+      <div id="mr-static-shell" style="max-width:760px;margin:0 auto;padding:40px 24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#121413;background:#F6F3EC;">
+        <main>
+          <p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#B83A24;font-weight:700;margin:0 0 8px;">MeetReady &mdash; High School &amp; Club Track &amp; Field and Cross Country</p>
+          <h1 style="font-size:32px;line-height:1.15;margin:0 0 12px;">Every mark. Every mile. Meet ready.</h1>
+          <p style="margin:0 0 24px;">Run the meet, coach the athlete, skip the spreadsheets. Offline 0.01s stopwatch splits, digital field event sheets, and auto-scaled pace pods&mdash;no athlete GPS watch or student Strava account required.</p>
+
+          <section aria-labelledby="mr-infield-heading" style="margin:0 0 24px;">
+            <h2 id="mr-infield-heading" style="font-size:20px;line-height:1.25;margin:0 0 10px;">Built for Trackside &amp; Infield Reliability</h2>
+            <ul style="padding-left:20px;margin:0;">
+              <li><strong>Offline 0.01s multi-runner stopwatch splits</strong> built for spotty stadium Wi-Fi and one-handed infield timing.</li>
+              <li><strong>Digital field event sheets</strong> for jumps, throws, and pole vault to replace soggy paper clipboards.</li>
+              <li><strong>Auto-scaled Varsity, JV &amp; Frosh pace pods</strong> and printable 4-up clipboards generated from a single workout shorthand.</li>
+              <li><strong>Hy-Tek, Athletic.net &amp; FinishLynx sync</strong> to import heat sheets, export entries, and pull verified official marks.</li>
+              <li><strong>Parent/Guardian-CC&rsquo;d team messaging</strong> with meet RSVPs, bus schedules, and auto-syncing team calendars.</li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="mr-pricing-heading" style="margin:0 0 24px;">
+            <h2 id="mr-pricing-heading" style="font-size:20px;line-height:1.25;margin:0 0 10px;">Transparent, Zero-Ad Pricing</h2>
+            <ul style="padding-left:20px;margin:0;">
+              <li><strong>$0 forever</strong> for individual student-athletes and parents &mdash; zero ads, ever.</li>
+              <li><strong>$0 Founding Season Pilot</strong> for coaching programs.</li>
+              <li><strong>$250/yr flat</strong> High School &amp; Club Purchase Order (unlimited athletes), <strong>$1,200/yr</strong> Collegiate / NCAA PO, and <strong>$2,000/yr</strong> District Multi-School PO.</li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="mr-compliance-heading" style="margin:0 0 20px;">
+            <h2 id="mr-compliance-heading" style="font-size:20px;line-height:1.25;margin:0 0 10px;">District-Ready Safeguarding &amp; Compliance</h2>
+            <p style="margin:0;">Engineered for public school procurement with U18 SafeSport MAAPP mandatory Parent/Guardian CC on minor messaging, a COPPA &lt;13 hard block, FERPA directory and photo-release opt-out controls, U18 weight shielding, and CA SDPC NDPA v2 readiness. District procurement: <a href="mailto:procurement@meetready.app" style="color:#B83A24;">procurement@meetready.app</a>.</p>
+          </section>
+        </main>
+      </div>
+    </div>
     <noscript>
-      <main style="max-width:760px;margin:0 auto;padding:40px 24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#121413;background:#F6F3EC;">
-        <p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#B83A24;font-weight:700;margin:0 0 8px;">MeetReady &mdash; Track &amp; Field, Cross Country &amp; Endurance Training</p>
-        <h1 style="font-size:32px;line-height:1.15;margin:0 0 12px;">Every mark. Every mile. Meet ready.</h1>
-        <p style="margin:0 0 16px;">MeetReady is an athletic training and team operations platform for high school, collegiate, and independent Track &amp; Field, Cross Country, and endurance athletes. Features include offline 0.01s stopwatch splits, field event sheets, adaptive pace and workload planning, and U18 SafeSport, COPPA, and FERPA safeguarding controls.</p>
-        <p style="margin:0 0 20px;">JavaScript is required to launch the interactive web application. Static documentation, school procurement, and privacy compliance pages remain accessible directly:</p>
+      <footer style="max-width:760px;margin:0 auto;padding:0 24px 40px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#121413;background:#F6F3EC;">
         <nav aria-label="MeetReady static resources">
-          <ul style="padding-left:20px;margin:0 0 24px;">
+          <p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#B83A24;font-weight:700;margin:0 0 8px;">MeetReady Resources</p>
+          <ul style="padding-left:20px;margin:0 0 16px;">
             <li><a href="/for-athletic-directors" style="color:#B83A24;">Schools &amp; Athletic Directors Overview</a></li>
             <li><a href="/procurement" style="color:#B83A24;">School District Procurement &amp; Compliance Packet (FERPA / CA SDPC NDPA)</a></li>
             <li><a href="/docs/" style="color:#B83A24;">Coach &amp; Athlete Documentation</a></li>
+            <li><a href="/docs/coach.html" style="color:#B83A24;">Coach Playbook &amp; Trackside Timing Guide</a></li>
             <li><a href="/privacy" style="color:#B83A24;">Privacy Policy &amp; Youth Data Protection</a></li>
             <li><a href="/terms" style="color:#B83A24;">Terms of Service</a></li>
             <li><a href="/subprocessors" style="color:#B83A24;">Subprocessors</a></li>
           </ul>
         </nav>
         <p style="font-size:14px;margin:0;">Support: <a href="mailto:support@meetready.app" style="color:#B83A24;">support@meetready.app</a> &middot; District Procurement: <a href="mailto:procurement@meetready.app" style="color:#B83A24;">procurement@meetready.app</a></p>
-      </main>
+      </footer>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
