@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MeetReady — Winged M Wordmark &amp; Color Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --chalk: #F6F3EC;
+      --paper: #FFFFFF;
+      --stone: #EDE9DF;
+      --border: #D8D2C5;
+      --ink: #121413;
+      --muted: #57544D;
+      --clay: #B83A24;
+      --pine: #1E4D36;
+      --volt: #D8FF2A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--chalk);
+      color: var(--ink);
+      line-height: 1.45;
+      padding: 28px 24px 64px;
+    }
+    .wrap { max-width: 1480px; margin: 0 auto; }
+    header.page-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+    }
+    h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; }
+    .lead { color: var(--muted); margin-top: 6px; font-size: 0.96rem; max-width: 68ch; }
+    .global-bar {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .g-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    .g-preset-btn, .preset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--chalk);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out;
+      min-height: 34px;
+    }
+    .g-preset-btn:hover, .preset-btn:hover { background: var(--stone); border-color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: var(--chalk); border-color: var(--ink); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .brand-ref {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chip-hex { display: inline-flex; align-items: center; gap: 5px; }
+    .chip-hex i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(18,20,19,0.22); display: inline-block; }
+
+    .section-block { margin-top: 34px; }
+    .section-head { margin-bottom: 14px; }
+    .section-head h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .section-head p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .pair-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 1020px) { .pair-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--paper);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+    .card-head > div:first-child { flex: 1; min-width: 0; }
+    @media (max-width: 520px) { .card-head { flex-wrap: wrap; } }
+    .card-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .id-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--clay);
+      color: var(--chalk);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .style-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
+    .card-sub { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .act-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 10px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--chalk);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .act-btn:hover { background: var(--stone); border-color: var(--ink); }
+
+    .preview-stage {
+      border-radius: 14px;
+      padding: 20px 22px;
+      border: 1px solid rgba(128,128,128,0.22);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 18px;
+      min-height: 182px;
+      transition: background-color 140ms ease-out;
+    }
+    @media (max-width: 600px) {
+      .preview-stage { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .wordmark-box { width: 100%; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; }
+    .wm-svg { width: 100%; max-width: 510px; height: auto; display: block; }
+    .compact-strip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(128,128,128,0.28);
+    }
+    @media (max-width: 600px) {
+      .compact-strip { flex-direction: row; padding-left: 0; border-left: none; padding-top: 12px; border-top: 1px solid rgba(128,128,128,0.28); }
+    }
+    .icon-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .app-tile {
+      width: 78px;
+      height: 78px;
+      border-radius: 18px;
+      border: 1px solid rgba(128,128,128,0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px;
+      transition: background-color 140ms ease-out;
+    }
+    .app-tile svg { width: 100%; height: 100%; display: block; }
+    .mini-tile {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(128,128,128,0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      transition: background-color 140ms ease-out;
+    }
+    .mini-tile svg { width: 100%; height: 100%; display: block; }
+    .icon-cap { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #A39E93; white-space: nowrap; }
+
+    .picker-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fine-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .color-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .color-field input[type="color"] {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .spec-readout {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    @media (max-width: 760px) { .spec-readout { margin-left: 0; width: 100%; } }
+    footer.page-foot {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: var(--volt);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease-out;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div>
+        <h1>MeetReady — Integrated Winged M Lab</h1>
+        <p class="lead">All 3 integrated <strong>[Winged M]eetReady</strong> architectures built on authentic outlined <strong>Archivo 800</strong> letterforms, with both Smooth and Angular wings, standalone compact icons, and independent color scheme pickers on every card.</p>
+        <div class="brand-ref"><span class="chip-hex" title="#121413"><i style="background:#121413"></i>#121413</span><span class="chip-hex" title="#F6F3EC"><i style="background:#F6F3EC"></i>#F6F3EC</span><span class="chip-hex" title="#FFFFFF"><i style="background:#FFFFFF"></i>#FFFFFF</span><span class="chip-hex" title="#B83A24"><i style="background:#B83A24"></i>#B83A24</span><span class="chip-hex" title="#D8FF2A"><i style="background:#D8FF2A"></i>#D8FF2A</span><span class="chip-hex" title="#1E4D36"><i style="background:#1E4D36"></i>#1E4D36</span><span class="chip-hex" title="#525856"><i style="background:#525856"></i>#525856</span></div>
+      </div>
+    </header>
+
+    <div class="global-bar">
+      <span class="g-label">Sync All 6:</span>
+      <button type="button" class="g-preset-btn" data-global-preset="0"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="g-preset-btn" data-global-preset="1"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="g-preset-btn" data-global-preset="2"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="g-preset-btn" data-global-preset="3"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="g-preset-btn" data-global-preset="4"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="g-preset-btn" data-global-preset="5"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="g-preset-btn" data-global-preset="6"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="g-preset-btn" data-global-preset="7"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.4)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button>
+    </div>
+
+    
+    <section class="section-block">
+      <div class="section-head">
+        <h2>1. Over-ee Forward Sweep</h2>
+        <p>Right wing sweeps forward and glides above the short lowercase “ee”, keeping tight natural kerning.</p>
+      </div>
+      <div class="pair-grid">
+    <article class="card" id="card-1A" data-card-root="1A">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">1A</span>
+            <span class="style-label">Smooth</span>
+          </div>
+          <h3>Over-ee Forward Sweep · Smooth</h3>
+          <p class="card-sub">Curved Mercury wing glides above lowercase “ee”, zero extra kerning gap.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="1A">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="1A">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="1A" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="112 4 612 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Smooth wordmark preview">
+            <path data-part="wing" d="M213 73 C237 57 274 47 329 35 C311 53 280 63 247 71 C232 74 221 75 213 73 Z M220 83 C240 72 272 64 312 55 C295 69 270 78 243 84 C233 86 225 85 220 83 Z" fill="#B83A24"/>
+            <path data-part="edge" d="M198 70 C222 46 258 29 342 17 C318 35 284 46 248 59 C230 66 212 71 198 70 Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="1A" style="background:#121413;">
+              <svg viewBox="118 4 240 162" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Smooth compact icon">
+                <path data-part="wing" d="M213 73 C237 57 274 47 329 35 C311 53 280 63 247 71 C232 74 221 75 213 73 Z M220 83 C240 72 272 64 312 55 C295 69 270 78 243 84 C233 86 225 85 220 83 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M198 70 C222 46 258 29 342 17 C318 35 284 46 248 59 C230 66 212 71 198 70 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="1A">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="1A" style="background:#121413;">
+              <svg viewBox="118 4 240 162" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Smooth 32px icon">
+                <path data-part="wing" d="M213 73 C237 57 274 47 329 35 C311 53 280 63 247 71 C232 74 221 75 213 73 Z M220 83 C240 72 272 64 312 55 C295 69 270 78 243 84 C233 86 225 85 220 83 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M198 70 C222 46 258 29 342 17 C318 35 284 46 248 59 C230 66 212 71 198 70 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="1A">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="1A" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="1A" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="1A" data-role="bg" value="#121413" aria-label="1A BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="1A" data-role="m" value="#F6F3EC" aria-label="1A M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="1A" data-role="wing" value="#B83A24" aria-label="1A Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="1A" data-role="edge" value="#D8FF2A" aria-label="1A Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="1A" data-role="eet" value="#F6F3EC" aria-label="1A eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="1A" data-role="ready" value="#F6F3EC" aria-label="1A Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="1A">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  
+    <article class="card" id="card-1B" data-card-root="1B">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">1B</span>
+            <span class="style-label">Angular</span>
+          </div>
+          <h3>Over-ee Forward Sweep · Angular</h3>
+          <p class="card-sub">Sharp beveled speed blades soar cleanly over “ee”, stopping before “t”.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="1B">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="1B">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="1B" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="112 4 612 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Angular wordmark preview">
+            <path data-part="wing" d="M214 74 L236 60 L325 40 L310 55 L242 69 L223 74 Z M220 84 L239 73 L305 59 L293 71 L243 82 L227 84 Z" fill="#B83A24"/>
+            <path data-part="edge" d="M199 71 L226 48 L341 21 L322 39 L235 58 L210 71 Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="1B" style="background:#121413;">
+              <svg viewBox="118 4 240 162" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Angular compact icon">
+                <path data-part="wing" d="M214 74 L236 60 L325 40 L310 55 L242 69 L223 74 Z M220 84 L239 73 L305 59 L293 71 L243 82 L227 84 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M199 71 L226 48 L341 21 L322 39 L235 58 L210 71 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="1B">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="1B" style="background:#121413;">
+              <svg viewBox="118 4 240 162" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Over-ee Forward Sweep · Angular 32px icon">
+                <path data-part="wing" d="M214 74 L236 60 L325 40 L310 55 L242 69 L223 74 Z M220 84 L239 73 L305 59 L293 71 L243 82 L227 84 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M199 71 L226 48 L341 21 L322 39 L235 58 L210 71 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="1B">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="1B" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="1B" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="1B" data-role="bg" value="#121413" aria-label="1B BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="1B" data-role="m" value="#F6F3EC" aria-label="1B M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="1B" data-role="wing" value="#B83A24" aria-label="1B Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="1B" data-role="edge" value="#D8FF2A" aria-label="1B Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="1B" data-role="eet" value="#F6F3EC" aria-label="1B eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="1B" data-role="ready" value="#F6F3EC" aria-label="1B Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="1B">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  </div>
+    </section>
+  
+    <section class="section-block">
+      <div class="section-head">
+        <h2>2. Left-Trailing Wing</h2>
+        <p>Wing streams backward off M’s left stem into open space — zero wordmark collision and compact header height.</p>
+      </div>
+      <div class="pair-grid">
+    <article class="card" id="card-2A" data-card-root="2A">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">2A</span>
+            <span class="style-label">Smooth</span>
+          </div>
+          <h3>Left-Trailing Wing · Smooth</h3>
+          <p class="card-sub">Wind trails behind the M in open air — zero collision with “eetReady”.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="2A">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="2A">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="2A" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="0 14 726 174" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Smooth wordmark preview">
+            <path data-part="wing" d="M131 105 C108 89 78 75 30 60 C52 82 79 96 110 107 C121 111 127 109 131 105 Z M131 124 C111 111 87 100 50 88 C68 109 90 121 115 129 C124 132 129 129 131 124 Z" fill="#B83A24"/>
+            <path data-part="edge" d="M131 86 C110 64 76 47 16 32 C42 54 74 68 106 81 C118 86 126 88 131 86 Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="2A" style="background:#121413;">
+              <svg viewBox="0 22 232 142" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Smooth compact icon">
+                <path data-part="wing" d="M131 105 C108 89 78 75 30 60 C52 82 79 96 110 107 C121 111 127 109 131 105 Z M131 124 C111 111 87 100 50 88 C68 109 90 121 115 129 C124 132 129 129 131 124 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M131 86 C110 64 76 47 16 32 C42 54 74 68 106 81 C118 86 126 88 131 86 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="2A">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="2A" style="background:#121413;">
+              <svg viewBox="0 22 232 142" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Smooth 32px icon">
+                <path data-part="wing" d="M131 105 C108 89 78 75 30 60 C52 82 79 96 110 107 C121 111 127 109 131 105 Z M131 124 C111 111 87 100 50 88 C68 109 90 121 115 129 C124 132 129 129 131 124 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M131 86 C110 64 76 47 16 32 C42 54 74 68 106 81 C118 86 126 88 131 86 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="2A">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="2A" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="2A" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="2A" data-role="bg" value="#121413" aria-label="2A BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="2A" data-role="m" value="#F6F3EC" aria-label="2A M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="2A" data-role="wing" value="#B83A24" aria-label="2A Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="2A" data-role="edge" value="#D8FF2A" aria-label="2A Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="2A" data-role="eet" value="#F6F3EC" aria-label="2A eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="2A" data-role="ready" value="#F6F3EC" aria-label="2A Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="2A">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  
+    <article class="card" id="card-2B" data-card-root="2B">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">2B</span>
+            <span class="style-label">Angular</span>
+          </div>
+          <h3>Left-Trailing Wing · Angular</h3>
+          <p class="card-sub">Architectural chevron blades stream left — flat compact navbar height.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="2B">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="2B">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="2B" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="0 14 726 174" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Angular wordmark preview">
+            <path data-part="wing" d="M130 106 L108 90 L35 63 L52 81 L108 102 L124 107 Z M130 124 L109 110 L54 90 L69 106 L109 121 L125 125 Z" fill="#B83A24"/>
+            <path data-part="edge" d="M130 88 L108 69 L18 36 L40 57 L107 82 L123 89 Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="2B" style="background:#121413;">
+              <svg viewBox="0 22 232 142" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Angular compact icon">
+                <path data-part="wing" d="M130 106 L108 90 L35 63 L52 81 L108 102 L124 107 Z M130 124 L109 110 L54 90 L69 106 L109 121 L125 125 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M130 88 L108 69 L18 36 L40 57 L107 82 L123 89 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="2B">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="2B" style="background:#121413;">
+              <svg viewBox="0 22 232 142" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left-Trailing Wing · Angular 32px icon">
+                <path data-part="wing" d="M130 106 L108 90 L35 63 L52 81 L108 102 L124 107 Z M130 124 L109 110 L54 90 L69 106 L109 121 L125 125 Z" fill="#B83A24"/>
+                <path data-part="edge" d="M130 88 L108 69 L18 36 L40 57 L107 82 L123 89 Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="2B">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="2B" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="2B" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="2B" data-role="bg" value="#121413" aria-label="2B BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="2B" data-role="m" value="#F6F3EC" aria-label="2B M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="2B" data-role="wing" value="#B83A24" aria-label="2B Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="2B" data-role="edge" value="#D8FF2A" aria-label="2B Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="2B" data-role="eet" value="#F6F3EC" aria-label="2B eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="2B" data-role="ready" value="#F6F3EC" aria-label="2B Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="2B">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  </div>
+    </section>
+  
+    <section class="section-block">
+      <div class="section-head">
+        <h2>3. Symmetrical High-Clearance</h2>
+        <p>Twin wings mounted high on both shoulders — balanced varsity crest standalone while clearing lowercase “e”.</p>
+      </div>
+      <div class="pair-grid">
+    <article class="card" id="card-3A" data-card-root="3A">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">3A</span>
+            <span class="style-label">Smooth</span>
+          </div>
+          <h3>Symmetrical High-Clearance · Smooth</h3>
+          <p class="card-sub">Curved twin heritage wings clear “e” — balanced standalone crest.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="3A">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="3A">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="3A" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="30 4 694 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Smooth wordmark preview">
+            <path data-part="wing" d="M220 79 C240 66 264 56 293 42 C280 58 261 69 236 78 C229 81 223 81 220 79 Z M220 87 C238 78 256 71 278 62 C267 74 252 81 232 86 C226 88 222 88 220 87 Z M131.5 79C111.5 66 87.5 56 58.5 42C71.5 58 90.5 69 115.5 78C122.5 81 128.5 81 131.5 79ZM131.5 87C113.5 78 95.5 71 73.5 62C84.5 74 99.5 81 119.5 86C125.5 88 129.5 88 131.5 87Z" fill="#B83A24"/>
+            <path data-part="edge" d="M211 72 C228 56 254 41 304 20 C289 39 266 53 238 66 C227 71 217 73 211 72 Z M140.5 72C123.5 56 97.5 41 47.5 20C62.5 39 85.5 53 113.5 66C124.5 71 134.5 73 140.5 72Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="3A" style="background:#121413;">
+              <svg viewBox="40 12 272 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Smooth compact icon">
+                <path data-part="wing" d="M220 79 C240 66 264 56 293 42 C280 58 261 69 236 78 C229 81 223 81 220 79 Z M220 87 C238 78 256 71 278 62 C267 74 252 81 232 86 C226 88 222 88 220 87 Z M131.5 79C111.5 66 87.5 56 58.5 42C71.5 58 90.5 69 115.5 78C122.5 81 128.5 81 131.5 79ZM131.5 87C113.5 78 95.5 71 73.5 62C84.5 74 99.5 81 119.5 86C125.5 88 129.5 88 131.5 87Z" fill="#B83A24"/>
+                <path data-part="edge" d="M211 72 C228 56 254 41 304 20 C289 39 266 53 238 66 C227 71 217 73 211 72 Z M140.5 72C123.5 56 97.5 41 47.5 20C62.5 39 85.5 53 113.5 66C124.5 71 134.5 73 140.5 72Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="3A">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="3A" style="background:#121413;">
+              <svg viewBox="40 12 272 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Smooth 32px icon">
+                <path data-part="wing" d="M220 79 C240 66 264 56 293 42 C280 58 261 69 236 78 C229 81 223 81 220 79 Z M220 87 C238 78 256 71 278 62 C267 74 252 81 232 86 C226 88 222 88 220 87 Z M131.5 79C111.5 66 87.5 56 58.5 42C71.5 58 90.5 69 115.5 78C122.5 81 128.5 81 131.5 79ZM131.5 87C113.5 78 95.5 71 73.5 62C84.5 74 99.5 81 119.5 86C125.5 88 129.5 88 131.5 87Z" fill="#B83A24"/>
+                <path data-part="edge" d="M211 72 C228 56 254 41 304 20 C289 39 266 53 238 66 C227 71 217 73 211 72 Z M140.5 72C123.5 56 97.5 41 47.5 20C62.5 39 85.5 53 113.5 66C124.5 71 134.5 73 140.5 72Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="3A">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="3A" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="3A" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="3A" data-role="bg" value="#121413" aria-label="3A BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="3A" data-role="m" value="#F6F3EC" aria-label="3A M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="3A" data-role="wing" value="#B83A24" aria-label="3A Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="3A" data-role="edge" value="#D8FF2A" aria-label="3A Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="3A" data-role="eet" value="#F6F3EC" aria-label="3A eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="3A" data-role="ready" value="#F6F3EC" aria-label="3A Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="3A">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  
+    <article class="card" id="card-3B" data-card-root="3B">
+      <div class="card-head">
+        <div>
+          <div class="card-meta">
+            <span class="id-pill">3B</span>
+            <span class="style-label">Angular</span>
+          </div>
+          <h3>Symmetrical High-Clearance · Angular</h3>
+          <p class="card-sub">Twin crisp geometric wings at 28° ascent — bold hat emblem.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-action="apply-all" data-card="3B">Apply to All 6</button>
+          <button type="button" class="act-btn" data-action="copy-spec" data-card="3B">Copy Hex</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" data-stage="3B" style="background:#121413;">
+        <div class="wordmark-box">
+          <svg class="wm-svg" viewBox="30 4 694 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Angular wordmark preview">
+            <path data-part="wing" d="M220 79 L240 65 L291 43 L277 58 L240 74 L225 79 Z M220 87 L237 77 L276 61 L265 73 L238 84 L226 87 Z M131.5 79L111.5 65L60.5 43L74.5 58L111.5 74L126.5 79ZM131.5 87L114.5 77L75.5 61L86.5 73L113.5 84L125.5 87Z" fill="#B83A24"/>
+            <path data-part="edge" d="M211 71 L234 52 L304 22 L286 41 L236 63 L219 72 Z M140.5 71L117.5 52L47.5 22L65.5 41L115.5 63L132.5 72Z" fill="#D8FF2A"/>
+            <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+            <path data-part="eet" d="M254.34 149.25L254.34 149.25Q244.98 149.25 238.42 146.18Q231.87 143.11 228.39 136.77Q224.9 130.42 224.9 120.54L224.9 120.54Q224.9 110.87 228.34 104.53Q231.77 98.18 238.22 95.06Q244.66 91.94 253.71 91.94L253.71 91.94Q262.66 91.94 268.84 94.96Q275.03 97.98 278.26 104.22Q281.48 110.46 281.48 120.34L281.48 120.34L281.48 123.98L242.17 123.98Q242.17 128.34 243.42 131.36Q244.66 134.38 247.26 135.94Q249.86 137.5 254.23 137.5L254.23 137.5Q256.83 137.5 258.81 136.87Q260.78 136.25 262.14 135.05Q263.49 133.86 264.22 132.19Q264.94 130.53 264.94 128.45L264.94 128.45L281.48 128.45Q281.48 133.44 279.66 137.34Q277.84 141.24 274.3 143.89Q270.77 146.54 265.72 147.9Q260.68 149.25 254.34 149.25M242.27 114.51L242.27 114.51L264.11 114.51Q264.11 111.81 263.44 109.78Q262.76 107.75 261.46 106.4Q260.16 105.05 258.34 104.37Q256.52 103.7 254.13 103.7L254.13 103.7Q250.38 103.7 247.89 104.94Q245.39 106.19 244.04 108.58Q242.69 110.98 242.27 114.51M316.51 149.25L316.51 149.25Q307.15 149.25 300.6 146.18Q294.05 143.11 290.56 136.77Q287.08 130.42 287.08 120.54L287.08 120.54Q287.08 110.87 290.51 104.53Q293.94 98.18 300.39 95.06Q306.84 91.94 315.89 91.94L315.89 91.94Q324.83 91.94 331.02 94.96Q337.21 97.98 340.43 104.22Q343.66 110.46 343.66 120.34L343.66 120.34L343.66 123.98L304.34 123.98Q304.34 128.34 305.59 131.36Q306.84 134.38 309.44 135.94Q312.04 137.5 316.41 137.5L316.41 137.5Q319.01 137.5 320.98 136.87Q322.96 136.25 324.31 135.05Q325.66 133.86 326.39 132.19Q327.12 130.53 327.12 128.45L327.12 128.45L343.66 128.45Q343.66 133.44 341.84 137.34Q340.02 141.24 336.48 143.89Q332.94 146.54 327.9 147.9Q322.86 149.25 316.51 149.25M304.45 114.51L304.45 114.51L326.29 114.51Q326.29 111.81 325.61 109.78Q324.94 107.75 323.64 106.4Q322.34 105.05 320.52 104.37Q318.7 103.7 316.3 103.7L316.3 103.7Q312.56 103.7 310.06 104.94Q307.57 106.19 306.22 108.58Q304.86 110.98 304.45 114.51M371.1 149.25L371.1 149.25Q365.79 149.25 362.1 147.64Q358.41 146.02 356.59 142.8Q354.77 139.58 354.77 135L354.77 135L354.77 105.57L347.59 105.57L347.59 93.19L355.29 93.19L358.82 77.18L371.72 77.18L371.72 93.19L382.43 93.19L382.43 105.57L371.72 105.57L371.72 130.84Q371.72 133.75 372.86 135.31Q374.01 136.87 377.02 136.87L377.02 136.87L382.43 136.87L382.43 147.48Q381.08 147.9 379.05 148.36Q377.02 148.83 374.94 149.04Q372.86 149.25 371.1 149.25" fill="#F6F3EC"/>
+            <path data-part="ready" d="M409.66 148L391.05 148L391.05 76.55L432.54 76.55Q440.45 76.55 445.75 79.52Q451.06 82.48 453.71 87.63Q456.36 92.78 456.36 99.12L456.36 99.12Q456.36 105.98 453.19 111.34Q450.02 116.7 444.3 119.71L444.3 119.71L458.65 148L437.85 148L425.99 122.83L409.66 122.83L409.66 148M409.66 90.7L409.66 109L428.9 109Q432.75 109 435.09 106.45Q437.43 103.9 437.43 99.64L437.43 99.64Q437.43 96.83 436.39 94.86Q435.35 92.88 433.48 91.79Q431.61 90.7 428.9 90.7L428.9 90.7L409.66 90.7M490.77 149.25L490.77 149.25Q481.41 149.25 474.86 146.18Q468.3 143.11 464.82 136.77Q461.34 130.42 461.34 120.54L461.34 120.54Q461.34 110.87 464.77 104.53Q468.2 98.18 474.65 95.06Q481.1 91.94 490.14 91.94L490.14 91.94Q499.09 91.94 505.28 94.96Q511.46 97.98 514.69 104.22Q517.91 110.46 517.91 120.34L517.91 120.34L517.91 123.98L478.6 123.98Q478.6 128.34 479.85 131.36Q481.1 134.38 483.7 135.94Q486.3 137.5 490.66 137.5L490.66 137.5Q493.26 137.5 495.24 136.87Q497.22 136.25 498.57 135.05Q499.92 133.86 500.65 132.19Q501.38 130.53 501.38 128.45L501.38 128.45L517.91 128.45Q517.91 133.44 516.09 137.34Q514.27 141.24 510.74 143.89Q507.2 146.54 502.16 147.9Q497.11 149.25 490.77 149.25M478.7 114.51L478.7 114.51L500.54 114.51Q500.54 111.81 499.87 109.78Q499.19 107.75 497.89 106.4Q496.59 105.05 494.77 104.37Q492.95 103.7 490.56 103.7L490.56 103.7Q486.82 103.7 484.32 104.94Q481.82 106.19 480.47 108.58Q479.12 110.98 478.7 114.51M541.4 149.25L541.4 149.25Q537.97 149.25 534.69 148.57Q531.42 147.9 528.76 146.18Q526.11 144.46 524.55 141.45Q522.99 138.43 522.99 133.86L522.99 133.86Q522.99 127.93 525.49 124.18Q527.98 120.44 532.72 118.31Q537.45 116.18 544.16 115.34Q550.86 114.51 559.18 114.51L559.18 114.51L559.18 111.08Q559.18 108.69 558.25 107.08Q557.31 105.46 555.49 104.58Q553.67 103.7 550.66 103.7L550.66 103.7Q547.95 103.7 545.92 104.32Q543.9 104.94 542.86 106.14Q541.82 107.34 541.82 109L541.82 109L541.82 109.94L525.18 109.94Q525.07 109.42 525.07 109.05Q525.07 108.69 525.07 108.06L525.07 108.06Q525.07 103.18 528.14 99.54Q531.21 95.9 536.93 93.92Q542.65 91.94 550.76 91.94L550.76 91.94Q558.35 91.94 564.02 93.82Q569.69 95.69 572.96 99.54Q576.24 103.38 576.24 109.62L576.24 109.62L576.24 133.02Q576.24 134.79 577.23 135.83Q578.22 136.87 579.67 136.87L579.67 136.87L583.21 136.87L583.21 147.38Q582.06 147.9 579.62 148.57Q577.18 149.25 573.74 149.25L573.74 149.25Q570.21 149.25 567.56 148.36Q564.9 147.48 563.19 145.87Q561.47 144.26 560.85 142.07L560.85 142.07L560.12 142.07Q558.14 144.15 555.49 145.82Q552.84 147.48 549.36 148.36Q545.87 149.25 541.4 149.25M547.74 137.5L547.74 137.5Q550.24 137.5 552.32 136.77Q554.4 136.04 555.91 134.74Q557.42 133.44 558.3 131.57Q559.18 129.7 559.18 127.51L559.18 127.51L559.18 123.87Q553.26 123.87 548.99 124.7Q544.73 125.54 542.44 127.3Q540.15 129.07 540.15 131.78L540.15 131.78Q540.15 133.75 541.14 135.05Q542.13 136.35 543.79 136.92Q545.46 137.5 547.74 137.5M607.94 149.25L607.94 149.25Q600.98 149.25 595.88 146.13Q590.78 143.01 588.08 136.66Q585.38 130.32 585.38 120.44L585.38 120.44Q585.38 110.77 588.13 104.48Q590.89 98.18 595.88 95.06Q600.87 91.94 607.63 91.94L607.63 91.94Q610.86 91.94 613.82 92.67Q616.78 93.4 619.12 94.96Q621.46 96.52 623.13 98.81L623.13 98.81L623.75 98.81L623.75 72.7L640.81 72.7L640.81 148L626.87 148L625.62 140.41L624.9 140.41Q622.09 144.88 617.72 147.06Q613.35 149.25 607.94 149.25M613.25 135.94L613.25 135.94Q616.99 135.94 619.33 134.22Q621.67 132.5 622.76 129.33Q623.86 126.16 623.86 121.9L623.86 121.9L623.86 119.4Q623.86 116.28 623.23 113.68Q622.61 111.08 621.36 109.21Q620.11 107.34 618.08 106.3Q616.06 105.26 613.25 105.26L613.25 105.26Q609.4 105.26 607.06 106.82Q604.72 108.38 603.68 111.39Q602.64 114.41 602.64 118.88L602.64 118.88L602.64 122.52Q602.64 126.89 603.68 129.9Q604.72 132.92 607.06 134.43Q609.4 135.94 613.25 135.94M660.34 168.49L660.34 168.49Q656.6 168.49 653.79 167.92Q650.98 167.34 649.84 166.93L649.84 166.93L649.84 156.11L657.02 156.11Q659.93 156.11 662.01 154.81Q664.09 153.51 665.28 151.69Q666.48 149.87 667 148L667 148L645.37 93.19L663.57 93.19L671.68 117.22Q672.3 118.88 673.08 121.53Q673.86 124.18 674.64 126.94Q675.42 129.7 675.94 131.88L675.94 131.88L676.57 131.88Q676.98 130.42 677.5 128.5Q678.02 126.58 678.54 124.55Q679.06 122.52 679.64 120.65Q680.21 118.78 680.62 117.32L680.62 117.32L687.59 93.19L704.54 93.19L685.62 145.82Q683.85 150.6 681.72 154.76Q679.58 158.92 676.67 161.99Q673.76 165.06 669.76 166.77Q665.75 168.49 660.34 168.49" fill="#F6F3EC"/>
+          </svg>
+        </div>
+        <div class="compact-strip">
+          <div class="icon-wrap">
+            <div class="app-tile" data-tile="3B" style="background:#121413;">
+              <svg viewBox="40 12 272 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Angular compact icon">
+                <path data-part="wing" d="M220 79 L240 65 L291 43 L277 58 L240 74 L225 79 Z M220 87 L237 77 L276 61 L265 73 L238 84 L226 87 Z M131.5 79L111.5 65L60.5 43L74.5 58L111.5 74L126.5 79ZM131.5 87L114.5 77L75.5 61L86.5 73L113.5 84L125.5 87Z" fill="#B83A24"/>
+                <path data-part="edge" d="M211 71 L234 52 L304 22 L286 41 L236 63 L219 72 Z M140.5 71L117.5 52L47.5 22L65.5 41L115.5 63L132.5 72Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="3B">Compact Icon</span>
+          </div>
+          <div class="icon-wrap">
+            <div class="mini-tile" data-tile="3B" style="background:#121413;">
+              <svg viewBox="40 12 272 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Symmetrical High-Clearance · Angular 32px icon">
+                <path data-part="wing" d="M220 79 L240 65 L291 43 L277 58 L240 74 L225 79 Z M220 87 L237 77 L276 61 L265 73 L238 84 L226 87 Z M131.5 79L111.5 65L60.5 43L74.5 58L111.5 74L126.5 79ZM131.5 87L114.5 77L75.5 61L86.5 73L113.5 84L125.5 87Z" fill="#B83A24"/>
+                <path data-part="edge" d="M211 71 L234 52 L304 22 L286 41 L236 63 L219 72 Z M140.5 71L117.5 52L47.5 22L65.5 41L115.5 63L132.5 72Z" fill="#D8FF2A"/>
+                <path data-part="m" d="M152.95 148L136 148L136 76.55L163.14 76.55L171.78 108.38Q172.3 110.04 173.02 112.9Q173.75 115.76 174.48 118.88Q175.21 122 175.73 124.5L175.73 124.5L176.56 124.5Q176.98 122.52 177.6 119.76Q178.22 117.01 178.95 113.94Q179.68 110.87 180.3 108.27L180.3 108.27L189.04 76.55L215.46 76.55L215.46 148L197.36 148L197.36 117.53Q197.36 113.06 197.41 108.48Q197.46 103.9 197.57 100.16Q197.67 96.42 197.67 94.75L197.67 94.75L196.84 94.75Q196.53 96.31 195.85 99.28Q195.18 102.24 194.4 105.41Q193.62 108.58 192.99 110.87L192.99 110.87L182.59 148L167.62 148L157.11 110.87Q156.59 108.79 155.86 105.88Q155.14 102.97 154.46 99.95Q153.78 96.94 153.26 94.86L153.26 94.86L152.43 94.86Q152.54 97.56 152.64 101.46Q152.74 105.36 152.85 109.57Q152.95 113.78 152.95 117.53L152.95 117.53L152.95 148" fill="#F6F3EC"/>
+              </svg>
+            </div>
+            <span class="icon-cap" data-cap="3B">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="preset-row"><button type="button" class="preset-btn active" data-card="3B" data-preset="0" title="Asphalt 3-Ink"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Asphalt 3-Ink</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="1" title="Chalk Light"><span class="dot" style="background:#F6F3EC;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#1E4D36"></span><span>Chalk Light</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="2" title="Volt Night"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#D8FF2A"></span><span>Volt Night</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="3" title="Two-Tone Ready"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#D8FF2A"></span><span>Two-Tone Ready</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="4" title="Clay & Chalk"><span class="dot" style="background:#121413;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#B83A24"></span><span class="dot" style="background:#F6F3EC"></span><span>Clay & Chalk</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="5" title="Infield Pine"><span class="dot" style="background:#1E4D36;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#D8FF2A"></span><span class="dot" style="background:#F6F3EC"></span><span>Infield Pine</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="6" title="Mondo Red"><span class="dot" style="background:#B83A24;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#D8FF2A"></span><span>Mondo Red</span></button><button type="button" class="preset-btn" data-card="3B" data-preset="7" title="1-Ink Stencil"><span class="dot" style="background:#FFFFFF;border:1px solid rgba(128,128,128,0.35)"></span><span class="dot" style="background:#121413"></span><span class="dot" style="background:#121413"></span><span>1-Ink Stencil</span></button></div>
+        <div class="fine-row">
+          
+    <label class="color-field">
+      <span>BG</span>
+      <input type="color" data-card="3B" data-role="bg" value="#121413" aria-label="3B BG color">
+    </label>
+  
+    <label class="color-field">
+      <span>M</span>
+      <input type="color" data-card="3B" data-role="m" value="#F6F3EC" aria-label="3B M color">
+    </label>
+  
+    <label class="color-field">
+      <span>Wing</span>
+      <input type="color" data-card="3B" data-role="wing" value="#B83A24" aria-label="3B Wing color">
+    </label>
+  
+    <label class="color-field">
+      <span>Edge</span>
+      <input type="color" data-card="3B" data-role="edge" value="#D8FF2A" aria-label="3B Edge color">
+    </label>
+  
+    <label class="color-field">
+      <span>eet</span>
+      <input type="color" data-card="3B" data-role="eet" value="#F6F3EC" aria-label="3B eet color">
+    </label>
+  
+    <label class="color-field">
+      <span>Ready</span>
+      <input type="color" data-card="3B" data-role="ready" value="#F6F3EC" aria-label="3B Ready color">
+    </label>
+  
+          <span class="spec-readout" data-readout="3B">BG #121413 · M #F6F3EC · Wing #B83A24 · Edge #D8FF2A</span>
+        </div>
+      </div>
+    </article>
+  </div>
+    </section>
+  
+
+    <footer class="page-foot">
+      <span>MeetReady Brand Exploration · Exact Archivo 800 vector outlines · Zero gradients</span>
+      <span>When you pick a design + hex combo, hit “Copy Hex” and paste it back into chat.</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const PRESETS = [{"name":"Asphalt 3-Ink","bg":"#121413","m":"#F6F3EC","eet":"#F6F3EC","ready":"#F6F3EC","wing":"#B83A24","edge":"#D8FF2A"},{"name":"Chalk Light","bg":"#F6F3EC","m":"#121413","eet":"#121413","ready":"#121413","wing":"#B83A24","edge":"#1E4D36"},{"name":"Volt Night","bg":"#121413","m":"#F6F3EC","eet":"#F6F3EC","ready":"#F6F3EC","wing":"#D8FF2A","edge":"#D8FF2A"},{"name":"Two-Tone Ready","bg":"#121413","m":"#F6F3EC","eet":"#F6F3EC","ready":"#D8FF2A","wing":"#B83A24","edge":"#D8FF2A"},{"name":"Clay & Chalk","bg":"#121413","m":"#F6F3EC","eet":"#F6F3EC","ready":"#F6F3EC","wing":"#B83A24","edge":"#F6F3EC"},{"name":"Infield Pine","bg":"#1E4D36","m":"#F6F3EC","eet":"#F6F3EC","ready":"#F6F3EC","wing":"#D8FF2A","edge":"#F6F3EC"},{"name":"Mondo Red","bg":"#B83A24","m":"#F6F3EC","eet":"#F6F3EC","ready":"#F6F3EC","wing":"#121413","edge":"#D8FF2A"},{"name":"1-Ink Stencil","bg":"#FFFFFF","m":"#121413","eet":"#121413","ready":"#121413","wing":"#121413","edge":"#121413"}];
+    const CARD_IDS = ["1A","1B","2A","2B","3A","3B"];
+    const state = {};
+    CARD_IDS.forEach((id) => { state[id] = { ...PRESETS[0], presetIdx: 0 }; });
+
+    function isLightHex(hex) {
+      const h = hex.replace('#', '');
+      if (h.length !== 6) return false;
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+    }
+
+    function applyCardColors(cardId, palette, presetIdx = -1) {
+      state[cardId] = { ...palette, presetIdx };
+      const root = document.querySelector('[data-card-root="' + cardId + '"]');
+      if (!root) return;
+      const stage = root.querySelector('[data-stage="' + cardId + '"]');
+      stage.style.background = palette.bg;
+      root.querySelectorAll('[data-tile="' + cardId + '"]').forEach((t) => { t.style.background = palette.bg; });
+      const capInk = isLightHex(palette.bg) ? '#57544D' : '#A39E93';
+      root.querySelectorAll('[data-cap="' + cardId + '"]').forEach((c) => { c.style.color = capInk; });
+      ['m', 'eet', 'ready', 'wing', 'edge'].forEach((part) => {
+        root.querySelectorAll('[data-part="' + part + '"]').forEach((el) => {
+          el.setAttribute('fill', palette[part]);
+        });
+      });
+      ['bg', 'm', 'eet', 'ready', 'wing', 'edge'].forEach((role) => {
+        const inp = root.querySelector('input[data-role="' + role + '"]');
+        if (inp) inp.value = palette[role].toLowerCase();
+      });
+      root.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.preset) === presetIdx);
+      });
+      const readout = root.querySelector('[data-readout="' + cardId + '"]');
+      if (readout) {
+        readout.textContent =
+          'BG ' + palette.bg.toUpperCase() +
+          ' · M ' + palette.m.toUpperCase() +
+          ' · Wing ' + palette.wing.toUpperCase() +
+          ' · Edge ' + palette.edge.toUpperCase();
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__mrToastTimer);
+      window.__mrToastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    document.addEventListener('click', (e) => {
+      const gp = e.target.closest('[data-global-preset]');
+      if (gp) {
+        const idx = Number(gp.dataset.globalPreset);
+        CARD_IDS.forEach((id) => applyCardColors(id, PRESETS[idx], idx));
+        showToast('Applied ' + PRESETS[idx].name + ' to all 6');
+        return;
+      }
+      const pBtn = e.target.closest('.preset-btn');
+      if (pBtn) {
+        const idx = Number(pBtn.dataset.preset);
+        applyCardColors(pBtn.dataset.card, PRESETS[idx], idx);
+        return;
+      }
+      const act = e.target.closest('[data-action]');
+      if (act) {
+        const cid = act.dataset.card;
+        if (act.dataset.action === 'apply-all') {
+          const cur = state[cid];
+          CARD_IDS.forEach((id) => applyCardColors(id, cur, cur.presetIdx));
+          showToast('Synced ' + cid + ' palette to all 6');
+        } else if (act.dataset.action === 'copy-spec') {
+          const s = state[cid];
+          const text = 'Winged M ' + cid + ' | BG ' + s.bg.toUpperCase() + ' | M ' + s.m.toUpperCase() + ' | Wing ' + s.wing.toUpperCase() + ' | Edge ' + s.edge.toUpperCase() + ' | eet ' + s.eet.toUpperCase() + ' | Ready ' + s.ready.toUpperCase();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text)).catch(() => showToast(text));
+          } else {
+            showToast(text);
+          }
+        }
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const inp = e.target;
+      if (inp.matches('input[type="color"][data-card][data-role]')) {
+        const cid = inp.dataset.card;
+        const next = { ...state[cid], [inp.dataset.role]: inp.value.toUpperCase() };
+        applyCardColors(cid, next, -1);
+      }
+    });
+  </script>
+</body>
+</html>
