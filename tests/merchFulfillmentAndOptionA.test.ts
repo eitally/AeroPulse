@@ -235,7 +235,10 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     const whSecret = 'whsec_test_merch_secret_42';
     process.env.STRIPE_MERCH_WEBHOOK_SECRET = whSecret;
     process.env.PRINTFUL_API_KEY = 'pf-paid-token';
-    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({ 'MR-TEE-01|L': 51109 });
+    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({
+      'MR-TEE-01|L': 51109,
+      'MR-QZ-02|L': 51110,
+    });
     process.env.APLIIQ_API_KEY = 'aq-paid-token';
     process.env.APLIIQ_API_URL = 'https://partners.apliiq.example/orders';
 
@@ -318,10 +321,9 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
       expect(body1.orderRef).toBe('MR-ORD-20261209-AABBCC');
       expect(dispatchUrls).toEqual([
         'https://api.printful.com/orders?confirm=true',
-        'https://partners.apliiq.example/orders',
       ]);
 
-      // Replay must be idempotent (no duplicate Printful/Apliiq API charges)
+      // Replay must be idempotent (no duplicate Printful API charges)
       const okResp2 = await realFetch(`${baseUrl}/api/merch/stripe/webhook`, {
         method: 'POST',
         headers: {
@@ -331,7 +333,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         body: eventPayload,
       });
       expect(okResp2.status).toBe(200);
-      expect(dispatchUrls.length).toBe(2);
+      expect(dispatchUrls.length).toBe(1);
     });
   });
 
@@ -477,7 +479,9 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         body: JSON.stringify({
           items: [
             { sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 2 },
-            { sku: 'MR-QZ-02', color: 'Infield Pine', size: 'M', quantity: 1 },
+            { sku: 'MR-QZ-02', color: 'Track Asphalt', size: 'M', quantity: 1 },
+            { sku: 'MR-HD-07', color: 'Infield Pine', size: 'L', quantity: 1 },
+            { sku: 'MR-ZH-08', color: 'Track Asphalt', size: 'L', quantity: 1 },
             { sku: 'MR-BNR-05', color: 'Track Asphalt / Mondo Clay', size: '10ft × 3ft', quantity: 1 },
           ],
           recipient: {
@@ -504,28 +508,32 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
 
       expect(body.ok).toBe(true);
       expect(body.orderRef).toMatch(/^MR-ORD-\d{8}-[0-9A-F]{6}$/);
-      // MR-TEE-01 ($34 * 2 = 68) + MR-QZ-02 ($68 * 1 = 68) + MR-BNR-05 ($95 * 1 = 95) = 231
-      expect(body.estimatedTotalUsd).toBe(231);
+      // MR-TEE-01 ($34 * 2 = 68) + MR-QZ-02 ($68) + MR-HD-07 ($64) + MR-ZH-08 ($68) + MR-BNR-05 ($95) = 363
+      expect(body.estimatedTotalUsd).toBe(363);
       expect(body.routing).toEqual([
-        { channel: 'PRINTFUL', status: 'QUEUED_CSV_BATCH', itemCount: 2 },
-        { channel: 'APLIIQ', status: 'QUEUED_CSV_BATCH', itemCount: 1 },
+        { channel: 'PRINTFUL', status: 'QUEUED_CSV_BATCH', itemCount: 5 },
         { channel: 'LOCAL_PRINT_OPS', status: 'QUEUED_CSV_BATCH', itemCount: 1 },
       ]);
       expect(body.apliiqBatchCsv).toContain(
         'OrderRef,FulfillmentChannel,SKU,ProductName,Color,Size,Quantity,UnitPriceUSD,LineTotalUSD,PrivateLabelSpec'
       );
       expect(body.apliiqBatchCsv).toContain('MR-QZ-02');
-      expect(body.apliiqBatchCsv).toContain('Apliiq Brands private-label woven neck label');
+      expect(body.apliiqBatchCsv).toContain('MR-HD-07');
+      expect(body.apliiqBatchCsv).toContain('MR-ZH-08');
+      expect(body.apliiqBatchCsv).toContain('Printful neutral white-label return slip');
       expect(body.emailDispatched).toBe(false);
     });
   });
 
-  it('dispatches white-label packing_slip to Printful and private-label JSON to Apliiq when configured', async () => {
+  it('dispatches white-label packing_slip to Printful for tees, caps, quarter-zips, and hoodies when configured', async () => {
     process.env.PRINTFUL_API_KEY = 'pf-live-token';
     process.env.PRINTFUL_STORE_ID = '987654';
-    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({ 'MR-CAP-03|One Size': 44102 });
-    process.env.APLIIQ_API_KEY = 'aq-live-token';
-    process.env.APLIIQ_API_URL = 'https://partners.apliiq.example/orders';
+    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({
+      'MR-CAP-03|One Size': 44102,
+      'MR-QZ-02|Track Asphalt|L': 44103,
+      'MR-HD-07|Infield Pine|L': 44104,
+      'MR-ZH-08|Track Asphalt|L': 44105,
+    });
 
     const capturedCalls: Array<{ url: string; headers: Record<string, string>; body: Record<string, unknown> }> = [];
 
@@ -539,7 +547,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         if (url.startsWith('https://api.printful.com/orders')) {
           return new Response(JSON.stringify({ result: { id: 778899 } }), { status: 200 });
         }
-        return new Response(JSON.stringify({ id: 'AQ-4455' }), { status: 200 });
+        return new Response(JSON.stringify({}), { status: 404 });
       }) as typeof fetch;
 
       const resp = await realFetch(`${baseUrl}/api/merch/orders`, {
@@ -548,7 +556,9 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         body: JSON.stringify({
           items: [
             { sku: 'MR-CAP-03', color: 'Track Asphalt', size: 'One Size', quantity: 2 },
-            { sku: 'MR-QZ-02', color: 'Infield Pine', size: 'L', quantity: 1 },
+            { sku: 'MR-QZ-02', color: 'Track Asphalt', size: 'L', quantity: 1 },
+            { sku: 'MR-HD-07', color: 'Infield Pine', size: 'L', quantity: 1 },
+            { sku: 'MR-ZH-08', color: 'Track Asphalt', size: 'L', quantity: 1 },
           ],
           recipient: {
             name: 'Coach Davis',
@@ -564,15 +574,12 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
       expect(resp.status).toBe(201);
       const body = (await resp.json()) as {
         printfulDraftId?: string;
-        apliiqOrderId?: string;
-        routing: Array<{ channel: string; status: string; externalOrderId?: string }>;
+        routing: Array<{ channel: string; status: string; externalOrderId?: string; itemCount?: number }>;
       };
 
       expect(body.printfulDraftId).toBe('778899');
-      expect(body.apliiqOrderId).toBe('AQ-4455');
       expect(body.routing).toEqual([
-        { channel: 'PRINTFUL', status: 'SUBMITTED_API', externalOrderId: '778899', itemCount: 2 },
-        { channel: 'APLIIQ', status: 'SUBMITTED_API', externalOrderId: 'AQ-4455', itemCount: 1 },
+        { channel: 'PRINTFUL', status: 'SUBMITTED_API', externalOrderId: '778899', itemCount: 5 },
       ]);
 
       const pfCall = capturedCalls.find((c) => c.url === 'https://api.printful.com/orders');
@@ -581,10 +588,6 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         store_name: 'MeetReady',
         email: 'merch@meetready.app',
       });
-
-      const aqCall = capturedCalls.find((c) => c.url === 'https://partners.apliiq.example/orders');
-      expect(aqCall?.body.whiteLabel).toBe(true);
-      expect(aqCall?.body.brandLabel).toBe('MeetReady Private-Label Woven Neck Tag');
     });
   });
 });

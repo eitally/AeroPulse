@@ -45652,24 +45652,69 @@ var MERCH_CATALOG_PRODUCTS = [
   {
     id: "qzip-infield-pine",
     sku: "MR-QZ-02",
-    name: "Infield Pine Coach Quarter-Zip",
+    name: "Trackside Coach Quarter-Zip",
     category: "APPAREL",
     priceUsd: 68,
-    subtitle: "Embroidered two-tone M \xB7 MeetReady crest \xB7 Brushed French terry stretch",
-    details: "Built for 6:00 AM course walks and foggy invitational warmups. High-density Chalk satin-stitch embroidery on left chest plus matte gunmetal half-zipper and custom woven MeetReady neck label.",
-    fabricSpec: "340gsm double-knit French terry \xB7 Gunmetal quarter-zip",
+    subtitle: "Embroidered M \xB7 MeetReady crest \xB7 3-end ring-spun cotton fleece",
+    details: "Built for 6:00 AM course walks and foggy invitational warmups. High-density satin-stitch embroidery on left chest on heavyweight Lane Seven LS14014 cotton-face quarter-zip fleece.",
+    fabricSpec: "3-end combed ring-spun cotton fleece \xB7 Gunmetal quarter-zip",
     shippingEstimate: "Ships in 4\u20136 business days",
     imageSrc: "/media/merch/qzip-infield-pine.webp",
-    imageAlt: "Studio photograph of the Infield Pine MeetReady Coach Quarter-Zip pullover",
+    imageAlt: "Studio photograph of the MeetReady Trackside Coach Quarter-Zip pullover",
     colors: [
-      { name: "Infield Pine", hex: "#1E4D36", inkHex: "#F6F3EC" },
-      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" }
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
+      { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" }
     ],
     sizes: ["S", "M", "L", "XL", "2XL"],
     garmentType: "QZIP",
     nfhsCompliant: true,
-    fulfillmentChannel: "APLIIQ",
-    privateLabelSpec: "Apliiq Brands private-label woven neck label + plain mailer"
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Left-chest embroidery + Printful neutral white-label return slip"
+  },
+  {
+    id: "hoodie-pullover-pine",
+    sku: "MR-HD-07",
+    name: "Heritage Cotton Pullover Hoodie",
+    category: "APPAREL",
+    priceUsd: 64,
+    subtitle: "Embroidered M \xB7 MeetReady crest \xB7 Back: T1 Timing Slip + meetready.app QR",
+    details: "Heavyweight Cotton Heritage M2580 pullover built with a 100% cotton face and plush brushed fleece interior. Pairs understated left-chest embroidery with the T1 Timing Slip back print for cool meet mornings.",
+    fabricSpec: "8.5oz 3-end fleece \xB7 100% ring-spun cotton face \xB7 Kangaroo pocket",
+    shippingEstimate: "Ships in 4\u20136 business days",
+    imageSrc: "/media/merch/hoodie-pullover-pine.webp",
+    imageAlt: "Studio photograph of the Infield Pine MeetReady Heritage Cotton Pullover Hoodie",
+    colors: [
+      { name: "Infield Pine", hex: "#1E4D36", inkHex: "#F6F3EC" },
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
+      { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" }
+    ],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    garmentType: "HOODIE",
+    nfhsCompliant: true,
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Left-chest embroidery + back print + Printful neutral white-label return slip"
+  },
+  {
+    id: "hoodie-zip-asphalt",
+    sku: "MR-ZH-08",
+    name: "Trackside Cotton Full-Zip Hoodie",
+    category: "APPAREL",
+    priceUsd: 68,
+    subtitle: "Minimalist left-chest M \xB7 MeetReady embroidery \xB7 Full gunmetal zip",
+    details: "Soft, layer-ready Lane Seven LS14003 full-zip hoodie with a smooth ring-spun cotton face, double-lined hood, and crisp left-chest satin-stitch embroidery designed for warmups and coaching sidelines.",
+    fabricSpec: "8.25oz ring-spun cotton-face fleece \xB7 Full-length matte zipper",
+    shippingEstimate: "Ships in 4\u20136 business days",
+    imageSrc: "/media/merch/hoodie-zip-asphalt.webp",
+    imageAlt: "Studio photograph of the Track Asphalt MeetReady Trackside Cotton Full-Zip Hoodie",
+    colors: [
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
+      { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" }
+    ],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    garmentType: "ZIP_HOODIE",
+    nfhsCompliant: true,
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Left-chest embroidery + Printful neutral white-label return slip"
   },
   {
     id: "cap-performance",
@@ -46664,7 +46709,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-28T02:02:53Z" ? "2026-12-28T02:02:53Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-28T02:31:55Z" ? "2026-12-28T02:31:55Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

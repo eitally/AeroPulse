@@ -25,7 +25,7 @@ export interface MerchCatalogProduct {
   imageAlt: string;
   colors: Array<{ name: string; hex: string; inkHex: string }>;
   sizes: string[];
-  garmentType: 'TEE' | 'QZIP' | 'CAP' | 'VISOR' | 'BANNER' | 'CLIPBOARD';
+  garmentType: 'TEE' | 'QZIP' | 'HOODIE' | 'ZIP_HOODIE' | 'CAP' | 'VISOR' | 'BANNER' | 'CLIPBOARD';
   nfhsCompliant?: boolean;
   fulfillmentChannel: MerchFulfillmentChannel;
   privateLabelSpec: string;
@@ -83,25 +83,72 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
   {
     id: 'qzip-infield-pine',
     sku: 'MR-QZ-02',
-    name: 'Infield Pine Coach Quarter-Zip',
+    name: 'Trackside Coach Quarter-Zip',
     category: 'APPAREL',
     priceUsd: 68,
-    subtitle: 'Embroidered two-tone M · MeetReady crest · Brushed French terry stretch',
+    subtitle: 'Embroidered M · MeetReady crest · 3-end ring-spun cotton fleece',
     details:
-      'Built for 6:00 AM course walks and foggy invitational warmups. High-density Chalk satin-stitch embroidery on left chest plus matte gunmetal half-zipper and custom woven MeetReady neck label.',
-    fabricSpec: '340gsm double-knit French terry · Gunmetal quarter-zip',
+      'Built for 6:00 AM course walks and foggy invitational warmups. High-density satin-stitch embroidery on left chest on heavyweight Lane Seven LS14014 cotton-face quarter-zip fleece.',
+    fabricSpec: '3-end combed ring-spun cotton fleece · Gunmetal quarter-zip',
     shippingEstimate: 'Ships in 4–6 business days',
     imageSrc: '/media/merch/qzip-infield-pine.webp',
-    imageAlt: 'Studio photograph of the Infield Pine MeetReady Coach Quarter-Zip pullover',
+    imageAlt: 'Studio photograph of the MeetReady Trackside Coach Quarter-Zip pullover',
     colors: [
-      { name: 'Infield Pine', hex: '#1E4D36', inkHex: '#F6F3EC' },
       { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
+      { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
     ],
     sizes: ['S', 'M', 'L', 'XL', '2XL'],
     garmentType: 'QZIP',
     nfhsCompliant: true,
-    fulfillmentChannel: 'APLIIQ',
-    privateLabelSpec: 'Apliiq Brands private-label woven neck label + plain mailer',
+    fulfillmentChannel: 'PRINTFUL',
+    privateLabelSpec: 'Left-chest embroidery + Printful neutral white-label return slip',
+  },
+  {
+    id: 'hoodie-pullover-pine',
+    sku: 'MR-HD-07',
+    name: 'Heritage Cotton Pullover Hoodie',
+    category: 'APPAREL',
+    priceUsd: 64,
+    subtitle: 'Embroidered M · MeetReady crest · Back: T1 Timing Slip + meetready.app QR',
+    details:
+      'Heavyweight Cotton Heritage M2580 pullover built with a 100% cotton face and plush brushed fleece interior. Pairs understated left-chest embroidery with the T1 Timing Slip back print for cool meet mornings.',
+    fabricSpec: '8.5oz 3-end fleece · 100% ring-spun cotton face · Kangaroo pocket',
+    shippingEstimate: 'Ships in 4–6 business days',
+    imageSrc: '/media/merch/hoodie-pullover-pine.webp',
+    imageAlt: 'Studio photograph of the Infield Pine MeetReady Heritage Cotton Pullover Hoodie',
+    colors: [
+      { name: 'Infield Pine', hex: '#1E4D36', inkHex: '#F6F3EC' },
+      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
+      { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
+    ],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    garmentType: 'HOODIE',
+    nfhsCompliant: true,
+    fulfillmentChannel: 'PRINTFUL',
+    privateLabelSpec: 'Left-chest embroidery + back print + Printful neutral white-label return slip',
+  },
+  {
+    id: 'hoodie-zip-asphalt',
+    sku: 'MR-ZH-08',
+    name: 'Trackside Cotton Full-Zip Hoodie',
+    category: 'APPAREL',
+    priceUsd: 68,
+    subtitle: 'Minimalist left-chest M · MeetReady embroidery · Full gunmetal zip',
+    details:
+      'Soft, layer-ready Lane Seven LS14003 full-zip hoodie with a smooth ring-spun cotton face, double-lined hood, and crisp left-chest satin-stitch embroidery designed for warmups and coaching sidelines.',
+    fabricSpec: '8.25oz ring-spun cotton-face fleece · Full-length matte zipper',
+    shippingEstimate: 'Ships in 4–6 business days',
+    imageSrc: '/media/merch/hoodie-zip-asphalt.webp',
+    imageAlt: 'Studio photograph of the Track Asphalt MeetReady Trackside Cotton Full-Zip Hoodie',
+    colors: [
+      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
+      { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
+    ],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    garmentType: 'ZIP_HOODIE',
+    nfhsCompliant: true,
+    fulfillmentChannel: 'PRINTFUL',
+    privateLabelSpec: 'Left-chest embroidery + Printful neutral white-label return slip',
   },
   {
     id: 'cap-performance',
