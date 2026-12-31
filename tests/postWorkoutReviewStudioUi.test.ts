@@ -170,7 +170,7 @@ describe('UnifiedWorkoutReviewStudio & ProgressSummaryHub SSR UI invariants', ()
     expect(html).toContain('Load (TSS)');
     expect(html).toContain('Longest run');
     expect(html).toContain('2026 Volume:');
-    expect(html).toContain('Consistency:');
+    expect(html).toContain('Consistency');
     expect(html).not.toContain('Performance Index');
   });
 });

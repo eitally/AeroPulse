@@ -13,6 +13,7 @@ import type {
   PrMarkDetail,
   RetrospectiveHorizonMode,
   SportCategory,
+  TrailingBarBucket,
   TrailingRibbonSeries,
   TrailingWindowDays,
   UnifiedActivity,
@@ -38,7 +39,32 @@ export const COMPETITIVE_SEASON_OPTIONS: Array<{
   { key: 'SUMMER_BASE', label: 'Summer', shortLabel: 'Summer', rangeLabel: 'Jun 16 – Aug 14' },
 ];
 
+export function isHandTimedActivity(act: UnifiedActivity): boolean {
+  if (act.officialRaceData?.timingMethod === 'HAND') return true;
+  if (act.officialRaceData?.platform === 'MeetReady Stopwatch') return true;
+  const badges = act.sourceBadges || [];
+  return badges.includes('Hand-Timed') && !badges.includes('Official FAT');
+}
+
+export function isSyntheticWatchlessRace(act: UnifiedActivity): boolean {
+  if (!act.officialRaceData) return false;
+  if (act.streams && Array.isArray(act.streams.heartrate) && act.streams.heartrate.length > 0) {
+    return false;
+  }
+  const dev = String(act.deviceName || '').toLowerCase();
+  if (dev.includes('watchless fat timing') || dev.includes('meetready coach stopwatch')) {
+    return true;
+  }
+  // Legacy cached watchless synthetic races lacked real hardware badges
+  const badges = act.sourceBadges || [];
+  const hasHardware = badges.some((b) =>
+    ['Garmin', 'COROS', 'Wahoo', 'Polar', 'Apple Watch', 'Health Connect', 'Strava', 'Intervals.icu'].includes(b)
+  );
+  return !hasHardware;
+}
+
 export function isOfficialRaceActivity(act: UnifiedActivity): boolean {
+  if (isHandTimedActivity(act)) return false;
   if (act.officialRaceData && act.officialRaceData.fatTimeSecs > 0) return true;
   if (act.isCompetitionDay) return true;
   const badges = act.sourceBadges || [];
@@ -50,6 +76,14 @@ export function isOfficialRaceActivity(act: UnifiedActivity): boolean {
       b === 'RunSignup' ||
       b === 'Official FAT'
   );
+}
+
+/** True event distance excluding synthetic warmup/cooldown buffers when present. */
+export function resolveRaceEventDistanceMeters(act: UnifiedActivity): number {
+  if (act.officialRaceData?.eventDistanceMeters && act.officialRaceData.eventDistanceMeters > 0) {
+    return act.officialRaceData.eventDistanceMeters;
+  }
+  return resolveActivityDistanceMeters(act);
 }
 
 export function resolveActivitySourceTag(act: UnifiedActivity): string {
@@ -173,15 +207,45 @@ export interface RetrospectiveScopeFilter {
   sport: SportCategory | 'ALL';
 }
 
+function isLeapYear(yr: number): boolean {
+  return (yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0;
+}
+
+function clampPriorYearIso(iso: string): string {
+  const yr = Number(iso.slice(0, 4)) - 1;
+  const mmdd = iso.slice(5, 10);
+  if (mmdd === '02-29' && !isLeapYear(yr)) {
+    return `${yr}-02-28`;
+  }
+  return `${yr}-${mmdd}`;
+}
+
 export function filterActivitiesByRetrospectiveScope(
   activities: UnifiedActivity[],
   filter: RetrospectiveScopeFilter
 ): UnifiedActivity[] {
+  let latestSportIso = '';
+  if (filter.horizon === 'WEEK') {
+    for (const a of activities) {
+      if (filter.sport !== 'ALL' && a.sportCategory !== filter.sport) continue;
+      const iso = resolveActivityIsoDate(a);
+      if (iso && iso > latestSportIso) latestSportIso = iso;
+    }
+  }
+  const weekCutoffIso =
+    filter.horizon === 'WEEK' && latestSportIso
+      ? formatIsoFromMs(parseIsoUtcMs(latestSportIso) - 6 * DAY_MS)
+      : '';
+
   return activities.filter((act) => {
     if (filter.sport !== 'ALL' && act.sportCategory !== filter.sport) return false;
     const iso = resolveActivityIsoDate(act);
     if (!iso) return false;
     if (filter.horizon === 'ALL') return true;
+    if (filter.horizon === 'WEEK') {
+      if (!weekCutoffIso) return true;
+      return iso >= weekCutoffIso && iso <= latestSportIso;
+    }
     if (filter.horizon === 'CUSTOM_BRUSH') {
       if (filter.customStartIso && iso < filter.customStartIso) return false;
       if (filter.customEndIso && iso > filter.customEndIso) return false;
@@ -190,7 +254,7 @@ export function filterActivitiesByRetrospectiveScope(
     if (filter.horizon === 'SEASON' && filter.season) {
       const yr = Number(iso.slice(0, 4));
       if (filter.season === 'WINTER_INDOOR') {
-        // Dec of prior year + Jan/Feb of selected year
+        // Dec of prior year + Jan/Feb (incl. Feb 29 on leap years) of selected year
         return (
           (yr === filter.year - 1 && iso.slice(5, 7) === '12') ||
           (yr === filter.year && (iso.slice(5, 7) === '01' || iso.slice(5, 7) === '02'))
@@ -237,20 +301,26 @@ export function computeTrailingRibbonSeries(
   );
 
   // Aggregate daily totals
-  const dailyMap = new Map<string, { meters: number; load: number; secs: number }>();
+  const dailyMap = new Map<string, { meters: number; load: number; secs: number; count: number }>();
   let minIso = '';
   let maxIso = '';
-  const yearlyTotals = new Map<number, number>();
+  const yearlyTotals = new Map<number, { meters: number; load: number }>();
   for (const act of sportActs) {
     const iso = resolveActivityIsoDate(act);
     if (!iso || iso.length !== 10) continue;
     const d = resolveActivityDistanceMeters(act);
     const l = act.trainingLoad || 0;
     const s = resolveActivityDurationSecs(act);
-    const prev = dailyMap.get(iso) || { meters: 0, load: 0, secs: 0 };
-    dailyMap.set(iso, { meters: prev.meters + d, load: prev.load + l, secs: prev.secs + s });
+    const prev = dailyMap.get(iso) || { meters: 0, load: 0, secs: 0, count: 0 };
+    dailyMap.set(iso, {
+      meters: prev.meters + d,
+      load: prev.load + l,
+      secs: prev.secs + s,
+      count: prev.count + 1,
+    });
     const yr = Number(iso.slice(0, 4));
-    yearlyTotals.set(yr, (yearlyTotals.get(yr) || 0) + d);
+    const yPrev = yearlyTotals.get(yr) || { meters: 0, load: 0 };
+    yearlyTotals.set(yr, { meters: yPrev.meters + d, load: yPrev.load + l });
     if (!minIso || iso < minIso) minIso = iso;
     if (!maxIso || iso > maxIso) maxIso = iso;
   }
@@ -262,6 +332,7 @@ export function computeTrailingRibbonSeries(
       currentPoints: [],
       priorYearGhost: [],
       peakPeriodGhost: null,
+      discreteBars: [],
       goalPacePerDayMeters: opts.annualGoalMeters ? opts.annualGoalMeters / 365 : null,
       goalAnnualMeters: opts.annualGoalMeters || null,
       currentTotalMeters: 0,
@@ -269,7 +340,7 @@ export function computeTrailingRibbonSeries(
     };
   }
 
-  const buildRolling = (startIso: string, endIso: string) => {
+  const buildRolling = (startIso: string, endIso: string, maxPts = 160) => {
     const startMs = parseIsoUtcMs(startIso);
     const endMs = parseIsoUtcMs(endIso);
     const totalDays = Math.max(1, Math.min(6000, Math.round((endMs - startMs) / DAY_MS) + 1));
@@ -312,11 +383,10 @@ export function computeTrailingRibbonSeries(
         });
       }
     }
-    // Downsample gently to <= 160 points for crisp fast SVG rendering
-    if (rawPts.length <= 160) return rawPts;
-    const stride = rawPts.length / 159;
+    if (rawPts.length <= maxPts) return rawPts;
+    const stride = rawPts.length / (maxPts - 1);
     const out = [];
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < maxPts; i++) {
       out.push(rawPts[Math.min(rawPts.length - 1, Math.round(i * stride))]);
     }
     return out;
@@ -326,7 +396,11 @@ export function computeTrailingRibbonSeries(
   let curEnd = maxIso;
   let horizonLabel = `All Time (${minIso.slice(0, 4)}–${maxIso.slice(0, 4)})`;
 
-  if (opts.horizon === 'YEAR') {
+  if (opts.horizon === 'WEEK') {
+    curEnd = maxIso;
+    curStart = formatIsoFromMs(parseIsoUtcMs(maxIso) - 27 * DAY_MS);
+    horizonLabel = 'Last 4 Wks (7d view)';
+  } else if (opts.horizon === 'YEAR') {
     curStart = `${opts.year}-01-01`;
     curEnd = maxIso.startsWith(String(opts.year)) ? maxIso : `${opts.year}-12-31`;
     horizonLabel = `${opts.year}`;
@@ -343,8 +417,9 @@ export function computeTrailingRibbonSeries(
       curStart = `${opts.year}-08-15`;
       curEnd = `${opts.year}-11-30`;
     } else if (opts.season === 'WINTER_INDOOR') {
+      const febLast = new Date(Date.UTC(opts.year, 2, 0)).getUTCDate();
       curStart = `${opts.year - 1}-12-01`;
-      curEnd = `${opts.year}-02-28`;
+      curEnd = `${opts.year}-02-${String(febLast).padStart(2, '0')}`;
     } else if (opts.season === 'SPRING_TRACK') {
       curStart = `${opts.year}-03-01`;
       curEnd = `${opts.year}-06-15`;
@@ -363,15 +438,29 @@ export function computeTrailingRibbonSeries(
     0
   );
 
-  // Prior Year Ghost aligned by dayIndex
-  const priorStart = `${Number(curStart.slice(0, 4)) - 1}${curStart.slice(4)}`;
-  const priorEnd = `${Number(curEnd.slice(0, 4)) - 1}${curEnd.slice(4)}`;
-  const priorRaw =
+  // Prior Year Ghost aligned accurately by subtracting 1 calendar year from each date
+  const priorStart = clampPriorYearIso(curStart);
+  const priorEnd = clampPriorYearIso(curEnd);
+  const priorLookupPts =
     opts.horizon === 'ALL'
-      ? currentPoints.map((p, idx) => {
-          const prev = currentPoints[Math.max(0, idx - Math.round((365 / Math.max(1, currentPoints[currentPoints.length - 1]?.dayIndex || 365)) * currentPoints.length))];
-          return { dayIndex: p.dayIndex, valueMeters: prev.valueMeters, loadTss: prev.loadTss, date: prev.date };
-        })
+      ? (() => {
+          const allPriorStart = clampPriorYearIso(minIso);
+          const allPriorEnd = clampPriorYearIso(maxIso);
+          const mapByDate = new Map<string, { valueMeters: number; loadTss: number }>();
+          for (const p of buildRolling(allPriorStart, allPriorEnd, 240)) {
+            mapByDate.set(p.date, { valueMeters: p.valueMeters, loadTss: p.loadTss });
+          }
+          return currentPoints.map((p) => {
+            const targetPriorIso = clampPriorYearIso(p.date);
+            const hit = mapByDate.get(targetPriorIso);
+            return {
+              dayIndex: p.dayIndex,
+              valueMeters: hit?.valueMeters ?? 0,
+              loadTss: hit?.loadTss ?? 0,
+              date: targetPriorIso,
+            };
+          });
+        })()
       : buildRolling(priorStart, priorEnd).map((p) => ({
           dayIndex: p.dayIndex,
           valueMeters: p.valueMeters,
@@ -379,26 +468,49 @@ export function computeTrailingRibbonSeries(
           date: p.date,
         }));
 
-  // Peak Historical Year Ghost (highest total distance year != selected year)
+  // Peak Historical Year Ghost (highest total distance year != selected year, aligned to active horizon)
   let peakYear: number | null = null;
   let peakYearMeters = 0;
   for (const [yr, tot] of yearlyTotals.entries()) {
     if (opts.horizon !== 'ALL' && yr === opts.year) continue;
-    if (tot > peakYearMeters) {
-      peakYearMeters = tot;
+    if (tot.meters > peakYearMeters) {
+      peakYearMeters = tot.meters;
       peakYear = yr;
     }
   }
 
   let peakPeriodGhost: TrailingRibbonSeries['peakPeriodGhost'] = null;
   if (peakYear !== null && peakYearMeters > 0) {
-    const pkStart = `${peakYear}-01-01`;
-    const pkEnd = `${peakYear}-12-31`;
+    let pkStart = `${peakYear}-01-01`;
+    let pkEnd = `${peakYear}-12-31`;
+    if (opts.horizon === 'MONTH') {
+      const m = (opts.monthIndex ?? 0) + 1;
+      const lastDay = new Date(Date.UTC(peakYear, m, 0)).getUTCDate();
+      pkStart = `${peakYear}-${String(m).padStart(2, '0')}-01`;
+      pkEnd = `${peakYear}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    } else if (opts.horizon === 'SEASON' && opts.season) {
+      if (opts.season === 'FALL_XC') {
+        pkStart = `${peakYear}-08-15`;
+        pkEnd = `${peakYear}-11-30`;
+      } else if (opts.season === 'WINTER_INDOOR') {
+        const febLast = new Date(Date.UTC(peakYear, 2, 0)).getUTCDate();
+        pkStart = `${peakYear - 1}-12-01`;
+        pkEnd = `${peakYear}-02-${String(febLast).padStart(2, '0')}`;
+      } else if (opts.season === 'SPRING_TRACK') {
+        pkStart = `${peakYear}-03-01`;
+        pkEnd = `${peakYear}-06-15`;
+      } else {
+        pkStart = `${peakYear}-06-16`;
+        pkEnd = `${peakYear}-08-14`;
+      }
+    }
     const pkPts = buildRolling(pkStart, pkEnd);
     const pkMax = pkPts.reduce((mx, p) => Math.max(mx, p.valueMeters), 0);
+    const pkLoadMax = pkPts.reduce((mx, p) => Math.max(mx, p.loadTss), 0);
     peakPeriodGhost = {
       label: `${peakYear} Peak`,
-      peakValueMeters: opts.horizon === 'ALL' ? peakYearMeters : pkMax,
+      peakValueMeters: pkMax,
+      peakLoadTss: pkLoadMax,
       points: pkPts.map((p) => ({
         dayIndex: p.dayIndex,
         valueMeters: p.valueMeters,
@@ -407,12 +519,118 @@ export function computeTrailingRibbonSeries(
     };
   }
 
+  // Discrete Bars (daily for WEEK/MONTH, weekly for SEASON/YEAR, monthly/quarterly for ALL)
+  const sumRange = (sMs: number, eMs: number) => {
+    let meters = 0;
+    let load = 0;
+    let count = 0;
+    for (let ms = sMs; ms <= eMs; ms += DAY_MS) {
+      const b = dailyMap.get(formatIsoFromMs(ms));
+      if (b) {
+        meters += b.meters;
+        load += b.load;
+        count += b.count;
+      }
+    }
+    return { meters: Math.round(meters), load: Math.round(load), count };
+  };
+
+  const discreteBars: TrailingBarBucket[] = [];
+  const startMs = parseIsoUtcMs(curStart);
+  const endMs = parseIsoUtcMs(curEnd);
+  const spanDays = Math.max(1, Math.round((endMs - startMs) / DAY_MS) + 1);
+  if (spanDays <= 35) {
+    // Daily bars
+    for (let ms = startMs; ms <= endMs; ms += DAY_MS) {
+      const iso = formatIsoFromMs(ms);
+      const cur = dailyMap.get(iso);
+      const pr = dailyMap.get(clampPriorYearIso(iso));
+      discreteBars.push({
+        label: iso.slice(5),
+        startIso: iso,
+        endIso: iso,
+        valueMeters: Math.round(cur?.meters || 0),
+        loadTss: Math.round(cur?.load || 0),
+        priorMeters: Math.round(pr?.meters || 0),
+        priorLoadTss: Math.round(pr?.load || 0),
+        sessionCount: cur?.count || 0,
+      });
+    }
+  } else if (spanDays <= 400) {
+    // Weekly or bi-weekly bars (<= 30 bars)
+    const bucketDays = spanDays <= 190 ? 7 : 14;
+    for (let ms = startMs; ms <= endMs; ms += bucketDays * DAY_MS) {
+      const bEndMs = Math.min(endMs, ms + (bucketDays - 1) * DAY_MS);
+      const sIso = formatIsoFromMs(ms);
+      const eIso = formatIsoFromMs(bEndMs);
+      const cur = sumRange(ms, bEndMs);
+      const pr = sumRange(parseIsoUtcMs(clampPriorYearIso(sIso)), parseIsoUtcMs(clampPriorYearIso(eIso)));
+      discreteBars.push({
+        label: `${MONTH_NAMES[Number(sIso.slice(5, 7)) - 1]} ${Number(sIso.slice(8, 10))}`,
+        startIso: sIso,
+        endIso: eIso,
+        valueMeters: cur.meters,
+        loadTss: cur.load,
+        priorMeters: pr.meters,
+        priorLoadTss: pr.load,
+        sessionCount: cur.count,
+      });
+    }
+  } else {
+    // ALL-TIME: monthly or yearly buckets (<= 24 bars)
+    const yearsSpan = Number(curEnd.slice(0, 4)) - Number(curStart.slice(0, 4)) + 1;
+    if (yearsSpan > 3) {
+      for (let yr = Number(curStart.slice(0, 4)); yr <= Number(curEnd.slice(0, 4)); yr++) {
+        const sIso = `${yr}-01-01`;
+        const eIso = `${yr}-12-31`;
+        const cur = sumRange(parseIsoUtcMs(sIso), parseIsoUtcMs(eIso));
+        discreteBars.push({
+          label: String(yr),
+          startIso: sIso,
+          endIso: eIso,
+          valueMeters: cur.meters,
+          loadTss: cur.load,
+          priorMeters: 0,
+          priorLoadTss: 0,
+          sessionCount: cur.count,
+        });
+      }
+    } else {
+      let y = Number(curStart.slice(0, 4));
+      let m = Number(curStart.slice(5, 7));
+      const endYm = curEnd.slice(0, 7);
+      while (`${y}-${String(m).padStart(2, '0')}` <= endYm && discreteBars.length < 36) {
+        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const sIso = `${y}-${String(m).padStart(2, '0')}-01`;
+        const eIso = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        const cur = sumRange(parseIsoUtcMs(sIso), parseIsoUtcMs(eIso));
+        const pr = sumRange(parseIsoUtcMs(clampPriorYearIso(sIso)), parseIsoUtcMs(clampPriorYearIso(eIso)));
+        discreteBars.push({
+          label: `${MONTH_NAMES[m - 1]} ’${String(y).slice(2)}`,
+          startIso: sIso,
+          endIso: eIso,
+          valueMeters: cur.meters,
+          loadTss: cur.load,
+          priorMeters: pr.meters,
+          priorLoadTss: pr.load,
+          sessionCount: cur.count,
+        });
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+      }
+    }
+  }
+
   return {
     windowDays,
     horizonLabel,
     currentPoints,
-    priorYearGhost: priorRaw,
+    priorYearGhost: priorLookupPts,
     peakPeriodGhost,
+    discreteBars,
     goalPacePerDayMeters: opts.annualGoalMeters ? opts.annualGoalMeters / 365 : null,
     goalAnnualMeters: opts.annualGoalMeters || null,
     currentTotalMeters,
@@ -573,7 +791,7 @@ export function computeCareerWeeklyMosaic(
 /** Weekday rhythm, AM/Midday/PM circadian EF payoff, consecutive streaks, breaks, comeback chapters, and weekly consistency. */
 export function computeHabitAndCircadianProfile(
   activities: UnifiedActivity[],
-  opts?: { sport?: SportCategory | 'ALL'; weeklyTargetDays?: number; distanceUnit?: DistanceUnit }
+  opts?: { sport?: SportCategory | 'ALL'; weeklyTargetDays?: number; distanceUnit?: DistanceUnit; nowMs?: number }
 ): HabitAndCircadianProfile {
   const sport = opts?.sport ?? 'ALL';
   const weeklyTargetDays = opts?.weeklyTargetDays ?? 3;
@@ -617,17 +835,25 @@ export function computeHabitAndCircadianProfile(
     const wd = dt.getUTCDay();
     wdCounts[wd].count += 1;
     wdCounts[wd].totalMeters += d;
-    if (act.efficiencyFactor > 0.4 && act.efficiencyFactor < 4 && act.avgHr > 0) {
+    const isSynthetic = isSyntheticWatchlessRace(act);
+    const hasRealEf = !isSynthetic && act.efficiencyFactor > 0.4 && act.efficiencyFactor < 4 && act.avgHr > 0;
+    if (hasRealEf) {
       wdCounts[wd].efSum += act.efficiencyFactor;
       wdCounts[wd].efCount += 1;
     }
 
     const hourStr = String(act.startDateLocal || '').slice(11, 13);
-    const hour = /^\d{2}$/.test(hourStr) ? Number(hourStr) : 12;
-    const hasEf = act.efficiencyFactor > 0.4 && act.efficiencyFactor < 4 && act.avgHr > 0;
-    const gap = act.gapPaceSecsPerKm && act.gapPaceSecsPerKm > 0 ? act.gapPaceSecsPerKm : null;
+    const hasExplicitHour = /^\d{2}$/.test(hourStr);
+    const hour = hasExplicitHour ? Number(hourStr) : 12;
+    // Stratify circadian EF/GAP comparison by steady aerobic runs only to avoid Simpson's paradox
+    const isSteadyAerobic = !isSynthetic && !isOfficialRaceActivity(act) && (!act.intensityFactor || act.intensityFactor < 0.86);
+    const hasEf = hasRealEf && isSteadyAerobic;
+    const gap =
+      !isSynthetic && isSteadyAerobic && act.gapPaceSecsPerKm && act.gapPaceSecsPerKm > 0
+        ? act.gapPaceSecsPerKm
+        : null;
 
-    if (hour < 11) {
+    if (hasExplicitHour && hour < 11) {
       amCount += 1;
       if (hasEf) {
         amEfSum += act.efficiencyFactor;
@@ -637,7 +863,7 @@ export function computeHabitAndCircadianProfile(
         amGapSum += gap;
         amGapN += 1;
       }
-    } else if (hour < 16) {
+    } else if (!hasExplicitHour || hour < 16) {
       middayCount += 1;
     } else {
       pmCount += 1;
@@ -741,12 +967,20 @@ export function computeHabitAndCircadianProfile(
     }
     longestDayStreak = { days: longestLen, startIso: longestStart, endIso: longestEnd };
 
-    // Active day streak anchored to latest activity date
-    activeDayStreak = 1;
-    for (let i = sortedDates.length - 1; i > 0; i--) {
-      const d = Math.round((parseIsoUtcMs(sortedDates[i]) - parseIsoUtcMs(sortedDates[i - 1])) / DAY_MS);
-      if (d === 1) activeDayStreak += 1;
-      else break;
+    // Anchor active day streak to real clock (opts.nowMs ?? Date.now()) with 1-day rest grace
+    const nowRefMs = opts?.nowMs ?? Date.now();
+    const todayIso = formatIsoFromMs(nowRefMs);
+    const yesterdayIso = formatIsoFromMs(nowRefMs - DAY_MS);
+    const lastIso = sortedDates[sortedDates.length - 1];
+    if (lastIso >= yesterdayIso || lastIso === todayIso) {
+      activeDayStreak = 1;
+      for (let i = sortedDates.length - 1; i > 0; i--) {
+        const d = Math.round((parseIsoUtcMs(sortedDates[i]) - parseIsoUtcMs(sortedDates[i - 1])) / DAY_MS);
+        if (d === 1) activeDayStreak += 1;
+        else break;
+      }
+    } else {
+      activeDayStreak = 0;
     }
   }
 
@@ -787,7 +1021,12 @@ export function computeHabitAndCircadianProfile(
     const lastMs = parseIsoUtcMs(sortedDates[sortedDates.length - 1]);
     const firstMonMs = firstMs - (((new Date(firstMs).getUTCDay() + 6) % 7) * DAY_MS);
     const lastMonMs = lastMs - (((new Date(lastMs).getUTCDay() + 6) % 7) * DAY_MS);
-    const totalWeeks = Math.min(1200, Math.round((lastMonMs - firstMonMs) / (7 * DAY_MS)) + 1);
+    const nowRefMs = opts?.nowMs ?? Date.now();
+    const curMonMs = nowRefMs - (((new Date(nowRefMs).getUTCDay() + 6) % 7) * DAY_MS);
+    const prevMonMs = curMonMs - 7 * DAY_MS;
+    const isRecentEnough = lastMonMs >= prevMonMs;
+    const loopEndMonMs = Math.max(lastMonMs, isRecentEnough ? lastMonMs : lastMonMs);
+    const totalWeeks = Math.min(1200, Math.round((loopEndMonMs - firstMonMs) / (7 * DAY_MS)) + 1);
     let curRun = 0;
     const allWeeks: Array<{ weekStartIso: string; daysActive: number; met: boolean }> = [];
     for (let i = 0; i < totalWeeks; i++) {
@@ -802,7 +1041,22 @@ export function computeHabitAndCircadianProfile(
         curRun = 0;
       }
     }
-    activeWeeklyConsistencyStreak = curRun;
+    if (isRecentEnough) {
+      // Allow current in-progress week to still show streak from prior completed week
+      const latestWeekCount = weekDaysMap.get(formatIsoFromMs(curMonMs))?.size || 0;
+      if (lastMonMs === curMonMs && latestWeekCount < weeklyTargetDays && allWeeks.length >= 2) {
+        let trailingRun = 0;
+        for (let i = allWeeks.length - 2; i >= 0; i--) {
+          if (allWeeks[i].met) trailingRun += 1;
+          else break;
+        }
+        activeWeeklyConsistencyStreak = trailingRun;
+      } else {
+        activeWeeklyConsistencyStreak = curRun;
+      }
+    } else {
+      activeWeeklyConsistencyStreak = 0;
+    }
     recentWeeklyActiveDots.push(...allWeeks.slice(-8));
   }
 
@@ -930,7 +1184,9 @@ export function computeCareerPrDepthMatrix(
     let lifetimeRunsAtOrAboveDistance = 0;
 
     for (const act of runningActs) {
-      const dist = resolveActivityDistanceMeters(act);
+      const dist = act.officialRaceData?.eventDistanceMeters
+        ? act.officialRaceData.eventDistanceMeters
+        : resolveActivityDistanceMeters(act);
       if (dist >= br.meters * 0.985) lifetimeRunsAtOrAboveDistance += 1;
       const tSecs = extractBestTimeForBracket(act, br.meters);
       if (!tSecs || !Number.isFinite(tSecs) || tSecs <= 10) continue;
@@ -1010,8 +1266,8 @@ export function computeCareerPrDepthMatrix(
     };
   });
 
-  // Compute strongest VDOT anchor & flag "Ripe / Softest PR" candidates
-  const populated = rows.filter((r) => r.effectiveVdot > 0);
+  // Compute strongest aerobic VDOT anchor (>= 1500m only so 400m/800m sprints never flag 5K-Marathon as Ripe)
+  const populated = rows.filter((r) => r.effectiveVdot > 0 && r.targetMeters >= 1500);
   if (populated.length > 0) {
     const anchor = populated.reduce((best, cur) =>
       cur.effectiveVdot > best.effectiveVdot ? cur : best
@@ -1020,11 +1276,18 @@ export function computeCareerPrDepthMatrix(
       if (r.effectiveVdot <= 0) continue;
       r.vdotDeltaVsAnchor = Math.round((r.effectiveVdot - anchor.effectiveVdot) * 10) / 10;
       r.isStrongestAnchor = r.bracketKey === anchor.bracketKey;
-      if (!r.isStrongestAnchor && r.allTimeBest && r.vdotDeltaVsAnchor <= -1.2 && r.targetMeters <= 16094) {
+      if (
+        !r.isStrongestAnchor &&
+        r.allTimeBest &&
+        r.targetMeters >= 1500 &&
+        r.vdotDeltaVsAnchor <= -1.2 &&
+        r.targetMeters <= 16094
+      ) {
         const predicted = predictSecsFromVdot(anchor.effectiveVdot, r.targetMeters);
-        if (predicted && r.allTimeBest.timeSecs - predicted >= 5) {
+        const gapSecs = predicted ? Math.round(r.allTimeBest.timeSecs - predicted) : 0;
+        if (predicted && gapSecs >= 5 && gapSecs <= r.allTimeBest.timeSecs * 0.25) {
           r.isRipeBreakthroughCandidate = true;
-          r.estimatedDeltaSecsToAnchor = Math.round(r.allTimeBest.timeSecs - predicted);
+          r.estimatedDeltaSecsToAnchor = gapSecs;
         }
       }
     }
@@ -1105,11 +1368,20 @@ export function computeCareerNotablesAndEchoes(
       }
     }
 
-    // Career efficiency callout
+    // Career efficiency callout (exclude synthetic watchless races)
     const efEligible = runningActs.filter(
-      (a) => a.efficiencyFactor > 0.5 && a.avgHr > 0 && resolveActivityDistanceMeters(a) >= 5000
+      (a) =>
+        !isSyntheticWatchlessRace(a) &&
+        a.efficiencyFactor > 0.5 &&
+        a.avgHr > 0 &&
+        resolveActivityDistanceMeters(a) >= 5000
     );
-    if (efEligible.length >= 10 && target.efficiencyFactor > 0.5 && target.avgHr > 0) {
+    if (
+      efEligible.length >= 10 &&
+      !isSyntheticWatchlessRace(target) &&
+      target.efficiencyFactor > 0.5 &&
+      target.avgHr > 0
+    ) {
       const sortedEf = [...efEligible].sort((a, b) => b.efficiencyFactor - a.efficiencyFactor);
       const idx = sortedEf.findIndex((a) => a.id === target.id);
       if (idx >= 0) {
@@ -1145,7 +1417,8 @@ export function computeCareerNotablesAndEchoes(
     const mo = Number(iso.slice(5, 7)) - 1;
     const da = Number(iso.slice(8, 10));
     const doy = Math.floor((Date.UTC(yr, mo, da) - Date.UTC(yr, 0, 1)) / DAY_MS);
-    const diff = Math.min(Math.abs(doy - refYearDoy), 365 - Math.abs(doy - refYearDoy));
+    const yrDays = isLeapYear(yr) ? 366 : 365;
+    const diff = Math.min(Math.abs(doy - refYearDoy), yrDays - Math.abs(doy - refYearDoy));
     if (diff <= 4) {
       seenYear.add(yr);
       echoes.push({
@@ -1176,13 +1449,15 @@ export function computeMonographHallmarks(
 ): MonographHallmark[] {
   const unit = opts?.distanceUnit ?? 'mi';
   const isMi = unit === 'mi';
-  const scoped = activities.filter((a) => {
-    if (a.sportCategory !== 'Running') return false;
-    if (opts?.annualResetYear) {
-      return Number(resolveActivityIsoDate(a).slice(0, 4)) === opts.annualResetYear;
-    }
-    return true;
-  });
+  const scoped = activities
+    .filter((a) => {
+      if (a.sportCategory !== 'Running') return false;
+      if (opts?.annualResetYear) {
+        return Number(resolveActivityIsoDate(a).slice(0, 4)) === opts.annualResetYear;
+      }
+      return true;
+    })
+    .sort((a, b) => resolveActivityIsoDate(a).localeCompare(resolveActivityIsoDate(b)));
 
   const totalMeters = scoped.reduce((s, a) => s + resolveActivityDistanceMeters(a), 0);
   const totalUnitVal = isMi ? totalMeters / MILE_M : totalMeters / KM_M;
@@ -1190,16 +1465,36 @@ export function computeMonographHallmarks(
   const totalElevFt = scoped.reduce((s, a) => s + (a.elevationGainMeters || 0), 0) * 3.28084;
   const everestTargetFt = 29032;
 
+  let volCrossedIso: string | null = null;
+  let runningVol = 0;
+  let centurionCrossedIso: string | null = null;
+  let running10k = 0;
+  let everestCrossedIso: string | null = null;
+  let runningElevFt = 0;
+  let slamCrossedIso: string | null = null;
+  let surfaceCrossedIso: string | null = null;
+
   const count10k = scoped.filter((a) => resolveActivityDistanceMeters(a) >= 10000 * 0.985).length;
   const count5mi = scoped.filter((a) => resolveActivityDistanceMeters(a) >= 5 * MILE_M * 0.985).length;
   const seasonsPresent = new Set<CompetitiveSeasonKey>();
   const surfacesPresent = new Set<string>();
   for (const a of scoped) {
     const iso = resolveActivityIsoDate(a);
+    const dist = resolveActivityDistanceMeters(a);
+    runningVol += isMi ? dist / MILE_M : dist / KM_M;
+    if (!volCrossedIso && runningVol >= volTarget) volCrossedIso = iso;
+    if (dist >= 10000 * 0.985) {
+      running10k += 1;
+      if (!centurionCrossedIso && running10k >= 100) centurionCrossedIso = iso;
+    }
+    runningElevFt += (a.elevationGainMeters || 0) * 3.28084;
+    if (!everestCrossedIso && runningElevFt >= everestTargetFt) everestCrossedIso = iso;
     for (const sk of ['WINTER_INDOOR', 'SPRING_TRACK', 'SUMMER_BASE', 'FALL_XC'] as CompetitiveSeasonKey[]) {
       if (dateInCompetitiveSeason(iso, sk)) seasonsPresent.add(sk);
     }
+    if (!slamCrossedIso && seasonsPresent.size >= 4) slamCrossedIso = iso;
     if (a.subType) surfacesPresent.add(a.subType);
+    if (!surfaceCrossedIso && surfacesPresent.size >= 4) surfaceCrossedIso = iso;
   }
 
   return [
@@ -1211,7 +1506,7 @@ export function computeMonographHallmarks(
       currentValue: Math.round(totalUnitVal),
       targetValue: volTarget,
       unitLabel: unit,
-      unlockedAtIso: totalUnitVal >= volTarget ? resolveActivityIsoDate(scoped[0] || ({} as UnifiedActivity)) : null,
+      unlockedAtIso: volCrossedIso,
       progressPct: Math.min(100, Math.round((totalUnitVal / Math.max(1, volTarget)) * 100)),
     },
     {
@@ -1222,7 +1517,7 @@ export function computeMonographHallmarks(
       currentValue: count10k,
       targetValue: 100,
       unitLabel: 'runs',
-      unlockedAtIso: count10k >= 100 ? 'Unlocked' : null,
+      unlockedAtIso: centurionCrossedIso,
       progressPct: Math.min(100, Math.round((count10k / 100) * 100)),
     },
     {
@@ -1235,7 +1530,7 @@ export function computeMonographHallmarks(
       currentValue: isMi ? Math.round(totalElevFt) : Math.round(totalElevFt / 3.28084),
       targetValue: isMi ? everestTargetFt : 8849,
       unitLabel: isMi ? 'ft' : 'm',
-      unlockedAtIso: totalElevFt >= everestTargetFt ? 'Unlocked' : null,
+      unlockedAtIso: everestCrossedIso,
       progressPct: Math.min(100, Math.round((totalElevFt / everestTargetFt) * 100)),
     },
     {
@@ -1246,7 +1541,7 @@ export function computeMonographHallmarks(
       currentValue: seasonsPresent.size,
       targetValue: 4,
       unitLabel: 'seasons',
-      unlockedAtIso: seasonsPresent.size >= 4 ? 'Active' : null,
+      unlockedAtIso: slamCrossedIso,
       progressPct: Math.round((seasonsPresent.size / 4) * 100),
       subSlots: [
         { label: 'Win', active: seasonsPresent.has('WINTER_INDOOR') },
@@ -1263,7 +1558,7 @@ export function computeMonographHallmarks(
       currentValue: surfacesPresent.size,
       targetValue: 4,
       unitLabel: 'surfaces',
-      unlockedAtIso: surfacesPresent.size >= 4 ? 'Unlocked' : null,
+      unlockedAtIso: surfaceCrossedIso,
       progressPct: Math.min(100, Math.round((surfacesPresent.size / 4) * 100)),
     },
   ];

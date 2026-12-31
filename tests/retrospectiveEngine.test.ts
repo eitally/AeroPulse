@@ -82,12 +82,15 @@ describe('retrospectiveEngine (Wave 1)', () => {
     makeRun({ id: 'r-echo-2024', startDateLocal: '2024-04-09T07:00:00', name: 'Canal Tempo', distanceMeters: 12000, movingTimeSecs: 3400, gapPaceSecsPerKm: 283, avgHr: 158, efficiencyFactor: 1.42 }),
   ];
 
-  it('slices 14-year history cleanly across ALL, YEAR, MONTH, and FALL_XC season', () => {
+  it('slices 14-year history cleanly across ALL, YEAR, MONTH, WEEK, and FALL_XC season', () => {
     const all = filterActivitiesByRetrospectiveScope(sampleRuns, { horizon: 'ALL', year: 2026, sport: 'Running' });
     expect(all.length).toBe(sampleRuns.length);
 
     const yr2026 = filterActivitiesByRetrospectiveScope(sampleRuns, { horizon: 'YEAR', year: 2026, sport: 'Running' });
     expect(yr2026.every((a) => a.startDateLocal.startsWith('2026'))).toBe(true);
+
+    const wk = filterActivitiesByRetrospectiveScope(sampleRuns, { horizon: 'WEEK', year: 2026, sport: 'Running' });
+    expect(wk.length).toBe(4); // 2026-04-06..2026-04-11
 
     const fallXc = filterActivitiesByRetrospectiveScope(sampleRuns, {
       horizon: 'SEASON',
@@ -98,7 +101,7 @@ describe('retrospectiveEngine (Wave 1)', () => {
     expect(fallXc.length).toBe(4);
   });
 
-  it('computes continuous trailing ribbon with prior-year and peak ghosts', () => {
+  it('computes continuous trailing ribbon with prior-year, peak ghosts, and discrete bars', () => {
     const series = computeTrailingRibbonSeries(sampleRuns, {
       horizon: 'ALL',
       year: 2026,
@@ -109,6 +112,16 @@ describe('retrospectiveEngine (Wave 1)', () => {
     expect(series.currentPoints.length).toBeGreaterThan(10);
     expect(series.goalAnnualMeters).toBe(1609344);
     expect(series.currentTotalMeters).toBeGreaterThan(0);
+    expect((series.discreteBars || []).length).toBeGreaterThan(0);
+
+    const wkSeries = computeTrailingRibbonSeries(sampleRuns, {
+      horizon: 'WEEK',
+      year: 2026,
+      sport: 'Running',
+    });
+    expect(wkSeries.windowDays).toBe(7);
+    expect(wkSeries.currentPoints.length).toBe(28);
+    expect(wkSeries.discreteBars?.length).toBe(28);
   });
 
   it('builds weekly mosaic with dailyOverviews and official race diamond flag', () => {
@@ -126,11 +139,12 @@ describe('retrospectiveEngine (Wave 1)', () => {
     expect(offOverview?.displayTime).toBe('17:48.20');
   });
 
-  it('computes circadian EF payoff and weekly consistency streaks', () => {
+  it('computes circadian EF payoff and real-clock-anchored weekly consistency streaks', () => {
     const habit = computeHabitAndCircadianProfile(sampleRuns, {
       sport: 'Running',
       weeklyTargetDays: 3,
       distanceUnit: 'mi',
+      nowMs: Date.parse('2026-04-12T12:00:00Z'),
     });
     expect(habit.weekdayBuckets).toHaveLength(7);
     expect(habit.circadian.pmCount).toBeGreaterThan(0);
@@ -138,6 +152,16 @@ describe('retrospectiveEngine (Wave 1)', () => {
     expect(habit.circadian.efDeltaPctPmVsAm).not.toBeNull();
     expect(habit.circadian.efDeltaPctPmVsAm!).toBeGreaterThan(0);
     expect(habit.streaks.activeWeeklyConsistencyStreak).toBeGreaterThanOrEqual(1);
+
+    // Long after last run, active streak expires honestly to 0
+    const staleHabit = computeHabitAndCircadianProfile(sampleRuns, {
+      sport: 'Running',
+      weeklyTargetDays: 3,
+      distanceUnit: 'mi',
+      nowMs: Date.parse('2026-12-31T12:00:00Z'),
+    });
+    expect(staleHabit.streaks.activeWeeklyConsistencyStreak).toBe(0);
+    expect(staleHabit.streaks.activeDayStreak).toBe(0);
   });
 
   it('computes All-Time + 12-Month Trailing PR depth matrix with official watchless marks', () => {
@@ -160,10 +184,15 @@ describe('retrospectiveEngine (Wave 1)', () => {
     expect(res.echoes.some((e) => e.activityId === 'r-echo-2024')).toBe(true);
   });
 
-  it('computes Monograph Hallmarks including annual reset mode', () => {
+  it('computes Monograph Hallmarks including annual reset mode and real ISO unlock dates', () => {
     const lifetime = computeMonographHallmarks(sampleRuns, { distanceUnit: 'mi', annualResetYear: null });
     const annual = computeMonographHallmarks(sampleRuns, { distanceUnit: 'mi', annualResetYear: 2026 });
     expect(lifetime.length).toBeGreaterThan(0);
     expect(annual.length).toBeGreaterThan(0);
+    for (const h of lifetime) {
+      if (h.unlockedAtIso !== null) {
+        expect(h.unlockedAtIso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+    }
   });
 });

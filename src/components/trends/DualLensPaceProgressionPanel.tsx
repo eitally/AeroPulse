@@ -34,6 +34,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
   const [adjustHeat, setAdjustHeat] = useState(true);
   const [adjustSurface, setAdjustSurface] = useState(true);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [hoverAeroIdx, setHoverAeroIdx] = useState<number | null>(null);
 
   const result = useMemo(
     () =>
@@ -54,7 +55,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
   if (peaks.length === 0 && aero.length === 0) {
     return (
       <section className="py-5 border-b border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#57544D] dark:text-[#A39E93]">
-        Log running efforts or import official meet marks (`Athletic.net`, `TFRRS`, `FAT`) to unlock normalized progression trends.
+        Log running efforts or import official meet marks (Athletic.net, TFRRS, FAT) to unlock normalized progression trends.
       </section>
     );
   }
@@ -101,12 +102,42 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           .join(' ')
       : '';
 
-  const hovPeak: DualLensPeakPoint | null = hoverIdx !== null && peaks[hoverIdx] ? peaks[hoverIdx] : null;
+  const hovPeak: DualLensPeakPoint | null =
+    showPeak && hoverIdx !== null && peaks[hoverIdx] ? peaks[hoverIdx] : null;
+  const hovAero =
+    !showPeak && showAero && hoverAeroIdx !== null && aero[hoverAeroIdx] ? aero[hoverAeroIdx] : null;
+
+  const xTicks = (() => {
+    const out: Array<{ f: number; label: string }> = [];
+    const seen = new Set<string>();
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      const iso = new Date(minMs + f * spanMs).toISOString().slice(0, 10);
+      const lbl = spanMs < 60 * 86_400_000 ? iso.slice(5) : iso.slice(0, 7);
+      if (seen.has(lbl)) continue;
+      seen.add(lbl);
+      out.push({ f, label: lbl });
+    }
+    return out;
+  })();
 
   const handleSvgMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (peaks.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
+    if (!showPeak && showAero && aero.length > 0) {
+      let bestI = 0;
+      let bestDist = Infinity;
+      aero.forEach((a, i) => {
+        const d = Math.abs(xOfDate(a.date) - px);
+        if (d < bestDist) {
+          bestDist = d;
+          bestI = i;
+        }
+      });
+      setHoverIdx(null);
+      setHoverAeroIdx(bestI);
+      return;
+    }
+    if (peaks.length === 0) return;
     let bestI = 0;
     let bestDist = Infinity;
     peaks.forEach((p, i) => {
@@ -116,6 +147,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
         bestI = i;
       }
     });
+    setHoverAeroIdx(null);
     setHoverIdx(bestI);
   };
 
@@ -200,12 +232,16 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <button
             type="button"
             aria-pressed={adjustGrade}
             onClick={() => setAdjustGrade((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustGrade ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+              adjustGrade
+                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
+                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+            }`}
           >
             Grade GAP
           </button>
@@ -213,7 +249,11 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             type="button"
             aria-pressed={adjustHeat}
             onClick={() => setAdjustHeat((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustHeat ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+              adjustHeat
+                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
+                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+            }`}
           >
             Heat
           </button>
@@ -221,28 +261,50 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             type="button"
             aria-pressed={adjustSurface}
             onClick={() => setAdjustSurface((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustSurface ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+              adjustSurface
+                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
+                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+            }`}
           >
             Surface
           </button>
-          <span className="inline-flex items-center gap-1 text-[#57544D] dark:text-[#A39E93]">
-            <svg width="9" height="9" viewBox="0 0 10 10">
-              <polygon points="5,0 10,5 5,10 0,5" fill="#B83A24" />
-            </svg>
-            Official Meet
-          </span>
         </div>
+      </div>
+
+      {/* Inline Line/Shape Legend */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-3.5 h-[2.5px] bg-[#B83A24] inline-block" /> Peak OLS trend
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="#B83A24" /></svg> GPS effort
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="5,0 10,5 5,10 0,5" fill="#B83A24" /></svg> Official Meet
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-3.5 h-[2.5px] bg-[#1E4D36] dark:bg-[#34D399] inline-block" /> GAP @ {result.refHrBpm} bpm
+        </span>
+        {result.goalTargetLabel && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3.5 border-t border-dashed border-[#121413] dark:border-[#F6F3EC] inline-block" /> Goal ({result.goalTargetLabel})
+          </span>
+        )}
       </div>
 
       {/* Interactive Dual-Axis SVG w/ Vertical Crosshair & Track Asphalt Datum Popover */}
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto block select-none cursor-crosshair"
+        className="w-full h-auto block select-none touch-pan-y cursor-crosshair"
         role="img"
         aria-label="Dual-lens peak frontier and aerobic base progression chart"
         onPointerMove={handleSvgMove}
         onPointerDown={handleSvgMove}
-        onPointerLeave={() => setHoverIdx(null)}
+        onPointerLeave={() => {
+          setHoverIdx(null);
+          setHoverAeroIdx(null);
+        }}
       >
         {[0, 0.25, 0.5, 0.75, 1].map((f) => {
           const valL = minPeak + f * (maxPeak - minPeak);
@@ -252,12 +314,12 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             <g key={f}>
               <line x1={pL} y1={y} x2={W - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
               {showPeak && (
-                <text x={pL - 8} y={y + 3.5} textAnchor="end" fontSize="10" className="fill-[#9E2E1A] dark:fill-[#F07A65] tabular-nums">
+                <text x={pL - 8} y={y + 4} textAnchor="end" fontSize="11" className="fill-[#9E2E1A] dark:fill-[#F07A65] tabular-nums">
                   {fmtMinSec(valL)}
                 </text>
               )}
               {showAero && aero.length >= 2 && (
-                <text x={W - pR + 8} y={y + 3.5} textAnchor="start" fontSize="10" className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
+                <text x={W - pR + 8} y={y + 4} textAnchor="start" fontSize="11" className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
                   {fmtMinSec(valR)}
                 </text>
               )}
@@ -265,12 +327,12 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           );
         })}
         {showPeak && (
-          <text x={pL - 8} y={pT - 10} textAnchor="end" fontSize="9" fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">
+          <text x={pL - 8} y={pT - 10} textAnchor="end" fontSize="11" fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">
             MILE EQ
           </text>
         )}
         {showAero && aero.length >= 2 && (
-          <text x={W - pR + 8} y={pT - 10} textAnchor="start" fontSize="9" fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
+          <text x={W - pR + 8} y={pT - 10} textAnchor="start" fontSize="11" fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
             GAP@{result.refHrBpm}
           </text>
         )}
@@ -283,18 +345,18 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
               y1={yL(result.goalTargetMileSecs)}
               x2={W - pR}
               y2={yL(result.goalTargetMileSecs)}
-              stroke="#121413"
+              className="stroke-[#121413] dark:stroke-[#F6F3EC]"
               strokeWidth={1.2}
               strokeDasharray="6 4"
             />
-            <text x={pL + 8} y={yL(result.goalTargetMileSecs) - 6} fontSize="10" fontWeight="700" className="fill-[#121413] dark:fill-[#F6F3EC]">
+            <text x={pL + 8} y={yL(result.goalTargetMileSecs) - 6} fontSize="11" fontWeight="700" className="fill-[#121413] dark:fill-[#F6F3EC]">
               Goal: {result.goalTargetLabel}
             </text>
           </g>
         )}
 
         {/* Aerobic Base Curve */}
-        {aeroPath && <path d={aeroPath} fill="none" stroke="#1E4D36" strokeWidth={2.2} strokeLinejoin="round" />}
+        {aeroPath && <path d={aeroPath} fill="none" className="stroke-[#1E4D36] dark:stroke-[#34D399]" strokeWidth={2.4} strokeLinejoin="round" />}
 
         {/* Peak Frontier Regression Line */}
         {showPeak && result.startMileEquivSecs && result.currentMileEquivSecs && peaks.length >= 2 && (
@@ -317,14 +379,25 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             return (
               <g
                 key={pt.activityId}
-                className="cursor-pointer"
+                tabIndex={0}
+                role="button"
+                aria-label={`${pt.name} (${pt.date}), Mile eq ${fmtMinSec(pt.adjustedMileEquivSecs)}`}
+                className="cursor-pointer focus:outline-none"
+                onFocus={() => setHoverIdx(i)}
+                onBlur={() => setHoverIdx(null)}
                 onClick={() => onInspectNinetyDayPeak?.(pt.activityId)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onInspectNinetyDayPeak?.(pt.activityId);
+                  }
+                }}
               >
                 {pt.isOfficialMeet ? (
                   <polygon
                     points={`${cx},${cy - (isHov ? 7.5 : 5.5)} ${cx + (isHov ? 7.5 : 5.5)},${cy} ${cx},${cy + (isHov ? 7.5 : 5.5)} ${cx - (isHov ? 7.5 : 5.5)},${cy}`}
                     fill="#B83A24"
-                    stroke={isHov ? '#121413' : '#F6F3EC'}
+                    className={isHov ? 'stroke-[#121413] dark:stroke-[#F6F3EC]' : 'stroke-[#F6F3EC]'}
                     strokeWidth={isHov ? 2 : 1.3}
                   />
                 ) : (
@@ -334,7 +407,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
                     r={isHov ? 5.5 : 3.8}
                     fill="#B83A24"
                     opacity={isHov ? 1 : 0.78}
-                    stroke={isHov ? '#121413' : '#F6F3EC'}
+                    className={isHov ? 'stroke-[#121413] dark:stroke-[#F6F3EC]' : 'stroke-[#F6F3EC]'}
                     strokeWidth={isHov ? 2 : 1}
                   />
                 )}
@@ -342,24 +415,48 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             );
           })}
 
-        {/* X-axis ticks */}
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-          const iso = new Date(minMs + f * spanMs).toISOString().slice(0, 10);
-          return (
-            <text
-              key={f}
-              x={pL + f * pw}
-              y={H - 8}
-              textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}
-              fontSize="10"
-              className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums"
-            >
-              {iso.slice(0, 7)}
-            </text>
-          );
-        })}
+        {/* Deduplicated X-axis ticks */}
+        {xTicks.map((tk) => (
+          <text
+            key={`${tk.f}-${tk.label}`}
+            x={pL + tk.f * pw}
+            y={H - 8}
+            textAnchor={tk.f === 0 ? 'start' : tk.f === 1 ? 'end' : 'middle'}
+            fontSize="11"
+            className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums"
+          >
+            {tk.label}
+          </text>
+        ))}
 
-        {/* Universal On-Hover Crosshair & Datum Popover */}
+        {/* Aerobic-only hover tooltip */}
+        {hovAero && (() => {
+          const cx = xOfDate(hovAero.date);
+          const cy = yR(hovAero.gapAtRefHrSecsKm * aeroFactor);
+          const bw = 236;
+          const bh = 66;
+          const bx = cx > W - pR - bw - 14 ? cx - bw - 12 : cx + 12;
+          const by = Math.max(pT + 4, Math.min(pT + ph - bh, cy - 28));
+          return (
+            <g data-testid="dual-lens-hover-tooltip">
+              <line x1={cx} y1={pT} x2={cx} y2={pT + ph} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeWidth={1.1} strokeDasharray="3 3" opacity={0.65} />
+              <circle cx={cx} cy={cy} r={4.5} className="fill-[#1E4D36] dark:fill-[#34D399]" stroke="#F6F3EC" strokeWidth={1.6} />
+              <rect x={bx} y={by} width={bw} height={bh} rx={5} fill="#121413" />
+              <rect x={bx} y={by} width={bw} height={3} rx={1} fill="#34D399" />
+              <text x={bx + 10} y={by + 20} fontSize="11" fontWeight="700" fill="#F6F3EC">
+                {hovAero.date} · {hovAero.name.slice(0, 22)}
+              </text>
+              <text x={bx + 10} y={by + 38} fontSize="11" fontWeight="700" fill="#D8FF2A" className="tabular-nums">
+                GAP@{result.refHrBpm}: {fmtMinSec(hovAero.gapAtRefHrSecsKm * aeroFactor)} /{distanceUnit}
+              </text>
+              <text x={bx + 10} y={by + 54} fontSize="10.5" fill="#D6D1C7" className="tabular-nums">
+                Avg HR {hovAero.avgHr} bpm · Raw {fmtMinSec(hovAero.gapSecsPerKm * aeroFactor)}
+              </text>
+            </g>
+          );
+        })()}
+
+        {/* Peak Frontier Hover Crosshair & Datum Popover */}
         {hovPeak && (() => {
           const cx = xOfDate(hovPeak.date);
           const cy = yL(hovPeak.adjustedMileEquivSecs);
@@ -369,7 +466,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           const by = Math.max(pT + 4, Math.min(pT + ph - bh, cy - 36));
           return (
             <g data-testid="dual-lens-hover-tooltip">
-              <line x1={cx} y1={pT} x2={cx} y2={pT + ph} stroke="#121413" strokeWidth={1.1} strokeDasharray="3 3" opacity={0.65} />
+              <line x1={cx} y1={pT} x2={cx} y2={pT + ph} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeWidth={1.1} strokeDasharray="3 3" opacity={0.65} />
               <rect x={bx} y={by} width={bw} height={bh} rx={5} fill="#121413" />
               <rect x={bx} y={by} width={bw} height={3} rx={1} fill="#B83A24" />
               <text x={bx + 10} y={by + 19} fontSize="10.5" fontWeight="700" fill="#F6F3EC">

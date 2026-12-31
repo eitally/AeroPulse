@@ -13,6 +13,7 @@ import type {
 import {
   dateInCompetitiveSeason,
   isOfficialRaceActivity,
+  isSyntheticWatchlessRace,
   resolveActivityDistanceMeters,
   resolveActivityDurationSecs,
   resolveActivityIsoDate,
@@ -72,7 +73,7 @@ export function computeActivityCohortClusters(
 
     let metricValue = 0;
     if (opts.colorBy === 'EF') {
-      if (ef <= 0 || act.avgHr <= 0) continue;
+      if (isSyntheticWatchlessRace(act) || ef <= 0 || act.avgHr <= 0) continue;
       metricValue = ef;
     } else if (opts.colorBy === 'GAP') {
       if (!gap || gap <= 120) continue;
@@ -95,7 +96,8 @@ export function computeActivityCohortClusters(
       label = s.label;
       order = s.key === 'WINTER_INDOOR' ? 1 : s.key === 'SPRING_TRACK' ? 2 : s.key === 'SUMMER_BASE' ? 3 : 4;
     } else if (opts.groupBy === 'TIME_OF_DAY') {
-      const h = Number((act.startDateLocal || '').slice(11, 13)) || 12;
+      const hStr = (act.startDateLocal || '').slice(11, 13);
+      const h = /^\d{2}$/.test(hStr) ? Number(hStr) : 12;
       if (h < 11) {
         key = 'AM';
         label = 'AM (<11)';
@@ -183,9 +185,12 @@ export function computeActivityCohortClusters(
     map.set(key, bucket);
   }
 
-  const rawBuckets = Array.from(map.entries())
-    .sort((a, b) => a[1].order - b[1].order || b[1].dots.length - a[1].dots.length)
-    .slice(0, 8);
+  const sortedEntries = Array.from(map.entries()).sort(
+    (a, b) => a[1].order - b[1].order || b[1].dots.length - a[1].dots.length
+  );
+  // Keep the most recent 8 years on 14-year archives instead of dropping 2020–2026!
+  const rawBuckets =
+    opts.groupBy === 'YEAR' ? sortedEntries.slice(-8) : sortedEntries.slice(0, 8);
 
   const buckets: CohortClusterBucket[] = rawBuckets.map(([key, b]) => {
     const vals = b.dots.map((d) => d.metricValue).sort((a, c) => a - c);
@@ -258,15 +263,27 @@ export function filterAndSummarizeCareerLedger(
     return true;
   });
 
-  rows.sort((a, b) => {
-    if (filter.sortBy === 'DATE_ASC') return resolveActivityIsoDate(a).localeCompare(resolveActivityIsoDate(b));
-    if (filter.sortBy === 'DIST_DESC') return resolveActivityDistanceMeters(b) - resolveActivityDistanceMeters(a);
-    if (filter.sortBy === 'PACE_ASC') return (resolveActivityPaceSecsPerKm(a) || 9999) - (resolveActivityPaceSecsPerKm(b) || 9999);
-    if (filter.sortBy === 'HR_DESC') return (b.avgHr || 0) - (a.avgHr || 0);
-    if (filter.sortBy === 'EF_DESC') return (b.efficiencyFactor || 0) - (a.efficiencyFactor || 0);
-    if (filter.sortBy === 'TSS_DESC') return (b.trainingLoad || 0) - (a.trainingLoad || 0);
-    return resolveActivityIsoDate(b).localeCompare(resolveActivityIsoDate(a));
+  const decorated = rows.map((act) => ({
+    act,
+    iso: resolveActivityIsoDate(act),
+    dist: resolveActivityDistanceMeters(act),
+    pace: resolveActivityPaceSecsPerKm(act) || 9999,
+  }));
+  decorated.sort((a, b) => {
+    if (filter.sortBy === 'DATE_ASC') return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0;
+    if (filter.sortBy === 'DIST_ASC') return a.dist - b.dist;
+    if (filter.sortBy === 'DIST_DESC') return b.dist - a.dist;
+    if (filter.sortBy === 'PACE_ASC') return a.pace - b.pace;
+    if (filter.sortBy === 'PACE_DESC') return b.pace - a.pace;
+    if (filter.sortBy === 'HR_ASC') return (a.act.avgHr || 999) - (b.act.avgHr || 999);
+    if (filter.sortBy === 'HR_DESC') return (b.act.avgHr || 0) - (a.act.avgHr || 0);
+    if (filter.sortBy === 'EF_ASC') return (a.act.efficiencyFactor || 99) - (b.act.efficiencyFactor || 99);
+    if (filter.sortBy === 'EF_DESC') return (b.act.efficiencyFactor || 0) - (a.act.efficiencyFactor || 0);
+    if (filter.sortBy === 'TSS_ASC') return (a.act.trainingLoad || 0) - (b.act.trainingLoad || 0);
+    if (filter.sortBy === 'TSS_DESC') return (b.act.trainingLoad || 0) - (a.act.trainingLoad || 0);
+    return b.iso < a.iso ? -1 : b.iso > a.iso ? 1 : 0;
   });
+  const sortedRows = decorated.map((d) => d.act);
 
   let totalDistanceMeters = 0;
   let totalMovingSecs = 0;
@@ -279,7 +296,9 @@ export function filterAndSummarizeCareerLedger(
   let zMod = 0;
   let zHigh = 0;
 
-  for (const act of rows) {
+  let runGapWeightedSum = 0;
+  let runGapWeight = 0;
+  for (const act of sortedRows) {
     const d = resolveActivityDistanceMeters(act);
     const secs = resolveActivityDurationSecs(act);
     totalDistanceMeters += d;
@@ -289,8 +308,12 @@ export function filterAndSummarizeCareerLedger(
     if (gap && gap > 100 && d > 0) {
       gapWeightedSum += gap * d;
       gapWeight += d;
+      if (act.sportCategory === 'Running') {
+        runGapWeightedSum += gap * d;
+        runGapWeight += d;
+      }
     }
-    if (act.avgHr > 0) {
+    if (!isSyntheticWatchlessRace(act) && act.avgHr > 0) {
       hrSum += act.avgHr;
       hrCount += 1;
     }
@@ -308,13 +331,18 @@ export function filterAndSummarizeCareerLedger(
   const zoneHighPct = zTot > 0 ? Math.max(0, 100 - zoneLowPct - zoneModPct) : 0;
 
   return {
-    rows,
+    rows: sortedRows,
     summary: {
-      runCount: rows.length,
+      runCount: sortedRows.length,
       totalDistanceMeters,
       totalMovingSecs,
       totalElevGainMeters,
-      avgGapSecsPerKm: gapWeight > 0 ? gapWeightedSum / gapWeight : null,
+      avgGapSecsPerKm:
+        runGapWeight > 0
+          ? runGapWeightedSum / runGapWeight
+          : gapWeight > 0
+            ? gapWeightedSum / gapWeight
+            : null,
       avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : null,
       zoneLowPct,
       zoneModPct,

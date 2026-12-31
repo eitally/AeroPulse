@@ -107,61 +107,70 @@ export const HistoricalTrainingBandsChart: React.FC<HistoricalTrainingBandsChart
         </div>
       </div>
 
-      <div className="relative">
+      <div className={buckets.length <= 3 ? 'relative max-w-[440px]' : 'relative'}>
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${buckets.length <= 3 ? 420 : W} ${H}`}
           className="w-full h-auto block select-none"
           role="img"
           aria-label={`Historical training bands by ${mode.toLowerCase()}`}
           onMouseLeave={() => setHoverIdx(null)}
         >
-          {[0, 50, 100].map((pct) => {
-            const y = pT + ph - (pct / 100) * ph;
+          {(() => {
+            const effW = buckets.length <= 3 ? 420 : W;
+            const effPw = effW - pL - pR;
+            const effSlotW = effPw / buckets.length;
+            const effBw = Math.min(64, Math.max(16, effSlotW - 14));
             return (
-              <g key={pct}>
-                <line x1={pL} y1={y} x2={W - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
-                <text x={pL - 6} y={y + 3.5} textAnchor="end" fontSize="10" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
-                  {pct}%
-                </text>
-              </g>
-            );
-          })}
-
-          {buckets.map((b, i) => {
-            const x = pL + i * slotW + (slotW - bw) / 2;
-            let curY = pT + ph;
-            const isHov = hoverIdx === i;
-            return (
-              <g
-                key={b.key}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoverIdx(i)}
-                onClick={() => setHoverIdx(i)}
-              >
-                <rect x={x - 3} y={pT} width={bw + 6} height={ph} fill="transparent" />
-                {b.zonePct.map((pct, zi) => {
-                  const h = (pct / 100) * ph;
-                  curY -= h;
-                  return h > 0.2 ? (
-                    <rect
-                      key={zi}
-                      x={x}
-                      y={curY}
-                      width={bw}
-                      height={h}
-                      fill={ZONE_COLORS[zi]}
-                      opacity={hoverIdx === null || isHov ? 0.94 : 0.45}
-                    />
-                  ) : null;
+              <>
+                {[0, 50, 100].map((pct) => {
+                  const y = pT + ph - (pct / 100) * ph;
+                  return (
+                    <g key={pct}>
+                      <line x1={pL} y1={y} x2={effW - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
+                      <text x={pL - 6} y={y + 4} textAnchor="end" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                        {pct}%
+                      </text>
+                    </g>
+                  );
                 })}
-                {(buckets.length <= 12 || i % 2 === 0 || i === buckets.length - 1) && (
-                  <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize="9" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
-                    {b.label}
-                  </text>
-                )}
-              </g>
+                {buckets.map((b, i) => {
+                  const x = pL + i * effSlotW + (effSlotW - effBw) / 2;
+                  let curY = pT + ph;
+                  const isHov = hoverIdx === i;
+                  return (
+                    <g
+                      key={b.key}
+                      className="cursor-pointer"
+                      onMouseEnter={() => setHoverIdx(i)}
+                      onClick={() => setHoverIdx(i)}
+                    >
+                      <rect x={x - 3} y={pT} width={effBw + 6} height={ph} fill="transparent" />
+                      {b.zonePct.map((pct, zi) => {
+                        const h = (pct / 100) * ph;
+                        curY -= h;
+                        return h > 0.2 ? (
+                          <rect
+                            key={zi}
+                            x={x}
+                            y={curY}
+                            width={effBw}
+                            height={h}
+                            fill={ZONE_COLORS[zi]}
+                            opacity={hoverIdx === null || isHov ? 0.94 : 0.45}
+                          />
+                        ) : null;
+                      })}
+                      {(buckets.length <= 12 || i % 2 === 0 || i === buckets.length - 1) && (
+                        <text x={x + effBw / 2} y={H - 5} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                          {b.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </>
             );
-          })}
+          })()}
         </svg>
 
         {hov && hoverIdx !== null && (

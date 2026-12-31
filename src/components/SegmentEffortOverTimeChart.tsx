@@ -60,6 +60,7 @@ export function buildRepeatedSegmentsFromActivities(
   activities: UnifiedActivity[]
 ): RepeatedSegmentSummary[] {
   const map = new Map<string, RepeatedSegmentSummary>();
+  const seenKeysBySeg = new Map<string, Set<string>>();
 
   for (const act of activities) {
     if (!Array.isArray(act.segmentEfforts) || act.segmentEfforts.length === 0) continue;
@@ -88,6 +89,8 @@ export function buildRepeatedSegmentsFromActivities(
       };
 
       if (!existing) {
+        const dedupeKey = `${entry.activityId}:${Math.floor((entry.startTimeSecs || 0) / 5)}:${entry.elapsedTimeSecs}`;
+        seenKeysBySeg.set(sid, new Set([dedupeKey]));
         map.set(sid, {
           segmentId: sid,
           name: eff.name,
@@ -98,14 +101,15 @@ export function buildRepeatedSegmentsFromActivities(
           efforts: [entry],
         });
       } else {
-        // Avoid duplicate effort entries from the same activity + startTimeSecs
-        const isDup = existing.efforts.some(
-          (e) =>
-            e.activityId === entry.activityId &&
-            Math.abs((e.startTimeSecs || 0) - (entry.startTimeSecs || 0)) < 5 &&
-            e.elapsedTimeSecs === entry.elapsedTimeSecs
-        );
-        if (!isDup) {
+        // O(1) duplicate effort guard per segment (same activity + 5s start bucket + elapsed secs)
+        const dedupeKey = `${entry.activityId}:${Math.floor((entry.startTimeSecs || 0) / 5)}:${entry.elapsedTimeSecs}`;
+        let seen = seenKeysBySeg.get(sid);
+        if (!seen) {
+          seen = new Set();
+          seenKeysBySeg.set(sid, seen);
+        }
+        if (!seen.has(dedupeKey)) {
+          seen.add(dedupeKey);
           existing.efforts.push(entry);
           if (entry.elapsedTimeSecs < existing.prElapsedTimeSecs) {
             existing.prElapsedTimeSecs = entry.elapsedTimeSecs;

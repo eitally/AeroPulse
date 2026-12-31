@@ -108,7 +108,10 @@ async function loadLegacyTelemetrySnapshot(): Promise<PersistedTelemetrySnapshot
   }
 }
 
-export async function loadPersistedTelemetrySnapshot(): Promise<PersistedTelemetrySnapshot | null> {
+export async function loadPersistedTelemetrySnapshot(opts?: {
+  expectedOwnerId?: string;
+  allowedOwnerIds?: string[];
+}): Promise<PersistedTelemetrySnapshot | null> {
   try {
     // Deliberately omit `db.activityStreams.toArray()` on boot so 1Hz telemetry streams stay
     // lazily decoupled in IndexedDB until an individual activity is inspected.
@@ -124,9 +127,21 @@ export async function loadPersistedTelemetrySnapshot(): Promise<PersistedTelemet
           earliestActivityDate?: string;
           pmcModelVersion?: number;
           ownerAthleteId?: string;
+          linkedAthleteIds?: string[];
           savedAt?: string;
         }>('snapshot_meta'),
       ]);
+
+    if (opts?.expectedOwnerId && snapshotMeta?.ownerAthleteId) {
+      const allowed = new Set([
+        opts.expectedOwnerId,
+        ...(opts.allowedOwnerIds || []),
+        ...(Array.isArray(snapshotMeta.linkedAthleteIds) ? snapshotMeta.linkedAthleteIds : []),
+      ]);
+      if (!allowed.has(String(snapshotMeta.ownerAthleteId).trim())) {
+        return null;
+      }
+    }
 
     const realStoredActivities = storedActivities.filter((rec) => !/^act-\d+$/.test(rec.id));
     if (realStoredActivities.length > 0) {

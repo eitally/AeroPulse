@@ -7,7 +7,7 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../types';
-import { getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
+import { db, getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
 import { clearBootSnapshotSync, writeBootSnapshotSync } from '../utils/bootSnapshotCache';
 import { clearAllUserBrowserStorage } from '../utils/storageKeys';
 import { registerNativeAppStateListener } from '../utils/nativeMobileBridge';
@@ -74,8 +74,9 @@ export function useTelemetrySync({
       const cleanId = incomingAthleteId ? String(incomingAthleteId).trim() : '';
       if (!cleanId) return;
       try {
-        const [snapshotMeta] = await Promise.all([
-          getStoreMetadata<{ ownerAthleteId?: string }>('snapshot_meta'),
+        const [snapshotMeta, existingCount] = await Promise.all([
+          getStoreMetadata<{ ownerAthleteId?: string; linkedAthleteIds?: string[] }>('snapshot_meta'),
+          db.activities.count().catch(() => 0),
         ]);
         const idbOwner = snapshotMeta?.ownerAthleteId
           ? String(snapshotMeta.ownerAthleteId).trim()
@@ -85,19 +86,32 @@ export function useTelemetrySync({
           localStorage.getItem('aeropulse_store_owner_athlete_id') ||
           localStorage.getItem('aeropulse_strava_athlete_id') ||
           '';
-        // Never downgrade or wipe an authenticated unified usr_... cache when linking/reconciling a bare provider ID
+        const storedLinked = Array.isArray(snapshotMeta?.linkedAthleteIds)
+          ? snapshotMeta!.linkedAthleteIds.map((x) => String(x).trim()).filter(Boolean)
+          : [];
+        const allowedSet = new Set([
+          cleanId,
+          ...allowedPreviousIds.map((x) => String(x).trim()).filter(Boolean),
+          ...storedLinked,
+        ]);
+        // Only preserve an authenticated unified usr_... cache when the incoming bare provider ID
+        // is already linked to that exact usr_... owner; otherwise wipe to block cross-account leakage!
         if (prevOwner.startsWith('usr_') && !cleanId.startsWith('usr_')) {
-          try {
-            localStorage.setItem('aeropulse_strava_athlete_id', cleanId);
-          } catch {
-            // ignore
+          if (storedLinked.includes(cleanId) || allowedPreviousIds.map(String).includes(cleanId)) {
+            try {
+              localStorage.setItem('aeropulse_strava_athlete_id', cleanId);
+            } catch {
+              // ignore
+            }
+            return;
           }
-          return;
         }
-        const allowedSet = new Set([cleanId, ...allowedPreviousIds.map((x) => String(x).trim()).filter(Boolean)]);
-        if (prevOwner && !allowedSet.has(prevOwner)) {
+        const shouldWipeUnowned = !prevOwner && existingCount > 0;
+        const ownerMismatch = Boolean(prevOwner && !allowedSet.has(prevOwner));
+        if (ownerMismatch || shouldWipeUnowned) {
           clearBootSnapshotSync();
           await clearPersistedTelemetrySnapshot();
+          await db.metadata.delete('strava_backfill_v4_done').catch(() => undefined);
           setIdbSavedAt(null);
           setActivities([]);
           activitiesRef.current = [];
@@ -121,18 +135,32 @@ export function useTelemetrySync({
           setAthleteProfile(cleanProf);
           athleteProfileRef.current = cleanProf;
         }
-        // Always stamp canonical owner onto IndexedDB metadata + localStorage without wiping pre-Strava data
+        // Always stamp canonical owner & linked provider IDs onto IndexedDB metadata + localStorage
+        const nextLinked = cleanId.startsWith('usr_')
+          ? Array.from(
+              new Set([
+                ...(ownerMismatch || shouldWipeUnowned ? [] : storedLinked),
+                ...allowedPreviousIds.map((x) => String(x).trim()).filter(Boolean),
+              ])
+            )
+          : ownerMismatch || shouldWipeUnowned
+            ? []
+            : storedLinked;
         try {
           localStorage.setItem('aeropulse_store_owner_athlete_id', cleanId);
         } catch {
           // ignore
         }
         await saveStoreMetadata('snapshot_meta', {
-          ...(snapshotMeta || {}),
+          ...(ownerMismatch || shouldWipeUnowned ? {} : snapshotMeta || {}),
           ownerAthleteId: cleanId,
+          linkedAthleteIds: nextLinked,
         }).catch(() => undefined);
         if (activitiesRef.current.length === 0) {
-        const cached = await loadPersistedTelemetrySnapshot();
+        const cached = await loadPersistedTelemetrySnapshot({
+          expectedOwnerId: cleanId,
+          allowedOwnerIds: nextLinked,
+        });
         if (cached) {
           if ((cached.pmcModelVersion || 0) < CURRENT_PMC_MODEL_VERSION) {
             needsPmcModelV2SyncRef.current = true;

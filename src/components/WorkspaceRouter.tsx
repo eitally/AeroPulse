@@ -342,6 +342,17 @@ export const WorkspaceRouter: React.FC = () => {
           initialSection={activeTab === 'curves' || activeTab === 'charts' ? 'CURVES' : 'SUMMARY'}
           onScanMoreSegments={handleScanMoreSegments}
           onSelectActivity={handleSelectActivityAndOpenTab}
+          onCompareActivities={(primary, compareActivityId) => {
+            try {
+              sessionStorage.setItem(
+                'thresh_pending_compare_pair',
+                JSON.stringify({ primaryId: primary.id, compareId: compareActivityId })
+              );
+            } catch {
+              // ignore storage failures
+            }
+            handleSelectActivityAndOpenTab(primary);
+          }}
           onOpenActivitiesSegments={handleOpenActivitiesTab}
           onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
           onUpdateAnnualMileageGoal={handleUpdateAnnualMileageGoal}

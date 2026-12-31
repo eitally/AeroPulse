@@ -276,6 +276,24 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
   );
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('thresh_pending_compare_pair');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { primaryId?: string; compareId?: string };
+        if (parsed.primaryId === activity.id) {
+          sessionStorage.removeItem('thresh_pending_compare_pair');
+          setComparePickerOpen(true);
+          if (parsed.compareId && parsed.compareId !== activity.id) {
+            setCompareTargetId(parsed.compareId);
+          } else if (compareCandidates.length > 0) {
+            setCompareTargetId(compareCandidates[0].activity.id);
+          }
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
     if (initialCompareActivityId && initialCompareActivityId !== activity.id) {
       setCompareTargetId(initialCompareActivityId);
       setComparePickerOpen(true);
@@ -820,7 +838,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
               <span
                 key={cn.id}
                 title={cn.detail}
-                className={`px-2 py-0.5 rounded-[3px] font-semibold ${
+                className={`px-2.5 py-0.5 rounded-full font-semibold ${
                   cn.prime
                     ? 'bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#D8FF2A]'
                     : 'text-[#57544D] dark:text-[#A39E93]'

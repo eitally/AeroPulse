@@ -15,6 +15,8 @@ export interface SchoolCareerProgressionCardProps {
   athleteProfile?: AthleteProfile | null;
   activeTeam?: TeamSummaryWithRole | null;
   distanceUnit: DistanceUnit;
+  seedMarkLabel?: string | null;
+  summerTargetMiles?: number;
   onSelectActivity?: (activity: UnifiedActivity) => void;
 }
 
@@ -22,6 +24,8 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
   activities,
   activeTeam,
   distanceUnit,
+  seedMarkLabel,
+  summerTargetMiles = 300,
   onSelectActivity,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -73,7 +77,12 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
       })
       .reduce((s, a) => s + resolveActivityDistanceMeters(a), 0);
   }, [activities]);
-  const summerTargetMeters = distanceUnit === 'km' ? 480_000 : 300 * 1609.344;
+  const summerTargetMeters =
+    distanceUnit === 'km'
+      ? Math.round(summerTargetMiles * 1.609344) * 1000
+      : summerTargetMiles * 1609.344;
+  const summerTargetLabel =
+    distanceUnit === 'km' ? `${Math.round(summerTargetMiles * 1.609344)} km` : `${summerTargetMiles} mi`;
   const summerPct = Math.min(100, Math.round((summerMeters / summerTargetMeters) * 100));
 
   const marks = officialMarks.marks;
@@ -134,6 +143,11 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
       </div>
 
       {/* Watchless Official Marks Progression Sparkline (Athletic.net / MileSplit / TFRRS / FAT) */}
+      {marks.length === 1 && (
+        <div className="pt-3 border-t border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+          Latest official mark: <strong className="text-[#121413] dark:text-[#F6F3EC]">{officialMarks.eventLabel} {marks[0].officialRaceData!.displayFatTime}</strong> ({resolveActivityIsoDate(marks[0])}). Log 1 more official mark to plot progression.
+        </div>
+      )}
       {marks.length >= 2 && (
         <div className="pt-3 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
@@ -141,7 +155,7 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
               {officialMarks.eventLabel} Official Progression
             </h3>
             {progDeltaSecs !== null && (
-              <span className="px-1.5 py-0.5 rounded-[3px] border border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] font-mono text-[10px] font-bold tabular-nums">
+              <span className="px-2 py-0.5 rounded-full border border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[11px] font-bold tabular-nums">
                 FAT {progDeltaSecs <= 0 ? '−' : '+'}{Math.abs(progDeltaSecs).toFixed(1)}s
               </span>
             )}
@@ -151,11 +165,11 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
             const minT = Math.min(...times) - 2;
             const maxT = Math.max(...times) + 2;
             const W = 380;
-            const H = 104;
-            const pL = 42;
+            const H = 112;
+            const pL = 46;
             const pR = 14;
             const pT = 14;
-            const pB = 22;
+            const pB = 26;
             const pw = W - pL - pR;
             const ph = H - pT - pB;
             const xOf = (i: number) => pL + (i / Math.max(1, marks.length - 1)) * pw;
@@ -173,30 +187,38 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
                 >
                   {[minT + 2, (minT + maxT) / 2, maxT - 2].map((tk, idx) => (
                     <g key={idx}>
-                      <line x1={pL} y1={yOf(tk)} x2={W - pR} y2={yOf(tk)} stroke="#E2DDD1" />
-                      <text x={pL - 6} y={yOf(tk) + 3.5} textAnchor="end" fontSize="9" className="fill-[#57544D] tabular-nums">
+                      <line x1={pL} y1={yOf(tk)} x2={W - pR} y2={yOf(tk)} className="stroke-[#E2DDD1] dark:stroke-[#2C312E]" />
+                      <text x={pL - 6} y={yOf(tk) + 4} textAnchor="end" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                         {formatStopwatch(Math.round(tk))}
                       </text>
                     </g>
                   ))}
-                  <path d={pathD} fill="none" stroke="#1E4D36" strokeWidth={2.2} />
+                  <path d={pathD} fill="none" className="stroke-[#1E4D36] dark:stroke-[#34D399]" strokeWidth={2.2} />
                   {marks.map((m, i) => {
                     const cx = xOf(i);
                     const cy = yOf(m.officialRaceData!.fatTimeSecs);
                     return (
                       <g
                         key={m.id}
-                        className="cursor-pointer"
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${officialMarks.eventLabel} ${m.officialRaceData!.displayFatTime} on ${resolveActivityIsoDate(m)}`}
+                        className="cursor-pointer focus:outline-none"
                         onMouseEnter={() => setHoveredIdx(i)}
-                        onClick={() => onSelectActivity?.(m)}
+                        onFocus={() => setHoveredIdx(i)}
+                        onBlur={() => setHoveredIdx(null)}
+                        onClick={() => {
+                          setHoveredIdx(i);
+                          onSelectActivity?.(m);
+                        }}
                       >
                         <polygon
-                          points={`${cx},${cy - 5} ${cx + 5},${cy} ${cx},${cy + 5} ${cx - 5},${cy}`}
-                          fill="#1E4D36"
+                          points={`${cx},${cy - 5.5} ${cx + 5.5},${cy} ${cx},${cy + 5.5} ${cx - 5.5},${cy}`}
+                          className="fill-[#1E4D36] dark:fill-[#34D399]"
                           stroke="#F6F3EC"
                           strokeWidth={1.3}
                         />
-                        <text x={cx} y={H - 5} textAnchor="middle" fontSize="8.5" className="fill-[#57544D] tabular-nums">
+                        <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                           {resolveActivityIsoDate(m).slice(2, 7)}
                         </text>
                       </g>
@@ -204,7 +226,7 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
                   })}
                 </svg>
                 {hov && (
-                  <div className="pointer-events-none absolute right-2 top-0 rounded-[4px] bg-[#121413] text-[#F6F3EC] px-2 py-1 text-[10px] font-mono tabular-nums shadow-md">
+                  <div className="pointer-events-none absolute right-2 top-0 rounded-[4px] bg-[#121413] text-[#F6F3EC] px-2 py-1 text-[11px] font-mono tabular-nums shadow-md">
                     {hov.officialRaceData!.displayFatTime} · {resolveActivitySourceTag(hov)} ({resolveActivityIsoDate(hov)})
                   </div>
                 )}
@@ -226,9 +248,15 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
         </div>
 
         {prRows.length === 0 ? (
-          <div className="text-xs text-[#57544D] dark:text-[#A39E93]">
-            Official marks and timed efforts appear here automatically once recorded or imported.
-          </div>
+          seedMarkLabel ? (
+            <div className="text-xs text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+              Seed PR on file: <strong>{seedMarkLabel}</strong>. Additional official meet marks appear here once recorded or imported.
+            </div>
+          ) : (
+            <div className="text-xs text-[#57544D] dark:text-[#A39E93]">
+              Official marks and timed efforts appear here automatically once recorded or imported.
+            </div>
+          )
         ) : (
           <table className="w-full text-[11.5px] border-collapse">
             <thead>
@@ -264,10 +292,10 @@ export const SchoolCareerProgressionCard: React.FC<SchoolCareerProgressionCardPr
         <div className="pt-3 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-1">
           <div className="flex items-baseline justify-between text-[11.5px]">
             <strong className="text-[#121413] dark:text-[#F6F3EC]">
-              Summer {distanceUnit === 'km' ? '480 km' : '300-Mile'} Club
+              Summer Base Club
             </strong>
             <span className="font-bold text-[#1E4D36] dark:text-[#86EFAC] tabular-nums">
-              {formatDistance(summerMeters, distanceUnit, 0)} / {distanceUnit === 'km' ? '480 km' : '300 mi'}
+              {formatDistance(summerMeters, distanceUnit, 0)} / {summerTargetLabel}
             </span>
           </div>
           <div className="h-1.5 w-full bg-[#EDE9DF] dark:bg-[#242826] overflow-hidden">

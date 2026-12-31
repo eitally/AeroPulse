@@ -7059,12 +7059,12 @@ vaultAndPhysiologyRouter.post("/api/physiology/debrief", (req, res) => {
 });
 
 // server/routers/athleteStateRouter.ts
+import crypto6 from "node:crypto";
 import express2 from "express";
 
 // server/cleanRoomFirewall.ts
 var FIRST_PARTY_HARDWARE_TOKENS = [
   "garmin",
-  "fit",
   "wahoo",
   "coros",
   "suunto",
@@ -7082,12 +7082,25 @@ var ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
   "apple",
   "thresh_stopwatch",
   "thresh stopwatch",
+  "meetready stopwatch",
+  "meetready",
   "stopwatch",
   "manual",
   "official_race",
   "official race",
-  "official fat"
+  "official fat",
+  "athletic.net",
+  "tfrrs",
+  "milesplit",
+  "runsignup"
 ];
+var WORD_BOUNDARY_FIT_RE = /(?:^|[^a-z0-9])fit(?:[^a-z0-9]|$)/;
+function matchesCleanRoomToken(raw) {
+  const low = raw.trim().toLowerCase();
+  if (!low) return false;
+  if (WORD_BOUNDARY_FIT_RE.test(low)) return true;
+  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => low.includes(tok));
+}
 function isStravaOriginRecord(item) {
   if (!item || typeof item !== "object") return false;
   const obj = item;
@@ -7108,15 +7121,13 @@ function hasVerifiedCleanRoomProvenance(item) {
   if (isStravaOriginRecord(item)) return false;
   const obj = item;
   const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
-  if (badges.some(
-    (b) => ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => b.includes(tok))
-  )) {
+  if (badges.some((b) => matchesCleanRoomToken(b))) {
     return true;
   }
   const src = String(
     obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
   ).toLowerCase();
-  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => src.includes(tok));
+  return matchesCleanRoomToken(src);
 }
 var SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS = /* @__PURE__ */ new Set([
   "weightkg",
@@ -7225,7 +7236,10 @@ function sanitizeTelemetryForCleanRoom(rawSummary, options) {
 var MILE_M = 1609.344;
 var MT_RAINIER_ELEV_M = 4392;
 var EVEREST_ELEV_M = 8848.86;
+var DAY_MS = 864e5;
 var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var MAX_PUBLIC_MONOGRAPH_ACTIVITIES = 5e3;
+var MAX_PUBLIC_MONOGRAPH_PLANNED_EVENTS = 450;
 var PUBLIC_MONOGRAPH_ALLOWED_MODULES = /* @__PURE__ */ new Set([
   "pr_chronometer",
   "track_laps",
@@ -7234,67 +7248,49 @@ var PUBLIC_MONOGRAPH_ALLOWED_MODULES = /* @__PURE__ */ new Set([
   "official_placements",
   "plan_compliance",
   "cross_sport",
-  "weather_extremes",
   "negative_splits"
+]);
+var RESERVED_PUBLIC_HANDLES = /* @__PURE__ */ new Set([
+  "admin",
+  "api",
+  "app",
+  "athlete",
+  "athletes",
+  "auth",
+  "brand",
+  "coach",
+  "demo",
+  "help",
+  "join",
+  "login",
+  "logout",
+  "meet",
+  "meetready",
+  "merch",
+  "parent",
+  "privacy",
+  "public",
+  "root",
+  "settings",
+  "share",
+  "signin",
+  "signup",
+  "support",
+  "team",
+  "teams",
+  "terms",
+  "www"
 ]);
 function sanitizePublicMonographHandle(raw) {
   return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
 }
-var US_STATE_BOXES = [
-  { code: "WA", minLat: 45.55, maxLat: 49.01, minLng: -124.8, maxLng: -116.92 },
-  { code: "OR", minLat: 41.99, maxLat: 46.29, minLng: -124.6, maxLng: -116.46 },
-  { code: "CA", minLat: 32.53, maxLat: 42.01, minLng: -124.45, maxLng: -114.13 },
-  { code: "NV", minLat: 35, maxLat: 42, minLng: -120, maxLng: -114.04 },
-  { code: "ID", minLat: 41.99, maxLat: 49, minLng: -117.24, maxLng: -111.04 },
-  { code: "MT", minLat: 44.36, maxLat: 49, minLng: -116.05, maxLng: -104.04 },
-  { code: "WY", minLat: 41, maxLat: 45, minLng: -111.05, maxLng: -104.05 },
-  { code: "UT", minLat: 37, maxLat: 42, minLng: -114.05, maxLng: -109.04 },
-  { code: "AZ", minLat: 31.33, maxLat: 37, minLng: -114.82, maxLng: -109.04 },
-  { code: "CO", minLat: 36.99, maxLat: 41, minLng: -109.06, maxLng: -102.04 },
-  { code: "TX", minLat: 25.84, maxLat: 36.5, minLng: -106.65, maxLng: -93.51 },
-  { code: "MN", minLat: 43.5, maxLat: 49.38, minLng: -97.24, maxLng: -89.49 },
-  { code: "IL", minLat: 36.97, maxLat: 42.51, minLng: -91.51, maxLng: -87.5 },
-  { code: "MI", minLat: 41.7, maxLat: 48.2, minLng: -90.42, maxLng: -82.4 },
-  { code: "NY", minLat: 40.49, maxLat: 45.01, minLng: -79.76, maxLng: -71.86 },
-  { code: "MA", minLat: 41.24, maxLat: 42.89, minLng: -73.5, maxLng: -69.93 },
-  { code: "PA", minLat: 39.72, maxLat: 42.27, minLng: -80.52, maxLng: -74.69 },
-  { code: "VA", minLat: 36.54, maxLat: 39.47, minLng: -83.68, maxLng: -75.24 },
-  { code: "NC", minLat: 33.84, maxLat: 36.59, minLng: -84.32, maxLng: -75.46 },
-  { code: "GA", minLat: 30.36, maxLat: 35, minLng: -85.61, maxLng: -80.84 },
-  { code: "FL", minLat: 24.52, maxLat: 31, minLng: -87.63, maxLng: -80.03 }
-];
-var COUNTRY_BOXES = [
-  { code: "US", minLat: 24.4, maxLat: 49.01, minLng: -125, maxLng: -66.8 },
-  { code: "CA", minLat: 49.02, maxLat: 70, minLng: -141, maxLng: -52.6 },
-  { code: "MX", minLat: 14.5, maxLat: 32.6, minLng: -118.4, maxLng: -86.7 },
-  { code: "UK", minLat: 49.9, maxLat: 60.9, minLng: -8.6, maxLng: 1.8 },
-  { code: "FR", minLat: 41.3, maxLat: 51.1, minLng: -5.2, maxLng: 9.6 },
-  { code: "DE", minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 },
-  { code: "JP", minLat: 30.9, maxLat: 45.6, minLng: 129.4, maxLng: 145.8 },
-  { code: "AU", minLat: -43.7, maxLat: -10.7, minLng: 113, maxLng: 153.7 }
-];
-function lookupRegion(lat, lng) {
-  for (const st of US_STATE_BOXES) {
-    if (lat >= st.minLat && lat <= st.maxLat && lng >= st.minLng && lng <= st.maxLng) {
-      return { state: st.code, country: "US" };
-    }
-  }
-  for (const ct of COUNTRY_BOXES) {
-    if (lat >= ct.minLat && lat <= ct.maxLat && lng >= ct.minLng && lng <= ct.maxLng) {
-      return { state: null, country: ct.code };
-    }
-  }
-  return { state: null, country: null };
+function clampStr(raw, maxLen) {
+  return String(raw ?? "").trim().slice(0, maxLen);
 }
-function haversineMeters(a, b) {
-  const R = 6371e3;
-  const toRad = (deg) => deg * Math.PI / 180;
-  const dLat = toRad(b[0] - a[0]);
-  const dLng = toRad(b[1] - a[1]);
-  const s1 = Math.sin(dLat / 2);
-  const s2 = Math.sin(dLng / 2);
-  const h = s1 * s1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * s2 * s2;
-  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+function clampNum(raw, min, max, fallback = 0) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
 }
 function formatClockTime(totalSecs) {
   if (!Number.isFinite(totalSecs) || totalSecs <= 0) return "\u2014";
@@ -7312,25 +7308,30 @@ function actIsoDate(act) {
 }
 function actDistanceMeters(act) {
   if (act.officialRaceData?.eventDistanceMeters && act.officialRaceData.eventDistanceMeters > 0) {
-    return act.officialRaceData.eventDistanceMeters;
+    return clampNum(act.officialRaceData.eventDistanceMeters, 0, 5e5);
   }
-  return Number(act.distanceMeters || 0);
+  return clampNum(act.distanceMeters, 0, 5e5);
 }
 function actDurationSecs(act) {
   if (act.officialRaceData?.fatTimeSecs && act.officialRaceData.fatTimeSecs > 0) {
-    return act.officialRaceData.fatTimeSecs;
+    return clampNum(act.officialRaceData.fatTimeSecs, 0, 2e5);
   }
-  return Number(act.movingTimeSecs || 0);
+  return clampNum(act.movingTimeSecs, 0, 2e5);
 }
-function isOfficial(act) {
+function isOfficialFat(act) {
+  if (act.officialRaceData?.timingMethod === "HAND") return false;
+  if (act.officialRaceData?.platform === "MeetReady Stopwatch") return false;
   return Boolean(act.officialRaceData && act.officialRaceData.fatTimeSecs > 0);
 }
-function weekStartIso(iso) {
-  const dt = /* @__PURE__ */ new Date(`${iso}T12:00:00Z`);
-  if (Number.isNaN(dt.getTime())) return iso;
+function parseIsoMs(iso) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return NaN;
+  return Date.UTC(y, m - 1, d, 12, 0, 0);
+}
+function weekStartIsoFromMs(ms) {
+  const dt = new Date(ms);
   const dow = (dt.getUTCDay() + 6) % 7;
-  dt.setUTCDate(dt.getUTCDate() - dow);
-  return dt.toISOString().slice(0, 10);
+  return new Date(ms - dow * DAY_MS).toISOString().slice(0, 10);
 }
 var PR_BRACKETS = [
   { key: "800m", label: "800m", meters: 800 },
@@ -7342,33 +7343,84 @@ var PR_BRACKETS = [
   { key: "marathon", label: "Marathon", meters: 42195 }
 ];
 function buildCleanRoomPublicMonographSnapshot(params) {
+  const safeInput = (Array.isArray(params.rawActivities) ? params.rawActivities : []).slice(0, MAX_PUBLIC_MONOGRAPH_ACTIVITIES).map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const obj = { ...item };
+    delete obj.routeLatLngs;
+    delete obj.startLatLng;
+    delete obj.endLatLng;
+    delete obj.streams;
+    delete obj.segmentEfforts;
+    return obj;
+  });
   const cleanResult = sanitizeTelemetryForCleanRoom(
-    { activities: Array.isArray(params.rawActivities) ? params.rawActivities : [] },
+    { activities: safeInput },
     { requireFirstPartyProvenance: true, forceZeroWeight: true }
   );
   const firstPartyActs = cleanResult.activities || [];
   const stravaRecordsExcluded = cleanResult.stravaRecordsFiltered || 0;
-  const running = firstPartyActs.filter((a) => a && a.sportCategory === "Running" && /^\d{4}-\d{2}-\d{2}/.test(actIsoDate(a))).sort((a, b) => actIsoDate(a).localeCompare(actIsoDate(b)));
+  const enabledSet = new Set(
+    params.config.enabledModules.filter((m) => PUBLIC_MONOGRAPH_ALLOWED_MODULES.has(m))
+  );
+  const safeEnabledModules = Array.from(enabledSet);
+  const runningEntries = firstPartyActs.filter((a) => a && a.sportCategory === "Running" && /^\d{4}-\d{2}-\d{2}/.test(actIsoDate(a))).map((act) => {
+    const iso = actIsoDate(act);
+    const ms = parseIsoMs(iso);
+    return {
+      act,
+      iso,
+      ms,
+      year: Number(iso.slice(0, 4)),
+      monthIdx: Math.max(0, Math.min(11, Number(iso.slice(5, 7)) - 1)),
+      dist: actDistanceMeters(act),
+      dur: actDurationSecs(act)
+    };
+  }).filter((e) => Number.isFinite(e.ms)).sort((a, b) => a.ms - b.ms);
   const todayIso = (params.nowIso || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10);
-  const anchorMs = (/* @__PURE__ */ new Date(`${todayIso}T12:00:00Z`)).getTime();
-  const cutoff12MoIso = new Date(anchorMs - 365 * 86400 * 1e3).toISOString().slice(0, 10);
+  const anchorMs = parseIsoMs(todayIso);
+  const cutoff12MoIso = new Date(anchorMs - 365 * DAY_MS).toISOString().slice(0, 10);
   let totalDistanceMeters = 0;
   let totalDurationSecs = 0;
   const byYear = /* @__PURE__ */ new Map();
   const dayTotals = /* @__PURE__ */ new Map();
-  for (const act of running) {
-    const iso = actIsoDate(act);
-    const dist = actDistanceMeters(act);
-    const dur = actDurationSecs(act);
-    totalDistanceMeters += dist;
-    totalDurationSecs += dur;
-    dayTotals.set(iso, (dayTotals.get(iso) || 0) + dist);
-    const yr = Number(iso.slice(0, 4));
-    const prev = byYear.get(yr) || { dist: 0, dur: 0, count: 0 };
-    prev.dist += dist;
-    prev.dur += dur;
+  const weekDaysActive = /* @__PURE__ */ new Map();
+  const prAcc = PR_BRACKETS.map(() => ({
+    allBest: null,
+    trailBest: null,
+    runsAtOrAbove: 0
+  }));
+  for (const e of runningEntries) {
+    totalDistanceMeters += e.dist;
+    totalDurationSecs += e.dur;
+    dayTotals.set(e.iso, (dayTotals.get(e.iso) || 0) + e.dist);
+    const prev = byYear.get(e.year) || { dist: 0, dur: 0, count: 0 };
+    prev.dist += e.dist;
+    prev.dur += e.dur;
     prev.count += 1;
-    byYear.set(yr, prev);
+    byYear.set(e.year, prev);
+    const wk = weekStartIsoFromMs(e.ms);
+    const set = weekDaysActive.get(wk) || /* @__PURE__ */ new Set();
+    set.add(e.iso);
+    weekDaysActive.set(wk, set);
+    if (enabledSet.has("pr_chronometer")) {
+      for (let bi = 0; bi < PR_BRACKETS.length; bi++) {
+        const br = PR_BRACKETS[bi];
+        const acc = prAcc[bi];
+        if (e.dist >= br.meters * 0.98) acc.runsAtOrAbove += 1;
+        if (e.dist >= br.meters * 0.98 && e.dist <= br.meters * 1.05 && e.dur > 0) {
+          const scaledSecs = e.dur * (br.meters / e.dist);
+          const isOff = isOfficialFat(e.act);
+          const src = isOff ? clampStr(e.act.officialRaceData?.platform || "Official FAT", 32) : clampStr(e.act.sourceBadges && e.act.sourceBadges[0] || "First-Party", 32);
+          const display = isOff && e.act.officialRaceData?.displayFatTime ? clampStr(e.act.officialRaceData.displayFatTime, 24) : formatClockTime(scaledSecs);
+          if (!acc.allBest || scaledSecs < acc.allBest.secs) {
+            acc.allBest = { secs: scaledSecs, iso: e.iso, src, display };
+          }
+          if (e.iso >= cutoff12MoIso && (!acc.trailBest || scaledSecs < acc.trailBest.secs)) {
+            acc.trailBest = { secs: scaledSecs };
+          }
+        }
+      }
+    }
   }
   const availableYears = Array.from(byYear.keys()).sort((a, b) => b - a);
   const yearlySummaries = availableYears.map((yr) => {
@@ -7380,63 +7432,68 @@ function buildCleanRoomPublicMonographSnapshot(params) {
       runCount: y.count
     };
   });
-  const weekDaysActive = /* @__PURE__ */ new Map();
-  for (const act of running) {
-    const iso = actIsoDate(act);
-    const wk = weekStartIso(iso);
-    const s = weekDaysActive.get(wk) || /* @__PURE__ */ new Set();
-    s.add(iso);
-    weekDaysActive.set(wk, s);
-  }
-  const latestWk = weekStartIso(running.length > 0 ? actIsoDate(running[running.length - 1]) : todayIso);
+  const latestEntryMs = runningEntries.length > 0 ? runningEntries[runningEntries.length - 1].ms : 0;
+  const curWkIso = weekStartIsoFromMs(anchorMs);
+  const prevWkIso = weekStartIsoFromMs(anchorMs - 7 * DAY_MS);
+  const latestWkIso = latestEntryMs ? weekStartIsoFromMs(latestEntryMs) : "";
   let activeWeeklyStreak = 0;
-  let cursorMs = (/* @__PURE__ */ new Date(`${latestWk}T12:00:00Z`)).getTime();
-  for (let i = 0; i < 200; i++) {
-    const iso = new Date(cursorMs).toISOString().slice(0, 10);
-    if ((weekDaysActive.get(iso)?.size || 0) >= 3) {
-      activeWeeklyStreak += 1;
-      cursorMs -= 7 * 86400 * 1e3;
-    } else {
-      break;
+  if (latestWkIso === curWkIso || latestWkIso === prevWkIso) {
+    let cursorMs = latestWkIso === curWkIso && (weekDaysActive.get(curWkIso)?.size || 0) < 3 ? parseIsoMs(prevWkIso) : parseIsoMs(latestWkIso);
+    for (let i = 0; i < 200; i++) {
+      const iso = new Date(cursorMs).toISOString().slice(0, 10);
+      if ((weekDaysActive.get(iso)?.size || 0) >= 3) {
+        activeWeeklyStreak += 1;
+        cursorMs -= 7 * DAY_MS;
+      } else {
+        break;
+      }
     }
   }
   const trailing365Series = [];
-  if (running.length > 0) {
-    const endIso = actIsoDate(running[running.length - 1]);
-    const endMs = (/* @__PURE__ */ new Date(`${endIso}T12:00:00Z`)).getTime();
+  if (runningEntries.length > 0) {
+    const n = runningEntries.length;
+    const prefix = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i] + runningEntries[i].dist;
+    const endMs = runningEntries[n - 1].ms;
+    let hi = 0;
+    let lo = 0;
     for (let w = 51; w >= 0; w--) {
-      const pointMs = endMs - w * 7 * 86400 * 1e3;
-      const pointIso = new Date(pointMs).toISOString().slice(0, 10);
-      const startIso = new Date(pointMs - 365 * 86400 * 1e3).toISOString().slice(0, 10);
-      let sum = 0;
-      for (const act of running) {
-        const d = actIsoDate(act);
-        if (d > startIso && d <= pointIso) sum += actDistanceMeters(act);
-      }
-      trailing365Series.push({ date: pointIso, valueMeters: Math.round(sum) });
+      const pointMs = endMs - w * 7 * DAY_MS;
+      const startMs = pointMs - 365 * DAY_MS;
+      while (hi < n && runningEntries[hi].ms <= pointMs) hi += 1;
+      while (lo < n && runningEntries[lo].ms <= startMs) lo += 1;
+      trailing365Series.push({
+        date: new Date(pointMs).toISOString().slice(0, 10),
+        valueMeters: Math.round(prefix[hi] - prefix[lo])
+      });
     }
   }
-  const mosaicYears = availableYears.slice(0, 6).map((yr) => {
-    const wkMap = /* @__PURE__ */ new Map();
-    for (const act of running) {
-      const iso = actIsoDate(act);
-      if (Number(iso.slice(0, 4)) !== yr) continue;
-      const jan1 = Date.UTC(yr, 0, 1);
-      const dtMs = Date.parse(`${iso}T12:00:00Z`);
-      const wkIdx = Math.min(51, Math.max(0, Math.floor((dtMs - jan1) / (7 * 86400 * 1e3))));
-      const cur = wkMap.get(wkIdx) || { dist: 0, count: 0, off: false, startIso: iso };
-      cur.dist += actDistanceMeters(act);
-      cur.count += 1;
-      if (isOfficial(act)) cur.off = true;
-      wkMap.set(wkIdx, cur);
+  const mosaicByYear = /* @__PURE__ */ new Map();
+  const recentYearSet = new Set(availableYears.slice(0, 6));
+  for (const e of runningEntries) {
+    if (!recentYearSet.has(e.year)) continue;
+    const jan1 = Date.UTC(e.year, 0, 1);
+    const wkIdx = Math.min(51, Math.max(0, Math.floor((e.ms - jan1) / (7 * DAY_MS))));
+    let wkMap = mosaicByYear.get(e.year);
+    if (!wkMap) {
+      wkMap = /* @__PURE__ */ new Map();
+      mosaicByYear.set(e.year, wkMap);
     }
+    const cur = wkMap.get(wkIdx) || { dist: 0, count: 0, off: false, startIso: e.iso };
+    cur.dist += e.dist;
+    cur.count += 1;
+    if (isOfficialFat(e.act)) cur.off = true;
+    wkMap.set(wkIdx, cur);
+  }
+  const mosaicYears = availableYears.slice(0, 6).map((yr) => {
+    const wkMap = mosaicByYear.get(yr) || /* @__PURE__ */ new Map();
     const maxWkDist = Math.max(1, ...Array.from(wkMap.values()).map((v) => v.dist));
     const cells = Array.from({ length: 52 }, (_, weekIndex) => {
       const cur = wkMap.get(weekIndex);
       const dist = cur?.dist || 0;
       const frac = dist / maxWkDist;
       const tier = dist <= 0 ? 0 : frac >= 0.78 ? 4 : frac >= 0.52 ? 3 : frac >= 0.25 ? 2 : 1;
-      const startDateIso = cur?.startIso || new Date(Date.UTC(yr, 0, 1) + weekIndex * 7 * 86400 * 1e3).toISOString().slice(0, 10);
+      const startDateIso = cur?.startIso || new Date(Date.UTC(yr, 0, 1) + weekIndex * 7 * DAY_MS).toISOString().slice(0, 10);
       return {
         weekIndex,
         tier,
@@ -7449,42 +7506,24 @@ function buildCleanRoomPublicMonographSnapshot(params) {
     return { year: yr, cells };
   });
   const prMatrix = [];
-  for (const br of PR_BRACKETS) {
-    let allBest = null;
-    let trailBest = null;
-    let runsAtOrAbove = 0;
-    for (const act of running) {
-      const dist = actDistanceMeters(act);
-      const dur = actDurationSecs(act);
-      const iso = actIsoDate(act);
-      if (dist >= br.meters * 0.98) {
-        runsAtOrAbove += 1;
+  if (enabledSet.has("pr_chronometer")) {
+    for (let bi = 0; bi < PR_BRACKETS.length; bi++) {
+      const br = PR_BRACKETS[bi];
+      const acc = prAcc[bi];
+      if (acc.allBest || acc.runsAtOrAbove > 0) {
+        const deltaSecs = acc.allBest && acc.trailBest ? Math.max(0, Math.round(acc.trailBest.secs - acc.allBest.secs)) : null;
+        prMatrix.push({
+          bracketKey: br.key,
+          label: br.label,
+          allTimeDisplay: acc.allBest?.display || null,
+          allTimeDate: acc.allBest?.iso || null,
+          allTimeSource: acc.allBest?.src || null,
+          trailing12MoDisplay: acc.trailBest ? formatClockTime(acc.trailBest.secs) : null,
+          trailing12MoDeltaSecs: deltaSecs,
+          isMatchedIn12Mo: deltaSecs !== null && deltaSecs <= 1,
+          lifetimeRunsAtOrAboveDistance: acc.runsAtOrAbove
+        });
       }
-      if (dist >= br.meters * 0.98 && dist <= br.meters * 1.05 && dur > 0) {
-        const scaledSecs = dur * (br.meters / dist);
-        const src = isOfficial(act) ? act.officialRaceData?.platform || "Official FAT" : act.sourceBadges && act.sourceBadges[0] || "First-Party";
-        const display = isOfficial(act) && act.officialRaceData?.displayFatTime ? act.officialRaceData.displayFatTime : formatClockTime(scaledSecs);
-        if (!allBest || scaledSecs < allBest.secs) {
-          allBest = { secs: scaledSecs, iso, src, display };
-        }
-        if (iso >= cutoff12MoIso && (!trailBest || scaledSecs < trailBest.secs)) {
-          trailBest = { secs: scaledSecs };
-        }
-      }
-    }
-    if (allBest || runsAtOrAbove > 0) {
-      const deltaSecs = allBest && trailBest ? Math.max(0, Math.round(trailBest.secs - allBest.secs)) : null;
-      prMatrix.push({
-        bracketKey: br.key,
-        label: br.label,
-        allTimeDisplay: allBest?.display || null,
-        allTimeDate: allBest?.iso || null,
-        allTimeSource: allBest?.src || null,
-        trailing12MoDisplay: trailBest ? formatClockTime(trailBest.secs) : null,
-        trailing12MoDeltaSecs: deltaSecs,
-        isMatchedIn12Mo: deltaSecs !== null && deltaSecs <= 1,
-        lifetimeRunsAtOrAboveDistance: runsAtOrAbove
-      });
     }
   }
   const latestYr = availableYears[0] || Number(todayIso.slice(0, 4));
@@ -7495,128 +7534,89 @@ function buildCleanRoomPublicMonographSnapshot(params) {
   }));
   let ytdOvalMeters = 0;
   let lifetimeLaps400m = 0;
-  const statesSet = /* @__PURE__ */ new Set();
-  const countriesSet = /* @__PURE__ */ new Set();
-  const clusters = /* @__PURE__ */ new Map();
-  for (const act of running) {
-    const isTrack = act.subType === "Track" || Boolean(act.stopwatchFusionMeta) || Boolean(act.officialRaceData?.trackType);
-    if (isTrack) {
-      const d = actDistanceMeters(act);
-      const l = Math.round(d / 400);
+  if (enabledSet.has("track_laps")) {
+    for (const e of runningEntries) {
+      const isTrack = e.act.subType === "Track" || Boolean(e.act.stopwatchFusionMeta) || Boolean(e.act.officialRaceData?.trackType);
+      if (!isTrack) continue;
+      const l = Math.round(e.dist / 400);
       lifetimeLaps400m += l;
-      const iso = actIsoDate(act);
-      if (Number(iso.slice(0, 4)) === latestYr) {
-        const m = Number(iso.slice(5, 7)) - 1;
-        if (m >= 0 && m <= 11) {
-          monthlyLaps[m].laps += l;
-          ytdOvalMeters += d;
-        }
-      }
-    }
-    const coord = act.startLatLng || Array.isArray(act.routeLatLngs) && act.routeLatLngs[0] || Array.isArray(act.streams?.latlng) && act.streams.latlng[0];
-    if (coord && coord.length >= 2 && Number.isFinite(coord[0]) && Number.isFinite(coord[1])) {
-      const r = lookupRegion(coord[0], coord[1]);
-      if (r.state) statesSet.add(r.state);
-      if (r.country) countriesSet.add(r.country);
-      const key = `${coord[0].toFixed(1)},${coord[1].toFixed(1)}`;
-      const prev = clusters.get(key);
-      clusters.set(key, { lat: coord[0], lng: coord[1], count: (prev?.count || 0) + 1 });
-    }
-  }
-  let homeCluster = null;
-  for (const cl of clusters.values()) {
-    if (!homeCluster || cl.count > homeCluster.count) homeCluster = cl;
-  }
-  const uniqueEdges = /* @__PURE__ */ new Set();
-  let totalLocalM = 0;
-  let uniqueLocalM = 0;
-  if (homeCluster) {
-    for (const act of running) {
-      const pts = act.routeLatLngs || act.streams?.latlng;
-      if (!Array.isArray(pts) || pts.length < 2) continue;
-      if (Math.abs(pts[0][0] - homeCluster.lat) > 0.35 || Math.abs(pts[0][1] - homeCluster.lng) > 0.45) {
-        continue;
-      }
-      for (let i = 1; i < pts.length; i++) {
-        const seg = haversineMeters(pts[i - 1], pts[i]);
-        if (seg < 12 || seg > 500) continue;
-        totalLocalM += seg;
-        const k0 = `${Math.round(pts[i - 1][0] * 2500)},${Math.round(pts[i - 1][1] * 1800)}`;
-        const k1 = `${Math.round(pts[i][0] * 2500)},${Math.round(pts[i][1] * 1800)}`;
-        if (k0 === k1) continue;
-        const ek = k0 < k1 ? `${k0}|${k1}` : `${k1}|${k0}`;
-        if (!uniqueEdges.has(ek)) {
-          uniqueEdges.add(ek);
-          uniqueLocalM += seg;
-        }
+      if (e.year === latestYr) {
+        monthlyLaps[e.monthIdx].laps += l;
+        ytdOvalMeters += e.dist;
       }
     }
   }
-  const homeRegion = homeCluster ? lookupRegion(homeCluster.lat, homeCluster.lng) : { state: null, country: null };
-  const offRaces = running.filter((a) => isOfficial(a) && a.officialRaceData);
+  const peakMo = monthlyLaps.reduce((best, cur) => cur.laps > best.laps ? cur : best, monthlyLaps[0]);
+  const geo = params.geoAggregate;
+  const statesVisited = enabledSet.has("territory") && Array.isArray(geo?.statesVisited) ? Array.from(new Set(geo.statesVisited.map((s) => clampStr(s, 8).toUpperCase()).filter((s) => /^[A-Z]{2,3}$/.test(s)))).slice(0, 55).sort() : [];
+  const countriesVisited = enabledSet.has("territory") && Array.isArray(geo?.countriesVisited) ? Array.from(new Set(geo.countriesVisited.map((c) => clampStr(c, 4).toUpperCase()).filter((c) => /^[A-Z]{2,3}$/.test(c)))).slice(0, 80).sort() : [];
   let wins = 0;
   let podiums = 0;
-  const placementRows = offRaces.slice(-8).reverse().map((act) => {
-    const place = act.officialRaceData.placeFinish || "Finished";
-    if (/\b1st\b|\bwinner\b|^1\s*\//i.test(place)) wins += 1;
-    if (/\b(?:1st|2nd|3rd)\b|^[123]\s*\//i.test(place)) podiums += 1;
-    return {
-      activityId: act.id,
-      eventName: act.officialRaceData.meetName ? `${act.officialRaceData.meetName} (${act.officialRaceData.eventLabel})` : act.name,
-      date: actIsoDate(act),
-      displayTime: act.officialRaceData.displayFatTime,
-      placeFinish: place,
-      sourceLabel: act.officialRaceData.platform || "Official FAT"
-    };
-  });
-  const planned = (params.plannedEvents || []).filter((e) => !e.sportCategory || e.sportCategory === "Running");
-  const pastPlanned = planned.filter((e) => String(e.date || "").slice(0, 10) <= todayIso);
-  const completedPlanned = pastPlanned.filter((e) => dayTotals.has(String(e.date || "").slice(0, 10))).length;
-  const negCands = running.filter(
-    (a) => actDistanceMeters(a) >= 5 * MILE_M * 0.95 && a.firstHalfEf > 0.3 && a.secondHalfEf > 0.3
-  );
-  const negWins = negCands.filter((a) => a.secondHalfEf >= a.firstHalfEf).length;
-  const cycling = firstPartyActs.filter((a) => a.sportCategory === "Cycling");
-  const swimming = firstPartyActs.filter((a) => a.sportCategory === "Swimming");
-  const strength = firstPartyActs.filter((a) => a.sportCategory === "Strength");
-  const hiking = firstPartyActs.filter((a) => a.subType === "Hiking" || a.subType === "Walking");
-  const hikingElev = hiking.reduce((s, a) => s + Number(a.elevationGainMeters || 0), 0);
-  const annualElev = running.filter((a) => Number(actIsoDate(a).slice(0, 4)) === latestYr).reduce((s, a) => s + Number(a.elevationGainMeters || 0), 0);
-  const peakMo = monthlyLaps.reduce((best, cur) => cur.laps > best.laps ? cur : best, monthlyLaps[0]);
-  const highlights = {
-    trackLaps: {
-      ytdLaps400m: monthlyLaps.reduce((s, x) => s + x.laps, 0),
-      lifetimeLaps400m,
-      ytdOvalMeters,
-      monthlyLaps,
-      peakMonthLabel: peakMo && peakMo.laps > 0 ? peakMo.label : null,
-      peakMonthLaps: peakMo?.laps || 0
-    },
-    territory: {
-      statesVisited: Array.from(statesSet).sort(),
-      countriesVisited: Array.from(countriesSet).sort(),
-      totalCitiesOrAreas: clusters.size
-    },
-    hometownStreets: {
-      uniqueStreetMiles: Math.round(uniqueLocalM / MILE_M * 10) / 10,
-      uniqueStreetKm: Math.round(uniqueLocalM / 1e3 * 10) / 10,
-      newRoadPct: totalLocalM > 0 ? Math.min(100, Math.round(uniqueLocalM / totalLocalM * 100)) : 0,
-      hometownLabel: homeRegion.state || homeRegion.country || "Hometown"
-    },
-    localStravaSegments: null,
-    officialPlacements: {
-      totalRaces: offRaces.length,
-      wins,
-      podiums,
-      rows: placementRows
-    },
-    planCompliance: {
-      compliancePct: pastPlanned.length > 0 ? Math.round(completedPlanned / pastPlanned.length * 100) : null,
-      completedCount: completedPlanned,
-      plannedCount: pastPlanned.length,
-      keyWorkoutPct: null
-    },
-    crossSport: {
+  let totalRaces = 0;
+  let placementRows = [];
+  if (enabledSet.has("official_placements")) {
+    const offEntries = runningEntries.filter((e) => isOfficialFat(e.act) && e.act.officialRaceData);
+    totalRaces = offEntries.length;
+    for (const e of offEntries) {
+      const place = clampStr(e.act.officialRaceData.placeFinish || "Finished", 40);
+      if (/\b1st\b|\bwinner\b|^1\s*\//i.test(place)) wins += 1;
+      if (/\b(?:1st|2nd|3rd)\b|^[123]\s*\//i.test(place)) podiums += 1;
+    }
+    placementRows = offEntries.slice(-8).reverse().map((e, idx) => {
+      const off = e.act.officialRaceData;
+      const evLbl = clampStr(off.eventLabel || "Official Race", 40);
+      const meet = off.meetName ? clampStr(off.meetName, 60) : "";
+      return {
+        activityId: `off-${idx}`,
+        eventName: meet ? `${meet} (${evLbl})` : evLbl,
+        date: e.iso,
+        displayTime: clampStr(off.displayFatTime || "", 24),
+        placeFinish: clampStr(off.placeFinish || "Finished", 40),
+        sourceLabel: clampStr(off.platform || "Official FAT", 32)
+      };
+    });
+  }
+  let compliancePct = null;
+  let completedCount = 0;
+  let plannedCount = 0;
+  if (enabledSet.has("plan_compliance")) {
+    const planned = (Array.isArray(params.plannedEvents) ? params.plannedEvents : []).slice(0, MAX_PUBLIC_MONOGRAPH_PLANNED_EVENTS).filter((e) => e && (!e.sportCategory || e.sportCategory === "Running"));
+    const pastPlanned = planned.filter((e) => String(e.date || "").slice(0, 10) <= todayIso);
+    plannedCount = pastPlanned.length;
+    completedCount = pastPlanned.filter((e) => dayTotals.has(String(e.date || "").slice(0, 10))).length;
+    compliancePct = plannedCount > 0 ? Math.round(completedCount / plannedCount * 100) : null;
+  }
+  let negativeSplitPct = null;
+  let negativeSplitSampleCount = 0;
+  if (enabledSet.has("negative_splits")) {
+    const negCands = runningEntries.filter(
+      (e) => e.dist >= 5 * MILE_M * 0.95 && !isOfficialFat(e.act) && e.act.firstHalfEf > 0.3 && e.act.secondHalfEf > 0.3
+    );
+    negativeSplitSampleCount = negCands.length;
+    const negWins = negCands.filter((e) => e.act.secondHalfEf >= e.act.firstHalfEf).length;
+    negativeSplitPct = negCands.length >= 3 ? Math.round(negWins / negCands.length * 100) : null;
+  }
+  let crossSport = {
+    cyclingMeters: 0,
+    cyclingRides: 0,
+    cyclingLongRides: 0,
+    cyclingFtpWatts: 0,
+    swimmingMeters: 0,
+    swimSessions: 0,
+    swimCssSecsPer100m: 0,
+    strengthSessions: 0,
+    strengthPrs: {},
+    hikingMeters: 0,
+    hikingElevGainMeters: 0,
+    rainierEquivalents: 0
+  };
+  if (enabledSet.has("cross_sport")) {
+    const cycling = firstPartyActs.filter((a) => a.sportCategory === "Cycling");
+    const swimming = firstPartyActs.filter((a) => a.sportCategory === "Swimming");
+    const strength = firstPartyActs.filter((a) => a.sportCategory === "Strength");
+    const hiking = firstPartyActs.filter((a) => a.subType === "Hiking");
+    const hikingElev = hiking.reduce((s, a) => s + clampNum(a.elevationGainMeters, 0, 2e4), 0);
+    crossSport = {
       cyclingMeters: Math.round(cycling.reduce((s, a) => s + actDistanceMeters(a), 0)),
       cyclingRides: cycling.length,
       cyclingLongRides: cycling.filter((a) => actDistanceMeters(a) >= 40 * MILE_M * 0.98).length,
@@ -7629,9 +7629,45 @@ function buildCleanRoomPublicMonographSnapshot(params) {
       hikingMeters: Math.round(hiking.reduce((s, a) => s + actDistanceMeters(a), 0)),
       hikingElevGainMeters: Math.round(hikingElev),
       rainierEquivalents: Math.round(hikingElev / MT_RAINIER_ELEV_M * 10) / 10
+    };
+  }
+  const annualElev = runningEntries.filter((e) => e.year === latestYr).reduce((s, e) => s + clampNum(e.act.elevationGainMeters, 0, 2e4), 0);
+  const highlights = {
+    trackLaps: {
+      ytdLaps400m: monthlyLaps.reduce((s, x) => s + x.laps, 0),
+      lifetimeLaps400m,
+      ytdOvalMeters,
+      monthlyLaps,
+      peakMonthLabel: peakMo && peakMo.laps > 0 ? peakMo.label : null,
+      peakMonthLaps: peakMo?.laps || 0
     },
-    negativeSplitPct: negCands.length >= 3 ? Math.round(negWins / negCands.length * 100) : null,
-    negativeSplitSampleCount: negCands.length,
+    territory: {
+      statesVisited,
+      countriesVisited,
+      totalCitiesOrAreas: enabledSet.has("territory") ? Math.round(clampNum(geo?.totalCitiesOrAreas, 0, 5e3)) : 0
+    },
+    hometownStreets: {
+      uniqueStreetMiles: enabledSet.has("hometown_streets") ? Math.round(clampNum(geo?.uniqueStreetMiles, 0, 5e4) * 10) / 10 : 0,
+      uniqueStreetKm: enabledSet.has("hometown_streets") ? Math.round(clampNum(geo?.uniqueStreetKm, 0, 8e4) * 10) / 10 : 0,
+      newRoadPct: enabledSet.has("hometown_streets") ? Math.round(clampNum(geo?.newRoadPct, 0, 100)) : 0,
+      hometownLabel: enabledSet.has("hometown_streets") ? clampStr(geo?.hometownLabel || "Hometown", 40) : "Hometown"
+    },
+    localStravaSegments: null,
+    officialPlacements: {
+      totalRaces,
+      wins,
+      podiums,
+      rows: placementRows
+    },
+    planCompliance: {
+      compliancePct,
+      completedCount,
+      plannedCount,
+      keyWorkoutPct: null
+    },
+    crossSport,
+    negativeSplitPct,
+    negativeSplitSampleCount,
     weatherExtremes: {
       minTempF: null,
       maxTempF: null,
@@ -7646,11 +7682,10 @@ function buildCleanRoomPublicMonographSnapshot(params) {
   return {
     config: {
       ...params.config,
-      enabledModules: params.config.enabledModules.filter(
-        (m) => PUBLIC_MONOGRAPH_ALLOWED_MODULES.has(m)
-      )
+      enabledModules: safeEnabledModules
     },
     cleanRoomVerified: true,
+    cleanRoomProvenance: params.cleanRoomProvenance || "CLIENT_FILTERED_FIRST_PARTY",
     firstPartyActivityCount: firstPartyActs.length,
     stravaRecordsExcluded,
     totalDistanceMeters: Math.round(totalDistanceMeters),
@@ -8630,6 +8665,19 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
       };
     }
     const saved = await saveAthleteCloudState(req, normalizedPatch, { isMinorU18: isMinorUser });
+    if (isMinorUser) {
+      const vaultKey2 = resolveCanonicalAthleteVaultKey(req);
+      if (vaultKey2) {
+        const ptr = await loadTenantVaultAsync(
+          ownerPointerVaultKey(vaultKey2),
+          null
+        ).catch(() => null);
+        if (ptr?.handle) {
+          await deleteTenantVault(handleVaultKey(ptr.handle)).catch(() => void 0);
+        }
+        await deleteTenantVault(ownerPointerVaultKey(vaultKey2)).catch(() => void 0);
+      }
+    }
     res.json({ ok: true, authenticated: true, state: saved });
   } catch (err) {
     res.status(500).json({
@@ -8638,33 +8686,66 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
   }
 });
 function ownerPointerVaultKey(vaultKey) {
-  const safe = vaultKey.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
-  return `public_monograph_owner_${safe}`;
+  const hash = crypto6.createHash("sha256").update(vaultKey).digest("hex").slice(0, 36);
+  return `public_monograph_owner_${hash}`;
 }
 function handleVaultKey(handle) {
   return `public_monograph_handle_${handle}`;
 }
-async function resolveIsMinorAccount(req) {
+function resolveAuthenticatedMonographOwnerKey(req) {
+  const claims = getVerifiedSessionClaims(req);
+  if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+    return null;
+  }
+  const sub = String(claims.sub || "").trim();
+  if (sub.startsWith("usr_")) {
+    const cleanUserId = sub.replace(/[^0-9a-zA-Z_-]/g, "");
+    if (cleanUserId) return `athlete_state_user_${cleanUserId}`;
+  }
+  const store = getScopedRuntimeStore(req);
+  const stravaId = String(store?.stravaAthleteId || "").trim().replace(/[^0-9a-zA-Z_-]/g, "");
+  if (stravaId) return `athlete_state_strava_${stravaId}`;
+  return null;
+}
+async function resolvePublicMonographEligibility(req) {
   const claims = getVerifiedSessionClaims(req);
   const existingUser = claims?.sub?.startsWith("usr_") ? await getUserById(claims.sub).catch(() => null) : null;
   const state = await loadAthleteCloudState(req).catch(() => null);
   const dob = existingUser?.birthMonthYear || state?.athleteProfile?.birthMonthYear;
-  if (dob && resolveAthleteAgeTier({ birthMonthYear: dob }).isMinorU18) {
-    return true;
+  if (!dob) {
+    return {
+      allowed: false,
+      isMinorU18: false,
+      reason: "Verify your birth month/year in Settings to confirm you are 18+ before publishing a public athlete monograph."
+    };
   }
-  return Boolean(state?.athleteProfile?.safeSportHideWeight && dob);
+  const tier = resolveAthleteAgeTier({ birthMonthYear: dob });
+  if (tier.isMinorU18) {
+    return {
+      allowed: false,
+      isMinorU18: true,
+      reason: "Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy."
+    };
+  }
+  return { allowed: true, isMinorU18: false };
 }
 athleteStateRouter.get("/api/athlete/public-monograph", async (req, res) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
       res.status(401).json({ error: "Authentication required." });
       return;
     }
-    const isMinorU18 = await resolveIsMinorAccount(req);
+    const eligibility = await resolvePublicMonographEligibility(req);
     const pointer = await loadTenantVaultAsync(ownerPointerVaultKey(vaultKey), null);
     if (!pointer?.handle) {
-      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      res.json({
+        ok: true,
+        config: null,
+        stravaRecordsExcluded: 0,
+        isMinorU18: eligibility.isMinorU18,
+        adultVerified: eligibility.allowed
+      });
       return;
     }
     const record = await loadTenantVaultAsync(
@@ -8672,14 +8753,21 @@ athleteStateRouter.get("/api/athlete/public-monograph", async (req, res) => {
       null
     );
     if (!record || record.ownerVaultKey !== vaultKey) {
-      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      res.json({
+        ok: true,
+        config: null,
+        stravaRecordsExcluded: 0,
+        isMinorU18: eligibility.isMinorU18,
+        adultVerified: eligibility.allowed
+      });
       return;
     }
     res.json({
       ok: true,
       config: record.snapshot.config,
       stravaRecordsExcluded: record.snapshot.stravaRecordsExcluded,
-      isMinorU18
+      isMinorU18: eligibility.isMinorU18,
+      adultVerified: eligibility.allowed
     });
   } catch (err) {
     res.status(500).json({
@@ -8689,16 +8777,21 @@ athleteStateRouter.get("/api/athlete/public-monograph", async (req, res) => {
 });
 athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
-      res.status(401).json({ error: "Authentication required to publish public monograph." });
+      res.status(401).json({ error: "Verified authentication required to publish public monograph." });
       return;
     }
-    const isMinorU18 = await resolveIsMinorAccount(req);
-    if (isMinorU18) {
+    const rl = await checkDistributedRateLimitAsync(`mono_put:${vaultKey}`, 15, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: "Too many publish requests. Try again shortly." });
+      return;
+    }
+    const eligibility = await resolvePublicMonographEligibility(req);
+    if (!eligibility.allowed) {
       res.status(403).json({
         ok: false,
-        error: "Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy."
+        error: eligibility.reason || "Public athlete monographs require a verified 18+ account."
       });
       return;
     }
@@ -8708,6 +8801,13 @@ athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
       res.status(400).json({
         ok: false,
         error: "Handle must contain at least 3 letters, numbers, or hyphens."
+      });
+      return;
+    }
+    if (RESERVED_PUBLIC_HANDLES.has(cleanHandle)) {
+      res.status(400).json({
+        ok: false,
+        error: "That handle is reserved. Choose another handle."
       });
       return;
     }
@@ -8750,7 +8850,9 @@ athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
       rawActivities,
       plannedEvents,
       config,
-      nowIso
+      geoAggregate: body.geoAggregate || null,
+      nowIso,
+      cleanRoomProvenance: "CLIENT_FILTERED_FIRST_PARTY"
     });
     await saveTenantVaultAsync(handleVaultKey(cleanHandle), {
       ownerVaultKey: vaultKey,
@@ -8774,9 +8876,14 @@ athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
 });
 athleteStateRouter.delete("/api/athlete/public-monograph", async (req, res) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
       res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`mono_del:${vaultKey}`, 15, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: "Too many requests. Try again shortly." });
       return;
     }
     const pointer = await loadTenantVaultAsync(
@@ -8796,8 +8903,14 @@ athleteStateRouter.delete("/api/athlete/public-monograph", async (req, res) => {
 });
 athleteStateRouter.get("/api/public/athlete/:handle", async (req, res) => {
   try {
+    const ip = String(req.ip || req.socket?.remoteAddress || "anon");
+    const rl = await checkDistributedRateLimitAsync(`mono_get:${ip}`, 60, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: "Rate limit exceeded. Try again shortly." });
+      return;
+    }
     const cleanHandle = sanitizePublicMonographHandle(req.params.handle);
-    if (cleanHandle.length < 3) {
+    if (cleanHandle.length < 3 || RESERVED_PUBLIC_HANDLES.has(cleanHandle)) {
       res.status(404).json({ ok: false, error: "Public athlete monograph not found." });
       return;
     }
@@ -8809,7 +8922,7 @@ athleteStateRouter.get("/api/public/athlete/:handle", async (req, res) => {
       res.status(404).json({ ok: false, error: "Public athlete monograph not found or revoked." });
       return;
     }
-    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
     res.json({ ok: true, snapshot: record.snapshot });
   } catch (err) {
     res.status(500).json({
@@ -8819,7 +8932,7 @@ athleteStateRouter.get("/api/public/athlete/:handle", async (req, res) => {
 });
 
 // server/routers/webhooksAndExportRouter.ts
-import crypto7 from "crypto";
+import crypto8 from "crypto";
 import { Router } from "express";
 
 // server/corosConnectService.ts
@@ -9222,7 +9335,7 @@ async function pushWorkoutToCorosConnect(opts) {
 }
 
 // server/wahooConnectService.ts
-import crypto6 from "crypto";
+import crypto7 from "crypto";
 var WAHOO_OAUTH_SCOPES = "user_read workouts_read workouts_write plans_write";
 var WahooCloudPushError = class extends Error {
   constructor(message, status) {
@@ -9414,7 +9527,7 @@ async function pushWorkoutToWahooCloud(opts) {
   const planJson = buildWahooPlanJson(opts.input);
   const planBase64 = Buffer.from(JSON.stringify(planJson), "utf8").toString("base64");
   const fileDataUrl = `data:application/json;base64,${planBase64}`;
-  const externalId = `meetready_${planJson.planDate}_${crypto6.randomBytes(4).toString("hex")}`;
+  const externalId = `meetready_${planJson.planDate}_${crypto7.randomBytes(4).toString("hex")}`;
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const planResp = await fetch("https://api.wahooligan.com/v1/plans", {
     method: "POST",
@@ -10528,7 +10641,7 @@ function verifyHardwareWebhookAuth(provider, req, payload) {
     const rawSig = readSingleHeader(req, "polar-webhook-signature");
     const cleanSig = rawSig.replace(/^sha256=/i, "").trim().toLowerCase();
     const rawBodyBuf = req.rawBody ?? Buffer.from(JSON.stringify(payload), "utf8");
-    const expectedSig = crypto7.createHmac("sha256", secret).update(rawBodyBuf).digest("hex").toLowerCase();
+    const expectedSig = crypto8.createHmac("sha256", secret).update(rawBodyBuf).digest("hex").toLowerCase();
     if (!cleanSig || !timingSafeStringEqual(cleanSig, expectedSig)) {
       return {
         ok: false,
@@ -11029,7 +11142,7 @@ import express10 from "express";
 import express3 from "express";
 
 // server/teamService.ts
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 
 // server/safeguardingHelpers.ts
 var YOUTH_SAFEGUARDED_ORG_TYPES = /* @__PURE__ */ new Set([
@@ -11437,23 +11550,20 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
     distanceMeters: candidate.eventDistanceMeters + (candidate.includeWarmupCooldown ? 5600 : 0),
     elevationGainMeters: candidate.trackType === "XC_COURSE" ? 85 : 0,
     trainingLoad,
-    avgHr: Math.round(athleteLthr * 1.02),
-    maxHr: athleteMaxHr,
-    avgCadence: candidate.eventDistanceMeters <= 1650 ? 196 : 186,
+    avgHr: 0,
+    maxHr: 0,
     avgPaceSecsPerKm,
     gapPaceSecsPerKm: avgPaceSecsPerKm,
     aerobicDecouplingPct: splitFadePct,
-    efficiencyFactor: Number(
-      (1e3 / Math.max(1, avgPaceSecsPerKm) * 60 / Math.max(80, athleteLthr * 1.02)).toFixed(2)
-    ),
-    firstHalfEf: 1.58,
-    secondHalfEf: 1.56,
+    efficiencyFactor: 0,
+    firstHalfEf: 0,
+    secondHalfEf: 0,
     deviceName,
     zoneSecs: {
-      hr: zoneSecsHr,
+      hr: [],
       pace: zoneSecsHr
     },
-    stravaPrCount: 1,
+    stravaPrCount: 0,
     segmentEfforts: [],
     intervals,
     streams,
@@ -13043,7 +13153,7 @@ function isDuplicateExternalFieldLog(existing, candidate) {
 }
 
 // server/teamStoreCore.ts
-import crypto8 from "crypto";
+import crypto9 from "crypto";
 
 // src/utils/raceTimingBadge.ts
 function isHandTimedRaceData(meta, act) {
@@ -13103,11 +13213,11 @@ function userTeamsVaultKey(sid) {
   return `user_teams_${sid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32)}`;
 }
 function hashToken(rawToken) {
-  return crypto8.createHash("sha256").update(rawToken.trim()).digest("hex");
+  return crypto9.createHash("sha256").update(rawToken.trim()).digest("hex");
 }
 function mintScopedParentConsentToken(teamId) {
   const safeTeamId = teamId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
-  return `${safeTeamId}__${crypto8.randomBytes(16).toString("base64url")}`;
+  return `${safeTeamId}__${crypto9.randomBytes(16).toString("base64url")}`;
 }
 function extractTeamIdFromConsentToken(rawToken) {
   const clean = String(rawToken || "").trim();
@@ -13174,7 +13284,7 @@ function sanitizePracticeVenues(raw) {
     const category = VALID_PRACTICE_VENUE_CATEGORIES.has(rawCat) ? rawCat : "TRACK";
     let id = typeof item.id === "string" ? item.id.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) : "";
     if (!id || seenIds.has(id)) {
-      id = `venue_${crypto8.randomBytes(4).toString("hex")}`;
+      id = `venue_${crypto9.randomBytes(4).toString("hex")}`;
     }
     seenIds.add(id);
     out.push({
@@ -13236,7 +13346,7 @@ function computeTeamRelationalSyncFingerprint(doc) {
     String(m.status || "INVITED"),
     m.role === "ATHLETE" && m.status !== "REVOKED" ? getMemberGuardianEmails(m).sort() : []
   ]);
-  return crypto8.createHash("sha256").update(JSON.stringify({ b: brandKey, m: memberTuples })).digest("hex");
+  return crypto9.createHash("sha256").update(JSON.stringify({ b: brandKey, m: memberTuples })).digest("hex");
 }
 async function saveTeamDocRaw(teamId, doc) {
   const nextFingerprint = computeTeamRelationalSyncFingerprint(doc);
@@ -13984,7 +14094,7 @@ async function autoLinkPendingTeamInvitesByEmail(params) {
           const matchedGuardianContact = matchedChildren.flatMap((c) => c.guardians || []).find((g) => g.email?.trim().toLowerCase() === cleanEmail);
           const parentName = params.athleteName?.trim().slice(0, 64) || matchedGuardianContact?.name?.trim().slice(0, 64) || `${matchedChildren[0].invitedName} Family`;
           doc.memberships.push({
-            membershipId: `mem_${crypto8.randomBytes(6).toString("hex")}`,
+            membershipId: `mem_${crypto9.randomBytes(6).toString("hex")}`,
             teamId: doc.brand.teamId,
             userSid: params.userSid,
             role: "PARENT_FOLLOWER",
@@ -14026,7 +14136,7 @@ async function autoLinkPendingTeamInvitesByEmail(params) {
 }
 
 // server/teamEmailAndOtpService.ts
-import crypto9 from "crypto";
+import crypto10 from "crypto";
 async function withBoundedTimeout(promise, timeoutMs = 8e3, label = "notification") {
   let timer;
   try {
@@ -14045,7 +14155,7 @@ async function withBoundedTimeout(promise, timeoutMs = 8e3, label = "notificatio
   }
 }
 function emailOtpVaultKey(email) {
-  const hash = crypto9.createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
+  const hash = crypto10.createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
   return `email_otp_${hash}`;
 }
 var EMAIL_SUPPRESSION_VAULT_KEY = "email_suppression_list_v1";
@@ -14163,7 +14273,7 @@ function isRetryableResendStatus(status, hasRetryAfterHeader) {
   return false;
 }
 async function fetchResendWithRetry(url, init, timeoutMs, maxAttempts = RESEND_MAX_ATTEMPTS) {
-  const idempotencyKey = `mr_${crypto9.randomUUID()}`;
+  const idempotencyKey = `mr_${crypto10.randomUUID()}`;
   const mergedHeaders = {
     ...init.headers && typeof init.headers === "object" ? init.headers : {},
     "Idempotency-Key": idempotencyKey
@@ -14491,7 +14601,7 @@ async function requestEmailOtpCode(rawEmail, options) {
       error: ageCheck.error
     };
   }
-  const code = String(crypto9.randomInt(1e5, 999999));
+  const code = String(crypto10.randomInt(1e5, 999999));
   const record = {
     email,
     codeHash: hashToken(`${email}:${code}`),
@@ -14569,7 +14679,7 @@ async function verifyEmailOtpCode(rawEmail, rawCode, preferredSid, options) {
     const candidateHash = hashToken(`${email}:${code}`);
     const a = Buffer.from(candidateHash);
     const b = Buffer.from(stored.codeHash);
-    if (a.length !== b.length || !crypto9.timingSafeEqual(a, b)) {
+    if (a.length !== b.length || !crypto10.timingSafeEqual(a, b)) {
       stored.attempts += 1;
       await saveTenantVaultAsync(key, stored);
       return { ok: false, statusCode: 400, error: "Incorrect 6-digit code." };
@@ -14707,7 +14817,7 @@ async function sendFounderNewTeamAlertAsync(input) {
 }
 
 // server/teamWorkoutAndGovernanceService.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 
 // server/athleteArchiveHelper.ts
 async function archiveCoachActivitiesForMember(member, activities) {
@@ -14759,7 +14869,7 @@ async function archiveCoachActivitiesForMember(member, activities) {
 }
 
 // src/physiology/safeSportPatternWatchEngine.ts
-var DAY_MS = 864e5;
+var DAY_MS2 = 864e5;
 var mean = (vals) => vals.length === 0 ? 0 : vals.reduce((acc, v) => acc + v, 0) / vals.length;
 function isHardSession(act) {
   const name = (act.name || "").toLowerCase();
@@ -14844,7 +14954,7 @@ function evaluateSafeSportPatternWatch(params) {
   const datedActivities = activities.map((act) => {
     const d = (act.startDateLocal || "").slice(0, 10);
     const ms = Date.parse(`${d}T12:00:00Z`);
-    const ageDays = Number.isFinite(ms) ? (refMs - ms) / DAY_MS : Infinity;
+    const ageDays = Number.isFinite(ms) ? (refMs - ms) / DAY_MS2 : Infinity;
     return { act, ageDays };
   }).filter((entry) => entry.ageDays >= 0 && entry.ageDays <= 56);
   const has56dHistory = datedActivities.some((entry) => entry.ageDays > 28);
@@ -15055,13 +15165,13 @@ function stripClinicalNotesForRole(cases, role) {
 }
 
 // server/pushNotificationService.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 import dns2 from "dns";
 import net2 from "net";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 
 // server/nativePushService.ts
-import crypto10 from "crypto";
+import crypto11 from "crypto";
 import http2 from "node:http2";
 var testNativePushSenderOverride = null;
 function nativePushUserVaultKey(userSid) {
@@ -15072,7 +15182,7 @@ function nativePushMeetTopicVaultKey(meetSlug) {
   return `native_push_meet_${clean || "unknown"}`;
 }
 function hashTokenId(token) {
-  return `np_${crypto10.createHash("sha256").update(token).digest("hex").slice(0, 16)}`;
+  return `np_${crypto11.createHash("sha256").update(token).digest("hex").slice(0, 16)}`;
 }
 function isValidDeviceToken(token) {
   const clean = token.trim();
@@ -15206,7 +15316,7 @@ function createApnsProviderJwt(opts) {
     "utf8"
   ).toString("base64url");
   const signingInput = `${header}.${claims}`;
-  const sig = crypto10.sign("sha256", Buffer.from(signingInput, "utf8"), {
+  const sig = crypto11.sign("sha256", Buffer.from(signingInput, "utf8"), {
     key: normalizePem(opts.privateKeyPem),
     dsaEncoding: "ieee-p1363"
   });
@@ -15317,7 +15427,7 @@ async function getFcmOAuth2AccessToken(sa) {
     "utf8"
   ).toString("base64url");
   const signingInput = `${header}.${claimSet}`;
-  const sig = crypto10.sign("RSA-SHA256", Buffer.from(signingInput, "utf8"), privateKey).toString("base64url");
+  const sig = crypto11.sign("RSA-SHA256", Buffer.from(signingInput, "utf8"), privateKey).toString("base64url");
   const assertion = `${signingInput}.${sig}`;
   const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -15551,7 +15661,7 @@ async function saveUserPushSubscription(params) {
     const existing = await loadTenantVaultAsync(key, []);
     const prior = existing.find((s) => s.endpoint === cleanEndpoint);
     const entry = {
-      id: prior?.id || `psub_${crypto11.randomBytes(6).toString("hex")}`,
+      id: prior?.id || `psub_${crypto12.randomBytes(6).toString("hex")}`,
       userSid: params.userSid,
       endpoint: cleanEndpoint,
       keys: { p256dh, auth },
@@ -16106,7 +16216,7 @@ async function broadcastWorkoutToTeamSquad(params) {
     const locationCategory = sanitizePracticeVenueCategory(params.locationCategory);
     const meetingNotes = params.meetingNotes ? String(params.meetingNotes).trim().slice(0, 240) : void 0;
     const workout = {
-      broadcastId: `bw_${crypto12.randomBytes(6).toString("hex")}`,
+      broadcastId: `bw_${crypto13.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup,
       ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -16177,7 +16287,7 @@ async function broadcastWorkoutBatchToTeamSquad(params) {
       const locationCategory = sanitizePracticeVenueCategory(w.locationCategory);
       const meetingNotes = w.meetingNotes ? String(w.meetingNotes).trim().slice(0, 240) : void 0;
       return {
-        broadcastId: `bw_${crypto12.randomBytes(6).toString("hex")}`,
+        broadcastId: `bw_${crypto13.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         targetSquadGroup,
         ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -16610,7 +16720,7 @@ async function syncAthleteSnapshotAcrossTeams(params) {
           const guardianEmail = getMemberGuardianEmails(mem)[0];
           const deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
           const alertSummary = `${mem.invitedName} flagged ${painArea} pain (${latestPainCheckIn.autoSwappedToRecovery ? "auto-swapped to low-impact recovery" : "safety review requested"}).`;
-          const alertId = `gsa_${crypto12.randomBytes(6).toString("hex")}`;
+          const alertId = `gsa_${crypto13.randomBytes(6).toString("hex")}`;
           if (guardianEmail && isResendConfigured()) {
             pendingSafetyEmail = {
               alertId,
@@ -16707,7 +16817,7 @@ async function recordGuardianSafetyAlert(params) {
       return { ok: false, error: "Safety alert summary is required." };
     }
     const deliveryStatus = guardianEmail ? "LOCAL_LOGGED" : "NO_GUARDIAN_ON_FILE";
-    const alertId = `gsa_${crypto12.randomBytes(6).toString("hex")}`;
+    const alertId = `gsa_${crypto13.randomBytes(6).toString("hex")}`;
     if (guardianEmail && isResendConfigured()) {
       pendingAlertEmail = {
         alertId,
@@ -16820,9 +16930,9 @@ async function saveTeamWorkoutLibraryTemplate(params) {
     }
     const validCat = params.template.category === "TRACK" || params.template.category === "XC_TEMPO" || params.template.category === "ROAD" || params.template.category === "CYCLING" || params.template.category === "SWIMMING" || params.template.category === "TRIATHLON" || params.template.category === "RECOVERY" ? params.template.category : "TRACK";
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto12.randomBytes(6).toString("hex")}`;
+    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto13.randomBytes(6).toString("hex")}`;
     const record = {
-      id: id || `wlib_${crypto12.randomBytes(6).toString("hex")}`,
+      id: id || `wlib_${crypto13.randomBytes(6).toString("hex")}`,
       name: cleanName,
       category: validCat,
       sportCategory: params.template.sportCategory || "Running",
@@ -16962,7 +17072,7 @@ async function postTeamWorkoutComment(params) {
       targetIsProtectedMinor || doc.brand.enableParentGuardianCc && primaryGuardianEmail
     );
     const comment = {
-      id: `cmt_${crypto12.randomBytes(6).toString("hex")}`,
+      id: `cmt_${crypto13.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetMembershipId: targetMem.membershipId,
       targetAthleteName: targetMem.invitedName,
@@ -17191,13 +17301,13 @@ async function createTeamForCoach(params) {
   const cleanShort = String(params.shortName || "").trim().slice(0, 22) || cleanName.split(/\s+/).slice(0, 2).join(" ").toUpperCase().slice(0, 14);
   let slug = slugifyTeamName(cleanName);
   if (dir.bySlug[slug]) {
-    slug = `${slug}-${crypto13.randomInt(10, 99)}`;
+    slug = `${slug}-${crypto14.randomInt(10, 99)}`;
   }
   let joinCode = generateTeamJoinCode(cleanShort);
   if (dir.byJoinCode[joinCode]) {
-    joinCode = generateTeamJoinCode(cleanShort, crypto13.randomInt(10, 99));
+    joinCode = generateTeamJoinCode(cleanShort, crypto14.randomInt(10, 99));
   }
-  const teamId = `tm_${crypto13.randomBytes(8).toString("hex")}`;
+  const teamId = `tm_${crypto14.randomBytes(8).toString("hex")}`;
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const defaultSafeSportShield = typeof params.defaultSafeSportShield === "boolean" ? params.defaultSafeSportShield : orgDefaults.defaultSafeSportShield;
   const enableParentGuardianCc = typeof params.enableParentGuardianCc === "boolean" ? params.enableParentGuardianCc : orgDefaults.enableParentGuardianCc;
@@ -17232,7 +17342,7 @@ async function createTeamForCoach(params) {
   const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups) || (cleanProgramDiscipline === "CROSS_COUNTRY" ? ["DISTANCE"] : void 0);
   const coachAttribution = sanitizeCoachAttribution(params.attribution);
   const coachMembership = {
-    membershipId: `mem_${crypto13.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto14.randomBytes(6).toString("hex")}`,
     teamId,
     userSid: params.callerSid,
     role: "HEAD_COACH",
@@ -17453,8 +17563,8 @@ async function bulkCreateAndSendInvites(params) {
       )) {
         continue;
       }
-      const rawToken = crypto13.randomBytes(12).toString("base64url");
-      const membershipId = `mem_${crypto13.randomBytes(6).toString("hex")}`;
+      const rawToken = crypto14.randomBytes(12).toString("base64url");
+      const membershipId = `mem_${crypto14.randomBytes(6).toString("hex")}`;
       const emailParam = cleanEmail ? `&email=${encodeURIComponent(cleanEmail)}` : "";
       const magicJoinUrl = `${cleanOrigin}/join/${latestDoc.brand.slug}?t=${rawToken}${emailParam}`;
       const parentCc = latestDoc.brand.enableParentGuardianCc && row.parentGuardianEmail ? row.parentGuardianEmail.trim().toLowerCase() : void 0;
@@ -17567,7 +17677,7 @@ async function resendPendingTeamInvites(params) {
         continue;
       }
       if (!m.rawInviteToken) {
-        m.rawInviteToken = crypto13.randomBytes(12).toString("base64url");
+        m.rawInviteToken = crypto14.randomBytes(12).toString("base64url");
         m.inviteTokenHash = hashToken(m.rawInviteToken);
         tokensUpdated = true;
       }
@@ -17750,7 +17860,7 @@ async function claimTeamJoinInvite(params) {
       const requestedNames = normalizePendingChildNames(params.studentName, params.studentNames);
       if (!parentMem) {
         parentMem = {
-          membershipId: `mem_parent_${crypto13.randomBytes(6).toString("hex")}`,
+          membershipId: `mem_parent_${crypto14.randomBytes(6).toString("hex")}`,
           teamId: doc.brand.teamId,
           userSid: params.callerSid,
           role: "PARENT_FOLLOWER",
@@ -17926,7 +18036,7 @@ async function claimTeamJoinInvite(params) {
     const resolvedJoinEventGroup = doc.brand.programDiscipline === "CROSS_COUNTRY" ? "DISTANCE" : normalizeCoachEventGroup(params.eventGroup) || inferEventGroupFromSeedMark(params.seedMarkOrFtp);
     if (!mem) {
       mem = {
-        membershipId: `mem_${crypto13.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto14.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         stravaAthleteId: cleanStravaId,
@@ -18329,7 +18439,7 @@ async function expandXcTeamToTrackAndField(params) {
     let trackCoachInviteUrl;
     let trackCoachEmailStatus;
     if (cleanTrackName) {
-      const rawInviteToken = crypto13.randomBytes(16).toString("base64url");
+      const rawInviteToken = crypto14.randomBytes(16).toString("base64url");
       const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
       trackCoachInviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
       const trackTitle = String(params.trackHeadCoachTitle || "").trim().slice(0, 60) || "Head Track & Field Coach";
@@ -18343,7 +18453,7 @@ async function expandXcTeamToTrackAndField(params) {
         };
       }
       const trackHeadMem = {
-        membershipId: `mem_coach_${crypto13.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_coach_${crypto14.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         role: "HEAD_COACH",
         squadGroup: "Coaching Staff",
@@ -18651,7 +18761,7 @@ async function createTeamSeason(params) {
     }
     const programDiscipline = sanitizeProgramDiscipline(params.programDiscipline) || doc.brand.programDiscipline || "TRACK_FIELD";
     const newSeason = {
-      seasonId: `season-${crypto13.randomBytes(4).toString("hex")}`,
+      seasonId: `season-${crypto14.randomBytes(4).toString("hex")}`,
       label: cleanLabel,
       seasonCode: normalizeSeasonCodeInput(params.seasonCode, programDiscipline),
       programDiscipline,
@@ -18859,7 +18969,7 @@ emailOtpRouter.post("/api/auth/email/verify-otp", async (req, res) => {
 import express4 from "express";
 
 // server/teamTimingDelegationService.ts
-import crypto14 from "crypto";
+import crypto15 from "crypto";
 var TIMING_PASS_INDEX_KEY = "timing_pass_index_v1";
 var PASS_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var VALID_STATIONS = /* @__PURE__ */ new Set([
@@ -18894,7 +19004,7 @@ function abbreviatePublicRunnerName(fullName) {
   return parts[0] || "Runner";
 }
 function generatePassCode() {
-  const bytes = crypto14.randomBytes(8);
+  const bytes = crypto15.randomBytes(8);
   let out = "";
   for (let i = 0; i < 8; i++) {
     out += PASS_CODE_ALPHABET[bytes[i] % PASS_CODE_ALPHABET.length];
@@ -18909,7 +19019,7 @@ function verifyTimingPassPin(sessionId, pinHash, candidatePin) {
   const a = Buffer.from(pinHash, "utf8");
   const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length) return false;
-  return crypto14.timingSafeEqual(a, b);
+  return crypto15.timingSafeEqual(a, b);
 }
 function resolveEventDefaults(eventCode) {
   const clean = sanitizeText(eventCode, 32) || "1600m";
@@ -19104,7 +19214,7 @@ async function createDelegatedTimingSession(params) {
         ...isWalkOn ? { isWalkOn: true } : {}
       });
     }
-    const sessionId = `dts_${crypto14.randomBytes(6).toString("hex")}`;
+    const sessionId = `dts_${crypto15.randomBytes(6).toString("hex")}`;
     const existingCodes = new Set(
       (doc.delegatedTimingSessions || []).map((s) => s.passCode.toUpperCase())
     );
@@ -19382,7 +19492,7 @@ async function submitDelegatedSplits(params) {
         };
       }
     }
-    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto14.randomBytes(8).toString("hex")}`;
+    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto15.randomBytes(8).toString("hex")}`;
     const existingList = Array.isArray(doc.pendingTimingSubmissions) ? doc.pendingTimingSubmissions : [];
     const existingDuplicate = existingList.find(
       (sub) => sub.sessionId === session.sessionId && sub.clientSubmissionId === cleanClientSubmissionId
@@ -19409,7 +19519,7 @@ async function submitDelegatedSplits(params) {
     const gunStartEpochMs = Number.isFinite(rawGunMs) && rawGunMs > 0 ? Math.round(rawGunMs) : void 0;
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const submission = {
-      submissionId: `dsub_${crypto14.randomBytes(6).toString("hex")}`,
+      submissionId: `dsub_${crypto15.randomBytes(6).toString("hex")}`,
       sessionId: session.sessionId,
       teamId,
       clientSubmissionId: cleanClientSubmissionId,
@@ -20148,10 +20258,10 @@ timingRouter.post(
 import express5 from "express";
 
 // server/teamFieldAndDailyOpsService.ts
-import crypto18 from "crypto";
+import crypto19 from "crypto";
 
 // server/athleticSyncService.ts
-import crypto17 from "crypto";
+import crypto18 from "crypto";
 
 // server/teamCalendarIcs.ts
 function normalizeIcsTimezone(tz) {
@@ -20383,7 +20493,7 @@ function buildTimedTeamCalendarIcs(params) {
 }
 
 // server/teamEventsService.ts
-import crypto15 from "crypto";
+import crypto16 from "crypto";
 var VALID_EVENT_TYPES = /* @__PURE__ */ new Set([
   "PRACTICE",
   "MEET",
@@ -20483,7 +20593,7 @@ function sanitizeCuratedAlbumLinks(raw, authorName, nowIso) {
     const rawProvider = String(item.provider || "").trim().toUpperCase();
     const visibility = item.visibility === "PUBLIC_HUB" ? "PUBLIC_HUB" : "TEAM_AND_FAMILIES_ONLY";
     links.push({
-      id: String(item.id || `alb_${crypto15.randomBytes(4).toString("hex")}`).trim(),
+      id: String(item.id || `alb_${crypto16.randomBytes(4).toString("hex")}`).trim(),
       label,
       url: rawUrl,
       ...VALID_ALBUM_PROVIDERS.has(rawProvider) ? { provider: rawProvider } : {},
@@ -20681,7 +20791,7 @@ async function upsertTeamEvent(params) {
   const targetEventGroups = Array.isArray(params.input.targetEventGroups) ? sanitizeTargetEventGroups(
     params.input.targetEventGroups.map((g) => String(g))
   ) || [] : [];
-  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto15.randomBytes(6).toString("hex")}`;
+  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto16.randomBytes(6).toString("hex")}`;
   const safeDelay = typeof params.input.meetDelayMinutes === "number" && Number.isFinite(params.input.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(params.input.meetDelayMinutes))) : void 0;
   const existingStoredEvents = await loadStoredEvents(params.teamId);
   const prevEvent = existingStoredEvents.find((e) => e.eventId === eventId);
@@ -20852,7 +20962,7 @@ async function upsertTeamEvent(params) {
       if (cleanBusDeparture) details.push(`Bus ${cleanBusDeparture}`);
       const overrideSuffix = !allAreasSignedOff && nextHeadCoachOverride ? " (Published with Head Coach Override.)" : "";
       publishedAnnouncement = {
-        id: `ann_${crypto15.randomBytes(6).toString("hex")}`,
+        id: `ann_${crypto16.randomBytes(6).toString("hex")}`,
         teamId: freshDoc.brand.teamId,
         title: `Meet Plan Published: ${cleanTitle}`.slice(0, 120),
         body: `The meet lineup and schedule for ${cleanTitle} (${details.join(" \xB7 ")}) is now published.${overrideSuffix}`.slice(
@@ -21211,7 +21321,7 @@ async function getOrMintPrivateCalendarMeta(params) {
     }
     let rawToken = doc.calendarFeedTokenPlain;
     if (!rawToken || !doc.calendarFeedTokenHash) {
-      rawToken = crypto15.randomBytes(24).toString("hex");
+      rawToken = crypto16.randomBytes(24).toString("hex");
       doc.calendarFeedTokenPlain = rawToken;
       doc.calendarFeedTokenHash = hashToken(rawToken);
       doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -21239,7 +21349,7 @@ async function rotatePrivateCalendarToken(params) {
     if (!callerMem || !canProgramWorkoutsRole(callerMem.role) && !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, status: 403, error: "Coach or team admin permissions required." };
     }
-    const rawToken = crypto15.randomBytes(24).toString("hex");
+    const rawToken = crypto16.randomBytes(24).toString("hex");
     doc.calendarFeedTokenPlain = rawToken;
     doc.calendarFeedTokenHash = hashToken(rawToken);
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -21333,7 +21443,7 @@ async function getPrivateTeamCalendarIcsByToken(params) {
 }
 
 // server/athleticFieldSyncHelper.ts
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 function applyParsedExternalFieldMarksToDoc(params) {
   const baseLogs = Array.isArray(params.existingLogs) ? [...params.existingLogs] : Array.isArray(params.doc.fieldMarkLogs) ? [...params.doc.fieldMarkLogs] : [];
   const mergedLogs = [...baseLogs];
@@ -21355,7 +21465,7 @@ function applyParsedExternalFieldMarksToDoc(params) {
       membershipId,
       athleteName,
       nowIso,
-      idSuffix: crypto16.randomBytes(4).toString("hex")
+      idSuffix: crypto17.randomBytes(4).toString("hex")
     });
     const isDup = mergedLogs.some(
       (existing) => isDuplicateExternalFieldLog(existing, candidate)
@@ -21405,7 +21515,7 @@ function upsertMeetEventsOnDoc(doc, meets, sourceLabel) {
     const estDist = meet.distanceMeters || 5e3;
     const estLoad = computeOfficialRaceTrainingLoad(estDist, estDist >= 4e3 ? 1100 : 300, true);
     additions.push({
-      broadcastId: `meet_${crypto17.randomBytes(6).toString("hex")}`,
+      broadcastId: `meet_${crypto18.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup: "ALL",
       date: cleanDate,
@@ -21628,10 +21738,10 @@ function findOrCreateExternalMembership(doc, candidate) {
     candidate.isMinorU18 || isYouthSafeguardedOrgType(doc.brand.orgType)
   );
   const orgDefaults = getOrgTypeSafeguardingDefaults(doc.brand.orgType);
-  const rawToken = crypto17.randomBytes(12).toString("base64url");
+  const rawToken = crypto18.randomBytes(12).toString("base64url");
   const resolvedCreatedGroup = candidate.eventGroup || inferEventGroupFromSeedMark(candidate.seedMarkOrFtp);
   const createdMem = {
-    membershipId: `mem_${crypto17.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto18.randomBytes(6).toString("hex")}`,
     teamId: doc.brand.teamId,
     role: "ATHLETE",
     squadGroup: candidate.squadGroup || orgDefaults.defaultSquads[0] || "Varsity",
@@ -21648,7 +21758,7 @@ function findOrCreateExternalMembership(doc, candidate) {
     status: "INVITED",
     emailDeliveryStatus: "READY_MANUAL_LINK",
     rawInviteToken: rawToken,
-    inviteTokenHash: crypto17.createHash("sha256").update(rawToken).digest("hex"),
+    inviteTokenHash: crypto18.createHash("sha256").update(rawToken).digest("hex"),
     invitedAt: nowIso,
     liveSnapshot: {
       updatedAt: nowIso,
@@ -21717,7 +21827,7 @@ async function applyExternalTeamSyncBatch(params) {
       }
       const existingActs = Array.isArray(mem.coachRecordedActivities) ? mem.coachRecordedActivities : [];
       const activity = synthesizeOfficialRaceActivity({
-        id: `ext-meet-${crypto17.randomBytes(5).toString("hex")}`,
+        id: `ext-meet-${crypto18.randomBytes(5).toString("hex")}`,
         date: row.date,
         meetName: row.meetName,
         eventLabel: row.eventLabel,
@@ -22091,7 +22201,7 @@ async function followTeamAsParentOrFan(params) {
       }
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       mem = {
-        membershipId: `mem_${crypto17.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto18.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         role: "PARENT_FOLLOWER",
@@ -22172,8 +22282,8 @@ async function subscribeParentEmailToPublicHub(params) {
       error: "Team Hub not found or public parent updates are disabled."
     };
   }
-  const rawConfirmToken = crypto17.randomBytes(24).toString("base64url");
-  const rawUnsubToken = crypto17.randomBytes(24).toString("base64url");
+  const rawConfirmToken = crypto18.randomBytes(24).toString("base64url");
+  const rawUnsubToken = crypto18.randomBytes(24).toString("base64url");
   const confirmHash = hashToken(rawConfirmToken);
   const unsubHash = hashToken(rawUnsubToken);
   const vaultKey = parentEmailSubsVaultKey(doc.brand.teamId);
@@ -22188,7 +22298,7 @@ async function subscribeParentEmailToPublicHub(params) {
       return { alreadyConfirmed: true };
     }
     const updatedRecord = {
-      id: existing?.id || `psub_${crypto17.randomBytes(6).toString("hex")}`,
+      id: existing?.id || `psub_${crypto18.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       email: cleanEmail,
       status: "PENDING",
@@ -22407,7 +22517,7 @@ async function dispatchParentHubAnnouncementEmails(params) {
     const confirmed = records.filter((r) => r.status === "CONFIRMED").slice(0, 500);
     if (confirmed.length === 0) return;
     for (const rec of confirmed) {
-      const rawUnsubToken = crypto17.randomBytes(24).toString("base64url");
+      const rawUnsubToken = crypto18.randomBytes(24).toString("base64url");
       rec.unsubscribeTokenHashes = [
         hashToken(rawUnsubToken),
         ...rec.unsubscribeTokenHashes || []
@@ -22911,7 +23021,7 @@ async function postTeamAnnouncement(params) {
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const targetGroups = sanitizeTargetEventGroups(params.targetEventGroups);
     const announcement = {
-      id: `ann_${crypto18.randomBytes(6).toString("hex")}`,
+      id: `ann_${crypto19.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       title: cleanTitle,
       body: cleanBody,
@@ -23163,7 +23273,7 @@ async function recordTeamFieldMarks(params) {
       const flightName = typeof rawEntry.flightName === "string" && rawEntry.flightName.trim() ? rawEntry.flightName.trim().slice(0, 48) : void 0;
       const placeRank = typeof rawEntry.placeRank === "number" && Number.isFinite(rawEntry.placeRank) && rawEntry.placeRank >= 1 ? Math.round(rawEntry.placeRank) : void 0;
       const advancedToFinals = typeof rawEntry.advancedToFinals === "boolean" ? rawEntry.advancedToFinals : void 0;
-      const recordId = `fld_${crypto18.randomBytes(6).toString("hex")}`;
+      const recordId = `fld_${crypto19.randomBytes(6).toString("hex")}`;
       const record = {
         id: recordId,
         teamId: doc.brand.teamId,
@@ -23363,7 +23473,7 @@ async function inviteTeamCoachingStaff(params) {
       doc.memberships,
       params.assignedAthleteMembershipIds
     );
-    const rawInviteToken = crypto18.randomBytes(16).toString("base64url");
+    const rawInviteToken = crypto19.randomBytes(16).toString("base64url");
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
     const inviteUrl = existingParentToPromote?.userSid ? `${cleanOrigin}/join/${doc.brand.slug}` : `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
@@ -23397,7 +23507,7 @@ async function inviteTeamCoachingStaff(params) {
       targetMem = existingParentToPromote;
     } else {
       const newMem = {
-        membershipId: `mem_coach_${crypto18.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_coach_${crypto19.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         role,
         squadGroup: "Coaching Staff",
@@ -26216,7 +26326,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
 import express9 from "express";
 
 // server/teamMessagingService.ts
-import crypto19 from "crypto";
+import crypto20 from "crypto";
 function escapeHtml2(raw) {
   return String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -26495,7 +26605,7 @@ async function postTeamMessage(params) {
       policy.quietHoursEndHour
     );
     const record = {
-      id: `msg_${crypto19.randomBytes(6).toString("hex")}`,
+      id: `msg_${crypto20.randomBytes(6).toString("hex")}`,
       ...cleanClientMessageId ? { clientMessageId: cleanClientMessageId } : {},
       teamId: doc.brand.teamId,
       channelId,
@@ -26744,7 +26854,7 @@ async function upsertTeamCustomSubgroup(params) {
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
     ));
     const saved = {
-      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto19.randomBytes(5).toString("hex")}`,
+      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto20.randomBytes(5).toString("hex")}`,
       name: cleanName,
       ...cleanDesc ? { description: cleanDesc } : {},
       memberIds: validMemberIds,
@@ -27593,7 +27703,7 @@ teamEventsRouter.get(
 import express12 from "express";
 
 // server/teamMeetDayOpsService.ts
-import crypto20 from "crypto";
+import crypto21 from "crypto";
 var ALLOWED_ASSIGNMENT_SOURCES = /* @__PURE__ */ new Set([
   "UNASSIGNED",
   "IMPORTED_HYTEK",
@@ -27640,7 +27750,7 @@ function sanitizeMeetDayPacketEntry(raw, idx) {
   const bibNumber = sanitizeOptionalText(obj.bibNumber, 20);
   const rawAssignSource = sanitizeOptionalText(obj.assignmentSource, 32);
   const assignmentSource = rawAssignSource && ALLOWED_ASSIGNMENT_SOURCES.has(rawAssignSource) ? rawAssignSource : void 0;
-  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto20.randomBytes(4).toString("hex")}`;
+  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto21.randomBytes(4).toString("hex")}`;
   return {
     id,
     athleteName,
@@ -27706,7 +27816,7 @@ async function saveMeetDayPacket(params) {
     if (clean) entries.push(clean);
   }
   const requestedPacketId = typeof params.packet?.packetId === "string" ? params.packet.packetId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "";
-  const packetId = requestedPacketId || `mdp_${crypto20.randomBytes(6).toString("hex")}`;
+  const packetId = requestedPacketId || `mdp_${crypto21.randomBytes(6).toString("hex")}`;
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) {
@@ -27932,7 +28042,7 @@ teamMeetDayRouter.delete(
 import express13 from "express";
 
 // server/teamInjuryService.ts
-import crypto21 from "crypto";
+import crypto22 from "crypto";
 var VALID_RTP_STAGES = /* @__PURE__ */ new Set([
   "OUT",
   "MODIFIED",
@@ -28089,7 +28199,7 @@ async function upsertTeamInjuryCase(params) {
     } else {
       const effectiveStage = isBlockedNonStaffClearance ? existingCase?.rtpStage && existingCase.rtpStage !== "CLEARED" ? existingCase.rtpStage : "LIMITED" : rawStage;
       savedCase = {
-        id: existingCase?.id || requestedId || `inj_${crypto21.randomBytes(6).toString("hex")}`,
+        id: existingCase?.id || requestedId || `inj_${crypto22.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         membershipId: targetMem.membershipId,
         athleteName: targetMem.invitedName,
@@ -28345,7 +28455,7 @@ teamInjuryRouter.delete(
 import express14 from "express";
 
 // server/teamBillingService.ts
-import crypto22 from "crypto";
+import crypto23 from "crypto";
 var TEAM_BILLING_PLANS = {
   FREE_FOUNDING: {
     planCode: "FREE_FOUNDING",
@@ -28457,7 +28567,7 @@ async function issueSchoolPoInvoice(params) {
     const now = /* @__PURE__ */ new Date();
     const nowIso = now.toISOString();
     const year = now.getUTCFullYear();
-    const suffix = crypto22.randomInt(1e3, 1e4);
+    const suffix = crypto23.randomInt(1e3, 1e4);
     const invoiceNumber = `MR-PO-${year}-${suffix}`;
     const dueDate = new Date(now.getTime() + 30 * 864e5).toISOString().slice(0, 10);
     const invoice = {
@@ -28702,12 +28812,12 @@ function verifyStripeWebhookSignature(params) {
     Buffer.from(`${timestamp}.`, "utf8"),
     rawBuffer
   ]);
-  const expectedHex = crypto22.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
+  const expectedHex = crypto23.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
   const expectedBuf = Buffer.from(expectedHex, "utf8");
   const matched = v1Signatures.some((sig) => {
     const sigBuf = Buffer.from(sig, "utf8");
     if (sigBuf.length !== expectedBuf.length) return false;
-    return crypto22.timingSafeEqual(sigBuf, expectedBuf);
+    return crypto23.timingSafeEqual(sigBuf, expectedBuf);
   });
   if (!matched) {
     return { valid: false, timestamp, reason: "Stripe webhook signature mismatch." };
@@ -29440,7 +29550,7 @@ teamBillingRouter.post("/api/billing/stripe/webhook", async (req, res) => {
 });
 
 // server/routers/teamSyncRouter.ts
-import crypto23 from "crypto";
+import crypto24 from "crypto";
 import express15 from "express";
 var teamSyncRouter = express15.Router();
 function resolveSyncOrigin(req) {
@@ -29648,7 +29758,7 @@ teamSyncRouter.post("/api/teams/follow", async (req, res) => {
     let sid = existing?.sid;
     let sessionToken;
     if (!sid) {
-      const anonSid = crypto23.randomBytes(16).toString("hex");
+      const anonSid = crypto24.randomBytes(16).toString("hex");
       sessionToken = setSessionCookie(
         req,
         res,
@@ -29901,10 +30011,10 @@ teamSyncRouter.post(
 
 // server/routers/authRouter.ts
 import express16 from "express";
-import crypto27 from "crypto";
+import crypto28 from "crypto";
 
 // server/webauthnVerify.ts
-import crypto24 from "crypto";
+import crypto25 from "crypto";
 function readCborLength(buf, addtl, offset) {
   if (addtl < 24) {
     return { length: addtl, nextOffset: offset };
@@ -30015,7 +30125,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 1 || !Buffer.isBuffer(xBuf) || !Buffer.isBuffer(yBuf)) {
       throw new Error("Invalid COSE EC2 P-256 public key parameters.");
     }
-    const pubKey = crypto24.createPublicKey({
+    const pubKey = crypto25.createPublicKey({
       key: {
         kty: "EC",
         crv: "P-256",
@@ -30036,7 +30146,7 @@ function coseKeyMapToSpki(coseMap) {
     if (!Buffer.isBuffer(nBuf) || !Buffer.isBuffer(eBuf)) {
       throw new Error("Invalid COSE RSA public key parameters.");
     }
-    const pubKey = crypto24.createPublicKey({
+    const pubKey = crypto25.createPublicKey({
       key: {
         kty: "RSA",
         n: nBuf.toString("base64url"),
@@ -30056,7 +30166,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 6 || !Buffer.isBuffer(xBuf)) {
       throw new Error("Invalid COSE Ed25519 public key parameters.");
     }
-    const pubKey = crypto24.createPublicKey({
+    const pubKey = crypto25.createPublicKey({
       key: {
         kty: "OKP",
         crv: "Ed25519",
@@ -30103,9 +30213,9 @@ function assertRpIdHashAndFlags(authData, expectedRpId, requireAtFlag) {
   if (!Buffer.isBuffer(authData) || authData.length < minLen) {
     throw new Error("Truncated WebAuthn authenticatorData.");
   }
-  const expectedRpHash = crypto24.createHash("sha256").update(expectedRpId).digest();
+  const expectedRpHash = crypto25.createHash("sha256").update(expectedRpId).digest();
   const actualRpHash = authData.subarray(0, 32);
-  if (!crypto24.timingSafeEqual(actualRpHash, expectedRpHash)) {
+  if (!crypto25.timingSafeEqual(actualRpHash, expectedRpHash)) {
     throw new Error("WebAuthn RP ID hash mismatch.");
   }
   const flags = authData.readUInt8(32);
@@ -30208,15 +30318,15 @@ function verifyWebAuthnAssertion(params) {
         error: "Passkey record lacks stored public key."
       };
     }
-    const pubKey = crypto24.createPublicKey({
+    const pubKey = crypto25.createPublicKey({
       key: Buffer.from(params.publicKeySpkiBase64, "base64"),
       format: "der",
       type: "spki"
     });
-    const clientDataHash = crypto24.createHash("sha256").update(clientDataBytes).digest();
+    const clientDataHash = crypto25.createHash("sha256").update(clientDataBytes).digest();
     const signedData = Buffer.concat([authData, clientDataHash]);
     const algDigest = params.coseAlg === -8 ? null : "sha256";
-    const isValidSig = crypto24.verify(algDigest, signedData, pubKey, sigBuf);
+    const isValidSig = crypto25.verify(algDigest, signedData, pubKey, sigBuf);
     if (!isValidSig) {
       return {
         verified: false,
@@ -30257,7 +30367,7 @@ async function consumePasskeyChallengeJti(jti) {
 }
 
 // server/accountLifecycleService.ts
-import crypto25 from "crypto";
+import crypto26 from "crypto";
 import fs5 from "fs";
 function collectCandidateIdentityContext(req, user, claimsSid) {
   const activeStore = getScopedRuntimeStore(req);
@@ -30968,7 +31078,7 @@ async function deleteThreshAccountPermanently(req, res) {
     await deleteTenantVault(`email_change_${uid}`).catch(() => void 0);
   }
   for (const em of candidateEmailsForOtpPurge) {
-    const otpHash = crypto25.createHash("sha256").update(em).digest("hex").slice(0, 24);
+    const otpHash = crypto26.createHash("sha256").update(em).digest("hex").slice(0, 24);
     await deleteTenantVault(`email_otp_${otpHash}`).catch(() => void 0);
   }
   for (const sid of candidateSids) {
@@ -31021,7 +31131,7 @@ async function deleteThreshAccountPermanently(req, res) {
 }
 
 // server/appleAuthHelper.ts
-import crypto26 from "crypto";
+import crypto27 from "crypto";
 var cachedAppleJwks = null;
 var JWKS_TTL_MS = 6 * 60 * 60 * 1e3;
 var testAppleTokenVerifierOverride = null;
@@ -31059,7 +31169,7 @@ function buildAppleClientSecretJwt(params) {
   );
   const signingInput = `${header}.${payload}`;
   const normalizedPem = params.privateKeyPem.replace(/\\n/g, "\n");
-  const signer = crypto26.createSign("SHA256");
+  const signer = crypto27.createSign("SHA256");
   signer.update(signingInput);
   signer.end();
   const sig = signer.sign({
@@ -31103,7 +31213,7 @@ async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
     const keys = await fetchAppleJwks();
     const matchingKey = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
     if (!matchingKey) return null;
-    const publicKey = crypto26.createPublicKey({
+    const publicKey = crypto27.createPublicKey({
       key: {
         kty: "RSA",
         n: matchingKey.n,
@@ -31111,7 +31221,7 @@ async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
       },
       format: "jwk"
     });
-    const verifier = crypto26.createVerify("RSA-SHA256");
+    const verifier = crypto27.createVerify("RSA-SHA256");
     verifier.update(`${parts[0]}.${parts[1]}`);
     verifier.end();
     const sigBuf = base64UrlDecodeToBuffer(parts[2]);
@@ -31134,11 +31244,11 @@ var authRouter = express16.Router();
 var PENDING_DOB_TTL_MS = 15 * 60 * 1e3;
 var NATIVE_AUTH_CODE_TTL_MS = 60 * 1e3;
 function nativeAuthCodeVaultKey(code) {
-  const hash = crypto27.createHash("sha256").update(code).digest("hex").slice(0, 32);
+  const hash = crypto28.createHash("sha256").update(code).digest("hex").slice(0, 32);
   return `native_auth_code_${hash}`;
 }
 async function issueNativeAuthCodeAsync(params) {
-  const code = crypto27.randomBytes(32).toString("base64url");
+  const code = crypto28.randomBytes(32).toString("base64url");
   const record = {
     sessionToken: params.sessionToken,
     ...params.codeChallenge ? { codeChallenge: params.codeChallenge } : {},
@@ -31167,7 +31277,7 @@ async function redeemNativeAuthCodeAsync(params) {
       if (!verifier) {
         return { ok: false, status: 400, error: "Missing PKCE codeVerifier." };
       }
-      const derivedChallenge = crypto27.createHash("sha256").update(verifier).digest("base64url");
+      const derivedChallenge = crypto28.createHash("sha256").update(verifier).digest("base64url");
       if (!timingSafeStringEqual(derivedChallenge, record.codeChallenge)) {
         return { ok: false, status: 401, error: "PKCE codeVerifier verification failed." };
       }
@@ -32027,8 +32137,8 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   const rpId = getRpId(req);
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || email.split("@")[0] || "Athlete").trim();
-  const challenge = crypto27.randomBytes(32).toString("base64url");
-  const userId = crypto27.randomBytes(16).toString("base64url");
+  const challenge = crypto28.randomBytes(32).toString("base64url");
+  const userId = crypto28.randomBytes(16).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "register",
@@ -32165,7 +32275,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
 });
 authRouter.post("/api/auth/passkey/auth-options", (req, res) => {
   const rpId = getRpId(req);
-  const challenge = crypto27.randomBytes(32).toString("base64url");
+  const challenge = crypto28.randomBytes(32).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "auth"
@@ -32474,7 +32584,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
-import crypto30 from "crypto";
+import crypto31 from "crypto";
 import fs8 from "fs";
 
 // server/secretManager.ts
@@ -32870,7 +32980,7 @@ function parseWorkoutSyntaxToSteps(syntax, fallbackDurationSecs = 3600) {
 }
 
 // server/oauthHelpers.ts
-import crypto28 from "crypto";
+import crypto29 from "crypto";
 function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
   const verified = getVerifiedSessionClaims(req);
   if (verified?.sid) {
@@ -32883,7 +32993,7 @@ function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
     );
     return { sid: verified.sid, sessionToken: sessionToken2 };
   }
-  const sid = crypto28.randomBytes(16).toString("hex");
+  const sid = crypto29.randomBytes(16).toString("hex");
   const sessionToken = setSessionCookie(req, res, fallbackSubject, sid);
   bindRequestScopeKey(req, sid);
   return { sid, sessionToken };
@@ -34428,7 +34538,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 
 // server/routers/stravaRouter.ts
 import express18 from "express";
-import crypto29 from "crypto";
+import crypto30 from "crypto";
 import fs7 from "fs";
 
 // server/stravaIdUtils.ts
@@ -35456,7 +35566,7 @@ async function activateStravaCanonicalScope(req, res, opts) {
     canonicalSid = (prevClaims?.sub === canonicalUserId ? prevClaims.sid : void 0) || (opts.expectedUserId === canonicalUserId ? opts.expectedSid : void 0) || deriveUserSessionSid(canonicalUserId);
     sessionSubject = canonicalUserId;
   } else {
-    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto29.randomBytes(16).toString("hex");
+    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto30.randomBytes(16).toString("hex");
     sessionSubject = !isGenericName(opts.athleteName) ? opts.athleteName : "Strava Athlete";
   }
   const prevIsAnonymous = Boolean(prevClaims?.sid && !isCanonicalAuthenticatedClaims(prevClaims));
@@ -39769,7 +39879,7 @@ configRouter.post("/api/auth/session", (req, res) => {
     res.json({ ok: true, authLevel: "verified" });
     return;
   }
-  const anonSub = `anon_${crypto30.randomBytes(8).toString("hex")}`;
+  const anonSub = `anon_${crypto31.randomBytes(8).toString("hex")}`;
   setSessionCookie(req, res, anonSub, void 0, "anon");
   res.json({ ok: true, authLevel: "anon" });
 });
@@ -40236,7 +40346,7 @@ configRouter.post("/api/auth/logout", async (req, res) => {
 });
 
 // server/routers/webhookRouter.ts
-import crypto31 from "crypto";
+import crypto32 from "crypto";
 import express22 from "express";
 import fs9 from "fs";
 import path3 from "path";
@@ -40311,7 +40421,7 @@ function verifyResendWebhookSignature(params) {
   const secretKey = secret.startsWith("whsec_") ? Buffer.from(secret.slice("whsec_".length), "base64") : Buffer.from(secret, "utf8");
   if (secretKey.length === 0) return false;
   const signedContent = `${svixId}.${svixTimestamp}.${params.rawBody}`;
-  const expectedSig = crypto31.createHmac("sha256", secretKey).update(signedContent, "utf8").digest("base64");
+  const expectedSig = crypto32.createHmac("sha256", secretKey).update(signedContent, "utf8").digest("base64");
   const candidates = svixSignature.split(/\s+/).filter(Boolean);
   for (const candidate of candidates) {
     const commaIdx = candidate.indexOf(",");
@@ -40995,7 +41105,7 @@ function sanitizeFieldPassCode(raw) {
 }
 
 // server/publicMeetService.ts
-import crypto32 from "node:crypto";
+import crypto33 from "node:crypto";
 
 // src/physiology/lynxAndMeetScoringEngine.ts
 var LYNX_EVENT_SPECS = [
@@ -44121,7 +44231,7 @@ function enforceFerpaSafeNamingOnEntry(params) {
   return entry;
 }
 function mintTimerPulseToken() {
-  return `mr_tp_${crypto32.randomBytes(24).toString("hex")}`;
+  return `mr_tp_${crypto33.randomBytes(24).toString("hex")}`;
 }
 async function authorizeMeetOperator(params) {
   const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
@@ -44187,7 +44297,7 @@ async function publishPublicMeetCompanion(params) {
   const requestedSlug = sanitizePublicMeetSlug(
     String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
   );
-  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto32.randomBytes(4).toString("hex")}`;
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto33.randomBytes(4).toString("hex")}`;
   if (slug === SAMPLE_MEET_SLUG) {
     return {
       ok: false,
@@ -44940,7 +45050,7 @@ async function createPublicFieldOfficialPass(params) {
     }
     const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
     const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 3) || "FLD";
-    const entropyToken = crypto32.randomBytes(12).toString("hex").toUpperCase();
+    const entropyToken = crypto33.randomBytes(12).toString("hex").toUpperCase();
     const candidateHead = `${prefix}-F${targetHeat.heatOrFlightNumber}-`;
     const rawPassCode = candidateHead.length + entropyToken.length <= 32 ? `${candidateHead}${entropyToken}` : `FP-${entropyToken}`;
     const passCode = sanitizeFieldPassCode(rawPassCode);
@@ -46237,7 +46347,7 @@ healthBiometricsRouter.delete(
 );
 
 // server/routers/merchRouter.ts
-import crypto33 from "crypto";
+import crypto34 from "crypto";
 import express26 from "express";
 
 // src/data/merchCatalog.ts
@@ -46483,7 +46593,7 @@ var merchRouter = express26.Router();
 var MERCH_SESSION_VAULT_PREFIX = "merch_stripe_session_";
 var testCreatedMerchVaultKeys = /* @__PURE__ */ new Set();
 function buildMerchSessionVaultKey(sessionId) {
-  const digest = crypto33.createHash("sha256").update(sessionId).digest("hex").slice(0, 32);
+  const digest = crypto34.createHash("sha256").update(sessionId).digest("hex").slice(0, 32);
   return `${MERCH_SESSION_VAULT_PREFIX}${digest}`;
 }
 function sanitizeShortText(raw, maxLen) {
@@ -46786,7 +46896,7 @@ async function fulfillStripeMerchSessionOnce(session) {
   }
   const check = validateMerchLineItems(rawItems);
   if (!check.ok || !check.items) return null;
-  const orderRef = sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) || `MR-ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
+  const orderRef = sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) || `MR-ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto34.randomBytes(3).toString("hex").toUpperCase()}`;
   const vaultKey = buildMerchSessionVaultKey(sessionId);
   return withVaultLock(vaultKey, async () => {
     const existing = await loadTenantVaultAsync(vaultKey, null);
@@ -46896,7 +47006,7 @@ merchRouter.post("/api/merch/checkout", async (req, res) => {
     const shippingUsd = computeMerchShippingUsd(subtotalUsd);
     const totalUsd = subtotalUsd + shippingUsd;
     const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
-    const orderRef = `MR-ORD-${dateSlug}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
+    const orderRef = `MR-ORD-${dateSlug}-${crypto34.randomBytes(3).toString("hex").toUpperCase()}`;
     const stripeKey = (process.env.STRIPE_SECRET_KEY || "").trim();
     const shopifyUrl = resolveShopifyStorefrontUrl();
     if (shopifyUrl && (body.preferShopify === true || !stripeKey)) {
@@ -47166,7 +47276,7 @@ merchRouter.post("/api/merch/orders", async (req, res) => {
     }
     const estimatedTotalUsd = validated.items.reduce((sum, line) => sum + line.lineTotalUsd, 0);
     const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
-    const orderRef = `MR-ORD-${dateSlug}-${crypto33.randomBytes(3).toString("hex").toUpperCase()}`;
+    const orderRef = `MR-ORD-${dateSlug}-${crypto34.randomBytes(3).toString("hex").toUpperCase()}`;
     const fulfilled = await dispatchWhiteLabelMerchFulfillment({
       orderRef,
       recipient,
@@ -47334,7 +47444,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-31T18:17:41Z" ? "2026-12-31T18:17:41Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-31T20:42:36Z" ? "2026-12-31T20:42:36Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -47414,7 +47524,7 @@ apiRouter.use(healthBiometricsRouter);
 apiRouter.use(merchRouter);
 
 // server/routers/founderGtmRouter.ts
-import crypto34 from "node:crypto";
+import crypto35 from "node:crypto";
 import fs10 from "node:fs";
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47450,7 +47560,7 @@ function signFounderCookieValue(expUnixSecs) {
   const secret = getSigningSecret();
   if (!secret) return null;
   const payload = `v1.${expUnixSecs}`;
-  const sig = crypto34.createHmac("sha256", secret).update(`founder-gtm:${payload}`).digest("base64url");
+  const sig = crypto35.createHmac("sha256", secret).update(`founder-gtm:${payload}`).digest("base64url");
   return `${payload}.${sig}`;
 }
 function verifyFounderCookieValue(rawValue) {

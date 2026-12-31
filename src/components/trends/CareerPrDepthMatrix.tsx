@@ -44,7 +44,7 @@ export const CareerPrDepthMatrix: React.FC<CareerPrDepthMatrixProps> = ({
                 <th className="py-1.5 pr-3">12-Mo PR</th>
                 <th className="py-1.5 pr-3 text-right">Runs ≥</th>
                 <th className="py-1.5 pr-3">VDOT</th>
-                <th className="py-1.5 text-right" />
+                <th className="py-1.5 text-right">Peak Prep</th>
               </tr>
             </thead>
             <tbody>
@@ -127,36 +127,43 @@ export const CareerPrDepthMatrix: React.FC<CareerPrDepthMatrixProps> = ({
                       {row.lifetimeRunsAtOrAboveDistance}
                     </td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">
-                      {row.isRipeBreakthroughCandidate && row.estimatedDeltaSecsToAnchor ? (
-                        <span className="px-1.5 py-0.5 rounded-[3px] border border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D] font-mono text-[9.5px] font-bold">
-                          Ripe −{row.estimatedDeltaSecsToAnchor}s
-                        </span>
-                      ) : row.effectiveVdot > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 tabular-nums text-[11px]">
-                          <span className="w-10 h-1.5 bg-[#EDE9DF] dark:bg-[#242826] inline-block overflow-hidden">
-                            <span
-                              className="block h-full"
-                              style={{
-                                width: `${vdotBarPct}%`,
-                                backgroundColor: row.isStrongestAnchor ? '#1E4D36' : '#0D9488',
-                              }}
-                            />
+                      <span className="inline-flex items-center gap-1.5 tabular-nums text-[11px]">
+                        {row.effectiveVdot > 0 ? (
+                          <>
+                            <span className="w-10 h-1.5 bg-[#EDE9DF] dark:bg-[#242826] inline-block overflow-hidden">
+                              <span
+                                className="block h-full"
+                                style={{
+                                  width: `${vdotBarPct}%`,
+                                  backgroundColor: row.isStrongestAnchor ? '#1E4D36' : '#0D9488',
+                                }}
+                              />
+                            </span>
+                            <span>{row.effectiveVdot.toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span className="text-[#57544D] dark:text-[#A39E93]">—</span>
+                        )}
+                        {row.isRipeBreakthroughCandidate && row.estimatedDeltaSecsToAnchor && (
+                          <span
+                            title={`Estimated ${row.estimatedDeltaSecsToAnchor}s gap vs strongest aerobic VDOT anchor (${anchor?.label || 'anchor'})`}
+                            className="px-2 py-0.5 rounded-full border border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D] font-mono text-[10px] font-bold"
+                          >
+                            Ripe −{row.estimatedDeltaSecsToAnchor >= 60 ? `${Math.floor(row.estimatedDeltaSecsToAnchor / 60)}:${String(row.estimatedDeltaSecsToAnchor % 60).padStart(2, '0')}` : `${row.estimatedDeltaSecsToAnchor}s`}
                           </span>
-                          <span>{row.effectiveVdot.toFixed(1)}</span>
-                        </span>
-                      ) : (
-                        <span className="text-[#57544D] dark:text-[#A39E93]">—</span>
-                      )}
+                        )}
+                      </span>
                     </td>
                     <td className="py-1.5 text-right whitespace-nowrap">
                       {best && onInspectNinetyDayPeak && (
                         <button
                           type="button"
                           data-testid={`pr-blueprint-btn-${row.bracketKey}`}
+                          title="Inspect 90-day training buildup before this PR"
                           onClick={() => onInspectNinetyDayPeak(best.activityId)}
                           className="px-2.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                         >
-                          90d
+                          Blueprint ↗
                         </button>
                       )}
                     </td>

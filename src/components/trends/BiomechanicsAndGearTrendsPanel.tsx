@@ -24,23 +24,38 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
 
   const renderMiniLine = (
     points: Array<{ label: string; value: number; detail: string }>,
-    color: string,
+    strokeClass: string,
+    fillClass: string,
     unit: string,
     hovIdx: number | null,
     setHov: (i: number | null) => void
   ) => {
     if (points.length < 2) {
-      return <div className="py-6 text-[11px] text-[#57544D] dark:text-[#A39E93]">Insufficient samples yet.</div>;
+      return (
+        <div className="py-5 text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+          {points.length === 1
+            ? `${points[0].label}: ${points[0].detail} — log more varied runs to plot a curve.`
+            : 'Insufficient samples yet.'}
+        </div>
+      );
     }
     const vals = points.map((p) => p.value);
+    const span = Math.max(...vals) - Math.min(...vals);
+    if (span === 0) {
+      return (
+        <div className="py-5 text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+          Steady at <strong>{vals[0]}{unit}</strong> across {points.length} buckets (zero variance).
+        </div>
+      );
+    }
     const minV = Math.floor(Math.min(...vals) - 2);
     const maxV = Math.ceil(Math.max(...vals) + 2);
     const W = 320;
-    const H = 128;
-    const pL = 36;
+    const H = 132;
+    const pL = 40;
     const pR = 12;
     const pT = 14;
-    const pB = 22;
+    const pB = 24;
     const pw = W - pL - pR;
     const ph = H - pT - pB;
     const xOf = (i: number) => pL + (i / Math.max(1, points.length - 1)) * pw;
@@ -53,23 +68,23 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
           {[minV, (minV + maxV) / 2, maxV].map((tk, idx) => (
             <g key={idx}>
               <line x1={pL} y1={yOf(tk)} x2={W - pR} y2={yOf(tk)} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
-              <text x={pL - 5} y={yOf(tk) + 3.5} textAnchor="end" fontSize="9" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+              <text x={pL - 5} y={yOf(tk) + 4} textAnchor="end" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                 {Math.round(tk)}{unit}
               </text>
             </g>
           ))}
-          <path d={d} fill="none" stroke={color} strokeWidth={2.1} />
+          <path d={d} fill="none" className={strokeClass} strokeWidth={2.2} />
           {points.map((p, i) => (
             <g key={p.label} className="cursor-pointer" onMouseEnter={() => setHov(i)}>
-              <circle cx={xOf(i)} cy={yOf(p.value)} r={hovIdx === i ? 5 : 3.2} fill={color} stroke="#F6F3EC" strokeWidth={1.2} />
-              <text x={xOf(i)} y={H - 5} textAnchor="middle" fontSize="9" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+              <circle cx={xOf(i)} cy={yOf(p.value)} r={hovIdx === i ? 5 : 3.4} className={fillClass} stroke="#F6F3EC" strokeWidth={1.2} />
+              <text x={xOf(i)} y={H - 5} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                 {p.label}
               </text>
             </g>
           ))}
         </svg>
         {hov && (
-          <div className="pointer-events-none absolute right-0 top-0 rounded-[4px] bg-[#121413] text-[#F6F3EC] px-2 py-1 text-[10px] font-mono tabular-nums shadow-md">
+          <div className="pointer-events-none absolute right-0 top-0 rounded-[4px] bg-[#121413] text-[#F6F3EC] px-2 py-1 text-[11px] font-mono tabular-nums shadow-md">
             {hov.label}: {hov.detail}
           </div>
         )}
@@ -101,7 +116,8 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
                 value: c.avgCadenceSpm,
                 detail: `${c.avgCadenceSpm} spm${c.avgStrideMeters ? ` · ${c.avgStrideMeters}m` : ''} (n=${c.sampleCount})`,
               })),
-              '#121413',
+              'stroke-[#121413] dark:stroke-[#F6F3EC]',
+              'fill-[#121413] dark:fill-[#F6F3EC]',
               '',
               hovCad,
               setHovCad
@@ -115,7 +131,8 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
                 value: d.medianDecouplingPct,
                 detail: `${d.medianDecouplingPct.toFixed(1)}% (n=${d.sampleCount})`,
               })),
-              '#1E4D36',
+              'stroke-[#1E4D36] dark:stroke-[#34D399]',
+              'fill-[#1E4D36] dark:fill-[#34D399]',
               '%',
               hovDur,
               setHovDur
@@ -178,11 +195,11 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
                     </td>
                     <td className="py-1.5 text-right">
                       <span
-                        className={`px-1.5 py-0.5 rounded-[3px] font-mono text-[9.5px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                           row.status === 'RACE_PRIME'
-                            ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36]'
+                            ? 'border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC]'
                             : row.status === 'RETIRE_SOON'
-                              ? 'border-[#DCA69B] bg-[#F7E8E4] text-[#9E2E1A]'
+                              ? 'border-[#DCA69B] bg-[#F7E8E4] dark:bg-[#B83A24]/25 text-[#9E2E1A] dark:text-[#F6B8AC]'
                               : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93]'
                         }`}
                       >

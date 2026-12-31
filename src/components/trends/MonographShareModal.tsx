@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -19,6 +19,7 @@ import type {
   PublicMonographConfig,
   UnifiedActivity,
 } from '../../types';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { computeRetrospectiveHighlights } from '../../physiology/retrospectiveHighlightsEngine';
 import {
   buildMonographPosterSvg,
@@ -68,7 +69,7 @@ const MODULE_OPTIONS: Array<{
   { id: 'plan_compliance', label: 'Plan Compliance %' },
   { id: 'cross_sport', label: 'Cross-Sport & Lift PRs' },
   { id: 'negative_splits', label: 'Negative-Split Discipline' },
-  { id: 'weather_extremes', label: 'Weather Extremes' },
+  { id: 'weather_extremes', label: 'Weather Extremes', localOnly: true },
   { id: 'local_segments', label: 'Segment PRs / KOMs / LL', localOnly: true },
 ];
 
@@ -91,8 +92,13 @@ function slugifyHandle(raw: string): string {
     .slice(0, 32);
 }
 
-export const MonographShareModal: React.FC<MonographShareModalProps> = ({
-  isOpen,
+function isStravaActivityClient(act: UnifiedActivity): boolean {
+  if (act.stravaId && String(act.stravaId).trim() !== '') return true;
+  if (String(act.id || '').toLowerCase().includes('strava')) return true;
+  return (act.sourceBadges || []).some((b) => String(b).toLowerCase().includes('strava'));
+}
+
+const MonographShareModalInner: React.FC<Omit<MonographShareModalProps, 'isOpen'>> = ({
   onClose,
   activities,
   plannedEvents = [],
@@ -107,6 +113,9 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
   elevGainMeters,
   locationLabel,
 }) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocusTrap(true, panelRef, onClose);
+
   const [edition, setEdition] = useState<MonographEditionId>('BROADSHEET');
   const [enabledModules, setEnabledModules] = useState<MonographModuleId[]>(DEFAULT_MODULES);
   const [isExporting, setIsExporting] = useState(false);
@@ -119,7 +128,9 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
         : null,
     [athleteProfile.birthMonthYear]
   );
+  const hasVerifiedAdultDob = Boolean(athleteProfile.birthMonthYear && ageTier && !ageTier.isMinorU18);
   const isMinorU18 = Boolean(ageTier?.isMinorU18);
+  const canPublishPublic = hasVerifiedAdultDob;
 
   const [publishedConfig, setPublishedConfig] = useState<PublicMonographConfig | null>(null);
   const [stravaExcludedCount, setStravaExcludedCount] = useState<number>(0);
@@ -135,8 +146,15 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
   );
   const [copiedUrl, setCopiedUrl] = useState(false);
 
+  const localFirstPartyActs = useMemo(
+    () => activities.filter((a) => !isStravaActivityClient(a)),
+    [activities]
+  );
+  const localStravaExcluded = activities.length - localFirstPartyActs.length;
+
   useEffect(() => {
-    if (!isOpen || isMinorU18) return;
+    if (!canPublishPublic) return;
+    if (typeof window !== 'undefined' && window.location.search.includes('demo=1')) return;
     let cancelled = false;
     fetch('/api/athlete/public-monograph', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
@@ -164,7 +182,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, isMinorU18]);
+  }, [canPublishPublic]);
 
   const running = useMemo(
     () => activities.filter((a) => a.sportCategory === 'Running'),
@@ -180,6 +198,17 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
         includeStravaSegments: true,
       }),
     [activities, plannedEvents, athleteProfile, distanceUnit]
+  );
+
+  const cleanRoomGeoHighlights = useMemo(
+    () =>
+      computeRetrospectiveHighlights(localFirstPartyActs, {
+        plannedEvents,
+        athleteProfile: null,
+        distanceUnit: publicUnit,
+        includeStravaSegments: false,
+      }),
+    [localFirstPartyActs, plannedEvents, publicUnit]
   );
 
   const monthlyMeters12 = useMemo(() => {
@@ -266,8 +295,6 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
     [posterSvg]
   );
 
-  if (!isOpen) return null;
-
   const toggleModule = (modId: MonographModuleId) => {
     setEnabledModules((prev) =>
       prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId]
@@ -300,7 +327,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
   };
 
   const handlePublishPublicProfile = async () => {
-    if (isMinorU18) return;
+    if (!canPublishPublic) return;
     const cleanHandle = slugifyHandle(handleInput);
     if (cleanHandle.length < 3) {
       setPublishStatus({ kind: 'err', text: 'Handle must be at least 3 letters or numbers.' });
@@ -309,49 +336,62 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
     setIsPublishing(true);
     setPublishStatus(null);
     try {
-      const publicModules = enabledModules.filter((m) => m !== 'local_segments');
-      const compactActivities = activities.map((act) => {
-        let sampledRoute: [number, number][] | undefined;
-        if (Array.isArray(act.routeLatLngs) && act.routeLatLngs.length > 0) {
-          if (act.routeLatLngs.length <= 80) {
-            sampledRoute = act.routeLatLngs;
-          } else {
-            const step = (act.routeLatLngs.length - 1) / 79;
-            sampledRoute = Array.from({ length: 80 }, (_, idx) => act.routeLatLngs![Math.round(idx * step)]);
-          }
-        }
-        return {
-          id: act.id,
-          stravaId: act.stravaId,
-          sourceBadges: act.sourceBadges,
-          name: act.name,
-          sportCategory: act.sportCategory,
-          subType: act.subType,
-          environment: act.environment,
-          startDateLocal: act.startDateLocal,
-          distanceMeters: act.distanceMeters,
-          movingTimeSecs: act.movingTimeSecs,
-          elevationGainMeters: act.elevationGainMeters,
-          firstHalfEf: act.firstHalfEf,
-          secondHalfEf: act.secondHalfEf,
-          startLatLng: act.startLatLng,
-          ...(sampledRoute ? { routeLatLngs: sampledRoute } : {}),
-          ...(act.officialRaceData ? { officialRaceData: act.officialRaceData } : {}),
-          ...(act.stopwatchFusionMeta ? { stopwatchFusionMeta: act.stopwatchFusionMeta } : {}),
-        };
-      });
+      const publicModules = enabledModules.filter(
+        (m) => m !== 'local_segments' && m !== 'weather_extremes'
+      );
+      // Strip 100% of Strava records AND ALL raw GPS coordinates/polylines client-side BEFORE upload
+      // (Strava §5.3 compliance + home-GPS privacy + keeps JSON payload tiny under Vercel 4.5 MB limit)
+      const compactActivities = localFirstPartyActs.slice(0, 5000).map((act) => ({
+        id: act.id,
+        sourceBadges: act.sourceBadges,
+        sportCategory: act.sportCategory,
+        subType: act.subType,
+        environment: act.environment,
+        startDateLocal: act.startDateLocal,
+        distanceMeters: act.distanceMeters,
+        movingTimeSecs: act.movingTimeSecs,
+        elevationGainMeters: act.elevationGainMeters,
+        firstHalfEf: act.firstHalfEf,
+        secondHalfEf: act.secondHalfEf,
+        ...(act.officialRaceData
+          ? {
+              officialRaceData: {
+                platform: act.officialRaceData.platform,
+                meetName: act.officialRaceData.meetName,
+                eventLabel: act.officialRaceData.eventLabel,
+                eventDistanceMeters: act.officialRaceData.eventDistanceMeters,
+                fatTimeSecs: act.officialRaceData.fatTimeSecs,
+                displayFatTime: act.officialRaceData.displayFatTime,
+                trackType: act.officialRaceData.trackType,
+                placeFinish: act.officialRaceData.placeFinish,
+                timingMethod: act.officialRaceData.timingMethod,
+              },
+            }
+          : {}),
+        ...(act.stopwatchFusionMeta ? { stopwatchFusionMeta: act.stopwatchFusionMeta } : {}),
+      }));
+      const geoAggregate = {
+        statesVisited: cleanRoomGeoHighlights.territory.statesVisited,
+        countriesVisited: cleanRoomGeoHighlights.territory.countriesVisited,
+        totalCitiesOrAreas: cleanRoomGeoHighlights.territory.totalCitiesOrAreas,
+        uniqueStreetMiles: cleanRoomGeoHighlights.hometownStreets.uniqueStreetMiles,
+        uniqueStreetKm: cleanRoomGeoHighlights.hometownStreets.uniqueStreetKm,
+        newRoadPct: cleanRoomGeoHighlights.hometownStreets.newRoadPct,
+        hometownLabel: cleanRoomGeoHighlights.hometownStreets.hometownLabel,
+      };
       const resp = await fetch('/api/athlete/public-monograph', {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           handle: cleanHandle,
-          displayName: displayNameInput.trim() || athleteProfile.name || 'Athlete',
-          locationLabel: locationInput.trim() || undefined,
+          displayName: displayNameInput.trim().slice(0, 80) || athleteProfile.name || 'Athlete',
+          locationLabel: locationInput.trim().slice(0, 60) || undefined,
           enabledModules: publicModules,
           defaultUnit: publicUnit,
           activities: compactActivities,
-          plannedEvents,
+          plannedEvents: plannedEvents.slice(0, 450),
+          geoAggregate,
         }),
       });
       const data = await resp.json().catch(() => ({}));
@@ -363,9 +403,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
         return;
       }
       setPublishedConfig(data.config || null);
-      if (typeof data.stravaRecordsExcluded === 'number') {
-        setStravaExcludedCount(data.stravaRecordsExcluded);
-      }
+      setStravaExcludedCount(localStravaExcluded + (data.stravaRecordsExcluded || 0));
       setHandleInput(data.config?.handle || cleanHandle);
       setPublishStatus({
         kind: 'ok',
@@ -418,6 +456,8 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
     }
   };
 
+  const displayedExcluded = Math.max(localStravaExcluded, stravaExcludedCount);
+
   return (
     <div
       data-testid="monograph-share-modal"
@@ -428,6 +468,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         className="w-full max-w-[1040px] max-h-[94vh] overflow-y-auto bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] border-2 border-[#121413] dark:border-[#2C312E]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -467,7 +508,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                 data-testid="monograph-download-png"
                 disabled={isExporting}
                 onClick={handleDownloadPng}
-                className="min-h-[44px] flex-1 px-4 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] flex-1 px-4 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{isExporting ? 'Rendering…' : 'PNG 2400×3000'}</span>
@@ -476,7 +517,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                 type="button"
                 data-testid="monograph-download-svg"
                 onClick={handleDownloadSvg}
-                className="min-h-[44px] px-4 rounded-full border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>SVG</span>
               </button>
@@ -491,7 +532,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
           {/* Right: Edition Picker + Module Toggles + Public Clean-Room Profile */}
           <div className="lg:col-span-7 p-4 sm:p-6 space-y-5">
             <div className="space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Poster Edition
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -504,14 +545,14 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                       data-testid={`monograph-edition-${opt.id.toLowerCase()}`}
                       aria-pressed={active}
                       onClick={() => setEdition(opt.id)}
-                      className={`min-h-[48px] px-3.5 py-2 rounded-full text-left border cursor-pointer transition-colors ${
+                      className={`min-h-[54px] px-3.5 py-2.5 rounded-xl text-left border cursor-pointer transition-colors ${
                         active
                           ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
                           : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
                       }`}
                     >
                       <div className="text-xs font-extrabold">{opt.label}</div>
-                      <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+                      <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
                         {opt.sub}
                       </div>
                     </button>
@@ -521,7 +562,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
             </div>
 
             <div className="space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Data Modules
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -530,7 +571,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                   return (
                     <label
                       key={mod.id}
-                      className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 border border-[#CFC9BC] dark:border-[#2C312E] flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                      className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-md border border-[#CFC9BC] dark:border-[#2C312E] flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
                     >
                       <span className="inline-flex items-center gap-2">
                         <input
@@ -543,8 +584,11 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                         <span className="font-semibold">{mod.label}</span>
                       </span>
                       {mod.localOnly && (
-                        <span className="font-mono text-[9.5px] uppercase px-1.5 py-0.5 bg-[#121413] text-[#F6F3EC] dark:bg-[#2C312E] shrink-0">
-                          Local
+                        <span
+                          title="Included in local PNG/SVG posters only — excluded from public profile URLs"
+                          className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#121413] text-[#F6F3EC] dark:bg-[#2C312E] shrink-0"
+                        >
+                          Poster only
                         </span>
                       )}
                     </label>
@@ -553,16 +597,16 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
               </div>
             </div>
 
-            {/* Public Profile (/athlete/:handle) Section — Strictly Adult 18+ Clean-Room */}
+            {/* Public Profile (/athlete/:handle) Section — Strictly Verified Adult 18+ Clean-Room */}
             <div className="pt-4 border-t-2 border-[#121413] dark:border-[#2C312E] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2">
                   <Globe className="w-4 h-4 text-[#B83A24]" />
-                  <h3 className="text-sm font-extrabold">Public Profile Page (Option C)</h3>
+                  <h3 className="text-sm font-extrabold">Public Athlete Monograph</h3>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[#1E4D36] dark:text-[#D8FF2A]">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase text-[#1E4D36] dark:text-[#D8FF2A]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Clean-Room Verified</span>
+                  <span>Client-Filtered First-Party</span>
                 </span>
               </div>
 
@@ -574,12 +618,20 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                   Public profile links are disabled for U18 athlete accounts under MeetReady
                   SafeSport policy. Local 4:5 poster downloads remain available above.
                 </div>
+              ) : !hasVerifiedAdultDob ? (
+                <div
+                  data-testid="public-monograph-dob-required"
+                  className="p-3 border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-xs text-[#121413] dark:text-[#F6F3EC]"
+                >
+                  Verify your birth month and year in Settings to confirm you are 18+ before
+                  publishing a public profile link. Local 4:5 poster downloads remain available above.
+                </div>
               ) : (
                 <div className="space-y-3">
                   <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-                    Adult 18+ opt-in · Automatically excludes all Strava activities/segments
-                    {stravaExcludedCount > 0 ? ` (${stravaExcludedCount} excluded)` : ''} and all
-                    GPS routes/coordinates.
+                    Adult 18+ opt-in · Excludes all Strava records &amp; segments
+                    {displayedExcluded > 0 ? ` (${displayedExcluded} filtered locally)` : ''} and
+                    never uploads GPS routes or coordinates.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -587,21 +639,23 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                       <span className="text-[#57544D] dark:text-[#A39E93]">Handle</span>
                       <input
                         type="text"
+                        maxLength={32}
                         data-testid="public-monograph-handle-input"
                         value={handleInput}
                         onChange={(e) => setHandleInput(e.target.value)}
                         placeholder="elliot-tally"
-                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono"
+                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono"
                       />
                     </label>
                     <label className="space-y-1 text-[11px] font-mono">
                       <span className="text-[#57544D] dark:text-[#A39E93]">Display Name</span>
                       <input
                         type="text"
+                        maxLength={80}
                         data-testid="public-monograph-name-input"
                         value={displayNameInput}
                         onChange={(e) => setDisplayNameInput(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-sans font-semibold"
+                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-sans font-semibold"
                       />
                     </label>
                     <label className="space-y-1 text-[11px] font-mono">
@@ -609,15 +663,16 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                       <div className="flex gap-1">
                         <input
                           type="text"
+                          maxLength={60}
                           value={locationInput}
                           onChange={(e) => setLocationInput(e.target.value)}
                           placeholder="Seattle, WA"
-                          className="min-w-0 flex-1 min-h-[44px] sm:min-h-[36px] px-2 bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
+                          className="min-w-0 flex-1 min-h-[44px] sm:min-h-[36px] px-2 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
                         />
                         <button
                           type="button"
                           onClick={() => setPublicUnit((u) => (u === 'mi' ? 'km' : 'mi'))}
-                          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-xs font-bold uppercase cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-xs font-bold uppercase cursor-pointer"
                         >
                           {publicUnit}
                         </button>
@@ -631,7 +686,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                       data-testid="public-monograph-publish-btn"
                       disabled={isPublishing}
                       onClick={handlePublishPublicProfile}
-                      className="min-h-[44px] px-4 rounded-full bg-[#B83A24] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className="min-h-[44px] px-4 rounded-lg bg-[#B83A24] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                     >
                       {isPublishing
                         ? 'Publishing…'
@@ -645,7 +700,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                         <button
                           type="button"
                           onClick={handleCopyLink}
-                          className="min-h-[44px] px-4 rounded-full border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedUrl ? 'Copied' : 'Copy Link'}</span>
@@ -654,7 +709,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                           href={`/athlete/${publishedConfig.handle}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="min-h-[44px] px-3 border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold inline-flex items-center gap-1.5"
+                          className="min-h-[44px] px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold inline-flex items-center gap-1.5"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>Open</span>
@@ -664,7 +719,7 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
                           data-testid="public-monograph-revoke-btn"
                           disabled={isPublishing}
                           onClick={handleRevokePublicProfile}
-                          className="min-h-[44px] px-4 rounded-full border border-[#B83A24] text-[#B83A24] dark:text-[#FF7D66] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-4 rounded-lg border border-[#B83A24] text-[#B83A24] dark:text-[#FF7D66] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Revoke</span>
@@ -693,4 +748,10 @@ export const MonographShareModal: React.FC<MonographShareModalProps> = ({
       </div>
     </div>
   );
+};
+
+export const MonographShareModal: React.FC<MonographShareModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  const { isOpen: _open, ...rest } = props;
+  return <MonographShareModalInner {...rest} />;
 };

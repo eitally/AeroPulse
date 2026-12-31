@@ -26,6 +26,17 @@ export interface TrailingRibbonPoint {
   hours: number;
 }
 
+export interface TrailingBarBucket {
+  label: string;
+  startIso: string;
+  endIso: string;
+  valueMeters: number;
+  loadTss: number;
+  priorMeters: number;
+  priorLoadTss: number;
+  sessionCount: number;
+}
+
 export interface TrailingRibbonSeries {
   windowDays: TrailingWindowDays;
   horizonLabel: string;
@@ -34,8 +45,10 @@ export interface TrailingRibbonSeries {
   peakPeriodGhost: {
     label: string;
     peakValueMeters: number;
+    peakLoadTss: number;
     points: Array<{ dayIndex: number; valueMeters: number; loadTss: number }>;
   } | null;
+  discreteBars?: TrailingBarBucket[];
   goalPacePerDayMeters: number | null;
   goalAnnualMeters: number | null;
   currentTotalMeters: number;
@@ -390,7 +403,19 @@ export interface CareerLedgerFilter {
   officialOrPrOnly: boolean;
   startIso: string | null;
   endIso: string | null;
-  sortBy: 'DATE_DESC' | 'DATE_ASC' | 'DIST_DESC' | 'PACE_ASC' | 'HR_DESC' | 'EF_DESC' | 'TSS_DESC';
+  sortBy:
+    | 'DATE_DESC'
+    | 'DATE_ASC'
+    | 'DIST_DESC'
+    | 'DIST_ASC'
+    | 'PACE_ASC'
+    | 'PACE_DESC'
+    | 'HR_DESC'
+    | 'HR_ASC'
+    | 'EF_DESC'
+    | 'EF_ASC'
+    | 'TSS_DESC'
+    | 'TSS_ASC';
 }
 
 export interface CareerLedgerSummary {
@@ -457,7 +482,7 @@ export interface RetrospectiveHighlightsSummary {
     wins: number;
     podiums: number;
     rows: Array<{
-      activityId: string;
+      activityId?: string;
       eventName: string;
       date: string;
       displayTime: string;
@@ -513,6 +538,7 @@ export interface PublicMonographConfig {
 export interface PublicMonographSnapshot {
   config: PublicMonographConfig;
   cleanRoomVerified: true;
+  cleanRoomProvenance?: 'CLIENT_FILTERED_FIRST_PARTY' | 'SERVER_VERIFIED_FIRST_PARTY';
   firstPartyActivityCount: number;
   stravaRecordsExcluded: number;
   totalDistanceMeters: number;

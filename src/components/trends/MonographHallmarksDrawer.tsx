@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { X } from '../icons/PhosphorIcons';
 import type { DistanceUnit, UnifiedActivity } from '../../types';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { computeMonographHallmarks } from '../../physiology/retrospectiveEngine';
 
 export interface MonographHallmarksDrawerProps {
@@ -10,12 +11,14 @@ export interface MonographHallmarksDrawerProps {
   distanceUnit: DistanceUnit;
 }
 
-export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> = ({
-  isOpen,
+const MonographHallmarksDrawerInner: React.FC<Omit<MonographHallmarksDrawerProps, 'isOpen'>> = ({
   onClose,
   activities,
   distanceUnit,
 }) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocusTrap(true, panelRef, onClose);
+
   const [annualReset, setAnnualReset] = useState(false);
   const currentYear = new Date().getFullYear();
 
@@ -28,17 +31,6 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
     [activities, distanceUnit, annualReset, currentYear]
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
     <div
       data-testid="monograph-hallmarks-drawer"
@@ -49,6 +41,7 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         className="w-full max-w-[440px] h-full bg-[#F6F3EC] dark:bg-[#121413] border-t-4 border-[#B83A24] border-l border-[#121413] dark:border-[#2C312E] p-5 overflow-y-auto flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
       >
@@ -110,13 +103,13 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
                     {h.title}
                   </strong>
                   <span
-                    className={`px-1.5 py-0.5 rounded-[3px] font-mono text-[10px] font-bold border ${
+                    className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                       unlocked
                         ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
                         : 'border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]'
                     }`}
                   >
-                    {unlocked ? 'Unlocked' : `${h.progressPct}%`}
+                    {unlocked ? `Unlocked ${h.unlockedAtIso}` : `${h.progressPct}%`}
                   </span>
                 </div>
                 <div className="h-1.5 w-full bg-[#EDE9DF] dark:bg-[#242826] overflow-hidden">
@@ -139,7 +132,7 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
                     {h.subSlots.map((slot) => (
                       <div
                         key={slot.label}
-                        className={`text-center py-1 text-[10.5px] font-bold ${
+                        className={`text-center py-1 rounded text-[11px] font-bold ${
                           slot.active
                             ? 'bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
                             : 'bg-[#EDE9DF] text-[#57544D] dark:bg-[#242826] dark:text-[#A39E93]'
@@ -157,4 +150,10 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
       </div>
     </div>
   );
+};
+
+export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> = (props) => {
+  if (!props.isOpen) return null;
+  const { isOpen: _open, ...rest } = props;
+  return <MonographHallmarksDrawerInner {...rest} />;
 };

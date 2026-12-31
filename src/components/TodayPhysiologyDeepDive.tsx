@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -122,6 +122,7 @@ export interface TodayPhysiologyDeepDiveProps {
   standalone?: boolean;
   onScanMoreSegments: () => Promise<void>;
   onSelectActivity: (act: UnifiedActivity) => void;
+  onCompareActivities?: (primary: UnifiedActivity, compareActivityId: string) => void;
   onOpenActivitiesSegments: () => void;
   onOpenCoachWithPrompt: (prompt: string) => void;
   onUpdateAnnualMileageGoal: (sport: 'Running' | 'Cycling' | 'Swimming', targetMeters: number) => void;
@@ -150,6 +151,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   standalone = false,
   onScanMoreSegments,
   onSelectActivity,
+  onCompareActivities,
   onOpenActivitiesSegments,
   onOpenCoachWithPrompt,
   onOpenOfficialRaceModal,
@@ -190,6 +192,12 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     () => resolveHashSection() || initialSection
   );
   const [totalsPeriod, setTotalsPeriod] = useState<'28d' | '90d' | 'YTD' | 'ALL'>('90d');
+  const [syncedOverviewActivities, setSyncedOverviewActivities] = useState<UnifiedActivity[] | null>(null);
+  const [syncedOverviewLabel, setSyncedOverviewLabel] = useState<string>('');
+  const handleScopedActivitiesChange = useCallback((list: UnifiedActivity[], label: string) => {
+    setSyncedOverviewActivities(list);
+    setSyncedOverviewLabel(label);
+  }, []);
 
   useEffect(() => {
     if (initialOpen || standalone) {
@@ -320,15 +328,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     const latestDate =
       activities.length > 0 ? activities[0].startDateLocal.slice(0, 10) : todayIso;
     const latestMs = new Date(`${latestDate}T23:59:59Z`).getTime();
-    const filtered = activities.filter((act) => {
-      if (envFilter !== 'COMBINED' && act.environment !== envFilter) return false;
-      const d = act.startDateLocal.slice(0, 10);
-      if (totalsPeriod === 'YTD') return d.startsWith(latestDate.slice(0, 4));
-      if (totalsPeriod === 'ALL') return true;
-      const days = totalsPeriod === '28d' ? 28 : 90;
-      const actMs = new Date(`${d}T12:00:00Z`).getTime();
-      return latestMs - actMs <= days * 86400 * 1000;
-    });
+    const filtered = syncedOverviewActivities
+      ? syncedOverviewActivities.filter((act) => envFilter === 'COMBINED' || act.environment === envFilter)
+      : activities.filter((act) => {
+          if (envFilter !== 'COMBINED' && act.environment !== envFilter) return false;
+          const d = act.startDateLocal.slice(0, 10);
+          if (totalsPeriod === 'YTD') return d.startsWith(latestDate.slice(0, 4));
+          if (totalsPeriod === 'ALL') return true;
+          const days = totalsPeriod === '28d' ? 28 : 90;
+          const actMs = new Date(`${d}T12:00:00Z`).getTime();
+          return latestMs - actMs <= days * 86400 * 1000;
+        });
 
     let totalLoad = 0;
     let totalDistMeters = 0;
@@ -374,7 +384,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       highPct,
       distributionStyle,
     };
-  }, [activities, envFilter, totalsPeriod, todayIso]);
+  }, [activities, envFilter, totalsPeriod, todayIso, syncedOverviewActivities]);
 
   const navTabs: Array<{
     id: DeepDiveSectionId;
@@ -435,7 +445,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         }
       >
         {standalone ? (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
               Progress
             </h1>
@@ -533,7 +543,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   annualMileageGoals={annualMileageGoals}
                   safeSportHideWeight={Boolean(athleteProfile.safeSportHideWeight)}
                   onSelectActivity={onSelectActivity}
+                  onCompareActivities={onCompareActivities}
                   onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
+                  onScopedActivitiesChange={handleScopedActivitiesChange}
                 />
               </Suspense>
 
@@ -607,15 +619,19 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-                        {currentYear} Volume &amp; Intensity Mix ({totalsAndPolarization.distributionStyle})
+                        {syncedOverviewActivities ? `${syncedOverviewLabel}` : `${currentYear}`} Volume &amp; Intensity Mix ({totalsAndPolarization.distributionStyle})
                       </h2>
                       <div className="mr-pill-group">
                         {(['28d', '90d', 'YTD', 'ALL'] as const).map((p) => (
                           <button
                             key={p}
                             type="button"
-                            aria-pressed={totalsPeriod === p}
-                            onClick={() => setTotalsPeriod(p)}
+                            aria-pressed={!syncedOverviewActivities && totalsPeriod === p}
+                            onClick={() => {
+                              setSyncedOverviewActivities(null);
+                              setSyncedOverviewLabel('');
+                              setTotalsPeriod(p);
+                            }}
                             className="mr-pill-btn min-h-[44px] sm:min-h-[28px]"
                           >
                             {p === 'ALL' ? 'All' : p}
@@ -716,7 +732,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   </div>
                 }
               >
-                <div className="space-y-4 bg-[#F6F3EC] dark:bg-[#121413] p-4 sm:p-5 border border-[#CFC9BC] dark:border-[#2C312E]">
+                <div className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4">
                   <DualLensPaceProgressionPanel
                     activities={activities}
                     athleteProfile={athleteProfile}
@@ -724,10 +740,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     distanceUnit={distanceUnit}
                     onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
                   />
-                  <div className="pt-4 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+                  <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
                     <HistoricalTrainingBandsChart activities={activities} />
                   </div>
-                  <div className="pt-4 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+                  <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
                     <BiomechanicsAndGearTrendsPanel
                       activities={activities}
                       gearItems={gearItems}
@@ -776,6 +792,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 activities={activities}
                 distanceUnit={distanceUnit}
                 onSelectActivity={onSelectActivity}
+                onCompareActivities={onCompareActivities}
               />
             </Suspense>
           )}

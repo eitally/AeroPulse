@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ShieldCheck } from '../icons/PhosphorIcons';
 import { AeroPulseLogo } from '../AeroPulseLogo';
 import type { MonographModuleId, PublicMonographSnapshot } from '../../types';
@@ -9,12 +9,12 @@ export interface PublicAthleteMonographPageProps {
   onExit: () => void;
 }
 
-const MOSAIC_COLORS: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: '#EAE5D9',
-  1: '#C8E9D8',
-  2: '#6ED4A8',
-  3: '#10A876',
-  4: '#065F46',
+const MOSAIC_COLORS_CLASS: Record<0 | 1 | 2 | 3 | 4, string> = {
+  0: 'bg-[#EAE5D9] dark:bg-[#222624]',
+  1: 'bg-[#C8E9D8] dark:bg-[#064E3B]',
+  2: 'bg-[#6ED4A8] dark:bg-[#059669]',
+  3: 'bg-[#10A876] dark:bg-[#10B981]',
+  4: 'bg-[#065F46] dark:bg-[#34D399]',
 };
 
 export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProps> = ({
@@ -24,6 +24,8 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
   const [snapshot, setSnapshot] = useState<PublicMonographSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [viewerUnit, setViewerUnit] = useState<'mi' | 'km' | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [hoveredCurveIdx, setHoveredCurveIdx] = useState<number | null>(null);
   const [hoveredMosaic, setHoveredMosaic] = useState<{
     year: number;
@@ -35,11 +37,16 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
   } | null>(null);
   const [hoveredLapIdx, setHoveredLapIdx] = useState<number | null>(null);
 
+  const fetchSnapshot = useCallback(() => {
+    setRetryCount((c) => c + 1);
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
     setLoading(true);
     setErrorMsg(null);
-    fetch(`/api/public/athlete/${encodeURIComponent(handle)}`)
+    fetch(`/api/public/athlete/${encodeURIComponent(handle)}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -48,23 +55,33 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
         return res.json() as Promise<{ snapshot: PublicMonographSnapshot }>;
       })
       .then((data) => {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setSnapshot(data.snapshot);
           setLoading(false);
         }
       })
       .catch((err) => {
-        if (!cancelled) {
-          setErrorMsg(err instanceof Error ? err.message : 'Unable to load profile.');
+        if (!controller.signal.aborted) {
+          setErrorMsg(
+            err instanceof Error && err.name === 'AbortError'
+              ? 'Request timed out. Please retry.'
+              : err instanceof Error
+                ? err.message
+                : 'Unable to load profile.'
+          );
           setLoading(false);
         }
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
       });
     return () => {
-      cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
-  }, [handle]);
+  }, [handle, retryCount]);
 
-  const unit = snapshot?.config.defaultUnit || 'mi';
+  const unit = viewerUnit || snapshot?.config.defaultUnit || 'mi';
   const enabledModules = useMemo<Set<MonographModuleId>>(
     () => new Set((snapshot?.config.enabledModules || []).filter((m) => m !== 'local_segments')),
     [snapshot?.config.enabledModules]
@@ -93,7 +110,10 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F3EC] text-[#121413] flex items-center justify-center font-mono text-xs">
+      <div
+        role="status"
+        className="min-h-screen bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] flex items-center justify-center font-mono text-xs"
+      >
         Loading athlete monograph…
       </div>
     );
@@ -101,20 +121,29 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
 
   if (errorMsg || !snapshot) {
     return (
-      <div className="min-h-screen bg-[#F6F3EC] text-[#121413] flex flex-col items-center justify-center gap-4 px-6 text-center">
+      <div className="min-h-screen bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <AeroPulseLogo surface="on-light" size="sm" />
         <h1 className="font-sans text-2xl font-extrabold tracking-tight">Profile Unavailable</h1>
-        <p className="font-mono text-xs text-[#57544D] max-w-md">
+        <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] max-w-md">
           {errorMsg || 'This public athlete monograph has been revoked or does not exist.'}
         </p>
-        <button
-          type="button"
-          onClick={onExit}
-          className="min-h-[44px] px-5 bg-[#121413] text-[#F6F3EC] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to MeetReady</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchSnapshot}
+            className="min-h-[44px] px-5 rounded-full border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold cursor-pointer"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            className="min-h-[44px] px-5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to MeetReady</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -124,14 +153,20 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
   const unitLabel = unit === 'km' ? 'km' : 'mi';
   const unitFactor = unit === 'km' ? 1000 : 1609.344;
   const totalDisplay = Math.round(snapshot.totalDistanceMeters / unitFactor).toLocaleString();
+  const deadliftLbs = snapshot.highlights.crossSport.strengthPrs.deadliftLbs;
+  const strengthLabel = deadliftLbs
+    ? unit === 'km'
+      ? `${Math.round(deadliftLbs * 0.453592)} kg DL`
+      : `${deadliftLbs} lb DL`
+    : `${snapshot.highlights.crossSport.strengthSessions}×`;
 
   return (
     <div
       data-testid="public-athlete-monograph-page"
-      className="min-h-screen bg-[#F6F3EC] text-[#121413] font-sans"
+      className="min-h-screen bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] font-sans"
     >
       {/* Top Minimal Masthead */}
-      <header className="bg-[#B83A24] text-[#F6F3EC] border-b border-black/15">
+      <header className="bg-[#B83A24] text-white border-b border-black/15">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -140,15 +175,33 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           >
             <AeroPulseLogo surface="on-dark" size="sm" />
           </button>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Clean-Room First-Party Monograph</span>
-          </span>
+          <div className="flex items-center gap-3">
+            <div role="group" aria-label="Display unit" className="inline-flex rounded-full bg-black/20 p-0.5 font-mono text-[11px]">
+              {(['mi', 'km'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  data-testid={`public-unit-${u}`}
+                  aria-pressed={unit === u}
+                  onClick={() => setViewerUnit(u)}
+                  className={`min-h-[32px] px-2.5 rounded-full font-bold uppercase cursor-pointer ${
+                    unit === u ? 'bg-white text-[#121413]' : 'text-white'
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>First-Party Monograph</span>
+            </span>
+          </div>
         </div>
       </header>
 
-      {/* Option C Hero: Mondo Clay Stadium Poster with 4-lane Track Arcs */}
-      <section className="relative bg-[#B83A24] text-[#F6F3EC] overflow-hidden pb-20 sm:pb-24 pt-10 sm:pt-14">
+      {/* Hero: Mondo Clay Stadium Poster */}
+      <section className="relative bg-[#B83A24] text-white overflow-hidden pb-20 sm:pb-24 pt-10 sm:pt-14">
         <svg
           aria-hidden="true"
           viewBox="0 0 1200 420"
@@ -163,7 +216,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
               rx={280 + lane * 44}
               ry={160 + lane * 30}
               fill="none"
-              stroke="#F6F3EC"
+              stroke="#FFFFFF"
               strokeWidth="4"
             />
           ))}
@@ -171,23 +224,23 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
 
         <div className="relative max-w-[1160px] mx-auto px-4 sm:px-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] opacity-90">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-white">
               @{snapshot.config.handle}
               {snapshot.config.locationLabel ? ` · ${snapshot.config.locationLabel}` : ''}
               {snapshot.config.disciplineLabel ? ` · ${snapshot.config.disciplineLabel}` : ''}
             </div>
-            <h1 className="text-4xl sm:text-6xl font-black tracking-[-0.03em] leading-[0.95] uppercase">
+            <h1 className="text-4xl sm:text-6xl font-black tracking-[-0.03em] leading-[0.95] uppercase text-white">
               {snapshot.config.displayName}
             </h1>
-            <p className="font-mono text-xs opacity-90 tabular-nums">
+            <p className="font-mono text-xs text-white tabular-nums">
               {snapshot.firstPartyActivityCount} verified first-party &amp; official activities · 0 Strava records · 0 GPS routes
             </p>
           </div>
           <div className="md:text-right tabular-nums">
-            <div className="text-5xl sm:text-7xl font-black tracking-[-0.04em] leading-none">
+            <div className="text-5xl sm:text-7xl font-black tracking-[-0.04em] leading-none text-white">
               {totalDisplay}
             </div>
-            <div className="font-mono text-xs uppercase tracking-[0.08em] mt-1 opacity-90">
+            <div className="font-mono text-xs uppercase tracking-[0.08em] mt-1 text-white">
               Career {unitLabel} · Avg {snapshot.avgPaceSecsPerKm ? formatPace(snapshot.avgPaceSecsPerKm, unit) : '—'} ·{' '}
               {snapshot.activeWeeklyStreak}-wk streak
             </div>
@@ -195,33 +248,29 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
         </div>
       </section>
 
-      {/* Overlapping Track Asphalt 5-Column PR Chronometer (All-Time + 12-Mo Trailing) */}
+      {/* Overlapping Track Asphalt 5-Column PR Chronometer */}
       <main className="max-w-[1160px] mx-auto px-4 sm:px-8 pb-16">
         {has('pr_chronometer') && chronometerPrs.length > 0 && (
           <section
             data-testid="public-pr-chronometer"
-            className="-mt-12 relative z-10 bg-[#121413] text-[#F6F3EC] border-2 border-[#121413] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#2C312E]"
+            className="-mt-12 relative z-10 bg-[#121413] text-[#F6F3EC] border-2 border-[#121413] dark:border-[#2C312E] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#2C312E]"
           >
             {chronometerPrs.map((row) => (
               <div key={row.bracketKey} className="p-4 sm:p-5 space-y-1.5 tabular-nums">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#A39E93]">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#A39E93]">
                     {row.label}
                   </span>
                   {row.isMatchedIn12Mo && (
-                    <span className="font-mono text-[10px] font-bold text-[#D8FF2A]">★ 12MO</span>
+                    <span className="font-mono text-[11px] font-bold text-[#D8FF2A]">★ 12MO</span>
                   )}
                 </div>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight text-[#F6F3EC]">
                   {row.allTimeDisplay || '—'}
                 </div>
-                <div className="font-mono text-[10.5px] text-[#A39E93]">
+                <div className="font-mono text-[11px] text-[#A39E93]">
                   12-mo:{' '}
-                  <span
-                    className={
-                      row.isMatchedIn12Mo ? 'text-[#D8FF2A] font-bold' : 'text-[#D6D1C7]'
-                    }
-                  >
+                  <span className={row.isMatchedIn12Mo ? 'text-[#D8FF2A] font-bold' : 'text-[#D6D1C7]'}>
                     {row.trailing12MoDisplay || '—'}
                   </span>
                   {!row.isMatchedIn12Mo &&
@@ -235,19 +284,19 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           </section>
         )}
 
-        {/* Rolling 365-Day Curve with Hover Datum Popover */}
+        {/* Rolling 365-Day Curve */}
         {curveGeometry && (
-          <section className="mt-10 pt-6 border-t-2 border-[#121413] space-y-3">
+          <section className="mt-10 pt-6 border-t-2 border-[#121413] dark:border-[#F6F3EC] space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-extrabold tracking-tight">Rolling 365-Day Volume</h2>
-              <span className="font-mono text-[11px] text-[#57544D] tabular-nums">
+              <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                 Hover curve for exact daily trailing {unitLabel}
               </span>
             </div>
-            <div className="relative bg-white/60 border border-[#CFC9BC] p-3">
+            <div className="relative bg-white/60 dark:bg-[#171A18] border border-[#CFC9BC] dark:border-[#2C312E] p-3">
               <svg
                 viewBox={`0 0 ${curveGeometry.W} ${curveGeometry.H}`}
-                className="w-full h-auto"
+                className="w-full h-auto touch-pan-y"
                 onMouseLeave={() => setHoveredCurveIdx(null)}
                 onMouseMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -275,23 +324,23 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                         x2={curveGeometry.W - curveGeometry.pR}
                         y1={y}
                         y2={y}
-                        stroke="#CFC9BC"
+                        className="stroke-[#CFC9BC] dark:stroke-[#2C312E]"
                         strokeDasharray="4 4"
                       />
                       <text
                         x={curveGeometry.pL - 8}
                         y={y + 4}
                         textAnchor="end"
-                        fontSize="10"
+                        fontSize="11"
                         fontFamily="JetBrains Mono, monospace"
-                        fill="#57544D"
+                        className="fill-[#57544D] dark:fill-[#A39E93]"
                       >
                         {Math.round((curveGeometry.maxV * t) / unitFactor)}
                       </text>
                     </g>
                   );
                 })}
-                <path d={curveGeometry.areaD} fill="#B83A24" opacity="0.1" />
+                <path d={curveGeometry.areaD} fill="#B83A24" opacity="0.12" />
                 <path d={curveGeometry.pathD} fill="none" stroke="#B83A24" strokeWidth="2.5" />
                 {hoveredCurveIdx !== null && curveGeometry.pts[hoveredCurveIdx] && (
                   <g>
@@ -300,7 +349,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                       x2={curveGeometry.xOf(hoveredCurveIdx)}
                       y1={curveGeometry.pT}
                       y2={curveGeometry.H - curveGeometry.pB}
-                      stroke="#121413"
+                      className="stroke-[#121413] dark:stroke-[#F6F3EC]"
                       strokeDasharray="3 3"
                     />
                     <circle
@@ -315,7 +364,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                 )}
               </svg>
               {hoveredCurveIdx !== null && curveGeometry.pts[hoveredCurveIdx] && (
-                <div className="mt-2 sm:mt-0 sm:absolute sm:top-3 sm:right-3 bg-[#121413] text-[#F6F3EC] px-3 py-1.5 font-mono text-[11px] tabular-nums">
+                <div className="mt-2 sm:mt-0 sm:absolute sm:top-3 sm:right-3 bg-[#121413] text-[#F6F3EC] px-3 py-1.5 font-mono text-[11px] tabular-nums rounded">
                   {curveGeometry.pts[hoveredCurveIdx].date} ·{' '}
                   {formatDistance(curveGeometry.pts[hoveredCurveIdx].valueMeters, unit, 0)} / 365d
                 </div>
@@ -324,27 +373,29 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           </section>
         )}
 
-        {/* Weekly Mosaic + Hover Overview */}
+        {/* Weekly Mosaic */}
         {snapshot.mosaicYears.length > 0 && (
-          <section className="mt-10 pt-6 border-t-2 border-[#121413] space-y-3">
+          <section className="mt-10 pt-6 border-t-2 border-[#121413] dark:border-[#F6F3EC] space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-extrabold tracking-tight">Career Weekly Mosaic</h2>
-              <div className="font-mono text-[11px] text-[#57544D] tabular-nums">
+              <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                 {hoveredMosaic
                   ? `${hoveredMosaic.startDateIso} · ${formatDistance(hoveredMosaic.distanceMeters, unit, 1)} · ${hoveredMosaic.sessionCount} run${hoveredMosaic.sessionCount === 1 ? '' : 's'}${hoveredMosaic.hasOfficialRace ? ' · ◆ Official Meet' : ''}`
-                  : 'Hover a week for volume summary · ◆ = Official Meet'}
+                  : 'Hover or focus a week for summary · ◆ = Official Meet'}
               </div>
             </div>
             <div className="space-y-1.5 overflow-x-auto pb-1">
               {snapshot.mosaicYears.map((yrRow) => (
                 <div key={yrRow.year} className="flex items-center gap-2 min-w-[640px]">
-                  <span className="w-10 font-mono text-[11px] font-bold tabular-nums text-[#57544D] shrink-0">
+                  <span className="w-10 font-mono text-[11px] font-bold tabular-nums text-[#57544D] dark:text-[#A39E93] shrink-0">
                     {yrRow.year}
                   </span>
                   <div className="grid grid-cols-52 gap-[2px] flex-1">
                     {yrRow.cells.map((cell) => (
                       <div
                         key={`${yrRow.year}-${cell.weekIndex}`}
+                        tabIndex={cell.sessionCount > 0 ? 0 : -1}
+                        aria-label={`Week ${cell.weekIndex + 1} ${yrRow.year}: ${formatDistance(cell.distanceMeters, unit, 1)}`}
                         onMouseEnter={() =>
                           setHoveredMosaic({
                             year: yrRow.year,
@@ -355,9 +406,19 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                             hasOfficialRace: cell.hasOfficialRace,
                           })
                         }
+                        onFocus={() =>
+                          setHoveredMosaic({
+                            year: yrRow.year,
+                            weekIndex: cell.weekIndex,
+                            startDateIso: cell.startDateIso,
+                            distanceMeters: cell.distanceMeters,
+                            sessionCount: cell.sessionCount,
+                            hasOfficialRace: cell.hasOfficialRace,
+                          })
+                        }
                         onMouseLeave={() => setHoveredMosaic(null)}
-                        className="relative h-3.5 rounded-[1px]"
-                        style={{ backgroundColor: MOSAIC_COLORS[cell.tier] }}
+                        onBlur={() => setHoveredMosaic(null)}
+                        className={`relative h-3.5 rounded-[1px] ${MOSAIC_COLORS_CLASS[cell.tier]}`}
                       >
                         {cell.hasOfficialRace && (
                           <span className="absolute inset-0 flex items-center justify-center text-[7px] text-[#B83A24] leading-none">
@@ -373,16 +434,16 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           </section>
         )}
 
-        {/* Configurable Highlights Grid (Zero Strava Segments, Zero Maps/Coordinates) */}
-        <section className="mt-10 pt-6 border-t-2 border-[#121413] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Highlights Grid */}
+        <section className="mt-10 pt-6 border-t-2 border-[#121413] dark:border-[#F6F3EC] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {has('track_laps') && (
-            <div className="border-b md:border-b-0 md:border-r border-[#CFC9BC] pb-5 md:pb-0 md:pr-5 space-y-2.5">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+            <div className="border-b md:border-b-0 md:border-r border-[#CFC9BC] dark:border-[#2C312E] pb-5 md:pb-0 md:pr-5 space-y-2.5">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Track Laps (400m eq)
               </div>
               <div className="text-3xl font-black tabular-nums">
                 {snapshot.highlights.trackLaps.ytdLaps400m.toLocaleString()}{' '}
-                <span className="text-xs font-mono font-normal text-[#57544D]">
+                <span className="text-xs font-mono font-normal text-[#57544D] dark:text-[#A39E93]">
                   YTD · {snapshot.highlights.trackLaps.lifetimeLaps400m.toLocaleString()} career
                 </span>
               </div>
@@ -396,7 +457,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                   >
                     <div
                       className={`w-full transition-colors ${
-                        hoveredLapIdx === idx ? 'bg-[#121413]' : 'bg-[#B83A24]'
+                        hoveredLapIdx === idx ? 'bg-[#121413] dark:bg-[#D8FF2A]' : 'bg-[#B83A24]'
                       }`}
                       style={{
                         height: `${m.laps > 0 ? Math.max(10, (m.laps / maxLap) * 100) : 4}%`,
@@ -406,7 +467,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                   </div>
                 ))}
               </div>
-              <div className="font-mono text-[10.5px] text-[#57544D] tabular-nums">
+              <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                 {hoveredLapIdx !== null
                   ? `${snapshot.highlights.trackLaps.monthlyLaps[hoveredLapIdx].label}: ${snapshot.highlights.trackLaps.monthlyLaps[hoveredLapIdx].laps} laps`
                   : snapshot.highlights.trackLaps.peakMonthLabel
@@ -417,19 +478,21 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           )}
 
           {has('territory') && (
-            <div className="border-b md:border-b-0 lg:border-r border-[#CFC9BC] pb-5 md:pb-0 lg:pr-5 space-y-2.5">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+            <div className="border-b md:border-b-0 lg:border-r border-[#CFC9BC] dark:border-[#2C312E] pb-5 md:pb-0 lg:pr-5 space-y-2.5">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 States &amp; Countries
               </div>
               <div className="text-3xl font-black tabular-nums">
-                {snapshot.highlights.territory.statesVisited.length} States ·{' '}
-                {snapshot.highlights.territory.countriesVisited.length} Countries
+                {snapshot.highlights.territory.statesVisited.length}{' '}
+                {snapshot.highlights.territory.statesVisited.length === 1 ? 'State' : 'States'} ·{' '}
+                {snapshot.highlights.territory.countriesVisited.length}{' '}
+                {snapshot.highlights.territory.countriesVisited.length === 1 ? 'Country' : 'Countries'}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {snapshot.highlights.territory.statesVisited.map((st) => (
                   <span
                     key={st}
-                    className="px-1.5 py-0.5 border border-[#121413] font-mono text-[10.5px] font-bold"
+                    className="px-1.5 py-0.5 border border-[#121413] dark:border-[#CFC9BC] font-mono text-[11px] font-bold"
                   >
                     {st}
                   </span>
@@ -440,7 +503,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                   {snapshot.highlights.territory.countriesVisited.map((ct) => (
                     <span
                       key={ct}
-                      className="px-1.5 py-0.5 bg-[#121413] text-[#F6F3EC] font-mono text-[10.5px] font-bold"
+                      className="px-1.5 py-0.5 bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[11px] font-bold"
                     >
                       {ct}
                     </span>
@@ -452,7 +515,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
 
           {has('hometown_streets') && (
             <div className="space-y-2.5">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Hometown Streets ({snapshot.highlights.hometownStreets.hometownLabel})
               </div>
               <div className="text-3xl font-black tabular-nums">
@@ -460,24 +523,26 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                   ? `${snapshot.highlights.hometownStreets.uniqueStreetKm} km`
                   : `${snapshot.highlights.hometownStreets.uniqueStreetMiles} mi`}
               </div>
-              <p className="font-mono text-[11px] text-[#57544D] tabular-nums">
+              <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                 {snapshot.highlights.hometownStreets.newRoadPct}% unique road segments · Aggregate only (0 coordinates published)
               </p>
             </div>
           )}
 
           {has('official_placements') && snapshot.highlights.officialPlacements.totalRaces > 0 && (
-            <div className="border-t border-[#CFC9BC] pt-4 space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+            <div className="border-t border-[#CFC9BC] dark:border-[#2C312E] pt-4 space-y-2">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Official Placements
               </div>
               <div className="text-2xl font-black tabular-nums">
-                {snapshot.highlights.officialPlacements.wins} Wins ·{' '}
-                {snapshot.highlights.officialPlacements.podiums} Podiums
+                {snapshot.highlights.officialPlacements.wins}{' '}
+                {snapshot.highlights.officialPlacements.wins === 1 ? 'Win' : 'Wins'} ·{' '}
+                {snapshot.highlights.officialPlacements.podiums}{' '}
+                {snapshot.highlights.officialPlacements.podiums === 1 ? 'Podium' : 'Podiums'}
               </div>
               <div className="space-y-1 text-xs font-mono tabular-nums">
-                {snapshot.highlights.officialPlacements.rows.slice(0, 4).map((r) => (
-                  <div key={r.activityId} className="flex justify-between gap-2">
+                {snapshot.highlights.officialPlacements.rows.slice(0, 4).map((r, idx) => (
+                  <div key={r.activityId || `row-${idx}`} className="flex justify-between gap-2">
                     <span className="truncate">{r.eventName}</span>
                     <span className="font-bold shrink-0">{r.placeFinish} · {r.displayTime}</span>
                   </div>
@@ -487,8 +552,8 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           )}
 
           {(has('plan_compliance') || has('negative_splits')) && (
-            <div className="border-t border-[#CFC9BC] pt-4 space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+            <div className="border-t border-[#CFC9BC] dark:border-[#2C312E] pt-4 space-y-2">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Discipline &amp; Execution
               </div>
               <div className="grid grid-cols-2 gap-3 tabular-nums">
@@ -499,7 +564,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                         ? `${snapshot.highlights.planCompliance.compliancePct}%`
                         : '—'}
                     </div>
-                    <div className="font-mono text-[10px] text-[#57544D]">Plan Compliance</div>
+                    <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">Plan Compliance</div>
                   </div>
                 )}
                 {has('negative_splits') && (
@@ -509,7 +574,7 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                         ? `${snapshot.highlights.negativeSplitPct}%`
                         : '—'}
                     </div>
-                    <div className="font-mono text-[10px] text-[#57544D]">Negative Splits</div>
+                    <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">Negative Splits</div>
                   </div>
                 )}
               </div>
@@ -517,29 +582,25 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           )}
 
           {has('cross_sport') && (
-            <div className="border-t border-[#CFC9BC] pt-4 space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#57544D]">
+            <div className="border-t border-[#CFC9BC] dark:border-[#2C312E] pt-4 space-y-2">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
                 Cross-Sport &amp; Strength
               </div>
               <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                 <div>
-                  <span className="text-[#57544D]">Bike:</span>{' '}
+                  <span className="text-[#57544D] dark:text-[#A39E93]">Bike:</span>{' '}
                   <strong>{formatDistance(snapshot.highlights.crossSport.cyclingMeters, unit, 0)}</strong>
                 </div>
                 <div>
-                  <span className="text-[#57544D]">Swim:</span>{' '}
+                  <span className="text-[#57544D] dark:text-[#A39E93]">Swim:</span>{' '}
                   <strong>{Math.round(snapshot.highlights.crossSport.swimmingMeters).toLocaleString()} m</strong>
                 </div>
                 <div>
-                  <span className="text-[#57544D]">Strength:</span>{' '}
-                  <strong>
-                    {snapshot.highlights.crossSport.strengthPrs.deadliftLbs
-                      ? `${snapshot.highlights.crossSport.strengthPrs.deadliftLbs} lb DL`
-                      : `${snapshot.highlights.crossSport.strengthSessions}×`}
-                  </strong>
+                  <span className="text-[#57544D] dark:text-[#A39E93]">Strength:</span>{' '}
+                  <strong>{strengthLabel}</strong>
                 </div>
                 <div>
-                  <span className="text-[#57544D]">Hike:</span>{' '}
+                  <span className="text-[#57544D] dark:text-[#A39E93]">Hike:</span>{' '}
                   <strong>{snapshot.highlights.crossSport.rainierEquivalents}× Rainier</strong>
                 </div>
               </div>
@@ -547,13 +608,13 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           )}
         </section>
 
-        {/* Full All-Time vs 12-Mo Trailing PR Table */}
+        {/* PR Table */}
         {has('pr_chronometer') && snapshot.prMatrix.length > 0 && (
-          <section className="mt-10 pt-6 border-t-2 border-[#121413] space-y-3 overflow-x-auto">
+          <section className="mt-10 pt-6 border-t-2 border-[#121413] dark:border-[#F6F3EC] space-y-3 overflow-x-auto">
             <h2 className="text-lg font-extrabold tracking-tight">All-Time &amp; 12-Mo Personal Records</h2>
             <table className="w-full min-w-[600px] text-left border-collapse tabular-nums">
               <thead>
-                <tr className="border-b border-[#121413] font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D]">
+                <tr className="border-b border-[#121413] dark:border-[#F6F3EC] font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
                   <th className="py-2 pr-3">Event</th>
                   <th className="py-2 pr-3">All-Time</th>
                   <th className="py-2 pr-3">Date / Source</th>
@@ -561,20 +622,20 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
                   <th className="py-2 text-right">Runs ≥ Dist</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#CFC9BC] text-xs">
+              <tbody className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E] text-xs">
                 {snapshot.prMatrix.map((row) => (
                   <tr key={row.bracketKey}>
                     <td className="py-2.5 pr-3 font-bold">{row.label}</td>
                     <td className="py-2.5 pr-3 font-mono font-bold">{row.allTimeDisplay || '—'}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[#57544D]">
+                    <td className="py-2.5 pr-3 font-mono text-[#57544D] dark:text-[#A39E93]">
                       {row.allTimeDate || '—'} {row.allTimeSource ? `· ${row.allTimeSource}` : ''}
                     </td>
                     <td className="py-2.5 pr-3 font-mono">
                       {row.trailing12MoDisplay || '—'}{' '}
                       {row.isMatchedIn12Mo ? (
-                        <span className="text-[#1E4D36] font-bold">★</span>
+                        <span className="text-[#1E4D36] dark:text-[#86EFAC] font-bold">★</span>
                       ) : row.trailing12MoDeltaSecs !== null && row.trailing12MoDeltaSecs > 0 ? (
-                        <span className="text-[#57544D]">(+{row.trailing12MoDeltaSecs}s)</span>
+                        <span className="text-[#57544D] dark:text-[#A39E93]">(+{row.trailing12MoDeltaSecs}s)</span>
                       ) : null}
                     </td>
                     <td className="py-2.5 text-right font-mono">{row.lifetimeRunsAtOrAboveDistance}</td>
@@ -585,20 +646,20 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           </section>
         )}
 
-        {/* Yearly Progression Table */}
+        {/* Yearly Progression */}
         {snapshot.yearlySummaries.length > 0 && (
-          <section className="mt-10 pt-6 border-t-2 border-[#121413] space-y-3 overflow-x-auto">
+          <section className="mt-10 pt-6 border-t-2 border-[#121413] dark:border-[#F6F3EC] space-y-3 overflow-x-auto">
             <h2 className="text-lg font-extrabold tracking-tight">Year-by-Year Progression</h2>
             <table className="w-full min-w-[460px] text-left border-collapse tabular-nums">
               <thead>
-                <tr className="border-b border-[#121413] font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D]">
+                <tr className="border-b border-[#121413] dark:border-[#F6F3EC] font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
                   <th className="py-2 pr-3">Year</th>
                   <th className="py-2 pr-3">Volume</th>
                   <th className="py-2 pr-3">Avg Pace</th>
                   <th className="py-2 text-right">Runs</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#CFC9BC] text-xs font-mono">
+              <tbody className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E] text-xs font-mono">
                 {snapshot.yearlySummaries.map((yr) => (
                   <tr key={yr.year}>
                     <td className="py-2 pr-3 font-bold">{yr.year}</td>
@@ -614,14 +675,14 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
           </section>
         )}
 
-        <footer className="mt-14 pt-5 border-t border-[#CFC9BC] flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="inline-flex items-center gap-2 font-mono text-[#57544D]">
+        <footer className="mt-14 pt-5 border-t border-[#CFC9BC] dark:border-[#2C312E] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="inline-flex items-center gap-2 font-mono text-[#57544D] dark:text-[#A39E93]">
             <span>Published with MeetReady · Clean-Room First-Party Telemetry</span>
           </div>
           <button
             type="button"
             onClick={onExit}
-            className="min-h-[44px] px-4 bg-[#121413] text-[#F6F3EC] font-bold text-xs cursor-pointer"
+            className="min-h-[44px] px-4 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-bold text-xs cursor-pointer"
           >
             Open MeetReady
           </button>

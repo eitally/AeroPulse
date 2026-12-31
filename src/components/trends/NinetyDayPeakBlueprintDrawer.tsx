@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { X } from '../icons/PhosphorIcons';
 import type { DistanceUnit, UnifiedActivity } from '../../types';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { computeNinetyDayPeakBlueprint } from '../../physiology/retrospectivePerformanceEngine';
 import { formatDistance, formatPace } from '../../utils/formatters';
 
@@ -23,6 +24,8 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
 }) => {
   const [overlayCurrent, setOverlayCurrent] = useState(true);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  useDialogFocusTrap(Boolean(targetActivityId), panelRef, onClose);
 
   const blueprint = useMemo(
     () => (targetActivityId ? computeNinetyDayPeakBlueprint(activities, targetActivityId) : null),
@@ -85,6 +88,7 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
       onClick={onClose}
     >
       <aside
+        ref={panelRef}
         className="w-full max-w-[820px] h-full bg-[#F6F3EC] dark:bg-[#121413] border-t-4 border-[#B83A24] border-l border-[#121413] dark:border-[#2C312E] p-5 sm:p-7 overflow-y-auto flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
       >
@@ -95,7 +99,7 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
               {blueprint.targetName} · <span className="font-mono">{blueprint.targetDisplayTime}</span>
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-              <span className="px-1.5 py-0.5 rounded-[3px] border border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] font-mono text-[9.5px] font-bold">
+              <span className="px-2 py-0.5 rounded-full border border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[11px] font-bold">
                 {blueprint.sourceLabel}
               </span>
               <span>{blueprint.windowStartIso} → {blueprint.windowEndIso}</span>
@@ -132,11 +136,11 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
         <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3.5 gap-y-3">
           <div className="pr-3 sm:border-r border-[#CFC9BC] dark:border-[#2C312E]">
             <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">90d Volume</div>
-            <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+            <div className="font-sans font-extrabold text-[28px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
               {formatDistance(blueprint.total90dMeters, distanceUnit, 0)}
             </div>
             {overlayCurrent && (
-              <div className="text-[10.5px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] tabular-nums mt-0.5">
+              <div className="text-[11px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] tabular-nums mt-0.5">
                 Now: {formatDistance(blueprint.current90d.total90dMeters, distanceUnit, 0)}
                 {volDeltaPct !== null ? ` (${volDeltaPct >= 0 ? '+' : ''}${volDeltaPct}%)` : ''}
               </div>
@@ -144,33 +148,33 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
           </div>
           <div className="sm:px-3 sm:border-r border-[#CFC9BC] dark:border-[#2C312E]">
             <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Long Runs</div>
-            <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+            <div className="font-sans font-extrabold text-[28px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
               {blueprint.longRunCount}
             </div>
             {overlayCurrent && (
-              <div className="text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
+              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
                 Now: {blueprint.current90d.longRunCount}
               </div>
             )}
           </div>
           <div className="pr-3 sm:px-3 sm:border-r border-[#CFC9BC] dark:border-[#2C312E]">
             <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Threshold + Speed</div>
-            <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+            <div className="font-sans font-extrabold text-[28px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
               {blueprint.thresholdSpeedPct}%
             </div>
             {overlayCurrent && (
-              <div className="text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
+              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
                 Now: {blueprint.current90d.thresholdSpeedPct}%
               </div>
             )}
           </div>
           <div className="sm:pl-3">
             <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">14d Taper Ratio</div>
-            <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+            <div className="font-sans font-extrabold text-[28px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
               {blueprint.taperRatio14d !== null ? `${blueprint.taperRatio14d.toFixed(2)}×` : '—'}
             </div>
             {overlayCurrent && (
-              <div className="text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
+              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
                 Now: {blueprint.current90d.taperRatio14d !== null ? `${blueprint.current90d.taperRatio14d.toFixed(2)}×` : '—'}
               </div>
             )}
@@ -184,48 +188,48 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
             <div className="flex items-center gap-3 text-[11px]">
               <span className="inline-flex items-center gap-1"><span className="w-3 h-[2.5px] bg-[#B83A24] inline-block" /> Peak Block</span>
               {overlayCurrent && (
-                <span className="inline-flex items-center gap-1"><span className="w-3 border-t-2 border-dashed border-[#1E4D36] inline-block" /> Current 90d</span>
+                <span className="inline-flex items-center gap-1"><span className="w-3 border-t-2 border-dashed border-[#1E4D36] dark:border-[#34D399] inline-block" /> Current 90d</span>
               )}
             </div>
           </div>
 
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="w-full h-auto block select-none cursor-crosshair"
+            className="w-full h-auto block select-none touch-pan-y cursor-crosshair"
             onPointerMove={handleMove}
             onPointerLeave={() => setHoverIdx(null)}
           >
             <rect x={xOf(-14)} y={pT} width={xOf(0) - xOf(-14)} height={ph} fill="#B83A24" opacity={0.07} />
             <line x1={xOf(-14)} y1={pT} x2={xOf(-14)} y2={pT + ph} stroke="#B83A24" strokeDasharray="3 3" opacity={0.65} />
-            <text x={xOf(-7)} y={pT + ph - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#9E2E1A">14d Taper</text>
+            <text x={xOf(-7)} y={pT + 14} textAnchor="middle" fontSize="11" fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">14d Taper</text>
 
             {[0, 0.25, 0.5, 0.75, 1].map((f) => {
               const v = f * maxVal;
               return (
                 <g key={f}>
                   <line x1={pL} y1={yOf(v)} x2={W - pR} y2={yOf(v)} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
-                  <text x={pL - 6} y={yOf(v) + 3.5} textAnchor="end" fontSize="9.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                  <text x={pL - 6} y={yOf(v) + 4} textAnchor="end" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                     {Math.round(v / unitFactor)}
                   </text>
                 </g>
               );
             })}
             {[-90, -75, -60, -45, -30, -14, 0].map((d) => (
-              <text key={d} x={xOf(d)} y={H - 6} textAnchor="middle" fontSize="9.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+              <text key={d} x={xOf(d)} y={H - 6} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                 {d === 0 ? 'Race Day' : `D${d}`}
               </text>
             ))}
 
             <path d={`${prPath} L${xOf(0)},${pT + ph} L${xOf(-90)},${pT + ph} Z`} fill="#B83A24" opacity={0.09} />
             <path d={prPath} fill="none" stroke="#B83A24" strokeWidth={2.4} />
-            {curPath && <path d={curPath} fill="none" stroke="#1E4D36" strokeWidth={2.2} strokeDasharray="6 4" />}
+            {curPath && <path d={curPath} fill="none" className="stroke-[#1E4D36] dark:stroke-[#34D399]" strokeWidth={2.4} strokeDasharray="6 4" />}
 
             {hov && (() => {
               const cx = xOf(hov.dayOffset);
               const bx = cx > W - pR - 170 ? cx - 172 : cx + 8;
               return (
                 <g>
-                  <line x1={cx} y1={pT} x2={cx} y2={pT + ph} stroke="#121413" strokeDasharray="3 3" opacity={0.65} />
+                  <line x1={cx} y1={pT} x2={cx} y2={pT + ph} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeDasharray="3 3" opacity={0.65} />
                   <circle cx={cx} cy={yOf(hov.rolling7dMeters)} r={4} fill="#B83A24" stroke="#F6F3EC" strokeWidth={1.5} />
                   <rect x={bx} y={pT + 6} width={162} height={46} rx={4} fill="#121413" />
                   <text x={bx + 8} y={pT + 22} fontSize="10" fontWeight="700" fill="#F6F3EC" className="tabular-nums">

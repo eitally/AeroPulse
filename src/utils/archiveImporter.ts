@@ -1,4 +1,4 @@
-import { gunzipSync, unzipSync } from 'fflate';
+import { gunzipSync, unzip, unzipSync } from 'fflate';
 import type { SportCategory, UnifiedActivity } from '../types';
 import {
   DEFAULT_WORKER_THRESHOLDS,
@@ -114,10 +114,24 @@ function mapCsvSportType(raw: string): { sport: SportCategory; subType: UnifiedA
 function normalizeCsvDateIso(rawDate: string): string {
   const trimmed = String(rawDate || '').trim();
   if (!trimmed) return '';
-  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 19);
+  // Preserve local wall-clock ISO timestamps without UTC shifting US evening runs
+  const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}:\d{2}))?/);
+  if (isoMatch) return isoMatch[2] ? `${isoMatch[1]}T${isoMatch[2]}` : isoMatch[1];
+  // Parse human Strava CSV timestamps like "May 1, 2022, 6:30:00 PM" in local wall-clock fields
   const parsed = Date.parse(trimmed);
-  if (!Number.isNaN(parsed)) return new Date(parsed).toISOString().slice(0, 19);
+  if (!Number.isNaN(parsed)) {
+    const dt = new Date(parsed);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+  }
   return '';
+}
+
+function parseLocaleFloat(raw: string | undefined): number {
+  if (!raw) return 0;
+  const cleaned = raw.trim().replace(/,/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
 }
 
 /**
@@ -142,6 +156,8 @@ export function parseCompanionActivitiesCsv(csvText: string): ArchiveCsvRow[] {
   const iType = colIdx('activity type', 'type', 'sport');
   const iDesc = colIdx('activity description', 'description', 'notes');
   const iGear = colIdx('activity gear', 'gear');
+  const iDistMeters = header.findIndex((h) => h.includes('distance') && /\(m\)|meters/.test(h));
+  const iDistKm = header.findIndex((h) => h.includes('distance') && /\(km\)|kilometers/.test(h));
   const iDist = colIdx('distance');
   const iMov = colIdx('moving time');
   const iElap = colIdx('elapsed time');
@@ -158,30 +174,45 @@ export function parseCompanionActivitiesCsv(csvText: string): ArchiveCsvRow[] {
     const row = table[r];
     const dateIso = iDate >= 0 ? normalizeCsvDateIso(row[iDate] || '') : '';
     if (!dateIso) continue;
-    const rawDist = Number(iDist >= 0 ? row[iDist] : 0) || 0;
-    // Strava bulk CSV stores Distance in km for floats < 500 or meters for large values
-    const distMeters =
-      rawDist > 0 && rawDist < 400 && (header[iDist] || '').includes('distance')
-        ? rawDist * 1000
-        : rawDist;
-    const rawTemp = iTemp >= 0 && row[iTemp]?.trim() !== '' ? Number(row[iTemp]) : NaN;
-    const rawRpe = iRpe >= 0 && row[iRpe]?.trim() !== '' ? Number(row[iRpe]) : NaN;
+    const sportType = (iType >= 0 ? String(row[iType] || '').trim() : '') || 'Run';
+    const isSwim = /swim/i.test(sportType);
+    const isTrack = /track/i.test(sportType);
+    let distMeters = 0;
+    if (iDistMeters >= 0 && row[iDistMeters]?.trim()) {
+      distMeters = parseLocaleFloat(row[iDistMeters]);
+    } else if (iDistKm >= 0 && row[iDistKm]?.trim()) {
+      distMeters = parseLocaleFloat(row[iDistKm]) * 1000;
+    } else if (iDist >= 0) {
+      const rawDist = parseLocaleFloat(row[iDist]);
+      const rawStr = (row[iDist] || '').trim();
+      const hasDecimal = /\.\d+/.test(rawStr);
+      // Use unit-aware heuristic: swims and explicit integers >= 400 stay meters; decimal km values scale *1000
+      if (isSwim || (isTrack && !hasDecimal && rawDist >= 60)) {
+        distMeters = rawDist;
+      } else if (hasDecimal && rawDist > 0 && rawDist < 600) {
+        distMeters = rawDist * 1000;
+      } else {
+        distMeters = rawDist > 0 && rawDist < 200 ? rawDist * 1000 : rawDist;
+      }
+    }
+    const rawTemp = iTemp >= 0 && row[iTemp]?.trim() !== '' ? parseLocaleFloat(row[iTemp]) : NaN;
+    const rawRpe = iRpe >= 0 && row[iRpe]?.trim() !== '' ? parseLocaleFloat(row[iRpe]) : NaN;
     out.push({
       activityId: iId >= 0 ? String(row[iId] || '').trim() : `csv-${r}`,
       dateIso,
       name: (iName >= 0 ? String(row[iName] || '').trim() : '') || 'Historical Activity',
-      sportType: iType >= 0 ? String(row[iType] || '').trim() : 'Run',
+      sportType,
       description: iDesc >= 0 ? String(row[iDesc] || '').trim() : '',
       gearName: iGear >= 0 ? String(row[iGear] || '').trim() : '',
       distanceMeters: Math.max(0, Math.round(distMeters)),
-      movingTimeSecs: Math.max(0, Math.round(Number(iMov >= 0 ? row[iMov] : 0) || 0)),
-      elapsedTimeSecs: Math.max(0, Math.round(Number(iElap >= 0 ? row[iElap] : 0) || 0)),
-      elevationGainMeters: Math.max(0, Math.round(Number(iElev >= 0 ? row[iElev] : 0) || 0)),
-      avgHr: Math.max(0, Math.round(Number(iHr >= 0 ? row[iHr] : 0) || 0)),
-      maxHr: Math.max(0, Math.round(Number(iMaxHr >= 0 ? row[iMaxHr] : 0) || 0)),
-      avgCadence: Math.max(0, Math.round(Number(iCad >= 0 ? row[iCad] : 0) || 0)),
+      movingTimeSecs: Math.max(0, Math.round(parseLocaleFloat(iMov >= 0 ? row[iMov] : undefined))),
+      elapsedTimeSecs: Math.max(0, Math.round(parseLocaleFloat(iElap >= 0 ? row[iElap] : undefined))),
+      elevationGainMeters: Math.max(0, Math.round(parseLocaleFloat(iElev >= 0 ? row[iElev] : undefined))),
+      avgHr: Math.max(0, Math.round(parseLocaleFloat(iHr >= 0 ? row[iHr] : undefined))),
+      maxHr: Math.max(0, Math.round(parseLocaleFloat(iMaxHr >= 0 ? row[iMaxHr] : undefined))),
+      avgCadence: Math.max(0, Math.round(parseLocaleFloat(iCad >= 0 ? row[iCad] : undefined))),
       rpe: Number.isFinite(rawRpe) && rawRpe >= 1 && rawRpe <= 10 ? Math.round(rawRpe) : null,
-      temperatureC: Number.isFinite(rawTemp) ? rawTemp : null,
+      temperatureC: iTemp >= 0 && row[iTemp]?.trim() !== '' && Number.isFinite(rawTemp) ? rawTemp : null,
       fileName: iFile >= 0 ? String(row[iFile] || '').split('/').pop()?.replace(/\.gz$/i, '') || '' : '',
     });
   }
@@ -193,6 +224,10 @@ function buildSummaryActivityFromCsvRow(row: ArchiveCsvRow): UnifiedActivity {
   const durSecs = row.movingTimeSecs > 0 ? row.movingTimeSecs : row.elapsedTimeSecs || 0;
   const avgSpeedMps = durSecs > 0 && row.distanceMeters > 0 ? row.distanceMeters / durSecs : 0;
   const paceSecsKm = sport === 'Running' && avgSpeedMps > 0 ? 1000 / avgSpeedMps : undefined;
+  const computedEf =
+    sport === 'Running' && avgSpeedMps > 0 && row.avgHr >= 90
+      ? Math.round(((avgSpeedMps * 60) / row.avgHr) * 100) / 100
+      : 0;
   const tempNote =
     row.temperatureC !== null ? `${Math.round((row.temperatureC * 9) / 5 + 32)}°F` : '';
   const combinedNotes = [row.description, tempNote].filter(Boolean).join(' · ').slice(0, 600);
@@ -205,7 +240,8 @@ function buildSummaryActivityFromCsvRow(row: ArchiveCsvRow): UnifiedActivity {
     sportCategory: sport,
     subType,
     environment: subType === 'Virtual Cycling' || subType === 'Pool' ? 'INDOOR' : 'OUTDOOR',
-    startDateLocal: row.dateIso.length === 10 ? `${row.dateIso}T07:00:00` : row.dateIso,
+    // Keep date-only rows neutral rather than fabricating an AM 07:00 timestamp
+    startDateLocal: row.dateIso,
     distanceMeters: row.distanceMeters,
     movingTimeSecs: durSecs,
     elevationGainMeters: row.elevationGainMeters,
@@ -217,7 +253,7 @@ function buildSummaryActivityFromCsvRow(row: ArchiveCsvRow): UnifiedActivity {
     trainingLoad: Math.max(1, Math.round((durSecs / 3600) * 55)),
     intensityFactor: 0.75,
     aerobicDecouplingPct: 0,
-    efficiencyFactor: 0,
+    efficiencyFactor: computedEf,
     firstHalfEf: 0,
     secondHalfEf: 0,
     variabilityIndex: 1,
@@ -227,7 +263,7 @@ function buildSummaryActivityFromCsvRow(row: ArchiveCsvRow): UnifiedActivity {
     ...(combinedNotes || row.rpe !== null
       ? {
           quickLog: {
-            rpe: row.rpe ?? 5,
+            ...(row.rpe !== null ? { rpe: row.rpe } : { rpe: 0 }),
             feelRating: 'NORMAL',
             notes: combinedNotes,
             loggedAt: new Date().toISOString(),
@@ -268,7 +304,8 @@ function detectSupportedExtension(
 function extractEntriesAndCsvFromBytes(
   fileName: string,
   rawBytes: Uint8Array,
-  maxDepth = 2
+  maxDepth = 2,
+  corruptSkipped?: { fileName: string; reason: string }[]
 ): { entries: ExtractedWorkoutEntry[]; csvRows: ArchiveCsvRow[] } {
   const lower = fileName.toLowerCase();
   if (lower.endsWith('activities.csv') || lower.endsWith('.csv')) {
@@ -278,42 +315,7 @@ function extractEntriesAndCsvFromBytes(
 
   if (lower.endsWith('.zip') && maxDepth > 0) {
     const entriesObj = unzipSync(rawBytes);
-    const outEntries: ExtractedWorkoutEntry[] = [];
-    const outCsv: ArchiveCsvRow[] = [];
-    for (const [entryPath, entryBytes] of Object.entries(entriesObj)) {
-      if (!entryBytes || entryBytes.length === 0) continue;
-      if (entryPath.includes('__MACOSX/')) continue;
-
-      if (entryPath.toLowerCase().endsWith('.zip') && maxDepth > 1) {
-        const nested = extractEntriesAndCsvFromBytes(entryPath, entryBytes, maxDepth - 1);
-        outEntries.push(...nested.entries);
-        outCsv.push(...nested.csvRows);
-        continue;
-      }
-
-      if (entryPath.toLowerCase().endsWith('activities.csv')) {
-        const csvText = new TextDecoder('utf-8').decode(entryBytes);
-        outCsv.push(...parseCompanionActivitiesCsv(csvText));
-        continue;
-      }
-
-      const detected = detectSupportedExtension(entryPath);
-      if (!detected) continue;
-
-      try {
-        const payload = detected.isGzipped ? gunzipSync(entryBytes) : entryBytes;
-        if (payload.length > 0) {
-          outEntries.push({
-            fileName: detected.cleanName,
-            extension: detected.ext,
-            bytes: payload,
-          });
-        }
-      } catch {
-        // skip corrupt inner archive entry
-      }
-    }
-    return { entries: outEntries, csvRows: outCsv };
+    return processUnzippedArchiveMap(entriesObj, maxDepth, corruptSkipped);
   }
 
   const detected = detectSupportedExtension(fileName);
@@ -329,6 +331,58 @@ function extractEntriesAndCsvFromBytes(
     ],
     csvRows: [],
   };
+}
+
+function processUnzippedArchiveMap(
+  entriesObj: Record<string, Uint8Array>,
+  maxDepth: number,
+  corruptSkipped?: { fileName: string; reason: string }[]
+): { entries: ExtractedWorkoutEntry[]; csvRows: ArchiveCsvRow[] } {
+  const outEntries: ExtractedWorkoutEntry[] = [];
+  const outCsv: ArchiveCsvRow[] = [];
+  for (const [entryPath, entryBytes] of Object.entries(entriesObj)) {
+    if (!entryBytes || entryBytes.length === 0) continue;
+    if (entryPath.includes('__MACOSX/')) continue;
+
+    if (entryPath.toLowerCase().endsWith('.zip') && maxDepth > 1) {
+      const nested = extractEntriesAndCsvFromBytes(entryPath, entryBytes, maxDepth - 1, corruptSkipped);
+      outEntries.push(...nested.entries);
+      outCsv.push(...nested.csvRows);
+      continue;
+    }
+
+    if (entryPath.toLowerCase().endsWith('activities.csv')) {
+      const csvText = new TextDecoder('utf-8').decode(entryBytes);
+      outCsv.push(...parseCompanionActivitiesCsv(csvText));
+      continue;
+    }
+
+    const detected = detectSupportedExtension(entryPath);
+    if (!detected) continue;
+
+    try {
+      const payload = detected.isGzipped ? gunzipSync(entryBytes) : entryBytes;
+      if (payload.length > 0) {
+        outEntries.push({
+          fileName: detected.cleanName,
+          extension: detected.ext,
+          bytes: payload,
+        });
+      }
+    } catch {
+      corruptSkipped?.push({ fileName: entryPath, reason: 'Corrupt or truncated gzip stream' });
+    }
+  }
+  return { entries: outEntries, csvRows: outCsv };
+}
+
+function unzipAsync(rawBytes: Uint8Array): Promise<Record<string, Uint8Array>> {
+  return new Promise((resolve, reject) => {
+    unzip(rawBytes, (err, data) => {
+      if (err) reject(err);
+      else resolve(data);
+    });
+  });
 }
 
 /**
@@ -366,20 +420,30 @@ export async function importWorkoutFilesOrArchive(params: {
 
   const allEntries: ExtractedWorkoutEntry[] = [];
   const allCsvRows: ArchiveCsvRow[] = [];
+  const skippedFiles: { fileName: string; reason: string }[] = [];
   for (const file of files) {
     const buf = new Uint8Array(await file.arrayBuffer());
-    const extracted = extractEntriesAndCsvFromBytes(file.name, buf);
-    allEntries.push(...extracted.entries);
-    allCsvRows.push(...extracted.csvRows);
+    if (file.name.toLowerCase().endsWith('.zip')) {
+      const unzipped = await unzipAsync(buf);
+      const extracted = processUnzippedArchiveMap(unzipped, 2, skippedFiles);
+      allEntries.push(...extracted.entries);
+      allCsvRows.push(...extracted.csvRows);
+    } else {
+      const extracted = extractEntriesAndCsvFromBytes(file.name, buf, 2, skippedFiles);
+      allEntries.push(...extracted.entries);
+      allCsvRows.push(...extracted.csvRows);
+    }
   }
 
   const csvByFileName = new Map<string, ArchiveCsvRow>();
-  const csvByDateDist = new Map<string, ArchiveCsvRow>();
+  const csvByDateDist = new Map<string, ArchiveCsvRow[]>();
   const matchedCsvRows = new Set<ArchiveCsvRow>();
   for (const row of allCsvRows) {
     if (row.fileName) csvByFileName.set(row.fileName.toLowerCase(), row);
-    const dk = `${row.dateIso.slice(0, 10)}:${Math.round(row.distanceMeters / 150)}`;
-    if (!csvByDateDist.has(dk)) csvByDateDist.set(dk, row);
+    const dk = `${row.dateIso.slice(0, 10)}:${Math.round(row.distanceMeters / 50)}`;
+    const bucket = csvByDateDist.get(dk) || [];
+    bucket.push(row);
+    csvByDateDist.set(dk, bucket);
   }
 
   const seenFingerprints = new Set<string>(
@@ -389,7 +453,6 @@ export async function importWorkoutFilesOrArchive(params: {
   );
 
   const importedActivities: UnifiedActivity[] = [];
-  const skippedFiles: { fileName: string; reason: string }[] = [];
   let csvEnrichedCount = 0;
 
   for (let i = 0; i < allEntries.length; i++) {
@@ -422,8 +485,10 @@ export async function importWorkoutFilesOrArchive(params: {
         continue;
       }
 
-      const dk = `${(activity.startDateLocal || '').slice(0, 10)}:${Math.round((activity.distanceMeters || 0) / 150)}`;
-      const csvMatch = csvByFileName.get(entry.fileName.toLowerCase()) || csvByDateDist.get(dk);
+      const dk = `${(activity.startDateLocal || '').slice(0, 10)}:${Math.round((activity.distanceMeters || 0) / 50)}`;
+      const cands = csvByDateDist.get(dk) || [];
+      const unusedMatch = cands.find((c) => !matchedCsvRows.has(c) && (c.dateIso.length <= 10 || c.dateIso.slice(11, 16) === (activity.startDateLocal || '').slice(11, 16))) || cands.find((c) => !matchedCsvRows.has(c));
+      const csvMatch = csvByFileName.get(entry.fileName.toLowerCase()) || unusedMatch;
       if (csvMatch) {
         matchedCsvRows.add(csvMatch);
         csvEnrichedCount += 1;

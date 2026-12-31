@@ -44,8 +44,25 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
   const [selectedCell, setSelectedCell] = useState<CareerMosaicWeekCell | null>(null);
   const [drillScope, setDrillScope] = useState<'DAY' | 'WEEK' | 'MONTH'>('WEEK');
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
-
   const visibleRows = useMemo(() => rows.slice(0, 14), [rows]);
+  const initialActivePos = useMemo(() => {
+    for (let yi = 0; yi < visibleRows.length; yi++) {
+      const wi = visibleRows[yi].cells.findIndex((c) => c.sessionCount > 0);
+      if (wi >= 0) return { yi, wi };
+    }
+    return { yi: 0, wi: 0 };
+  }, [visibleRows]);
+  const [focusPos, setFocusPos] = useState<{ yi: number; wi: number } | null>(null);
+  const effectiveFocusPos = focusPos ?? initialActivePos;
+  const maxWeeklyMeters = useMemo(() => {
+    let mx = 0;
+    for (const r of visibleRows) {
+      for (const c of r.cells) {
+        if (c.distanceMeters > mx) mx = c.distanceMeters;
+      }
+    }
+    return mx;
+  }, [visibleRows]);
 
   const drilledWorkouts = useMemo(() => {
     if (!selectedCell) return [];
@@ -111,13 +128,15 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-[#57544D] dark:text-[#A39E93]">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
           <span className="inline-flex items-center gap-1">
+            <span>0</span>
             {[0, 1, 2, 3, 4].map((t) => (
               <svg key={t} width="10" height="10" viewBox="0 0 10 10">
                 <rect width="10" height="10" rx="2" className={TIER_FILL[t]} />
               </svg>
             ))}
+            <span>{maxWeeklyMeters > 0 ? formatDistance(maxWeeklyMeters, distanceUnit, 0) : 'max'}/wk</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <svg width="9" height="9" viewBox="0 0 10 10">
@@ -129,7 +148,7 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
             <svg width="7" height="7" viewBox="0 0 8 8">
               <circle cx="4" cy="4" r="3" className="fill-[#121413] dark:fill-[#F6F3EC]" />
             </svg>
-            Long
+            Long (≥{distanceUnit === 'km' ? '16 km' : '10 mi'} / 80m)
           </span>
         </div>
       </div>
@@ -175,23 +194,42 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
                   const isHov =
                     hoveredCell?.cell.year === c.year &&
                     hoveredCell?.cell.weekIndex === c.weekIndex;
+                  const isRovingFocus = effectiveFocusPos.yi === yi && effectiveFocusPos.wi === c.weekIndex;
                   return (
                     <g
                       key={`${c.year}-${c.weekIndex}`}
                       data-testid={`mosaic-cell-${c.year}-w${c.weekIndex + 1}`}
-                      tabIndex={c.sessionCount > 0 ? 0 : -1}
+                      tabIndex={isRovingFocus ? 0 : -1}
                       role="button"
                       aria-label={`Week ${c.weekIndex + 1} ${c.year}: ${c.sessionCount} sessions, ${formatDistance(c.distanceMeters, distanceUnit, 1)}`}
-                      className={c.sessionCount > 0 ? 'cursor-pointer focus:outline-none' : ''}
+                      className={c.sessionCount > 0 ? 'cursor-pointer focus:outline-none' : 'focus:outline-none'}
                       onMouseEnter={() =>
                         setHoveredCell({ cell: c, anchorX: x, anchorY: y, viewW: W })
                       }
-                      onFocus={() =>
-                        setHoveredCell({ cell: c, anchorX: x, anchorY: y, viewW: W })
-                      }
-                      onClick={() => handleCellClick(c)}
+                      onFocus={() => {
+                        setFocusPos({ yi, wi: c.weekIndex });
+                        setHoveredCell({ cell: c, anchorX: x, anchorY: y, viewW: W });
+                      }}
+                      onClick={() => {
+                        setFocusPos({ yi, wi: c.weekIndex });
+                        handleCellClick(c);
+                      }}
                       onKeyDown={(e) => {
-                        if ((e.key === 'Enter' || e.key === ' ') && c.sessionCount > 0) {
+                        if (e.key === 'ArrowRight') {
+                          e.preventDefault();
+                          const nextW = Math.min(51, c.weekIndex + 1);
+                          setFocusPos({ yi, wi: nextW });
+                        } else if (e.key === 'ArrowLeft') {
+                          e.preventDefault();
+                          const prevW = Math.max(0, c.weekIndex - 1);
+                          setFocusPos({ yi, wi: prevW });
+                        } else if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setFocusPos({ yi: Math.min(visibleRows.length - 1, yi + 1), wi: c.weekIndex });
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setFocusPos({ yi: Math.max(0, yi - 1), wi: c.weekIndex });
+                        } else if ((e.key === 'Enter' || e.key === ' ') && c.sessionCount > 0) {
                           e.preventDefault();
                           handleCellClick(c);
                         }
@@ -203,8 +241,7 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
                         width={cell}
                         height={cell}
                         rx={2}
-                        className={TIER_FILL[c.tier]}
-                        stroke={isSel || isHov ? '#121413' : 'none'}
+                        className={`${TIER_FILL[c.tier]} ${isSel || isHov ? 'stroke-[#121413] dark:stroke-[#F6F3EC]' : ''}`}
                         strokeWidth={isSel ? 2 : isHov ? 1.5 : 0}
                       />
                       {c.hasOfficialRace || c.hasPr ? (

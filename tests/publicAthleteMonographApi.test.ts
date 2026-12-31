@@ -2,6 +2,7 @@ import http from 'node:http';
 import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { athleteStateRouter } from '../server/routers/athleteStateRouter.ts';
+import { sanitizeTelemetryForCleanRoom } from '../server/cleanRoomFirewall.ts';
 import {
   buildCleanRoomPublicMonographSnapshot,
   sanitizePublicMonographHandle,
@@ -155,7 +156,54 @@ describe('Public Athlete Monograph Clean-Room API & Poster SVG Editions', () => 
     expect(publishRes.status).toBe(403);
   });
 
-  it('publishes, serves publicly with zero Strava/GPS leaks, and revokes instantly (404)', async () => {
+  it('fails closed (403) when adult DOB is missing, allows verified 18+ publish, strips disabled modules, and rejects reserved handles', async () => {
+    const noDobCookie = makeCookieForUser('usr_monograph_nodob_1');
+    const noDobRes = await fetch(`${baseUrl}/api/athlete/public-monograph`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: noDobCookie },
+      body: JSON.stringify({
+        handle: 'nodob-runner-test',
+        displayName: 'No DOB',
+        enabledModules: ['pr_chronometer'],
+        activities: [sampleFirstPartyRun],
+      }),
+    });
+    expect(noDobRes.status).toBe(403);
+
+    const saveAdultDob = await fetch(`${baseUrl}/api/athlete-state`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
+      body: JSON.stringify({ athleteProfile: { name: 'Adult Runner', birthMonthYear: '1990-05' } }),
+    });
+    expect(saveAdultDob.status).toBe(200);
+
+    const reservedRes = await fetch(`${baseUrl}/api/athlete/public-monograph`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
+      body: JSON.stringify({
+        handle: 'admin',
+        displayName: 'Admin Try',
+        enabledModules: ['pr_chronometer'],
+        activities: [sampleFirstPartyRun],
+      }),
+    });
+    expect(reservedRes.status).toBe(400);
+
+    // Unauthenticated request rejected with 401
+    const unauthRes = await fetch(`${baseUrl}/api/athlete/public-monograph`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ handle: 'anon-squat', displayName: 'Anon' }),
+    });
+    expect(unauthRes.status).toBe(401);
+
+    // Clean-Room firewall does not falsely classify "crossfit" / "fitness" as .fit hardware files
+    const fw = sanitizeTelemetryForCleanRoom(
+      { activities: [{ id: 'x1', source: 'crossfit_import', sourceBadges: ['Fitness App'] }] },
+      { requireFirstPartyProvenance: true }
+    );
+    expect((fw.activities as unknown[]).length).toBe(0);
+
     const pub = await fetch(`${baseUrl}/api/athlete/public-monograph`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
@@ -163,9 +211,10 @@ describe('Public Athlete Monograph Clean-Room API & Poster SVG Editions', () => 
         handle: 'test-adult-runner',
         displayName: 'Adult Runner',
         locationLabel: 'Seattle, WA',
-        enabledModules: ['pr_chronometer', 'track_laps', 'territory', 'local_segments'],
+        enabledModules: ['pr_chronometer', 'local_segments'],
         defaultUnit: 'mi',
         activities: [sampleFirstPartyRun, sampleStravaRun],
+        geoAggregate: { statesVisited: ['WA'], countriesVisited: ['US'], uniqueStreetMiles: 12.3 },
       }),
     });
     expect(pub.status).toBe(200);
@@ -177,6 +226,9 @@ describe('Public Athlete Monograph Clean-Room API & Poster SVG Editions', () => 
     expect(publicGet.status).toBe(200);
     const publicJson = await publicGet.json();
     expect(publicJson.snapshot.highlights.localStravaSegments).toBeNull();
+    // Disabled modules must NOT leak into public JSON
+    expect(publicJson.snapshot.highlights.territory.statesVisited).toEqual([]);
+    expect(publicJson.snapshot.highlights.hometownStreets.uniqueStreetMiles).toBe(0);
     expect(JSON.stringify(publicJson.snapshot)).not.toContain('Secret Strava Run');
 
     const del = await fetch(`${baseUrl}/api/athlete/public-monograph`, {

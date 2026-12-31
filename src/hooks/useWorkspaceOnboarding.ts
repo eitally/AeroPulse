@@ -142,8 +142,8 @@ export function useWorkspaceOnboarding({
       hasEnteredWorkspaceRef.current = false;
       idbHydratedRef.current = false;
 
-      // Always purge all user/credential/team browser keys unconditionally on Sign Out so shared devices
-      // never leak User A tokens, backfill markers, check-ins, or goals into User B's session.
+      // Purge user/credential/team browser keys on Sign Out while preserving IndexedDB workout archive
+      // strictly for same-owner re-entry (cross-account login wipes IDB in reconcileStoreOwnerAthleteId).
       clearAllUserBrowserStorage({ preserveLoggedOutFlag: true });
       if (typeof window !== 'undefined') {
         try {

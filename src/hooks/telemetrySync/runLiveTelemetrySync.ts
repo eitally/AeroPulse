@@ -386,15 +386,19 @@ export async function runLiveTelemetrySync(
       if (stravaResp.ok) {
         const stravaData = (await stravaResp.json()) as StravaSyncPayload;
         if (isBrowserSessionLoggedOut()) return;
-        const stravaAthleteKey = String(stravaData.athleteId || 'self');
-        const stravaBackfillKey = `aeropulse_strava_backfill_v4_${stravaAthleteKey}`;
+        const stravaAthleteKey = stravaData.athleteId ? String(stravaData.athleteId).trim() : '';
+        const stravaBackfillKey = stravaAthleteKey
+          ? `aeropulse_strava_backfill_v4_${stravaAthleteKey}`
+          : '';
         const idbBackfillMap = await getStoreMetadata<Record<string, boolean>>(
           'strava_backfill_v4_done'
         ).catch(() => null);
-        const alreadyBackfilled =
-          Boolean(idbBackfillMap?.[stravaAthleteKey]) ||
-          (typeof localStorage !== 'undefined' &&
-            localStorage.getItem(stravaBackfillKey) === '1');
+        const alreadyBackfilled = Boolean(
+          stravaAthleteKey &&
+            (idbBackfillMap?.[stravaAthleteKey] ||
+              (typeof localStorage !== 'undefined' &&
+                localStorage.getItem(stravaBackfillKey) === '1'))
+        );
         const oldestStravaMs = stravaActs.reduce((minMs, a) => {
           const t = resolveActivityStartEpochMs(a);
           return Number.isFinite(t) && t > 0 && t < minMs ? t : minMs;
@@ -462,12 +466,12 @@ export async function runLiveTelemetrySync(
           stravaData.activities = collectedActs;
           stravaData.hasMoreHistory = lastHasMore;
           stravaData.rateLimitPaused = lastRatePaused;
-          if (!isBrowserSessionLoggedOut() && !lastHasMore && !lastRatePaused) {
+          if (!isBrowserSessionLoggedOut() && !lastHasMore && !lastRatePaused && stravaAthleteKey) {
             await saveStoreMetadata('strava_backfill_v4_done', {
               ...(idbBackfillMap || {}),
               [stravaAthleteKey]: true,
             }).catch(() => undefined);
-            if (typeof localStorage !== 'undefined') {
+            if (typeof localStorage !== 'undefined' && stravaBackfillKey) {
               try {
                 localStorage.setItem(stravaBackfillKey, '1');
               } catch {

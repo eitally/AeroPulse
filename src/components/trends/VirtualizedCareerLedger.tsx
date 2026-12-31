@@ -42,7 +42,18 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
   const [scrollTop, setScrollTop] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [hoverBarIdx, setHoverBarIdx] = useState<number | null>(null);
+  const [rangeStartIso, setRangeStartIso] = useState<string | null>(null);
   const brushRef = useRef<SVGSVGElement | null>(null);
+
+  const toggleSort = (asc: CareerLedgerFilter['sortBy'], desc: CareerLedgerFilter['sortBy'], defaultDesc = true) => {
+    setFilter((f) => ({
+      ...f,
+      sortBy:
+        f.sortBy === desc ? asc : f.sortBy === asc ? desc : defaultDesc ? desc : asc,
+    }));
+  };
+  const sortArrow = (asc: CareerLedgerFilter['sortBy'], desc: CareerLedgerFilter['sortBy']) =>
+    filter.sortBy === asc ? ' ↑' : filter.sortBy === desc ? ' ↓' : '';
 
   const { rows, summary } = useMemo(
     () => filterAndSummarizeCareerLedger(activities, filter),
@@ -140,21 +151,24 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
             <strong className="text-[#121413] dark:text-[#F6F3EC]">
-              Timeline Brush
+              Timeline Filter
               {filter.startIso || filter.endIso
                 ? ` · ${filter.startIso || 'Start'} – ${filter.endIso || 'Now'}`
-                : ' · All Time'}
+                : ' · All Time (click quarter, or 2 quarters for range)'}
             </strong>
             <div className="flex items-center gap-3">
               {hovBar && (
-                <span className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                   {hovBar.label}: {formatDistance(hovBar.meters, distanceUnit, 0)} ({hovBar.count})
                 </span>
               )}
               {(filter.startIso || filter.endIso) && (
                 <button
                   type="button"
-                  onClick={() => setFilter((f) => ({ ...f, startIso: null, endIso: null }))}
+                  onClick={() => {
+                    setRangeStartIso(null);
+                    setFilter((f) => ({ ...f, startIso: null, endIso: null }));
+                  }}
                   className="px-2.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                 >
                   Reset
@@ -183,13 +197,19 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                   key={b.label}
                   data-testid={`timeline-brush-bucket-${b.label}`}
                   onMouseEnter={() => setHoverBarIdx(i)}
-                  onClick={() =>
-                    setFilter((f) =>
-                      f.startIso === b.startIso && f.endIso === b.endIso
-                        ? { ...f, startIso: null, endIso: null }
-                        : { ...f, startIso: b.startIso, endIso: b.endIso }
-                    )
-                  }
+                  onClick={() => {
+                    if (filter.startIso === b.startIso && filter.endIso === b.endIso && !rangeStartIso) {
+                      setFilter((f) => ({ ...f, startIso: null, endIso: null }));
+                    } else if (!rangeStartIso) {
+                      setRangeStartIso(b.startIso);
+                      setFilter((f) => ({ ...f, startIso: b.startIso, endIso: b.endIso }));
+                    } else {
+                      const s = rangeStartIso <= b.startIso ? rangeStartIso : b.startIso;
+                      const e = rangeStartIso <= b.startIso ? b.endIso : `${rangeStartIso.slice(0, 4)}-${String(Number(rangeStartIso.slice(5, 7)) + 2).padStart(2, '0')}-31`;
+                      setRangeStartIso(null);
+                      setFilter((f) => ({ ...f, startIso: s, endIso: e }));
+                    }
+                  }}
                 >
                   <rect x={x} y={44 - h} width={bw} height={h} fill={inWin ? '#B83A24' : '#CFC9BC'} rx={1} />
                   {(timelineBuckets.length <= 16 || i % Math.ceil(timelineBuckets.length / 10) === 0) && (
@@ -294,22 +314,34 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
         </div>
       )}
 
-      {/* Virtualized Scroll Table */}
+      {/* Virtualized Scroll Table with Accessible Semantics & Reversible Sort Arrows */}
       <div className="overflow-x-auto">
-        <div className="min-w-[740px]">
-          <div className="grid grid-cols-[28px_90px_1fr_92px_76px_110px_54px_54px_54px] items-center px-1 py-1.5 border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC] text-[10.5px] font-bold text-[#57544D] dark:text-[#A39E93]">
-            <span />
-            <button type="button" className="text-left cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: f.sortBy === 'DATE_DESC' ? 'DATE_ASC' : 'DATE_DESC' }))}>Date</button>
-            <span>Activity</span>
-            <span>Source</span>
-            <button type="button" className="text-right cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: 'DIST_DESC' }))}>Dist</button>
-            <button type="button" className="text-right cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: 'PACE_ASC' }))}>Time / Pace</button>
-            <button type="button" className="text-right cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: 'HR_DESC' }))}>HR</button>
-            <button type="button" className="text-right cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: 'EF_DESC' }))}>EF</button>
-            <button type="button" className="text-right cursor-pointer" onClick={() => setFilter((f) => ({ ...f, sortBy: 'TSS_DESC' }))}>TSS</button>
+        <div
+          role="table"
+          aria-label="Career workout ledger"
+          aria-rowcount={rows.length + 1}
+          className="min-w-[760px]"
+        >
+          <div role="rowgroup">
+            <div
+              role="row"
+              aria-rowindex={1}
+              className="grid grid-cols-[44px_92px_1fr_96px_80px_112px_58px_58px_58px] items-center px-1 py-1.5 border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC] text-[11px] font-bold text-[#57544D] dark:text-[#A39E93]"
+            >
+              <span role="columnheader" aria-label="Select" />
+              <button role="columnheader" type="button" className="text-left cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('DATE_ASC', 'DATE_DESC')}>Date{sortArrow('DATE_ASC', 'DATE_DESC')}</button>
+              <span role="columnheader">Activity</span>
+              <span role="columnheader">Source</span>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('DIST_ASC', 'DIST_DESC')}>Dist{sortArrow('DIST_ASC', 'DIST_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('PACE_ASC', 'PACE_DESC', false)}>Time / Pace{sortArrow('PACE_ASC', 'PACE_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('HR_ASC', 'HR_DESC')}>HR{sortArrow('HR_ASC', 'HR_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('EF_ASC', 'EF_DESC')}>EF{sortArrow('EF_ASC', 'EF_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('TSS_ASC', 'TSS_DESC')}>TSS{sortArrow('TSS_ASC', 'TSS_DESC')}</button>
+            </div>
           </div>
 
           <div
+            role="rowgroup"
             className="overflow-y-auto relative"
             style={{ maxHeight: `${VIEWPORT_HEIGHT}px` }}
             onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
@@ -325,7 +357,9 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                 return (
                   <div
                     key={act.id}
-                    className={`grid grid-cols-[28px_90px_1fr_92px_76px_110px_54px_54px_54px] items-center px-1 border-b border-black/[0.07] dark:border-white/[0.07] text-[12px] ${
+                    role="row"
+                    aria-rowindex={absIdx + 2}
+                    className={`grid grid-cols-[44px_92px_1fr_96px_80px_112px_58px_58px_58px] items-center px-1 border-b border-black/[0.07] dark:border-white/[0.07] text-[12px] ${
                       isSel ? 'bg-[#E4EFE9]/75 dark:bg-[#1E4D36]/25' : ''
                     }`}
                     style={{
@@ -336,45 +370,48 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                       height: `${ROW_HEIGHT}px`,
                     }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={isSel}
-                      onChange={() => toggleSelect(act.id)}
-                      aria-label={`Select ${act.name} for comparison`}
-                      className="w-3.5 h-3.5 accent-[#1E4D36] cursor-pointer"
-                    />
-                    <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                    <label className="min-w-[44px] min-h-[38px] flex items-center justify-center cursor-pointer" role="cell">
+                      <input
+                        type="checkbox"
+                        checked={isSel}
+                        onChange={() => toggleSelect(act.id)}
+                        aria-label={`Select ${act.name} for comparison`}
+                        className="w-4 h-4 accent-[#1E4D36] cursor-pointer"
+                      />
+                    </label>
+                    <span role="cell" className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                       {resolveActivityIsoDate(act)}
                     </span>
                     <button
+                      role="cell"
                       type="button"
                       onClick={() => onSelectActivity?.(act)}
                       className="text-left font-semibold truncate pr-2 text-[#121413] dark:text-[#F6F3EC] hover:text-[#B83A24] cursor-pointer"
                     >
                       {act.name}
                     </button>
-                    <span>
+                    <span role="cell">
                       <span
-                        className={`px-1.5 py-0.5 rounded-[3px] font-mono text-[9.5px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
                           isOff
-                            ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36]'
+                            ? 'border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC]'
                             : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93]'
                         }`}
                       >
                         {resolveActivitySourceTag(act)}
                       </span>
                     </span>
-                    <span className="text-right tabular-nums">{formatDistance(dist, distanceUnit, 2)}</span>
-                    <span className="text-right tabular-nums">
+                    <span role="cell" className="text-right tabular-nums">{formatDistance(dist, distanceUnit, 2)}</span>
+                    <span role="cell" className="text-right tabular-nums">
                       {act.officialRaceData?.displayFatTime || formatStopwatch(Math.round(secs))}
                     </span>
-                    <span className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
+                    <span role="cell" className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
                       {hasHr ? Math.round(act.avgHr) : '—'}
                     </span>
-                    <span className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
+                    <span role="cell" className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
                       {hasHr && act.efficiencyFactor > 0.3 ? act.efficiencyFactor.toFixed(2) : '—'}
                     </span>
-                    <span className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
+                    <span role="cell" className="text-right tabular-nums text-[#57544D] dark:text-[#A39E93]">
                       {act.trainingLoad > 0 ? Math.round(act.trainingLoad) : '—'}
                     </span>
                   </div>

@@ -40,13 +40,26 @@ test.describe('Athlete Retrospective & Long-Term Observatory (Waves 1–3)', () 
       await page.getByTestId('mosaic-drill-scope-week').click();
     }
 
-    // Hallmarks Drawer
+    // Mileage chart controls: Ribbon <-> Bars, Load <-> Distance, Week/Month/All Time, dynamic heading
+    await page.getByTestId('trailing-mode-bars').click();
+    await expect(page.getByTestId('trailing-bars-layer')).toBeVisible();
+    expect(await page.locator('[data-testid^="trailing-bar-"]').count()).toBeGreaterThan(0);
+    await page.getByTestId('trailing-mode-ribbon').click();
+    await expect(page.getByTestId('trailing-ribbon-layer')).toBeVisible();
+    await page.getByTestId('progress-scope-all').click();
+    await expect(page.getByTestId('progress-volume-headline')).toContainText('All Time');
+    await page.getByTestId('progress-scope-week').click();
+    await page.getByTestId('progress-volume-metric-load').click();
+    await page.getByTestId('progress-volume-metric-distance').click();
+    await page.getByTestId('progress-scope-year').click();
+
+    // Hallmarks Drawer + Escape key closes
     await page.getByTestId('open-hallmarks-drawer-btn').click();
     await expect(page.getByTestId('monograph-hallmarks-drawer')).toBeVisible();
-    await page.getByTestId('hallmarks-close-btn').click();
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('monograph-hallmarks-drawer')).toHaveCount(0);
 
-    // Monograph Share Studio: switch Editions A / B / C & toggle modules
+    // Monograph Share Studio: switch Editions A / B / C, toggle modules & Escape closes
     await page.getByTestId('open-monograph-share-btn').click();
     await expect(page.getByTestId('monograph-share-modal')).toBeVisible();
     await page.getByTestId('monograph-edition-chronograph').click();
@@ -54,7 +67,8 @@ test.describe('Athlete Retrospective & Long-Term Observatory (Waves 1–3)', () 
     await page.getByTestId('monograph-edition-broadsheet').click();
     await page.getByTestId('monograph-module-track_laps').click();
     await page.getByTestId('monograph-module-track_laps').click();
-    await page.getByTestId('monograph-share-close').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('monograph-share-modal')).toHaveCount(0);
 
     // Wave 2: Pace & Fitness lens
     await page.getByTestId('today-deep-dive-tab-trends').click();

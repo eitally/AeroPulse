@@ -39,6 +39,7 @@ export interface ProgressSummaryHubProps {
   onSelectActivity?: (activity: UnifiedActivity) => void;
   onCompareActivities?: (primary: UnifiedActivity, compareActivityId: string) => void;
   onInspectNinetyDayPeak?: (activityId: string) => void;
+  onScopedActivitiesChange?: (scoped: UnifiedActivity[], label: string) => void;
 }
 
 type ScopeMode = 'WEEK' | 'MONTH' | 'YEAR' | 'ALL';
@@ -52,6 +53,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   onSelectActivity,
   onCompareActivities,
   onInspectNinetyDayPeak,
+  onScopedActivitiesChange,
 }) => {
   const latestActivity = useMemo(() => {
     if (activities.length === 0) return null;
@@ -78,14 +80,15 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     return Number.isFinite(m) && m >= 0 && m <= 11 ? m : new Date().getMonth();
   }, [latestActivity]);
 
-  const [scope, setScope] = useState<ScopeMode>('YEAR');
-  const [horizon, setHorizon] = useState<RetrospectiveHorizonMode>('ALL');
+  const [horizon, setHorizon] = useState<RetrospectiveHorizonMode>('YEAR');
   const [selectedYear, setSelectedYear] = useState<number>(initialYear);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(initialMonth);
   const [selectedSeason, setSelectedSeason] = useState<CompetitiveSeasonKey | null>('FALL_XC');
   const [selectedSport, setSelectedSport] = useState<SportCategory | 'ALL'>('ALL');
   const [volumeMetric, setVolumeMetric] = useState<'DISTANCE' | 'LOAD'>('DISTANCE');
   const [ribbonMode, setRibbonMode] = useState<'RIBBON' | 'BARS'>('RIBBON');
+  const [windowDaysOverride, setWindowDaysOverride] = useState<TrailingWindowDays | null>(null);
+  const [showAllMosaicYears, setShowAllMosaicYears] = useState(false);
   const [scatterMode, setScatterMode] = useState<'PACE_DISTANCE' | 'EF_TIME' | 'LOAD_HR'>('PACE_DISTANCE');
   const [hoveredDotIdx, setHoveredDotIdx] = useState<number | null>(null);
   const [selectedDotActivityId, setSelectedDotActivityId] = useState<string | null>(null);
@@ -112,19 +115,16 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     return map;
   }, [activities]);
 
-  const effectiveHorizon: RetrospectiveHorizonMode =
-    scope === 'WEEK' ? 'WEEK' : scope === 'MONTH' ? 'MONTH' : scope === 'YEAR' ? 'YEAR' : horizon;
-
   const scopedActivities = useMemo(
     () =>
       filterActivitiesByRetrospectiveScope(activities, {
-        horizon: effectiveHorizon,
+        horizon,
         year: selectedYear,
         monthIndex: selectedMonthIdx,
         season: selectedSeason,
         sport: selectedSport,
       }),
-    [activities, effectiveHorizon, selectedYear, selectedMonthIdx, selectedSeason, selectedSport]
+    [activities, horizon, selectedYear, selectedMonthIdx, selectedSeason, selectedSport]
   );
 
   const sportFilteredAll = useMemo(
@@ -135,8 +135,9 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     [activities, selectedSport]
   );
 
-  const trailingWindowDays: TrailingWindowDays =
-    scope === 'WEEK' ? 7 : scope === 'MONTH' ? 30 : scope === 'YEAR' ? 365 : 365;
+  const defaultWindowDays: TrailingWindowDays =
+    horizon === 'WEEK' ? 7 : horizon === 'MONTH' ? 30 : horizon === 'SEASON' ? 30 : horizon === 'YEAR' ? 90 : 365;
+  const trailingWindowDays: TrailingWindowDays = windowDaysOverride ?? defaultWindowDays;
 
   const matchedAnnualGoalMeters = useMemo(() => {
     const targetSp = selectedSport === 'ALL' ? 'Running' : selectedSport;
@@ -149,7 +150,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   const trailingSeries = useMemo(
     () =>
       computeTrailingRibbonSeries(activities, {
-        horizon: effectiveHorizon,
+        horizon,
         year: selectedYear,
         season: selectedSeason,
         monthIndex: selectedMonthIdx,
@@ -159,7 +160,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       }),
     [
       activities,
-      effectiveHorizon,
+      horizon,
       selectedYear,
       selectedSeason,
       selectedMonthIdx,
@@ -169,13 +170,16 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     ]
   );
 
+  useEffect(() => {
+    onScopedActivitiesChange?.(scopedActivities, trailingSeries.horizonLabel);
+  }, [scopedActivities, trailingSeries.horizonLabel, onScopedActivitiesChange]);
+
   const prRows = useMemo(
     () =>
       computeCareerPrDepthMatrix(sportFilteredAll, {
-        distanceUnit,
         schoolMode,
       }),
-    [sportFilteredAll, distanceUnit, schoolMode]
+    [sportFilteredAll, schoolMode]
   );
 
   const prActivityIds = useMemo(() => {
@@ -186,13 +190,18 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     return ids;
   }, [prRows]);
 
-  const mosaicRows = useMemo(
+  const allMosaicRows = useMemo(
     () =>
       computeCareerWeeklyMosaic(sportFilteredAll, {
         sport: selectedSport,
         prActivityIds,
-      }).slice(0, 6),
+      }),
     [sportFilteredAll, selectedSport, prActivityIds]
+  );
+
+  const mosaicRows = useMemo(
+    () => (showAllMosaicYears ? allMosaicRows.slice(0, 14) : allMosaicRows.slice(0, 6)),
+    [allMosaicRows, showAllMosaicYears]
   );
 
   const habitProfile = useMemo(
@@ -226,24 +235,38 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     let load = 0;
     let dur = 0;
     let elev = 0;
+    let runDist = 0;
+    let runDur = 0;
     let offCount = 0;
     let longestRunMeters = 0;
+    let hasNonRun = false;
     for (const a of scopedActivities) {
       const d = resolveActivityDistanceMeters(a);
+      const t = resolveActivityDurationSecs(a);
       dist += d;
-      if (a.sportCategory === 'Running' && d > longestRunMeters) longestRunMeters = d;
-      dur += resolveActivityDurationSecs(a);
+      if (a.sportCategory === 'Running') {
+        runDist += d;
+        runDur += t;
+        if (d > longestRunMeters) longestRunMeters = d;
+      } else {
+        hasNonRun = true;
+      }
+      dur += t;
       load += Number(a.trainingLoad || 0);
       elev += Number(a.elevationGainMeters || 0);
       if (a.officialRaceData) offCount += 1;
     }
-    const avgPace = dist > 0 && dur > 0 ? dur / (dist / 1000) : null;
+    const paceDist = runDist > 0 ? runDist : dist;
+    const paceDur = runDist > 0 ? runDur : dur;
+    const avgPace = paceDist > 0 && paceDur > 0 ? paceDur / (paceDist / 1000) : null;
+    const avgPaceLabel = runDist > 0 && hasNonRun ? 'Avg Run Pace' : 'Avg Pace';
     return {
       count: scopedActivities.length,
       dist,
       load: Math.round(load),
       elev: Math.round(elev),
       avgPace,
+      avgPaceLabel,
       offCount,
       longestRunMeters,
     };
@@ -312,8 +335,8 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   ];
 
   const handleSelectScope = (next: ScopeMode) => {
-    setScope(next);
     setHorizon(next);
+    setWindowDaysOverride(null);
   };
 
   const selectedScatterAct = selectedDotActivityId
@@ -346,7 +369,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B]"
         >
           {scopeButtons.map((btn) => {
-            const active = scope === btn.id;
+            const active = horizon === btn.id;
             return (
               <button
                 key={btn.id}
@@ -368,39 +391,39 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       </div>
 
       {/* Hairline KPI Ribbon */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#CFC9BC] dark:divide-[#2C312E] border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3 tabular-nums">
-        <div className="pr-3 py-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+      <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x divide-[#CFC9BC] dark:divide-[#2C312E] border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3 tabular-nums">
+        <div className="pr-3 py-1.5 border-b sm:border-b-0 border-r sm:border-r-0 border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
             Volume
           </div>
           <div className="text-xl sm:text-2xl font-black tracking-tight text-[#121413] dark:text-[#F6F3EC]">
             {formatDistance(kpis.dist, distanceUnit, 1)}
           </div>
           {kpis.longestRunMeters > 0 && (
-            <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+            <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
               Longest run {formatDistance(kpis.longestRunMeters, distanceUnit, 1)}
             </div>
           )}
         </div>
-        <div className="sm:px-4 py-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
-            Avg Pace
+        <div className="pl-3 sm:px-4 py-1.5 border-b sm:border-b-0 border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+            {kpis.avgPaceLabel}
           </div>
           <div className="text-xl sm:text-2xl font-black tracking-tight text-[#121413] dark:text-[#F6F3EC]">
             {kpis.avgPace ? formatPace(kpis.avgPace, distanceUnit) : '—'}
           </div>
         </div>
-        <div className="pr-3 sm:px-4 py-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+        <div className="pr-3 sm:px-4 py-1.5 border-r sm:border-r-0 border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
             Load (TSS)
           </div>
           <div className="text-xl sm:text-2xl font-black tracking-tight text-[#121413] dark:text-[#F6F3EC]">
             {kpis.load.toLocaleString()} TSS
           </div>
         </div>
-        <div className="sm:pl-4 py-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
-            Consistency:
+        <div className="pl-3 sm:pl-4 py-1.5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+            Consistency
           </div>
           <div className="text-xl sm:text-2xl font-black tracking-tight text-[#1E4D36] dark:text-[#D8FF2A]">
             {habitProfile.streaks.activeWeeklyConsistencyStreak} wk streak
@@ -416,8 +439,11 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       className="pt-2 pb-4 border-b border-[#CFC9BC] dark:border-[#2C312E] space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-extrabold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC]">
-          {selectedYear} Volume: {formatDistance(kpis.dist, distanceUnit, 0)} · Rolling {trailingWindowDays}-Day {volumeMetric === 'LOAD' ? 'Load (TSS)' : 'Distance'}
+        <div className="text-xs font-extrabold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC]" data-testid="progress-volume-headline">
+          {trailingSeries.horizonLabel} Volume: {formatDistance(kpis.dist, distanceUnit, 0)} ·{' '}
+          {ribbonMode === 'BARS'
+            ? `Discrete ${volumeMetric === 'LOAD' ? 'Load (TSS)' : 'Distance'}`
+            : `Rolling ${trailingWindowDays}-Day ${volumeMetric === 'LOAD' ? 'Load (TSS)' : 'Distance'}`}
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -455,6 +481,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         metric={volumeMetric}
         mode={ribbonMode}
         onToggleMode={setRibbonMode}
+        onSelectWindowDays={setWindowDaysOverride}
       />
     </div>
   );
@@ -554,6 +581,9 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   <circle
                     key={pt.act.id}
                     data-testid={`progress-scatter-dot-${idx}`}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${pt.act.name}, ${resolveActivityIsoDate(pt.act)}, ${formatDistance(resolveActivityDistanceMeters(pt.act), distanceUnit, 1)}`}
                     cx={cx}
                     cy={cy}
                     r={isSelected || isHovered ? 6 : isOfficial ? 5 : 3.8}
@@ -561,9 +591,17 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     opacity={isHovered || isSelected ? 1 : 0.78}
                     stroke="#F6F3EC"
                     strokeWidth={isHovered || isSelected ? 1.8 : 0.8}
-                    className="cursor-pointer transition-all"
+                    className="cursor-pointer transition-all focus:outline-none"
                     onMouseEnter={() => setHoveredDotIdx(idx)}
+                    onFocus={() => setHoveredDotIdx(idx)}
+                    onBlur={() => setHoveredDotIdx(null)}
                     onClick={() => setSelectedDotActivityId(pt.act.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedDotActivityId(pt.act.id);
+                      }
+                    }}
                   />
                 );
               })}
@@ -689,7 +727,37 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         className="space-y-4 bg-[#F6F3EC] dark:bg-[#121413] p-3.5 border border-[#CFC9BC] dark:border-[#2C312E]"
       >
         {renderHeaderAndKpis()}
+        <RetrospectiveTimeSpine
+          horizon={horizon}
+          onSelectHorizon={(h) => {
+            setHorizon(h);
+            setWindowDaysOverride(null);
+          }}
+          selectedYear={selectedYear}
+          onSelectYear={setSelectedYear}
+          selectedSeason={selectedSeason}
+          onSelectSeason={setSelectedSeason}
+          availableYears={availableYears}
+          selectedSport={selectedSport}
+          onSelectSport={setSelectedSport}
+          selectedMonthIdx={selectedMonthIdx}
+          onSelectMonthIdx={setSelectedMonthIdx}
+        />
         {renderVolumeChart()}
+
+        {prRows.length > 0 && (
+          <div className="pt-2 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3">
+            <CareerPrDepthMatrix
+              rows={prRows.slice(0, 5)}
+              distanceUnit={distanceUnit}
+              onSelectActivityId={(id) => {
+                const found = activityById.get(id);
+                if (found) onSelectActivity?.(found);
+              }}
+              onInspectNinetyDayPeak={onInspectNinetyDayPeak}
+            />
+          </div>
+        )}
 
         <button
           type="button"
@@ -697,7 +765,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           onClick={() => setIsMobileLabSheetOpen(true)}
           className="w-full min-h-[44px] px-4 rounded-full border border-[#121413] dark:border-[#CFC9BC] flex items-center justify-between text-xs font-bold cursor-pointer"
         >
-          <span>See full mosaic, habits &amp; PR ledger</span>
+          <span>See full mosaic, habits &amp; segments</span>
           <ChevronRight className="w-4 h-4" />
         </button>
 
@@ -757,10 +825,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         horizon={horizon}
         onSelectHorizon={(h) => {
           setHorizon(h);
-          if (h === 'ALL') setScope('ALL');
-          else if (h === 'YEAR') setScope('YEAR');
-          else if (h === 'MONTH') setScope('MONTH');
-          else if (h === 'WEEK') setScope('WEEK');
+          setWindowDaysOverride(null);
         }}
         selectedYear={selectedYear}
         onSelectYear={setSelectedYear}
@@ -775,16 +840,32 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
 
       {renderVolumeChart()}
 
-      <CareerWeeklyMosaic
-        rows={mosaicRows}
-        activitiesById={activityById}
-        distanceUnit={distanceUnit}
-        onSelectActivity={onSelectActivity}
-        onCompareActivities={onCompareActivities}
-        onInspectNinetyDayPeak={
-          onInspectNinetyDayPeak ? (act) => onInspectNinetyDayPeak(act.id) : undefined
-        }
-      />
+      <div className="space-y-2">
+        <CareerWeeklyMosaic
+          rows={mosaicRows}
+          activitiesById={activityById}
+          distanceUnit={distanceUnit}
+          onSelectActivity={onSelectActivity}
+          onCompareActivities={onCompareActivities}
+          onInspectNinetyDayPeak={
+            onInspectNinetyDayPeak ? (act) => onInspectNinetyDayPeak(act.id) : undefined
+          }
+        />
+        {allMosaicRows.length > 6 && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              data-testid="mosaic-toggle-all-years"
+              onClick={() => setShowAllMosaicYears((v) => !v)}
+              className="min-h-[44px] sm:min-h-[26px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
+            >
+              {showAllMosaicYears
+                ? 'Compact (6 yrs)'
+                : `Show all ${Math.min(14, allMosaicRows.length)} yrs`}
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="pt-4 border-t border-[#CFC9BC] dark:border-[#2C312E]">
         <HabitAutobiographyStrip

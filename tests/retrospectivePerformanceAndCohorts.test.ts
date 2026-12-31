@@ -11,7 +11,7 @@ import {
   filterAndSummarizeCareerLedger,
   serializeCareerLedgerCsv,
 } from '../src/physiology/retrospectiveCohortsEngine';
-import { computeRetrospectiveHighlights } from '../src/physiology/retrospectiveHighlightsEngine';
+import { computeRetrospectiveHighlights, resolveGeoRegionFromLatLng } from '../src/physiology/retrospectiveHighlightsEngine';
 import { parseCompanionActivitiesCsv, parseRfc4180Csv } from '../src/utils/archiveImporter';
 
 function mkAct(overrides: Partial<UnifiedActivity> & { id: string; startDateLocal: string }): UnifiedActivity {
@@ -76,6 +76,24 @@ describe('retrospectivePerformanceEngine, Cohorts & Highlights (Waves 2–3)', (
       gearId: 'shoe-1',
       gearName: 'Vaporfly 3',
       startLatLng: [47.61, -122.33],
+      stravaPrCount: 3,
+      segmentEfforts: [
+        {
+          id: 'seg-e1',
+          segmentId: 'seg-1',
+          activityId: 'tempo-1',
+          activityName: 'Steady Run',
+          name: 'Green Lake Loop',
+          sportCategory: 'Running',
+          distanceMeters: 4500,
+          averageGradePct: 0.4,
+          elapsedTimeSecs: 1080,
+          movingTimeSecs: 1080,
+          prRank: 1,
+          komRank: 4,
+          startDateLocal: '2026-01-20T17:30:00',
+        },
+      ],
       quickLog: { rpe: 7, feelRating: 'STRONG', notes: '38°F crisp evening', loggedAt: '2026-01-20T18:30:00Z' },
     }),
     mkAct({
@@ -103,24 +121,6 @@ describe('retrospectivePerformanceEngine, Cohorts & Highlights (Waves 2–3)', (
         vdotScore: 59,
         includeWarmupCooldown: false,
       },
-      stravaPrCount: 3,
-      segmentEfforts: [
-        {
-          id: 'seg-e1',
-          segmentId: 'seg-1',
-          activityId: 'race-off',
-          activityName: 'Indoor Mile Classic',
-          name: 'Green Lake Loop',
-          sportCategory: 'Running',
-          distanceMeters: 4500,
-          averageGradePct: 0.4,
-          elapsedTimeSecs: 1080,
-          movingTimeSecs: 1080,
-          prRank: 1,
-          komRank: 4,
-          startDateLocal: '2026-02-15T09:00:00',
-        },
-      ],
     }),
     mkAct({
       id: 'bike-1',
@@ -251,6 +251,26 @@ describe('retrospectivePerformanceEngine, Cohorts & Highlights (Waves 2–3)', (
     expect(localHl.crossSport.swimSessions).toBe(1);
     expect(localHl.crossSport.strengthPrs.deadliftLbs).toBe(365);
     expect(localHl.localStravaSegments?.prCount).toBeGreaterThan(0);
+
+    // Accurate offline US/Global region resolution (no border overlaps)
+    expect(resolveGeoRegionFromLatLng(36.17, -115.14).state).toBe('NV'); // Las Vegas
+    expect(resolveGeoRegionFromLatLng(43.65, -79.38).country).toBe('CA'); // Toronto
+    expect(resolveGeoRegionFromLatLng(53.35, -6.26).country).toBe('IE'); // Dublin
+    expect(resolveGeoRegionFromLatLng(46.2, 6.14).country).toBe('CH'); // Geneva
+
+    // 14-year YEAR cohorts keep the MOST RECENT 8 years
+    const manyYearActs = Array.from({ length: 12 }, (_, i) =>
+      mkAct({ id: `yr-${i}`, startDateLocal: `${2015 + i}-05-01T00:30:00` })
+    );
+    const yrClusters = computeActivityCohortClusters(manyYearActs, { groupBy: 'YEAR', colorBy: 'GAP' });
+    expect(yrClusters.buckets.map((b) => b.label)).toEqual(['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+    // Midnight 00:30 maps to AM (not Midday)
+    const todClusters = computeActivityCohortClusters([manyYearActs[0]], { groupBy: 'TIME_OF_DAY', colorBy: 'GAP' });
+    expect(todClusters.buckets[0].key).toBe('AM');
+
+    // Half-cadence Garmin/Strava running cadence (88 rpm -> 176 spm)
+    const halfCadBio = computeBiomechanicsAndGearTrends([mkAct({ id: 'hc-1', startDateLocal: '2026-02-01T07:00:00', avgCadence: 88 })], gear, { distanceUnit: 'mi' });
+    expect(halfCadBio.cadenceByPaceBuckets[0]?.avgCadenceSpm).toBe(176);
 
     const cleanRoomHl = computeRetrospectiveHighlights(acts, {
       plannedEvents: planned,

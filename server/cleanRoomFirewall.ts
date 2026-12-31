@@ -6,7 +6,6 @@
  */
 const FIRST_PARTY_HARDWARE_TOKENS = [
   'garmin',
-  'fit',
   'wahoo',
   'coros',
   'suunto',
@@ -25,12 +24,27 @@ const ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
   'apple',
   'thresh_stopwatch',
   'thresh stopwatch',
+  'meetready stopwatch',
+  'meetready',
   'stopwatch',
   'manual',
   'official_race',
   'official race',
   'official fat',
+  'athletic.net',
+  'tfrrs',
+  'milesplit',
+  'runsignup',
 ];
+
+const WORD_BOUNDARY_FIT_RE = /(?:^|[^a-z0-9])fit(?:[^a-z0-9]|$)/;
+
+function matchesCleanRoomToken(raw: string): boolean {
+  const low = raw.trim().toLowerCase();
+  if (!low) return false;
+  if (WORD_BOUNDARY_FIT_RE.test(low)) return true;
+  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => low.includes(tok));
+}
 
 export function isStravaOriginRecord(item: unknown): boolean {
   if (!item || typeof item !== 'object') return false;
@@ -61,17 +75,13 @@ export function hasVerifiedCleanRoomProvenance(item: unknown): boolean {
   const badges = Array.isArray(obj.sourceBadges)
     ? obj.sourceBadges.map((b: unknown) => String(b).toLowerCase())
     : [];
-  if (
-    badges.some((b) =>
-      ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => b.includes(tok))
-    )
-  ) {
+  if (badges.some((b) => matchesCleanRoomToken(b))) {
     return true;
   }
   const src = String(
     obj.source || obj.ingestionSource || obj.externalSource || obj.id || ''
   ).toLowerCase();
-  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => src.includes(tok));
+  return matchesCleanRoomToken(src);
 }
 
 const SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS = new Set([

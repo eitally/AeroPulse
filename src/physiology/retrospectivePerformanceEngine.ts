@@ -16,6 +16,7 @@ import { formatStopwatch } from '../utils/formatters';
 import {
   estimateVdotFromMark,
   isOfficialRaceActivity,
+  isSyntheticWatchlessRace,
   predictSecsFromVdot,
   resolveActivityDistanceMeters,
   resolveActivityDurationSecs,
@@ -23,6 +24,15 @@ import {
   resolveActivityPaceSecsPerKm,
   resolveActivitySourceTag,
 } from './retrospectiveEngine';
+
+const vdotPredictCache = new Map<string, number | null>();
+function cachedPredictSecsFromVdot(vdot: number, targetMeters: number): number | null {
+  const key = `${Math.round(vdot * 10)}:${Math.round(targetMeters)}`;
+  if (vdotPredictCache.has(key)) return vdotPredictCache.get(key)!;
+  const val = predictSecsFromVdot(vdot, targetMeters);
+  if (vdotPredictCache.size < 4000) vdotPredictCache.set(key, val);
+  return val;
+}
 
 const DAY_MS = 86_400_000;
 const MILE_M = 1609.344;
@@ -87,15 +97,25 @@ export function computeDualLensPaceProgression(
     .filter((a) => a.sportCategory === 'Running')
     .sort((a, b) => resolveActivityIsoDate(a).localeCompare(resolveActivityIsoDate(b)));
 
-  // Reference Zone 2 HR (median of steady runs with HR, or 75% maxHr)
+  // Reference Zone 2 HR (median of steady runs with real HR telemetry, or 75% maxHr)
+  const rhr = Math.max(35, Math.min(85, opts.athleteProfile?.restingHr || 52));
+  const lthr = opts.athleteProfile?.runLthr || 168;
   const hrSamples = runningActs
-    .filter((a) => a.avgHr >= 105 && a.avgHr <= 195 && resolveActivityDurationSecs(a) >= 1200)
+    .filter(
+      (a) =>
+        !isSyntheticWatchlessRace(a) &&
+        !isOfficialRaceActivity(a) &&
+        a.avgHr >= 105 &&
+        a.avgHr <= 195 &&
+        resolveActivityDurationSecs(a) >= 1200
+    )
     .map((a) => a.avgHr)
     .sort((a, b) => a - b);
   const refHrBpm =
     hrSamples.length >= 5
       ? Math.round(hrSamples[Math.floor(hrSamples.length * 0.42)])
-      : Math.round((opts.athleteProfile?.runLthr || 168) * 0.86);
+      : Math.round(lthr * 0.86);
+  const aerobicHrCeiling = Math.min(refHrBpm + 12, Math.round(lthr * 0.91));
 
   // Peak Frontier: best adjusted Mile Eq per month + every official race
   const peakCandidates: DualLensPeakPoint[] = [];
@@ -108,19 +128,21 @@ export function computeDualLensPaceProgression(
     if (!iso || dist < 800 || secs < 90) continue;
 
     const isOff = isOfficialRaceActivity(act);
+    const isSynthetic = isSyntheticWatchlessRace(act);
     const rawPace = secs / (dist / 1000);
     const gap = act.gapPaceSecsPerKm && act.gapPaceSecsPerKm > 0 ? act.gapPaceSecsPerKm : rawPace;
 
-    // Raw & adjusted mile equivalent via VDOT
+    // Raw & adjusted mile equivalent via cached VDOT
     const rawVdot = estimateVdotFromMark(dist, secs);
-    const rawMile = predictSecsFromVdot(rawVdot, MILE_M) || rawPace * 1.609344;
+    const rawMile = cachedPredictSecsFromVdot(rawVdot, MILE_M) || rawPace * 1.609344;
 
     let adjSecs = secs;
     const adjNotes: string[] = [];
 
-    if (adjustGrade && !isOff && gap < rawPace - 1.5) {
+    // Symmetric grade adjustment (uphill credit AND modest net-downhill penalty)
+    if (adjustGrade && !isOff && Math.abs(gap - rawPace) > 1.5) {
       const ratio = gap / rawPace;
-      adjSecs *= Math.max(0.88, Math.min(1.0, ratio));
+      adjSecs *= Math.max(0.88, Math.min(1.08, ratio));
       adjNotes.push('Grade GAP');
     }
 
@@ -128,33 +150,38 @@ export function computeDualLensPaceProgression(
       if (act.officialRaceData?.trackType === 'INDOOR_FLAT_200M') {
         adjSecs *= 0.985;
         adjNotes.push('Flat 200m');
-      } else if (act.subType === 'Trail' || act.subType === 'Cross Country') {
+      } else if (
+        act.officialRaceData?.trackType === 'XC_COURSE' ||
+        act.subType === 'Trail' ||
+        act.subType === 'Cross Country'
+      ) {
         adjSecs *= 0.97;
-        adjNotes.push(act.subType);
+        adjNotes.push(act.officialRaceData?.trackType === 'XC_COURSE' ? 'XC Course' : act.subType);
       } else if (act.subType === 'Track') {
         adjNotes.push('400m Track');
       }
     }
 
-    // Optional heat heuristic if embedded weather tag exists in quickLog notes (e.g. "82F")
+    // Optional heat heuristic supporting both °F and °C tags in quickLog notes
     if (adjustHeat && act.quickLog?.notes) {
-      const m = act.quickLog.notes.match(/\b([789]\d|1\d{2})\s*°?\s*F\b/i);
-      if (m) {
-        const tempF = Number(m[1]);
-        if (tempF >= 70) {
-          const drag = Math.min(0.06, ((tempF - 65) / 10) * 0.012);
-          adjSecs *= 1 - drag;
-          adjNotes.push(`${tempF}°F`);
-        }
+      const mf = act.quickLog.notes.match(/\b([789]\d|1\d{2})\s*°?\s*F\b/i);
+      const mc = !mf ? act.quickLog.notes.match(/\b([234]\d)\s*°?\s*C\b/i) : null;
+      const tempF = mf ? Number(mf[1]) : mc ? (Number(mc[1]) * 9) / 5 + 32 : 0;
+      if (tempF >= 70) {
+        const distScale = dist >= 10000 ? 1.15 : dist <= 1650 ? 0.65 : 1.0;
+        const drag = Math.min(0.065, ((tempF - 65) / 10) * 0.012 * distScale);
+        adjSecs *= 1 - drag;
+        adjNotes.push(`${Math.round(tempF)}°F`);
       }
     }
 
     const adjVdot = estimateVdotFromMark(dist, adjSecs);
-    const adjMile = predictSecsFromVdot(adjVdot, MILE_M) || rawMile;
-    const hasHr = act.avgHr >= 100 && act.maxHr > 0;
+    const adjMile = cachedPredictSecsFromVdot(adjVdot, MILE_M) || rawMile;
+    const hasHr = !isSynthetic && act.avgHr >= 100 && act.maxHr > 0;
+    // Karvonen HRR scaling for submaximal aerobic trend
     const gapAtRefHr =
-      hasHr && secs >= 1200 && act.avgHr > 0 && act.avgHr < refHrBpm + 28
-        ? Math.round(gap * (act.avgHr / refHrBpm) * 10) / 10
+      hasHr && secs >= 1200 && act.avgHr > rhr + 15 && act.avgHr <= aerobicHrCeiling
+        ? Math.round(gap * ((act.avgHr - rhr) / Math.max(20, refHrBpm - rhr)) * 10) / 10
         : null;
 
     if (isOff || dist >= 1500) {
@@ -210,7 +237,7 @@ export function computeDualLensPaceProgression(
   }
   const peakPoints = Array.from(mergedMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
-  // Weighted OLS on Peak Frontier
+  // Weighted OLS on Peak Frontier (official meets weighted 2×, more recent half 1.5×)
   let peakSlopeSecsPer90d: number | null = null;
   let peakRSquared: number | null = null;
   let startMileEquivSecs: number | null = null;
@@ -220,13 +247,15 @@ export function computeDualLensPaceProgression(
     const t0 = parseMs(peakPoints[0].date);
     const xs = peakPoints.map((p) => (parseMs(p.date) - t0) / DAY_MS);
     const ys = peakPoints.map((p) => p.adjustedMileEquivSecs);
-    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-    const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const ws = peakPoints.map((p, idx) => (p.isOfficialMeet ? 2 : 1) * (idx >= peakPoints.length / 2 ? 1.5 : 1));
+    const wSum = ws.reduce((a, b) => a + b, 0);
+    const mx = xs.reduce((a, x, i) => a + ws[i] * x, 0) / wSum;
+    const my = ys.reduce((a, y, i) => a + ws[i] * y, 0) / wSum;
     let num = 0;
     let den = 0;
     for (let i = 0; i < xs.length; i++) {
-      num += (xs[i] - mx) * (ys[i] - my);
-      den += (xs[i] - mx) * (xs[i] - mx);
+      num += ws[i] * (xs[i] - mx) * (ys[i] - my);
+      den += ws[i] * (xs[i] - mx) * (xs[i] - mx);
     }
     if (den > 1e-3) {
       const slopePerDay = num / den;
@@ -238,8 +267,8 @@ export function computeDualLensPaceProgression(
       let ssTot = 0;
       for (let i = 0; i < xs.length; i++) {
         const pred = intercept + slopePerDay * xs[i];
-        ssRes += (ys[i] - pred) * (ys[i] - pred);
-        ssTot += (ys[i] - my) * (ys[i] - my);
+        ssRes += ws[i] * (ys[i] - pred) * (ys[i] - pred);
+        ssTot += ws[i] * (ys[i] - my) * (ys[i] - my);
       }
       peakRSquared = ssTot > 1e-6 ? Math.max(0, Math.round((1 - ssRes / ssTot) * 100) / 100) : null;
     }
@@ -249,8 +278,8 @@ export function computeDualLensPaceProgression(
   }
 
   const currentVdot = currentMileEquivSecs ? estimateVdotFromMark(MILE_M, currentMileEquivSecs) : null;
-  const equiv5kSecs = currentVdot ? predictSecsFromVdot(currentVdot, 5000) : null;
-  const equiv10kSecs = currentVdot ? predictSecsFromVdot(currentVdot, 10000) : null;
+  const equiv5kSecs = currentVdot ? cachedPredictSecsFromVdot(currentVdot, 5000) : null;
+  const equiv10kSecs = currentVdot ? cachedPredictSecsFromVdot(currentVdot, 10000) : null;
 
   // Goal projection
   const goal = parseGoalMileSecs(opts.targetGoals || []);
@@ -303,7 +332,9 @@ function summarizeZoneMix6(acts: UnifiedActivity[]): [number, number, number, nu
           ? act.zoneSecs.hr
           : null;
     if (src) {
-      for (let i = 0; i < 6; i++) z[i] += src[i] || 0;
+      for (let i = 0; i < Math.min(src.length, 7); i++) {
+        z[Math.min(5, i)] += src[i] || 0;
+      }
     } else {
       const secs = Math.max(0, resolveActivityDurationSecs(act));
       const ifv = act.intensityFactor || 0.72;
@@ -317,8 +348,11 @@ function summarizeZoneMix6(acts: UnifiedActivity[]): [number, number, number, nu
   }
   const sum = Math.max(1, z.reduce((a, b) => a + b, 0));
   const pct = z.map((v) => Math.round((v / sum) * 100));
-  const diff = 100 - pct.reduce((a, b) => a + b, 0);
-  pct[1] = Math.max(0, pct[1] + diff);
+  const drift = 100 - pct.reduce((a, b) => a + b, 0);
+  if (drift !== 0) {
+    const maxIdx = pct.indexOf(Math.max(...pct));
+    pct[maxIdx] = Math.max(0, pct[maxIdx] + drift);
+  }
   return pct as [number, number, number, number, number, number];
 }
 
@@ -340,14 +374,15 @@ export function computeNinetyDayPeakBlueprint(
 
   const buildWindow = (endMs: number) => {
     const startMs = endMs - 90 * DAY_MS;
+    const seedMs = endMs - 97 * DAY_MS;
     const dailyM = new Map<string, number>();
     const windowActs: UnifiedActivity[] = [];
     for (const act of runningActs) {
       const ams = parseMs(resolveActivityIsoDate(act));
-      if (ams >= startMs && ams < endMs) {
-        windowActs.push(act);
+      if (ams >= seedMs && ams < endMs) {
         const iso = isoFromMs(ams);
         dailyM.set(iso, (dailyM.get(iso) || 0) + resolveActivityDistanceMeters(act));
+        if (ams >= startMs) windowActs.push(act);
       }
     }
     const rolling: number[] = [];
@@ -369,9 +404,11 @@ export function computeNinetyDayPeakBlueprint(
     ).length;
     const bandMixPct = summarizeZoneMix6(windowActs);
     const thresholdSpeedPct = bandMixPct[3] + bandMixPct[4] + bandMixPct[5];
-    const last14 = rolling.slice(-14).reduce((s, v) => s + v, 0) / 14;
-    const prior14 = rolling.slice(-28, -14).reduce((s, v) => s + v, 0) / 14;
-    const taperRatio14d = prior14 > 500 ? Math.round((last14 / prior14) * 100) / 100 : null;
+    let last14Raw = 0;
+    let prior14Raw = 0;
+    for (let d = -14; d <= -1; d++) last14Raw += dailyM.get(isoFromMs(endMs + d * DAY_MS)) || 0;
+    for (let d = -28; d <= -15; d++) prior14Raw += dailyM.get(isoFromMs(endMs + d * DAY_MS)) || 0;
+    const taperRatio14d = prior14Raw > 7000 ? Math.round((last14Raw / prior14Raw) * 100) / 100 : null;
     return {
       rolling,
       windowActs,
@@ -384,8 +421,10 @@ export function computeNinetyDayPeakBlueprint(
     };
   };
 
+  const nowRefMs = opts?.nowMs ?? Date.now();
+  const curEndMs = Math.abs(nowRefMs - latestMs) <= 14 * DAY_MS ? nowRefMs : latestMs;
   const peakWin = buildWindow(targetMs);
-  const curWin = buildWindow(latestMs + DAY_MS);
+  const curWin = buildWindow(curEndMs + DAY_MS);
 
   const curve: NinetyDayBuildupPoint[] = peakWin.rolling.map((val, idx) => ({
     dayOffset: idx - 90,
@@ -394,10 +433,23 @@ export function computeNinetyDayPeakBlueprint(
     currentRolling7dMeters: curWin.rolling[idx] ?? null,
   }));
 
-  const keyWorkouts = [...peakWin.windowActs]
-    .sort((a, b) => (b.trainingLoad || 0) - (a.trainingLoad || 0) || resolveActivityDistanceMeters(b) - resolveActivityDistanceMeters(a))
-    .slice(0, 5)
-    .map((act) => ({
+  // Pick key buildup sessions by stimulus mix (longest run + hardest threshold/interval + top TSS)
+  const sortedByTss = [...peakWin.windowActs].sort(
+    (a, b) => (b.trainingLoad || 0) - (a.trainingLoad || 0) || resolveActivityDistanceMeters(b) - resolveActivityDistanceMeters(a)
+  );
+  const topLong = [...peakWin.windowActs].sort((a, b) => resolveActivityDistanceMeters(b) - resolveActivityDistanceMeters(a))[0];
+  const topFast = [...peakWin.windowActs]
+    .filter((a) => resolveActivityDistanceMeters(a) >= 1600 && resolveActivityPaceSecsPerKm(a))
+    .sort((a, b) => (resolveActivityPaceSecsPerKm(a) || 9999) - (resolveActivityPaceSecsPerKm(b) || 9999))[0];
+  const keyPickIds = new Set<string>();
+  const keyList: UnifiedActivity[] = [];
+  for (const cand of [topLong, topFast, ...sortedByTss]) {
+    if (!cand || keyPickIds.has(cand.id)) continue;
+    keyPickIds.add(cand.id);
+    keyList.push(cand);
+    if (keyList.length >= 5) break;
+  }
+  const keyWorkouts = keyList.map((act) => ({
       activityId: act.id,
       dayOffset: Math.round((parseMs(resolveActivityIsoDate(act)) - targetMs) / DAY_MS),
       date: resolveActivityIsoDate(act),
@@ -405,7 +457,7 @@ export function computeNinetyDayPeakBlueprint(
       subType: act.subType,
       distanceMeters: resolveActivityDistanceMeters(act),
       gapSecsPerKm: act.gapPaceSecsPerKm || resolveActivityPaceSecsPerKm(act),
-      avgHr: Math.round(act.avgHr || 0),
+      avgHr: isSyntheticWatchlessRace(act) ? 0 : Math.round(act.avgHr || 0),
       loadTss: Math.round(act.trainingLoad || 0),
     }));
 
@@ -475,19 +527,23 @@ export function computeHistoricalTrainingBands(
       const alt = act.streams?.altitude;
       const dist = act.streams?.distance;
       if (Array.isArray(alt) && Array.isArray(dist) && alt.length >= 10 && alt.length === dist.length) {
+        // Smooth grade over >= 25m cumulative distance window to suppress 1Hz GPS altitude jitter
+        let anchorIdx = 0;
         for (let i = 1; i < alt.length; i++) {
-          const dd = dist[i] - dist[i - 1];
-          if (dd <= 0.5) continue;
-          const gradePct = ((alt[i] - alt[i - 1]) / dd) * 100;
-          const stepSec = act.streams?.time?.[i] && act.streams?.time?.[i - 1]
-            ? Math.max(0, act.streams.time[i] - act.streams.time[i - 1])
-            : secs / alt.length;
+          const dd = dist[i] - dist[anchorIdx];
+          if (dd < 25) continue;
+          const gradePct = ((alt[i] - alt[anchorIdx]) / dd) * 100;
+          const stepSec =
+            act.streams?.time?.[i] !== undefined && act.streams?.time?.[anchorIdx] !== undefined
+              ? Math.max(0, act.streams.time[i] - act.streams.time[anchorIdx])
+              : (secs / alt.length) * (i - anchorIdx);
           if (gradePct <= -4) cur.zoneSecs[0] += stepSec;
           else if (gradePct <= -1.5) cur.zoneSecs[1] += stepSec;
           else if (gradePct <= 1.5) cur.zoneSecs[2] += stepSec;
           else if (gradePct <= 4) cur.zoneSecs[3] += stepSec;
           else if (gradePct <= 7) cur.zoneSecs[4] += stepSec;
           else cur.zoneSecs[5] += stepSec;
+          anchorIdx = i;
         }
       } else {
         const gainPerKm = resolveActivityDistanceMeters(act) > 0
@@ -523,7 +579,9 @@ export function computeHistoricalTrainingBands(
               ? act.zoneSecs.hr
               : null;
       if (zArr) {
-        for (let i = 0; i < 6; i++) cur.zoneSecs[i] += zArr[i] || 0;
+        for (let i = 0; i < Math.min(zArr.length, 7); i++) {
+          cur.zoneSecs[Math.min(5, i)] += zArr[i] || 0;
+        }
       } else {
         const ifv = act.intensityFactor || 0.72;
         if (ifv < 0.66) cur.zoneSecs[0] += secs;
@@ -590,8 +648,9 @@ export function computeBiomechanicsAndGearTrends(
   const cadenceByPaceBuckets = paceBands
     .map((pb) => {
       const hits = running.filter((a) => {
+        if (isSyntheticWatchlessRace(a)) return false;
         const pace = resolveActivityPaceSecsPerKm(a);
-        return pace && pace >= pb.min && pace < pb.max && a.avgCadence && a.avgCadence >= 120;
+        return pace && pace >= pb.min && pace < pb.max && a.avgCadence && a.avgCadence >= 60;
       });
       if (hits.length === 0) return null;
       const avgCad = hits.reduce((s, a) => s + (a.avgCadence! < 120 ? a.avgCadence! * 2 : a.avgCadence!), 0) / hits.length;
@@ -606,14 +665,15 @@ export function computeBiomechanicsAndGearTrends(
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  // Long-Run Durability (Pa:HR decoupling % by quarter on >= 60 min runs)
+  // Long-Run Durability (Pa:HR decoupling % by quarter on >= 60 min steady runs, incl. 0.0%)
   const longRuns = running.filter(
     (a) =>
+      !isSyntheticWatchlessRace(a) &&
+      !isOfficialRaceActivity(a) &&
       resolveActivityDurationSecs(a) >= 3600 &&
       a.avgHr > 0 &&
       Number.isFinite(a.aerobicDecouplingPct) &&
-      Math.abs(a.aerobicDecouplingPct) < 25 &&
-      a.aerobicDecouplingPct !== 0
+      Math.abs(a.aerobicDecouplingPct) < 25
   );
   const byQ = new Map<string, number[]>();
   for (const act of longRuns) {

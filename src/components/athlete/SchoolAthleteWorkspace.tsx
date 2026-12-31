@@ -415,10 +415,21 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         </div>
 
         <SchoolCareerProgressionCard
-          activities={activities}
+          activities={(() => {
+            const seen = new Set<string>();
+            const merged: UnifiedActivity[] = [];
+            for (const act of [...(myMembership?.coachRecordedActivities || []), ...activities]) {
+              const key = act.id || `${act.startDateLocal}-${act.name}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              merged.push(act);
+            }
+            return merged;
+          })()}
           athleteProfile={athleteProfile}
           activeTeam={activeTeam}
           distanceUnit="mi"
+          seedMarkLabel={myMembership?.seedMarkOrFtp || null}
           onSelectActivity={(act) => wsCtx?.handleSelectActivityAndOpenTab?.(act)}
         />
 

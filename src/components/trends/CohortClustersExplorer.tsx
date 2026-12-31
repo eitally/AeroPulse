@@ -48,6 +48,14 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
   const [groupBy, setGroupBy] = useState<CohortClusterDimension>('SEASON');
   const [colorBy, setColorBy] = useState<CohortClusterColorMode>('EF');
   const [hovDot, setHovDot] = useState<{ dot: CohortClusterDot; x: number; y: number; W: number; H: number } | null>(null);
+  const [selectedDot, setSelectedDot] = useState<CohortClusterDot | null>(null);
+
+  const sampleStratifiedDots = (dots: CohortClusterDot[], cap = 120): CohortClusterDot[] => {
+    if (dots.length <= cap) return dots;
+    const sorted = [...dots].sort((a, b) => a.metricValue - b.metricValue);
+    const step = (sorted.length - 1) / (cap - 1);
+    return Array.from({ length: cap }, (_, i) => sorted[Math.round(i * step)]);
+  };
 
   const result = useMemo(
     () => computeActivityCohortClusters(activities, { groupBy, colorBy, distanceUnit }),
@@ -128,7 +136,7 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] font-mono text-[#57544D] dark:text-[#A39E93]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
         <span>
           <strong className="text-[#121413] dark:text-[#F6F3EC]">Y-axis:</strong>{' '}
           {colorBy === 'EF'
@@ -137,13 +145,17 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
               ? `Grade-Adjusted Pace (min/${distanceUnit}, faster is higher)`
               : 'Year (newer is higher)'}
         </span>
+        {colorBy === 'EF' && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#065F46] inline-block" />≥1.50
+            <span className="w-2 h-2 rounded-full bg-[#10A876] inline-block" />1.40
+            <span className="w-2 h-2 rounded-full bg-[#D97706] inline-block" />1.30
+            <span className="w-2 h-2 rounded-full bg-[#B83A24] inline-block" />&lt;1.30
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="w-3.5 h-[2.5px] bg-[#121413] dark:bg-[#F6F3EC] inline-block" />
           Column median
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#10A876] inline-block" />
-          Dot size = distance
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 bg-[#1E4D36]/20 border border-[#1E4D36]/40 inline-block" />
@@ -210,41 +222,59 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                     <rect x={lx + 4} y={pT} width={lw - 8} height={ph} fill="#1E4D36" opacity={0.06} />
                   )}
                   {bi > 0 && (
-                    <line x1={lx} y1={pT} x2={lx} y2={pT + ph} stroke="#CFC9BC" strokeDasharray="3 3" />
+                    <line x1={lx} y1={pT} x2={lx} y2={pT + ph} className="stroke-[#CFC9BC] dark:stroke-[#2C312E]" strokeDasharray="3 3" />
                   )}
-                  {b.dots.slice(0, 120).map((dot) => {
-                    const dx = cx + dot.jitterFrac * Math.min(lw * 0.68, 120);
+                  {sampleStratifiedDots(b.dots, 120).map((dot) => {
+                    const dx = cx + dot.jitterFrac * Math.min(lw * 0.65, 180);
                     const dy = Math.max(pT + 6, Math.min(pT + ph - 6, yOf(dot.metricValue)));
                     const r = Math.max(2.6, Math.min(7.5, 2.5 + Math.sqrt(dot.distanceMeters / 1609.344) * 1.1));
                     const fill = dotColor(dot, colorBy, minV, maxV);
+                    const activeDot =
+                      hovDot?.dot.activityId === dot.activityId ||
+                      selectedDot?.activityId === dot.activityId;
                     return (
                       <circle
                         key={dot.activityId}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${dot.name}, ${dot.date}, ${formatDistance(dot.distanceMeters, distanceUnit, 1)}`}
                         cx={dx}
                         cy={dy}
-                        r={hovDot?.dot.activityId === dot.activityId ? r + 2 : r}
+                        r={activeDot ? r + 2 : r}
                         fill={fill}
-                        opacity={0.76}
-                        stroke={hovDot?.dot.activityId === dot.activityId ? '#121413' : '#F6F3EC'}
-                        strokeWidth={hovDot?.dot.activityId === dot.activityId ? 1.8 : 0.6}
-                        className="cursor-pointer"
+                        opacity={0.78}
+                        className={activeDot ? 'cursor-pointer stroke-[#121413] dark:stroke-[#F6F3EC]' : 'cursor-pointer stroke-[#F6F3EC]'}
+                        strokeWidth={activeDot ? 1.8 : 0.6}
                         onMouseEnter={() => setHovDot({ dot, x: dx, y: dy, W, H })}
-                        onClick={() => onSelectActivity?.(dot.activityId)}
+                        onFocus={() => setHovDot({ dot, x: dx, y: dy, W, H })}
+                        onBlur={() => setHovDot(null)}
+                        onClick={() => setSelectedDot(dot)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedDot(dot);
+                          }
+                        }}
                       />
                     );
                   })}
-                  <line x1={lx + 18} y1={my} x2={lx + lw - 18} y2={my} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeWidth={2.2} />
+                  {(() => {
+                    const halfMed = Math.min(lw * 0.34, 110);
+                    return (
+                      <line x1={cx - halfMed} y1={my} x2={cx + halfMed} y2={my} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeWidth={2.2} />
+                    );
+                  })()}
                   <rect
-                    x={cx - 28}
-                    y={my - 17}
-                    width={56}
-                    height={13}
-                    rx={6.5}
+                    x={cx - 32}
+                    y={my - 19}
+                    width={64}
+                    height={15}
+                    rx={7}
                     className="fill-[#F6F3EC] dark:fill-[#121413] stroke-[#CFC9BC] dark:stroke-[#2C312E]"
                     strokeWidth={0.8}
                   />
-                  <text x={cx} y={my - 7.5} textAnchor="middle" fontSize="9" fontWeight="800" className="fill-[#121413] dark:fill-[#F6F3EC] tabular-nums">
-                    Med {medText}
+                  <text x={cx} y={my - 8} textAnchor="middle" fontSize="11" fontWeight="800" className="fill-[#121413] dark:fill-[#F6F3EC] tabular-nums">
+                    {medText}
                   </text>
                   <text
                     x={cx}
@@ -256,8 +286,8 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                   >
                     {b.label}
                   </text>
-                  <text x={cx} y={H - 3} textAnchor="middle" fontSize="9.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
-                    n={b.count}
+                  <text x={cx} y={H - 3} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                    {b.count > 120 ? `120/${b.count}` : `n=${b.count}`}
                   </text>
                 </g>
               );
@@ -285,6 +315,34 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {selectedDot && (
+        <div
+          data-testid="cohort-selected-dot-bar"
+          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border border-[#121413] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-xs tabular-nums"
+        >
+          <span className="truncate">
+            <strong>{selectedDot.name}</strong> · {selectedDot.date} · {formatDistance(selectedDot.distanceMeters, distanceUnit, 1)}
+            {selectedDot.gapSecsPerKm ? ` · ${formatPace(selectedDot.gapSecsPerKm, distanceUnit)}` : ''}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedDot(null)}
+              className="min-h-[44px] sm:min-h-[26px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-semibold cursor-pointer"
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectActivity?.(selectedDot.activityId)}
+              className="min-h-[44px] sm:min-h-[26px] px-3.5 rounded-full bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] font-bold cursor-pointer"
+            >
+              Open Run →
+            </button>
+          </div>
         </div>
       )}
 

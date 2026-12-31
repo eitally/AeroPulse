@@ -52,20 +52,6 @@ export const RetrospectiveTimeSpine: React.FC<RetrospectiveTimeSpineProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5 sm:pb-0 [scrollbar-width:none]">
-          <button
-            type="button"
-            data-testid="spine-horizon-all"
-            aria-pressed={horizon === 'ALL'}
-            onClick={() => onSelectHorizon('ALL')}
-            className={`${tabBase} ${
-              horizon === 'ALL'
-                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
-            }`}
-          >
-            All Time
-          </button>
-
           {availableYears.slice(0, 14).map((yr) => {
             const active = (horizon === 'YEAR' || horizon === 'MONTH') && selectedYear === yr;
             return (

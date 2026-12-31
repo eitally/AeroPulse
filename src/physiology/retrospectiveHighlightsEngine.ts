@@ -6,84 +6,24 @@ import type {
   RetrospectiveHighlightsSummary,
   UnifiedActivity,
 } from '../types';
+import { resolveGeoRegionFromLatLng } from '../utils/geoRegionLookup';
 import {
   isOfficialRaceActivity,
+  isSyntheticWatchlessRace,
   resolveActivityDistanceMeters,
   resolveActivityDurationSecs,
   resolveActivityIsoDate,
   resolveActivitySourceTag,
+  resolveRaceEventDistanceMeters,
 } from './retrospectiveEngine';
+
+export { resolveGeoRegionFromLatLng };
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MILE_M = 1609.344;
 const MT_RAINIER_ELEV_M = 4392;
 const EVEREST_ELEV_M = 8848.86;
-
-// Compact offline bounding boxes for major US states & frequent running countries
-const US_STATE_BOXES: Array<{ code: string; minLat: number; maxLat: number; minLng: number; maxLng: number }> = [
-  { code: 'WA', minLat: 45.55, maxLat: 49.01, minLng: -124.8, maxLng: -116.92 },
-  { code: 'OR', minLat: 41.99, maxLat: 46.29, minLng: -124.6, maxLng: -116.46 },
-  { code: 'CA', minLat: 32.53, maxLat: 42.01, minLng: -124.45, maxLng: -114.13 },
-  { code: 'NV', minLat: 35.0, maxLat: 42.0, minLng: -120.0, maxLng: -114.04 },
-  { code: 'ID', minLat: 41.99, maxLat: 49.0, minLng: -117.24, maxLng: -111.04 },
-  { code: 'MT', minLat: 44.36, maxLat: 49.0, minLng: -116.05, maxLng: -104.04 },
-  { code: 'WY', minLat: 41.0, maxLat: 45.0, minLng: -111.05, maxLng: -104.05 },
-  { code: 'UT', minLat: 37.0, maxLat: 42.0, minLng: -114.05, maxLng: -109.04 },
-  { code: 'AZ', minLat: 31.33, maxLat: 37.0, minLng: -114.82, maxLng: -109.04 },
-  { code: 'CO', minLat: 36.99, maxLat: 41.0, minLng: -109.06, maxLng: -102.04 },
-  { code: 'NM', minLat: 31.33, maxLat: 37.0, minLng: -109.05, maxLng: -103.0 },
-  { code: 'TX', minLat: 25.84, maxLat: 36.5, minLng: -106.65, maxLng: -93.51 },
-  { code: 'MN', minLat: 43.5, maxLat: 49.38, minLng: -97.24, maxLng: -89.49 },
-  { code: 'WI', minLat: 42.49, maxLat: 47.08, minLng: -92.89, maxLng: -86.25 },
-  { code: 'IL', minLat: 36.97, maxLat: 42.51, minLng: -91.51, maxLng: -87.5 },
-  { code: 'MI', minLat: 41.7, maxLat: 48.2, minLng: -90.42, maxLng: -82.4 },
-  { code: 'OH', minLat: 38.4, maxLat: 41.98, minLng: -84.82, maxLng: -80.52 },
-  { code: 'PA', minLat: 39.72, maxLat: 42.27, minLng: -80.52, maxLng: -74.69 },
-  { code: 'NY', minLat: 40.49, maxLat: 45.01, minLng: -79.76, maxLng: -71.86 },
-  { code: 'MA', minLat: 41.24, maxLat: 42.89, minLng: -73.5, maxLng: -69.93 },
-  { code: 'VT', minLat: 42.73, maxLat: 45.02, minLng: -73.44, maxLng: -71.47 },
-  { code: 'NH', minLat: 42.7, maxLat: 45.31, minLng: -72.56, maxLng: -70.61 },
-  { code: 'ME', minLat: 42.98, maxLat: 47.46, minLng: -71.08, maxLng: -66.95 },
-  { code: 'CT', minLat: 40.98, maxLat: 42.05, minLng: -73.73, maxLng: -71.79 },
-  { code: 'NJ', minLat: 38.93, maxLat: 41.36, minLng: -75.56, maxLng: -73.89 },
-  { code: 'VA', minLat: 36.54, maxLat: 39.47, minLng: -83.68, maxLng: -75.24 },
-  { code: 'NC', minLat: 33.84, maxLat: 36.59, minLng: -84.32, maxLng: -75.46 },
-  { code: 'GA', minLat: 30.36, maxLat: 35.0, minLng: -85.61, maxLng: -80.84 },
-  { code: 'FL', minLat: 24.52, maxLat: 31.0, minLng: -87.63, maxLng: -80.03 },
-  { code: 'TN', minLat: 34.98, maxLat: 36.68, minLng: -90.31, maxLng: -81.65 },
-  { code: 'HI', minLat: 18.9, maxLat: 22.25, minLng: -160.25, maxLng: -154.8 },
-  { code: 'AK', minLat: 51.2, maxLat: 71.4, minLng: -179.1, maxLng: -129.9 },
-];
-
-const COUNTRY_BOXES: Array<{ code: string; minLat: number; maxLat: number; minLng: number; maxLng: number }> = [
-  { code: 'US', minLat: 24.4, maxLat: 49.01, minLng: -125.0, maxLng: -66.8 },
-  { code: 'CA', minLat: 49.02, maxLat: 70.0, minLng: -141.0, maxLng: -52.6 },
-  { code: 'MX', minLat: 14.5, maxLat: 32.6, minLng: -118.4, maxLng: -86.7 },
-  { code: 'UK', minLat: 49.9, maxLat: 60.9, minLng: -8.6, maxLng: 1.8 },
-  { code: 'IE', minLat: 51.4, maxLat: 55.4, minLng: -10.5, maxLng: -6.0 },
-  { code: 'FR', minLat: 41.3, maxLat: 51.1, minLng: -5.2, maxLng: 9.6 },
-  { code: 'DE', minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 },
-  { code: 'CH', minLat: 45.8, maxLat: 47.9, minLng: 5.9, maxLng: 10.5 },
-  { code: 'IT', minLat: 36.6, maxLat: 47.1, minLng: 6.6, maxLng: 18.5 },
-  { code: 'ES', minLat: 36.0, maxLat: 43.8, minLng: -9.3, maxLng: 3.3 },
-  { code: 'JP', minLat: 30.9, maxLat: 45.6, minLng: 129.4, maxLng: 145.8 },
-  { code: 'AU', minLat: -43.7, maxLat: -10.7, minLng: 113.0, maxLng: 153.7 },
-  { code: 'NZ', minLat: -47.3, maxLat: -34.3, minLng: 166.4, maxLng: 178.6 },
-];
-
-export function resolveGeoRegionFromLatLng(lat: number, lng: number): { state: string | null; country: string | null } {
-  for (const st of US_STATE_BOXES) {
-    if (lat >= st.minLat && lat <= st.maxLat && lng >= st.minLng && lng <= st.maxLng) {
-      return { state: st.code, country: 'US' };
-    }
-  }
-  for (const ct of COUNTRY_BOXES) {
-    if (lat >= ct.minLat && lat <= ct.maxLat && lng >= ct.minLng && lng <= ct.maxLng) {
-      return { state: null, country: ct.code };
-    }
-  }
-  return { state: null, country: null };
-}
+const DAY_MS = 86_400_000;
 
 function haversineMeters(a: [number, number], b: [number, number]): number {
   const R = 6371000;
@@ -96,6 +36,13 @@ function haversineMeters(a: [number, number], b: [number, number]): number {
   return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
 }
 
+function localTodayIso(nowMs?: number): string {
+  const dt = new Date(nowMs ?? Date.now());
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
+    dt.getDate()
+  ).padStart(2, '0')}`;
+}
+
 function isPlacementWin(placeFinish: string): boolean {
   return /\b1st\b|\bwinner\b|^1\s*\//i.test(placeFinish);
 }
@@ -104,12 +51,44 @@ function isPlacementPodium(placeFinish: string): boolean {
   return /\b(?:1st|2nd|3rd)\b|^[123]\s*\//i.test(placeFinish);
 }
 
+function isTruePaceNegativeSplit(act: UnifiedActivity): boolean | null {
+  if (isSyntheticWatchlessRace(act)) return null;
+  const sDist = act.streams?.distance;
+  const sTime = act.streams?.time;
+  if (Array.isArray(sDist) && Array.isArray(sTime) && sDist.length >= 20 && sDist.length === sTime.length) {
+    const totalD = sDist[sDist.length - 1] - sDist[0];
+    const totalT = sTime[sTime.length - 1] - sTime[0];
+    if (totalD >= 5 * MILE_M * 0.9 && totalT > 600) {
+      const halfD = sDist[0] + totalD / 2;
+      let midIdx = Math.floor(sDist.length / 2);
+      for (let i = 1; i < sDist.length; i++) {
+        if (sDist[i] >= halfD) {
+          midIdx = i;
+          break;
+        }
+      }
+      const d1 = sDist[midIdx] - sDist[0];
+      const t1 = sTime[midIdx] - sTime[0];
+      const d2 = sDist[sDist.length - 1] - sDist[midIdx];
+      const t2 = sTime[sTime.length - 1] - sTime[midIdx];
+      if (d1 > 500 && d2 > 500 && t1 > 60 && t2 > 60) {
+        return t2 / d2 <= t1 / d1; // Faster second-half pace = true negative split!
+      }
+    }
+  }
+  if (act.firstHalfEf > 0.3 && act.secondHalfEf > 0.3) {
+    return act.secondHalfEf >= act.firstHalfEf;
+  }
+  return null;
+}
+
 /**
  * Computes rich configurable "beyond pure running" highlights:
- * Track Laps, States & Countries, Unique Hometown Street Miles,
+ * Track Laps (excluding synthetic warmups), States & Countries (all 50 US states + DC + global),
+ * Unique Hometown Street Miles (1Hz cumulative decimation + cos(lat) grid scaling),
  * Strava Segment PRs / KOMs / Local Legends (strictly local-only when includeStravaSegments=true!),
- * Official Race Placements, Programmed Workout Compliance %, Cross-Sport & Strength Lift PRs,
- * Negative Splits, Weather Extremes, and Elevation Equivalents.
+ * Official FAT Race Placements (excluding hand-timed), Programmed Workout Compliance % (>=65% threshold),
+ * Cross-Sport & Strength Lift PRs, True Pace Negative Splits, Weather Extremes, and Elevation Equivalents.
  */
 export function computeRetrospectiveHighlights(
   activities: UnifiedActivity[],
@@ -120,16 +99,19 @@ export function computeRetrospectiveHighlights(
     includeStravaSegments: boolean;
     customStrengthPrs?: CustomStrengthPrs;
     targetYear?: number;
+    nowMs?: number;
   }
 ): RetrospectiveHighlightsSummary {
   const running = activities.filter((a) => a.sportCategory === 'Running');
   const latestYr = running.reduce(
     (mx, a) => Math.max(mx, Number(resolveActivityIsoDate(a).slice(0, 4)) || 0),
-    new Date().getFullYear()
+    new Date(opts.nowMs ?? Date.now()).getFullYear()
   );
   const targetYear = opts.targetYear || latestYr;
+  const nowMs = opts.nowMs ?? Date.now();
+  const cutoff90dIso = localTodayIso(nowMs - 90 * DAY_MS);
 
-  // 1. Track Laps (400m equivalent, monthly + lifetime)
+  // 1. Track Laps (400m equivalent, excluding synthetic warmup/cooldown buffers)
   const monthlyLaps = Array.from({ length: 12 }, (_, monthIdx) => ({
     monthIdx,
     label: MONTH_SHORT[monthIdx],
@@ -145,7 +127,9 @@ export function computeRetrospectiveHighlights(
       act.officialRaceData?.trackType === 'INDOOR_BANKED_200M' ||
       act.officialRaceData?.trackType === 'INDOOR_FLAT_200M';
     if (!isTrack) continue;
-    const dist = resolveActivityDistanceMeters(act);
+    const dist = act.officialRaceData?.eventDistanceMeters
+      ? resolveRaceEventDistanceMeters(act)
+      : resolveActivityDistanceMeters(act);
     const laps400 = Math.round(dist / 400);
     if (laps400 <= 0) continue;
     lifetimeLaps400m += laps400;
@@ -164,7 +148,7 @@ export function computeRetrospectiveHighlights(
     monthlyLaps[0]
   );
 
-  // 2. States & Countries visited (offline bounding box lookup, zero external calls)
+  // 2. States & Countries visited (compact offline lookup, zero external calls)
   const statesSet = new Set<string>();
   const countriesSet = new Set<string>();
   const roundedClusters = new Map<string, { lat: number; lng: number; count: number }>();
@@ -188,7 +172,7 @@ export function computeRetrospectiveHighlights(
     });
   }
 
-  // 3. Unique Hometown Street Miles (aggregate micro-grid edge hash around modal cluster; zero coordinates emitted!)
+  // 3. Unique Hometown Street Miles (cumulative >=20m decimation so 1Hz GPS runs count accurately, cos(lat) scaled)
   let homeCluster: { lat: number; lng: number; count: number } | null = null;
   for (const cl of roundedClusters.values()) {
     if (!homeCluster || cl.count > homeCluster.count) homeCluster = cl;
@@ -197,20 +181,29 @@ export function computeRetrospectiveHighlights(
   let totalLocalMeters = 0;
   let uniqueLocalMeters = 0;
   if (homeCluster) {
+    const cosLat = Math.max(0.25, Math.cos((homeCluster.lat * Math.PI) / 180));
+    const latScale = 2500;
+    const lngScale = Math.round(2500 * cosLat);
     for (const act of running) {
       const pts = act.routeLatLngs || act.streams?.latlng;
       if (!Array.isArray(pts) || pts.length < 2) continue;
       if (Math.abs(pts[0][0] - homeCluster.lat) > 0.35 || Math.abs(pts[0][1] - homeCluster.lng) > 0.45) {
         continue;
       }
+      let anchor = pts[0];
       for (let i = 1; i < pts.length; i++) {
-        const p0 = pts[i - 1];
         const p1 = pts[i];
-        const segLen = haversineMeters(p0, p1);
-        if (segLen < 12 || segLen > 500) continue;
+        const segLen = haversineMeters(anchor, p1);
+        if (segLen > 500) {
+          anchor = p1; // skip GPS jump
+          continue;
+        }
+        if (segLen < 20 && i < pts.length - 1) continue;
+        if (segLen < 5) continue;
         totalLocalMeters += segLen;
-        const k0 = `${Math.round(p0[0] * 2500)},${Math.round(p0[1] * 1800)}`;
-        const k1 = `${Math.round(p1[0] * 2500)},${Math.round(p1[1] * 1800)}`;
+        const k0 = `${Math.round(anchor[0] * latScale)},${Math.round(anchor[1] * lngScale)}`;
+        const k1 = `${Math.round(p1[0] * latScale)},${Math.round(p1[1] * lngScale)}`;
+        anchor = p1;
         if (k0 === k1) continue;
         const edgeKey = k0 < k1 ? `${k0}|${k1}` : `${k1}|${k0}`;
         if (!uniqueEdges.has(edgeKey)) {
@@ -220,31 +213,38 @@ export function computeRetrospectiveHighlights(
       }
     }
   }
-  const hometownRegion = homeCluster ? resolveGeoRegionFromLatLng(homeCluster.lat, homeCluster.lng) : { state: null, country: null };
+  const hometownRegion = homeCluster
+    ? resolveGeoRegionFromLatLng(homeCluster.lat, homeCluster.lng)
+    : { state: null, country: null };
   const hometownLabel = hometownRegion.state || hometownRegion.country || 'Hometown';
 
-  // 4. Local-Only Strava Segment PRs / KOMs / Local Legends (strictly omitted if includeStravaSegments=false!)
+  // 4. Local-Only Strava Segment PRs / KOMs / 90d Local Legends
   let localStravaSegments: RetrospectiveHighlightsSummary['localStravaSegments'] = null;
   if (opts.includeStravaSegments) {
     let prCount = 0;
     let komQomCount = 0;
-    const segCounts = new Map<string, number>();
+    const segCounts90d = new Map<string, number>();
     for (const act of activities) {
-      prCount += act.stravaPrCount || 0;
+      if (isSyntheticWatchlessRace(act)) continue;
+      const actPr = act.stravaPrCount || 0;
+      const effortPrs = (act.segmentEfforts || []).filter((e) => e.prRank === 1).length;
+      prCount += actPr > 0 ? actPr : effortPrs;
+      const iso = resolveActivityIsoDate(act);
       for (const eff of act.segmentEfforts || []) {
-        if (eff.prRank === 1) prCount = Math.max(prCount, 1);
         if (eff.komRank !== null && eff.komRank >= 1 && eff.komRank <= 10) komQomCount += 1;
-        if (eff.segmentId) segCounts.set(eff.segmentId, (segCounts.get(eff.segmentId) || 0) + 1);
+        if (eff.segmentId && iso >= cutoff90dIso) {
+          segCounts90d.set(eff.segmentId, (segCounts90d.get(eff.segmentId) || 0) + 1);
+        }
       }
     }
     let localLegendCount = 0;
-    for (const cnt of segCounts.values()) {
+    for (const cnt of segCounts90d.values()) {
       if (cnt >= 10) localLegendCount += 1;
     }
     localStravaSegments = { prCount, komQomCount, localLegendCount };
   }
 
-  // 5. Official Timed Event Placements
+  // 5. Official FAT Timed Event Placements (hand-timed excluded)
   const offRaces = running
     .filter((a) => isOfficialRaceActivity(a) && a.officialRaceData)
     .sort((a, b) => resolveActivityIsoDate(b).localeCompare(resolveActivityIsoDate(a)));
@@ -266,19 +266,38 @@ export function computeRetrospectiveHighlights(
     };
   });
 
-  // 6. Programmed Workout Compliance %
+  // 6. Programmed Workout Compliance % (local date + >= 65% target duration/distance/TSS)
   const planned = (opts.plannedEvents || []).filter(
     (ev) => !ev.sportCategory || ev.sportCategory === 'Running'
   );
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localTodayIso(nowMs);
   const pastPlanned = planned.filter((ev) => (ev.date || '').slice(0, 10) <= todayIso);
-  const actByDate = new Set(running.map((a) => resolveActivityIsoDate(a)));
+  const dayTotals = new Map<string, { dur: number; dist: number; tss: number }>();
+  for (const act of running) {
+    const d = resolveActivityIsoDate(act);
+    const prev = dayTotals.get(d) || { dur: 0, dist: 0, tss: 0 };
+    dayTotals.set(d, {
+      dur: prev.dur + resolveActivityDurationSecs(act),
+      dist: prev.dist + resolveActivityDistanceMeters(act),
+      tss: prev.tss + Number(act.trainingLoad || 0),
+    });
+  }
   let completedPlanned = 0;
   let keyTotal = 0;
   let keyCompleted = 0;
   for (const ev of pastPlanned) {
     const d = (ev.date || '').slice(0, 10);
-    const hit = actByDate.has(d);
+    const actual = dayTotals.get(d);
+    let hit = false;
+    if (actual) {
+      if (ev.plannedDurationSecs && ev.plannedDurationSecs > 0) {
+        hit = actual.dur >= ev.plannedDurationSecs * 0.65;
+      } else if (ev.plannedLoad && ev.plannedLoad > 0) {
+        hit = actual.tss >= ev.plannedLoad * 0.65;
+      } else {
+        hit = actual.dist > 0 || actual.dur > 0;
+      }
+    }
     if (hit) completedPlanned += 1;
     const isKey = (ev.plannedLoad || 0) >= 60 || /tempo|threshold|interval|race|long/i.test(ev.name || '');
     if (isKey) {
@@ -287,30 +306,29 @@ export function computeRetrospectiveHighlights(
     }
   }
 
-  // 7. Cross-Sport & Strength Lift PRs
+  // 7. Cross-Sport & Strength Lift PRs (exclude flat Walking from Mt. Rainier elevation equivalents)
   const cycling = activities.filter((a) => a.sportCategory === 'Cycling');
   const swimming = activities.filter((a) => a.sportCategory === 'Swimming');
   const strength = activities.filter((a) => a.sportCategory === 'Strength');
-  const hiking = activities.filter((a) => a.subType === 'Hiking' || a.subType === 'Walking');
+  const hiking = activities.filter((a) => a.subType === 'Hiking');
   const hikingElev = hiking.reduce((s, a) => s + (a.elevationGainMeters || 0), 0);
 
-  // 8. Negative-Split Discipline (>= 5 mi steady runs w/ firstHalfEf & secondHalfEf or streams)
-  const negCandidates = running.filter(
-    (a) =>
-      resolveActivityDistanceMeters(a) >= 5 * MILE_M * 0.95 &&
-      a.firstHalfEf > 0.3 &&
-      a.secondHalfEf > 0.3
-  );
-  const negWins = negCandidates.filter((a) => a.secondHalfEf >= a.firstHalfEf).length;
+  // 8. Negative-Split Discipline (true pace-half splits when streams exist)
+  const negResults = running
+    .filter((a) => resolveActivityDistanceMeters(a) >= 5 * MILE_M * 0.95)
+    .map(isTruePaceNegativeSplit)
+    .filter((v): v is boolean => v !== null);
+  const negWins = negResults.filter(Boolean).length;
 
-  // 9. Weather Extremes parsed from notes (zero fake numbers)
+  // 9. Weather Extremes parsed from notes (°F & °C supported)
   let minTempF: number | null = null;
   let maxTempF: number | null = null;
   for (const a of running) {
-    const m = (a.quickLog?.notes || '').match(/\b(-?\d{1,3})\s*°?\s*F\b/i);
-    if (!m) continue;
-    const t = Number(m[1]);
-    if (t >= -20 && t <= 125) {
+    const notes = a.quickLog?.notes || '';
+    const mf = notes.match(/\b(-?\d{1,3})\s*°?\s*F\b/i);
+    const mc = !mf ? notes.match(/\b(-?\d{1,2})\s*°?\s*C\b/i) : null;
+    const t = mf ? Number(mf[1]) : mc ? Math.round((Number(mc[1]) * 9) / 5 + 32) : NaN;
+    if (Number.isFinite(t) && t >= -20 && t <= 125) {
       if (minTempF === null || t < minTempF) minTempF = t;
       if (maxTempF === null || t > maxTempF) maxTempF = t;
     }
@@ -370,8 +388,8 @@ export function computeRetrospectiveHighlights(
       rainierEquivalents: Math.round((hikingElev / MT_RAINIER_ELEV_M) * 10) / 10,
     },
     negativeSplitPct:
-      negCandidates.length >= 3 ? Math.round((negWins / negCandidates.length) * 100) : null,
-    negativeSplitSampleCount: negCandidates.length,
+      negResults.length >= 3 ? Math.round((negWins / negResults.length) * 100) : null,
+    negativeSplitSampleCount: negResults.length,
     weatherExtremes: {
       minTempF,
       maxTempF,

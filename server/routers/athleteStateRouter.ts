@@ -1,4 +1,6 @@
+import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
+import { checkDistributedRateLimitAsync } from '../rateLimiter.ts';
 import {
   deleteTenantVault,
   getScopedPlannedEventsFile,
@@ -12,7 +14,9 @@ import {
 import {
   buildCleanRoomPublicMonographSnapshot,
   PUBLIC_MONOGRAPH_ALLOWED_MODULES,
+  RESERVED_PUBLIC_HANDLES,
   sanitizePublicMonographHandle,
+  type ClientGeoAggregateInput,
   type PublicMonographStoredRecord,
 } from './publicMonographHelper.ts';
 import { isCanonicalAuthenticatedClaims } from '../securityUtils.ts';
@@ -511,6 +515,20 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
     }
 
     const saved = await saveAthleteCloudState(req, normalizedPatch, { isMinorU18: isMinorUser });
+    // Auto-revoke any existing public monograph immediately if DOB resolves/locks as U18 minor
+    if (isMinorUser) {
+      const vaultKey = resolveCanonicalAthleteVaultKey(req);
+      if (vaultKey) {
+        const ptr = await loadTenantVaultAsync<{ handle?: string } | null>(
+          ownerPointerVaultKey(vaultKey),
+          null
+        ).catch(() => null);
+        if (ptr?.handle) {
+          await deleteTenantVault(handleVaultKey(ptr.handle)).catch(() => undefined);
+        }
+        await deleteTenantVault(ownerPointerVaultKey(vaultKey)).catch(() => undefined);
+      }
+    }
     res.json({ ok: true, authenticated: true, state: saved });
   } catch (err) {
     res.status(500).json({
@@ -524,41 +542,82 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
 // ----------------------------------------------------------------------------
 
 function ownerPointerVaultKey(vaultKey: string): string {
-  const safe = vaultKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
-  return `public_monograph_owner_${safe}`;
+  const hash = crypto.createHash('sha256').update(vaultKey).digest('hex').slice(0, 36);
+  return `public_monograph_owner_${hash}`;
 }
 
 function handleVaultKey(handle: string): string {
   return `public_monograph_handle_${handle}`;
 }
 
-async function resolveIsMinorAccount(req: Request): Promise<boolean> {
+function resolveAuthenticatedMonographOwnerKey(req: Request): string | null {
+  const claims = getVerifiedSessionClaims(req);
+  if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+    return null;
+  }
+  const sub = String(claims.sub || '').trim();
+  if (sub.startsWith('usr_')) {
+    const cleanUserId = sub.replace(/[^0-9a-zA-Z_-]/g, '');
+    if (cleanUserId) return `athlete_state_user_${cleanUserId}`;
+  }
+  const store = getScopedRuntimeStore(req);
+  const stravaId = String(store?.stravaAthleteId || '').trim().replace(/[^0-9a-zA-Z_-]/g, '');
+  if (stravaId) return `athlete_state_strava_${stravaId}`;
+  return null;
+}
+
+async function resolvePublicMonographEligibility(req: Request): Promise<{
+  allowed: boolean;
+  isMinorU18: boolean;
+  reason?: string;
+}> {
   const claims = getVerifiedSessionClaims(req);
   const existingUser = claims?.sub?.startsWith('usr_')
     ? await getUserById(claims.sub).catch(() => null)
     : null;
   const state = await loadAthleteCloudState(req).catch(() => null);
   const dob = existingUser?.birthMonthYear || state?.athleteProfile?.birthMonthYear;
-  if (dob && resolveAthleteAgeTier({ birthMonthYear: dob }).isMinorU18) {
-    return true;
+  if (!dob) {
+    // Fail-closed: require verified adult DOB before allowing public profile publishing
+    return {
+      allowed: false,
+      isMinorU18: false,
+      reason:
+        'Verify your birth month/year in Settings to confirm you are 18+ before publishing a public athlete monograph.',
+    };
   }
-  return Boolean(state?.athleteProfile?.safeSportHideWeight && dob);
+  const tier = resolveAthleteAgeTier({ birthMonthYear: dob });
+  if (tier.isMinorU18) {
+    return {
+      allowed: false,
+      isMinorU18: true,
+      reason:
+        'Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy.',
+    };
+  }
+  return { allowed: true, isMinorU18: false };
 }
 
 athleteStateRouter.get('/api/athlete/public-monograph', async (req: Request, res: Response) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
-    const isMinorU18 = await resolveIsMinorAccount(req);
+    const eligibility = await resolvePublicMonographEligibility(req);
     const pointer = await loadTenantVaultAsync<{
       handle: string;
       stravaRecordsExcluded?: number;
     } | null>(ownerPointerVaultKey(vaultKey), null);
     if (!pointer?.handle) {
-      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      res.json({
+        ok: true,
+        config: null,
+        stravaRecordsExcluded: 0,
+        isMinorU18: eligibility.isMinorU18,
+        adultVerified: eligibility.allowed,
+      });
       return;
     }
     const record = await loadTenantVaultAsync<PublicMonographStoredRecord | null>(
@@ -566,14 +625,21 @@ athleteStateRouter.get('/api/athlete/public-monograph', async (req: Request, res
       null
     );
     if (!record || record.ownerVaultKey !== vaultKey) {
-      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      res.json({
+        ok: true,
+        config: null,
+        stravaRecordsExcluded: 0,
+        isMinorU18: eligibility.isMinorU18,
+        adultVerified: eligibility.allowed,
+      });
       return;
     }
     res.json({
       ok: true,
       config: record.snapshot.config,
       stravaRecordsExcluded: record.snapshot.stravaRecordsExcluded,
-      isMinorU18,
+      isMinorU18: eligibility.isMinorU18,
+      adultVerified: eligibility.allowed,
     });
   } catch (err) {
     res.status(500).json({
@@ -584,17 +650,21 @@ athleteStateRouter.get('/api/athlete/public-monograph', async (req: Request, res
 
 athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res: Response) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
-      res.status(401).json({ error: 'Authentication required to publish public monograph.' });
+      res.status(401).json({ error: 'Verified authentication required to publish public monograph.' });
       return;
     }
-    const isMinorU18 = await resolveIsMinorAccount(req);
-    if (isMinorU18) {
+    const rl = await checkDistributedRateLimitAsync(`mono_put:${vaultKey}`, 15, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: 'Too many publish requests. Try again shortly.' });
+      return;
+    }
+    const eligibility = await resolvePublicMonographEligibility(req);
+    if (!eligibility.allowed) {
       res.status(403).json({
         ok: false,
-        error:
-          'Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy.',
+        error: eligibility.reason || 'Public athlete monographs require a verified 18+ account.',
       });
       return;
     }
@@ -607,6 +677,7 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
       defaultUnit?: unknown;
       activities?: unknown;
       plannedEvents?: unknown;
+      geoAggregate?: ClientGeoAggregateInput | null;
     };
 
     const cleanHandle = sanitizePublicMonographHandle(body.handle);
@@ -614,6 +685,13 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
       res.status(400).json({
         ok: false,
         error: 'Handle must contain at least 3 letters, numbers, or hyphens.',
+      });
+      return;
+    }
+    if (RESERVED_PUBLIC_HANDLES.has(cleanHandle)) {
+      res.status(400).json({
+        ok: false,
+        error: 'That handle is reserved. Choose another handle.',
       });
       return;
     }
@@ -671,7 +749,9 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
       rawActivities,
       plannedEvents,
       config,
+      geoAggregate: body.geoAggregate || null,
       nowIso,
+      cleanRoomProvenance: 'CLIENT_FILTERED_FIRST_PARTY',
     });
 
     await saveTenantVaultAsync(handleVaultKey(cleanHandle), {
@@ -698,9 +778,14 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
 
 athleteStateRouter.delete('/api/athlete/public-monograph', async (req: Request, res: Response) => {
   try {
-    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    const vaultKey = resolveAuthenticatedMonographOwnerKey(req);
     if (!vaultKey) {
       res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`mono_del:${vaultKey}`, 15, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: 'Too many requests. Try again shortly.' });
       return;
     }
     const pointer = await loadTenantVaultAsync<{ handle: string } | null>(
@@ -721,8 +806,14 @@ athleteStateRouter.delete('/api/athlete/public-monograph', async (req: Request, 
 
 athleteStateRouter.get('/api/public/athlete/:handle', async (req: Request, res: Response) => {
   try {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'anon');
+    const rl = await checkDistributedRateLimitAsync(`mono_get:${ip}`, 60, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ ok: false, error: 'Rate limit exceeded. Try again shortly.' });
+      return;
+    }
     const cleanHandle = sanitizePublicMonographHandle(req.params.handle);
-    if (cleanHandle.length < 3) {
+    if (cleanHandle.length < 3 || RESERVED_PUBLIC_HANDLES.has(cleanHandle)) {
       res.status(404).json({ ok: false, error: 'Public athlete monograph not found.' });
       return;
     }
@@ -734,7 +825,7 @@ athleteStateRouter.get('/api/public/athlete/:handle', async (req: Request, res: 
       res.status(404).json({ ok: false, error: 'Public athlete monograph not found or revoked.' });
       return;
     }
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({ ok: true, snapshot: record.snapshot });
   } catch (err) {
     res.status(500).json({
