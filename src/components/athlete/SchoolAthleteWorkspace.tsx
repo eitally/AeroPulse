@@ -22,6 +22,7 @@ import { UnifiedWorkoutReviewStudio } from '../review/UnifiedWorkoutReviewStudio
 import { AthleteTeamStatusAndNotesCard } from '../today/AthleteTeamStatusAndNotesCard';
 import { PracticeAttendanceCheckInCard } from '../today/PracticeAttendanceCheckInCard';
 import { plainEnglishRunningCopy } from '../calendar/calendarRoleMode';
+import { SchoolCareerProgressionCard } from './SchoolCareerProgressionCard';
 import {
   AlertTriangle,
   MapPin,
@@ -412,6 +413,14 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             )}
           </section>
         </div>
+
+        <SchoolCareerProgressionCard
+          activities={activities}
+          athleteProfile={athleteProfile}
+          activeTeam={activeTeam}
+          distanceUnit="mi"
+          onSelectActivity={(act) => wsCtx?.handleSelectActivityAndOpenTab?.(act)}
+        />
 
         {Array.isArray(activeTeam.seasons) && activeTeam.seasons.length > 0 && (
           <details

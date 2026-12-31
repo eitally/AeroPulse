@@ -1,0 +1,140 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { DistanceUnit, UnifiedActivity } from '../../types';
+import { computeMonographHallmarks } from '../../physiology/retrospectiveEngine';
+
+export interface MonographHallmarksDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  activities: UnifiedActivity[];
+  distanceUnit: DistanceUnit;
+}
+
+export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> = ({
+  isOpen,
+  onClose,
+  activities,
+  distanceUnit,
+}) => {
+  const [annualReset, setAnnualReset] = useState(false);
+  const currentYear = new Date().getFullYear();
+
+  const hallmarks = useMemo(
+    () =>
+      computeMonographHallmarks(activities, {
+        distanceUnit,
+        annualResetYear: annualReset ? currentYear : null,
+      }),
+    [activities, distanceUnit, annualReset, currentYear]
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      data-testid="monograph-hallmarks-drawer"
+      className="fixed inset-0 z-50 bg-[#121413]/72 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Career Hallmarks"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[440px] h-full bg-[#F6F3EC] dark:bg-[#121413] border-t-4 border-[#B83A24] border-l border-[#121413] dark:border-[#2C312E] p-5 overflow-y-auto flex flex-col gap-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-[#121413] dark:border-[#F6F3EC]">
+          <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+            Hallmarks
+          </h2>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              data-testid="hallmarks-annual-reset-toggle"
+              aria-pressed={annualReset}
+              onClick={() => setAnnualReset((v) => !v)}
+              className={`px-2.5 rounded-full font-mono text-[11px] font-semibold cursor-pointer min-h-[44px] sm:min-h-[26px] ${
+                annualReset
+                  ? 'text-[#1E4D36] dark:text-[#86EFAC] bg-[#1E4D36]/10'
+                  : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+              }`}
+            >
+              [ {annualReset ? `${currentYear} Only` : 'All Time'} ]
+            </button>
+            <button
+              type="button"
+              data-testid="hallmarks-close-btn"
+              onClick={onClose}
+              className="px-2.5 rounded-full font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer min-h-[44px] sm:min-h-[26px]"
+            >
+              [ Esc ]
+            </button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E]">
+          {hallmarks.map((h) => {
+            const unlocked = Boolean(h.unlockedAtIso);
+            return (
+              <div key={h.id} className="py-3.5 space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <strong className="text-[14px] text-[#121413] dark:text-[#F6F3EC]">
+                    {h.title}
+                  </strong>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[3px] font-mono text-[10px] font-bold border ${
+                      unlocked
+                        ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
+                        : 'border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {unlocked ? 'Unlocked' : `${h.progressPct}%`}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full bg-[#EDE9DF] dark:bg-[#242826] overflow-hidden">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${Math.min(100, h.progressPct)}%`,
+                      backgroundColor: unlocked ? '#1E4D36' : '#B83A24',
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                  <span>{h.subtitle}</span>
+                  <span>
+                    {h.currentValue.toLocaleString()} / {h.targetValue.toLocaleString()} {h.unitLabel}
+                  </span>
+                </div>
+                {h.subSlots && (
+                  <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                    {h.subSlots.map((slot) => (
+                      <div
+                        key={slot.label}
+                        className={`text-center py-1 text-[10.5px] font-bold ${
+                          slot.active
+                            ? 'bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
+                            : 'bg-[#EDE9DF] text-[#57544D] dark:bg-[#242826] dark:text-[#A39E93]'
+                        }`}
+                      >
+                        {slot.label} {slot.active ? '✓' : '—'}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};

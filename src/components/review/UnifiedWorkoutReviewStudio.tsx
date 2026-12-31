@@ -20,6 +20,7 @@ import {
   findBestCompareCandidates,
   type ComputedActivitySplit,
 } from '../../physiology/workoutReviewAndProgressEngine';
+import { computeCareerNotablesAndEchoes } from '../../physiology/retrospectiveEngine';
 import { formatDistance, formatPace, formatStopwatch } from '../../utils/formatters';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
@@ -31,6 +32,13 @@ import { ScrollableComparisonTimeline } from './ScrollableComparisonTimeline';
 const ExpandedSplitMapDrawer = lazyWithRetry(
   () => import('./ExpandedSplitMapDrawer').then((m) => ({ default: m.ExpandedSplitMapDrawer })),
   { chunkKey: 'ExpandedSplitMapDrawer', restoreTab: 'fitness' }
+);
+const NinetyDayPeakBlueprintDrawer = lazyWithRetry(
+  () =>
+    import('../trends/NinetyDayPeakBlueprintDrawer').then((m) => ({
+      default: m.NinetyDayPeakBlueprintDrawer,
+    })),
+  { chunkKey: 'NinetyDayPeakBlueprintDrawer', restoreTab: 'fitness' }
 );
 
 const RPE_WORDS: Record<number, string> = {
@@ -303,6 +311,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [savedSummaryMsg, setSavedSummaryMsg] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<boolean>(false);
+  const [blueprintOpen, setBlueprintOpen] = useState<boolean>(false);
 
   // Derived Analytics
   const splits = useMemo(
@@ -324,6 +333,15 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
   const notables = useMemo(
     () => computeWorkoutNotables(activity, allActivities, distanceUnit),
     [activity, allActivities, distanceUnit]
+  );
+
+  const careerNotables = useMemo(
+    () =>
+      computeCareerNotablesAndEchoes(allActivities, {
+        distanceUnit,
+        targetActivityId: activity.id,
+      }).notables,
+    [allActivities, distanceUnit, activity.id]
   );
 
   const context90d = useMemo(
@@ -623,6 +641,16 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                   1Hz Lab →
                 </button>
               )}
+              {allActivities.length >= 5 && (
+                <button
+                  type="button"
+                  data-testid="review-90d-blueprint-btn"
+                  onClick={() => setBlueprintOpen(true)}
+                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+                >
+                  90d Blueprint
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -785,6 +813,34 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
               {n.label}
             </button>
           ))}
+          {careerNotables
+            .filter((cn) => !notables.some((n) => n.label.toLowerCase().includes(cn.headline.toLowerCase())))
+            .slice(0, 3)
+            .map((cn) => (
+              <span
+                key={cn.id}
+                title={cn.detail}
+                className={`px-2 py-0.5 rounded-[3px] font-semibold ${
+                  cn.prime
+                    ? 'bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#D8FF2A]'
+                    : 'text-[#57544D] dark:text-[#A39E93]'
+                }`}
+              >
+                {cn.prime ? '★ ' : ''}
+                {cn.headline}
+              </span>
+            ))}
+          {blueprintOpen && (
+            <Suspense fallback={null}>
+              <NinetyDayPeakBlueprintDrawer
+                targetActivityId={activity.id}
+                activities={allActivities}
+                distanceUnit={distanceUnit}
+                onClose={() => setBlueprintOpen(false)}
+                onSelectActivity={onSelectActivity}
+              />
+            </Suspense>
+          )}
         </div>
       )}
 

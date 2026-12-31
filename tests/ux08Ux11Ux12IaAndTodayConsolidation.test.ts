@@ -77,12 +77,13 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     expect(banners).toContain('isSyncing && activitiesCount === 0');
   });
 
-  it('UX-11: consolidates Progress into 3 unified views, moves Zone Calibration to Settings, and keeps Plans focused', () => {
+  it('UX-11: evolves Progress into 4 unified retrospective lenses, moves Zone Calibration to Settings, and keeps Plans focused', () => {
     const deepDive = readSrc('src/components/TodayPhysiologyDeepDive.tsx');
     expect(deepDive).toContain('today-physiology-deep-dive-toggle');
-    expect(deepDive).toContain('Summary & Consistency');
-    expect(deepDive).toContain('Fitness & Trends');
-    expect(deepDive).toContain('Curves & Lab');
+    expect(deepDive).toContain("label: 'Overview'");
+    expect(deepDive).toContain("label: 'Pace & Fitness'");
+    expect(deepDive).toContain("label: 'Cohorts & Ledger'");
+    expect(deepDive).toContain("label: 'Curves'");
     expect(deepDive).toContain('<ProgressSummaryHub');
     expect(deepDive).toContain('<ProgressFitnessPmcPanel');
     expect(deepDive).toContain('<PhysiologyView');

@@ -1,0 +1,400 @@
+import React, { useMemo, useState } from 'react';
+import type {
+  AthleteProfile,
+  DistanceUnit,
+  DualLensPeakPoint,
+  TargetGoal,
+  UnifiedActivity,
+} from '../../types';
+import { computeDualLensPaceProgression } from '../../physiology/retrospectivePerformanceEngine';
+import { formatPace, formatStopwatch } from '../../utils/formatters';
+
+export interface DualLensPaceProgressionPanelProps {
+  activities: UnifiedActivity[];
+  athleteProfile?: AthleteProfile | null;
+  targetGoals?: TargetGoal[];
+  distanceUnit: DistanceUnit;
+  onInspectNinetyDayPeak?: (activityId: string) => void;
+}
+
+const fmtMinSec = (secs: number) => {
+  const s = Math.max(0, Math.round(secs));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanelProps> = ({
+  activities,
+  athleteProfile,
+  targetGoals = [],
+  distanceUnit,
+  onInspectNinetyDayPeak,
+}) => {
+  const [lens, setLens] = useState<'DUAL' | 'PEAK' | 'AEROBIC'>('DUAL');
+  const [adjustGrade, setAdjustGrade] = useState(true);
+  const [adjustHeat, setAdjustHeat] = useState(true);
+  const [adjustSurface, setAdjustSurface] = useState(true);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const result = useMemo(
+    () =>
+      computeDualLensPaceProgression(activities, {
+        athleteProfile,
+        targetGoals,
+        distanceUnit,
+        adjustGrade,
+        adjustHeat,
+        adjustSurface,
+      }),
+    [activities, athleteProfile, targetGoals, distanceUnit, adjustGrade, adjustHeat, adjustSurface]
+  );
+
+  const peaks = result.peakPoints;
+  const aero = result.aerobicPoints;
+
+  if (peaks.length === 0 && aero.length === 0) {
+    return (
+      <section className="py-5 border-b border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#57544D] dark:text-[#A39E93]">
+        Log running efforts or import official meet marks (`Athletic.net`, `TFRRS`, `FAT`) to unlock normalized progression trends.
+      </section>
+    );
+  }
+
+  const allDates = [
+    ...peaks.map((p) => p.date),
+    ...aero.map((a) => a.date),
+  ].sort();
+  const minMs = new Date(`${allDates[0]}T12:00:00Z`).getTime();
+  const maxMs = Math.max(minMs + 86_400_000 * 14, new Date(`${allDates[allDates.length - 1]}T12:00:00Z`).getTime());
+  const spanMs = Math.max(1, maxMs - minMs);
+
+  const peakVals = peaks.map((p) => p.adjustedMileEquivSecs);
+  if (result.goalTargetMileSecs) peakVals.push(result.goalTargetMileSecs);
+  const minPeak = Math.max(200, Math.floor(((peakVals.length ? Math.min(...peakVals) : 330) - 10) / 10) * 10);
+  const maxPeak = Math.ceil(((peakVals.length ? Math.max(...peakVals) : 440) + 10) / 10) * 10;
+
+  const aeroFactor = distanceUnit === 'km' ? 1 : 1.609344;
+  const aeroVals = aero.map((a) => a.gapAtRefHrSecsKm * aeroFactor);
+  const minAero = aeroVals.length ? Math.floor((Math.min(...aeroVals) - 12) / 10) * 10 : 420;
+  const maxAero = aeroVals.length ? Math.ceil((Math.max(...aeroVals) + 12) / 10) * 10 : 600;
+
+  const W = 980;
+  const H = 264;
+  const pL = 58;
+  const pR = 58;
+  const pT = 26;
+  const pB = 28;
+  const pw = W - pL - pR;
+  const ph = H - pT - pB;
+
+  const xOfDate = (iso: string) =>
+    pL + ((new Date(`${iso}T12:00:00Z`).getTime() - minMs) / spanMs) * pw;
+  const yL = (sec: number) => pT + ((sec - minPeak) / Math.max(10, maxPeak - minPeak)) * ph; // faster top
+  const yR = (sec: number) => pT + ((sec - minAero) / Math.max(10, maxAero - minAero)) * ph;
+
+  const showPeak = lens === 'DUAL' || lens === 'PEAK';
+  const showAero = lens === 'DUAL' || lens === 'AEROBIC';
+
+  const aeroPath =
+    showAero && aero.length >= 2
+      ? aero
+          .map((pt, i) => `${i === 0 ? 'M' : 'L'}${xOfDate(pt.date).toFixed(1)},${yR(pt.gapAtRefHrSecsKm * aeroFactor).toFixed(1)}`)
+          .join(' ')
+      : '';
+
+  const hovPeak: DualLensPeakPoint | null = hoverIdx !== null && peaks[hoverIdx] ? peaks[hoverIdx] : null;
+
+  const handleSvgMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (peaks.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
+    let bestI = 0;
+    let bestDist = Infinity;
+    peaks.forEach((p, i) => {
+      const d = Math.abs(xOfDate(p.date) - px);
+      if (d < bestDist) {
+        bestDist = d;
+        bestI = i;
+      }
+    });
+    setHoverIdx(bestI);
+  };
+
+  return (
+    <section
+      data-testid="dual-lens-pace-progression"
+      className="py-4 border-b border-[#CFC9BC] dark:border-[#2C312E] space-y-3"
+    >
+      {/* Hairline KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3 gap-y-3">
+        <div className="pr-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Peak Frontier · Mile Eq</div>
+          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+            {result.startMileEquivSecs && result.currentMileEquivSecs
+              ? `${fmtMinSec(result.startMileEquivSecs)} → ${fmtMinSec(result.currentMileEquivSecs)}`
+              : '—'}
+          </div>
+          {result.peakSlopeSecsPer90d !== null && (
+            <div className="text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] mt-1 tabular-nums">
+              {result.peakSlopeSecsPer90d > 0 ? '+' : ''}{result.peakSlopeSecsPer90d}s / 90d
+              {result.peakRSquared !== null ? ` (r²=${result.peakRSquared})` : ''}
+            </div>
+          )}
+        </div>
+        <div className="lg:px-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+            {result.goalTargetLabel ? `${result.goalTargetLabel} Projection` : '5K Equivalent'}
+          </div>
+          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+            {result.projectedGoalWindowLabel || (result.equiv5kSecs ? formatStopwatch(result.equiv5kSecs) : '—')}
+          </div>
+          <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1 tabular-nums">
+            {result.equiv10kSecs ? `10K eq ${formatStopwatch(result.equiv10kSecs)}` : 'Normalized VDOT curve'}
+          </div>
+        </div>
+        <div className="pr-4 lg:px-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+            Aerobic Base · GAP @ {result.refHrBpm} bpm
+          </div>
+          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+            {result.aerobicStartGapSecsKm && result.aerobicCurrentGapSecsKm
+              ? `${formatPace(result.aerobicStartGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')} → ${formatPace(result.aerobicCurrentGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')}`
+              : '—'}
+          </div>
+          <div className="text-[11px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] mt-1 tabular-nums">
+            {result.aerobicStartGapSecsKm && result.aerobicCurrentGapSecsKm
+              ? `${result.aerobicCurrentGapSecsKm <= result.aerobicStartGapSecsKm ? '−' : '+'}${Math.round(Math.abs(result.aerobicCurrentGapSecsKm - result.aerobicStartGapSecsKm) * aeroFactor)}s /${distanceUnit}`
+              : 'Watch HR runs ≥ 20 min'}
+          </div>
+        </div>
+        <div className="lg:pl-4">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Adjusted VDOT</div>
+          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+            {result.currentVdot ? result.currentVdot.toFixed(1) : '—'}
+          </div>
+          <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1">
+            {peaks.filter((p) => p.isOfficialMeet).length} official marks included
+          </div>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3 text-[12px]">
+          <strong className="text-[13.5px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
+            Normalized Progression
+          </strong>
+          {(['DUAL', 'PEAK', 'AEROBIC'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={lens === mode}
+              onClick={() => setLens(mode)}
+              className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
+                lens === mode
+                  ? 'bg-[#B83A24] text-white'
+                  : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+              }`}
+            >
+              {mode === 'DUAL' ? 'Dual' : mode === 'PEAK' ? 'Peak Frontier' : 'Aerobic Base'}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <button
+            type="button"
+            aria-pressed={adjustGrade}
+            onClick={() => setAdjustGrade((v) => !v)}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustGrade ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+          >
+            Grade GAP
+          </button>
+          <button
+            type="button"
+            aria-pressed={adjustHeat}
+            onClick={() => setAdjustHeat((v) => !v)}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustHeat ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+          >
+            Heat
+          </button>
+          <button
+            type="button"
+            aria-pressed={adjustSurface}
+            onClick={() => setAdjustSurface((v) => !v)}
+            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full cursor-pointer font-semibold ${adjustSurface ? 'text-[#1E4D36] dark:text-[#86EFAC]' : 'text-[#57544D] opacity-50'}`}
+          >
+            Surface
+          </button>
+          <span className="inline-flex items-center gap-1 text-[#57544D] dark:text-[#A39E93]">
+            <svg width="9" height="9" viewBox="0 0 10 10">
+              <polygon points="5,0 10,5 5,10 0,5" fill="#B83A24" />
+            </svg>
+            Official Meet
+          </span>
+        </div>
+      </div>
+
+      {/* Interactive Dual-Axis SVG w/ Vertical Crosshair & Track Asphalt Datum Popover */}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto block select-none cursor-crosshair"
+        role="img"
+        aria-label="Dual-lens peak frontier and aerobic base progression chart"
+        onPointerMove={handleSvgMove}
+        onPointerDown={handleSvgMove}
+        onPointerLeave={() => setHoverIdx(null)}
+      >
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+          const valL = minPeak + f * (maxPeak - minPeak);
+          const y = yL(valL);
+          const valR = minAero + f * (maxAero - minAero);
+          return (
+            <g key={f}>
+              <line x1={pL} y1={y} x2={W - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
+              {showPeak && (
+                <text x={pL - 8} y={y + 3.5} textAnchor="end" fontSize="10" className="fill-[#9E2E1A] dark:fill-[#F07A65] tabular-nums">
+                  {fmtMinSec(valL)}
+                </text>
+              )}
+              {showAero && aero.length >= 2 && (
+                <text x={W - pR + 8} y={y + 3.5} textAnchor="start" fontSize="10" className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
+                  {fmtMinSec(valR)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {showPeak && (
+          <text x={pL - 8} y={pT - 10} textAnchor="end" fontSize="9" fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">
+            MILE EQ
+          </text>
+        )}
+        {showAero && aero.length >= 2 && (
+          <text x={W - pR + 8} y={pT - 10} textAnchor="start" fontSize="9" fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
+            GAP@{result.refHrBpm}
+          </text>
+        )}
+
+        {/* Target goal line */}
+        {showPeak && result.goalTargetMileSecs && (
+          <g>
+            <line
+              x1={pL}
+              y1={yL(result.goalTargetMileSecs)}
+              x2={W - pR}
+              y2={yL(result.goalTargetMileSecs)}
+              stroke="#121413"
+              strokeWidth={1.2}
+              strokeDasharray="6 4"
+            />
+            <text x={pL + 8} y={yL(result.goalTargetMileSecs) - 6} fontSize="10" fontWeight="700" className="fill-[#121413] dark:fill-[#F6F3EC]">
+              Goal: {result.goalTargetLabel}
+            </text>
+          </g>
+        )}
+
+        {/* Aerobic Base Curve */}
+        {aeroPath && <path d={aeroPath} fill="none" stroke="#1E4D36" strokeWidth={2.2} strokeLinejoin="round" />}
+
+        {/* Peak Frontier Regression Line */}
+        {showPeak && result.startMileEquivSecs && result.currentMileEquivSecs && peaks.length >= 2 && (
+          <line
+            x1={xOfDate(peaks[0].date)}
+            y1={yL(result.startMileEquivSecs)}
+            x2={xOfDate(peaks[peaks.length - 1].date)}
+            y2={yL(result.currentMileEquivSecs)}
+            stroke="#B83A24"
+            strokeWidth={2.4}
+          />
+        )}
+
+        {/* Effort Markers (Diamonds for Official FAT / Athletic.net / TFRRS — Circles for GPS) */}
+        {showPeak &&
+          peaks.map((pt, i) => {
+            const cx = xOfDate(pt.date);
+            const cy = yL(pt.adjustedMileEquivSecs);
+            const isHov = hoverIdx === i;
+            return (
+              <g
+                key={pt.activityId}
+                className="cursor-pointer"
+                onClick={() => onInspectNinetyDayPeak?.(pt.activityId)}
+              >
+                {pt.isOfficialMeet ? (
+                  <polygon
+                    points={`${cx},${cy - (isHov ? 7.5 : 5.5)} ${cx + (isHov ? 7.5 : 5.5)},${cy} ${cx},${cy + (isHov ? 7.5 : 5.5)} ${cx - (isHov ? 7.5 : 5.5)},${cy}`}
+                    fill="#B83A24"
+                    stroke={isHov ? '#121413' : '#F6F3EC'}
+                    strokeWidth={isHov ? 2 : 1.3}
+                  />
+                ) : (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={isHov ? 5.5 : 3.8}
+                    fill="#B83A24"
+                    opacity={isHov ? 1 : 0.78}
+                    stroke={isHov ? '#121413' : '#F6F3EC'}
+                    strokeWidth={isHov ? 2 : 1}
+                  />
+                )}
+              </g>
+            );
+          })}
+
+        {/* X-axis ticks */}
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+          const iso = new Date(minMs + f * spanMs).toISOString().slice(0, 10);
+          return (
+            <text
+              key={f}
+              x={pL + f * pw}
+              y={H - 8}
+              textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}
+              fontSize="10"
+              className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums"
+            >
+              {iso.slice(0, 7)}
+            </text>
+          );
+        })}
+
+        {/* Universal On-Hover Crosshair & Datum Popover */}
+        {hovPeak && (() => {
+          const cx = xOfDate(hovPeak.date);
+          const cy = yL(hovPeak.adjustedMileEquivSecs);
+          const bw = 248;
+          const bh = 90;
+          const bx = cx > W - pR - bw - 14 ? cx - bw - 12 : cx + 12;
+          const by = Math.max(pT + 4, Math.min(pT + ph - bh, cy - 36));
+          return (
+            <g data-testid="dual-lens-hover-tooltip">
+              <line x1={cx} y1={pT} x2={cx} y2={pT + ph} stroke="#121413" strokeWidth={1.1} strokeDasharray="3 3" opacity={0.65} />
+              <rect x={bx} y={by} width={bw} height={bh} rx={5} fill="#121413" />
+              <rect x={bx} y={by} width={bw} height={3} rx={1} fill="#B83A24" />
+              <text x={bx + 10} y={by + 19} fontSize="10.5" fontWeight="700" fill="#F6F3EC">
+                {hovPeak.date} · {hovPeak.name.slice(0, 26)}
+              </text>
+              <text x={bx + 10} y={by + 37} fontSize="10" fill="#A39E93">Mile Eq:</text>
+              <text x={bx + bw - 10} y={by + 37} textAnchor="end" fontSize="10.5" fontWeight="700" fill="#D8FF2A" className="tabular-nums">
+                {fmtMinSec(hovPeak.adjustedMileEquivSecs)} (VDOT {hovPeak.adjustedVdot.toFixed(1)})
+              </text>
+              <text x={bx + 10} y={by + 53} fontSize="10" fill="#A39E93">Cond. Adj:</text>
+              <text x={bx + bw - 10} y={by + 53} textAnchor="end" fontSize="9.5" fill="#F6F3EC">
+                {hovPeak.adjustmentNote}
+              </text>
+              <text x={bx + 10} y={by + 71} fontSize="9.5" fill={hovPeak.isOfficialMeet ? '#F07A65' : '#86EFAC'}>
+                {hovPeak.sourceLabel}
+                {hovPeak.placeFinish ? ` · ${hovPeak.placeFinish}` : ''}
+                {!hovPeak.hasHrTelemetry ? ' · Official (No HR)' : ''}
+              </text>
+              <text x={bx + bw - 10} y={by + 71} textAnchor="end" fontSize="9" fill="#A39E93">
+                Click → 90d
+              </text>
+            </g>
+          );
+        })()}
+      </svg>
+    </section>
+  );
+};

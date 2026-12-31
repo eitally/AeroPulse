@@ -334,6 +334,7 @@ export const WorkspaceRouter: React.FC = () => {
           athleteWeightKg={latestWeightKg}
           currentCtl={latestCtl}
           athleteProfile={effectiveAthleteProfile}
+          gearItems={effectiveGearItems}
           isScanningSegments={isScanningSegments}
           stravaSyncWindow={stravaSyncWindow}
           standalone={true}

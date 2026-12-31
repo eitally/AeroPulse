@@ -23,6 +23,7 @@ Short, single-topic specs live here in Git so contributors and agents can read a
 | [Wearable Partner Activation Runbook](../runbooks/wearable-partner-activation.md) | `MEE-19` | **Ready** | Copy-paste OAuth/PKCE & webhook setup for Intervals.icu, Wahoo, Polar, Garmin & COROS + fail-closed webhook signature/token verification. |
 | [Trademark Class 25 Clearance & Lockup Brief](trademark-class25-clearance-brief.md) | `Brand / Legal` | **Ready** | USPTO Classes `025`/`009`/`042` clearance screening (Melin, TravisMathew, Marmot, Mizuno, Merrell), design search codes, and mandatory `M · MeetReady` headwear lockup rules. |
 | Independent Athlete 10/10 Upgrade (Waves 1–4) | `Independent` | **Shipped** | Today Adaptive Cockpit, coherent Run/Swap preview, Live Conditions Pacing + Hydration, 1-click `Pro \| Plain` mode, Critical Speed / monotonic curve fixes & security hardening (`6056849`–`8df3f91`). |
+| [Athlete Retrospective & Long-Term Observatory](athlete-retrospective-observatory.md) | `Core UX` | **Implementing** | Open-broadsheet 4-lens Retrospective hub, rolling trailing ghosts, 52-week mosaic w/ hover & Day/Week/Month drilldown, All-Time + 12-Mo PR depth, watchless official marks, dual-lens VDOT/aerobic progression, 90d Peak Blueprint, Cohort Clusters & Virtualized Ledger, Track Laps/Territory/Placements/Cross-Sport highlights, 3 Monograph editions, and Clean-Room `/athlete/:handle` Option C. |
 
 ---
 

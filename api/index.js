@@ -7061,6 +7061,611 @@ vaultAndPhysiologyRouter.post("/api/physiology/debrief", (req, res) => {
 // server/routers/athleteStateRouter.ts
 import express2 from "express";
 
+// server/cleanRoomFirewall.ts
+var FIRST_PARTY_HARDWARE_TOKENS = [
+  "garmin",
+  "fit",
+  "wahoo",
+  "coros",
+  "suunto",
+  "polar",
+  "apple_watch",
+  "apple watch",
+  "apple_health",
+  "apple health",
+  "health_connect",
+  "health connect",
+  "intervals"
+];
+var ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
+  ...FIRST_PARTY_HARDWARE_TOKENS,
+  "apple",
+  "thresh_stopwatch",
+  "thresh stopwatch",
+  "stopwatch",
+  "manual",
+  "official_race",
+  "official race",
+  "official fat"
+];
+function isStravaOriginRecord(item) {
+  if (!item || typeof item !== "object") return false;
+  const obj = item;
+  const stravaIdVal = obj.stravaId ?? obj.stravaActivityId;
+  if (stravaIdVal !== void 0 && stravaIdVal !== null && String(stravaIdVal).trim() !== "") {
+    return true;
+  }
+  const src = String(
+    obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
+  ).toLowerCase();
+  if (src.includes("strava")) return true;
+  const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
+  if (badges.some((b) => b.includes("strava"))) return true;
+  return false;
+}
+function hasVerifiedCleanRoomProvenance(item) {
+  if (!item || typeof item !== "object") return false;
+  if (isStravaOriginRecord(item)) return false;
+  const obj = item;
+  const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
+  if (badges.some(
+    (b) => ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => b.includes(tok))
+  )) {
+    return true;
+  }
+  const src = String(
+    obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
+  ).toLowerCase();
+  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => src.includes(tok));
+}
+var SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS = /* @__PURE__ */ new Set([
+  "weightkg",
+  "weightlbs",
+  "weight",
+  "bmi",
+  "bodymassindex",
+  "bodyfatpct",
+  "bodyfat",
+  "leanbodymass",
+  "wattsperkg",
+  "avgwattsperkg",
+  "targetwkg",
+  "wkg",
+  "wperkg"
+]);
+function stripSafeSportWeightAndBodyCompFields(input, options) {
+  if (input === null || input === void 0 || typeof input !== "object") {
+    return input;
+  }
+  if (Array.isArray(input)) {
+    return input.map(
+      (item) => stripSafeSportWeightAndBodyCompFields(item, options)
+    );
+  }
+  const record = input;
+  const isWellnessDayRecord = "hrvRMSSD" in record || "restingHR" in record;
+  const out = {};
+  for (const [k, v] of Object.entries(record)) {
+    const lowerKey = k.toLowerCase();
+    if (lowerKey === "weightkg" && options?.maskWellnessWeightKgZero && isWellnessDayRecord) {
+      out[k] = 0;
+      continue;
+    }
+    if (SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS.has(lowerKey)) {
+      continue;
+    }
+    out[k] = stripSafeSportWeightAndBodyCompFields(v, options);
+  }
+  return out;
+}
+function sanitizeTelemetryForCleanRoom(rawSummary, options) {
+  if (!rawSummary || typeof rawSummary !== "object") return {};
+  let clone = { ...rawSummary };
+  let strippedCount = 0;
+  for (const key of [
+    "recentWorkouts",
+    "recentActivities",
+    "activities",
+    "workouts",
+    "completedActivities"
+  ]) {
+    const rawList = clone[key];
+    if (Array.isArray(rawList)) {
+      const before = rawList.length;
+      const requirePositive = Boolean(
+        options?.requireFirstPartyProvenance || key === "recentWorkouts"
+      );
+      const filtered = rawList.filter(
+        (item) => requirePositive ? hasVerifiedCleanRoomProvenance(item) : !isStravaOriginRecord(item)
+      );
+      clone[key] = filtered;
+      strippedCount += before - filtered.length;
+    }
+  }
+  if (strippedCount > 0) {
+    const stripStravaDerivedLoad = (obj) => {
+      if (!obj || typeof obj !== "object") return obj;
+      const copy = { ...obj };
+      for (const k of [
+        "ctl",
+        "atl",
+        "tsb",
+        "rampRate",
+        "loadRatio",
+        "dailyLoad",
+        "acuteLoad",
+        "chronicLoad",
+        "acwr"
+      ]) {
+        delete copy[k];
+      }
+      return copy;
+    };
+    if (clone.latestWellness) clone.latestWellness = stripStravaDerivedLoad(clone.latestWellness);
+    if (clone.todayWellness) clone.todayWellness = stripStravaDerivedLoad(clone.todayWellness);
+    if (clone.garminHealthSummary) {
+      clone.garminHealthSummary = stripStravaDerivedLoad(clone.garminHealthSummary);
+    }
+  }
+  delete clone.stravaSegments;
+  delete clone.stravaKudos;
+  delete clone.stravaAthleteId;
+  delete clone.segmentEfforts;
+  if (options?.forceZeroWeight || clone.safeSportHideWeight || clone.isMinorU18 || clone.enforceZeroWeight) {
+    clone = stripSafeSportWeightAndBodyCompFields(clone);
+    clone.safeSportHideWeight = true;
+    clone.zeroWeightEnforced = true;
+  }
+  clone.cleanRoomPolicy = "FIRST_PARTY_GARMIN_FIT_WELLNESS_ONLY";
+  clone.stravaRecordsFiltered = strippedCount;
+  return clone;
+}
+
+// server/routers/publicMonographHelper.ts
+var MILE_M = 1609.344;
+var MT_RAINIER_ELEV_M = 4392;
+var EVEREST_ELEV_M = 8848.86;
+var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var PUBLIC_MONOGRAPH_ALLOWED_MODULES = /* @__PURE__ */ new Set([
+  "pr_chronometer",
+  "track_laps",
+  "territory",
+  "hometown_streets",
+  "official_placements",
+  "plan_compliance",
+  "cross_sport",
+  "weather_extremes",
+  "negative_splits"
+]);
+function sanitizePublicMonographHandle(raw) {
+  return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+}
+var US_STATE_BOXES = [
+  { code: "WA", minLat: 45.55, maxLat: 49.01, minLng: -124.8, maxLng: -116.92 },
+  { code: "OR", minLat: 41.99, maxLat: 46.29, minLng: -124.6, maxLng: -116.46 },
+  { code: "CA", minLat: 32.53, maxLat: 42.01, minLng: -124.45, maxLng: -114.13 },
+  { code: "NV", minLat: 35, maxLat: 42, minLng: -120, maxLng: -114.04 },
+  { code: "ID", minLat: 41.99, maxLat: 49, minLng: -117.24, maxLng: -111.04 },
+  { code: "MT", minLat: 44.36, maxLat: 49, minLng: -116.05, maxLng: -104.04 },
+  { code: "WY", minLat: 41, maxLat: 45, minLng: -111.05, maxLng: -104.05 },
+  { code: "UT", minLat: 37, maxLat: 42, minLng: -114.05, maxLng: -109.04 },
+  { code: "AZ", minLat: 31.33, maxLat: 37, minLng: -114.82, maxLng: -109.04 },
+  { code: "CO", minLat: 36.99, maxLat: 41, minLng: -109.06, maxLng: -102.04 },
+  { code: "TX", minLat: 25.84, maxLat: 36.5, minLng: -106.65, maxLng: -93.51 },
+  { code: "MN", minLat: 43.5, maxLat: 49.38, minLng: -97.24, maxLng: -89.49 },
+  { code: "IL", minLat: 36.97, maxLat: 42.51, minLng: -91.51, maxLng: -87.5 },
+  { code: "MI", minLat: 41.7, maxLat: 48.2, minLng: -90.42, maxLng: -82.4 },
+  { code: "NY", minLat: 40.49, maxLat: 45.01, minLng: -79.76, maxLng: -71.86 },
+  { code: "MA", minLat: 41.24, maxLat: 42.89, minLng: -73.5, maxLng: -69.93 },
+  { code: "PA", minLat: 39.72, maxLat: 42.27, minLng: -80.52, maxLng: -74.69 },
+  { code: "VA", minLat: 36.54, maxLat: 39.47, minLng: -83.68, maxLng: -75.24 },
+  { code: "NC", minLat: 33.84, maxLat: 36.59, minLng: -84.32, maxLng: -75.46 },
+  { code: "GA", minLat: 30.36, maxLat: 35, minLng: -85.61, maxLng: -80.84 },
+  { code: "FL", minLat: 24.52, maxLat: 31, minLng: -87.63, maxLng: -80.03 }
+];
+var COUNTRY_BOXES = [
+  { code: "US", minLat: 24.4, maxLat: 49.01, minLng: -125, maxLng: -66.8 },
+  { code: "CA", minLat: 49.02, maxLat: 70, minLng: -141, maxLng: -52.6 },
+  { code: "MX", minLat: 14.5, maxLat: 32.6, minLng: -118.4, maxLng: -86.7 },
+  { code: "UK", minLat: 49.9, maxLat: 60.9, minLng: -8.6, maxLng: 1.8 },
+  { code: "FR", minLat: 41.3, maxLat: 51.1, minLng: -5.2, maxLng: 9.6 },
+  { code: "DE", minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 },
+  { code: "JP", minLat: 30.9, maxLat: 45.6, minLng: 129.4, maxLng: 145.8 },
+  { code: "AU", minLat: -43.7, maxLat: -10.7, minLng: 113, maxLng: 153.7 }
+];
+function lookupRegion(lat, lng) {
+  for (const st of US_STATE_BOXES) {
+    if (lat >= st.minLat && lat <= st.maxLat && lng >= st.minLng && lng <= st.maxLng) {
+      return { state: st.code, country: "US" };
+    }
+  }
+  for (const ct of COUNTRY_BOXES) {
+    if (lat >= ct.minLat && lat <= ct.maxLat && lng >= ct.minLng && lng <= ct.maxLng) {
+      return { state: null, country: ct.code };
+    }
+  }
+  return { state: null, country: null };
+}
+function haversineMeters(a, b) {
+  const R = 6371e3;
+  const toRad = (deg) => deg * Math.PI / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLng / 2);
+  const h = s1 * s1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * s2 * s2;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+function formatClockTime(totalSecs) {
+  if (!Number.isFinite(totalSecs) || totalSecs <= 0) return "\u2014";
+  const rounded = Math.round(totalSecs);
+  const hrs = Math.floor(rounded / 3600);
+  const mins = Math.floor(rounded % 3600 / 60);
+  const secs = rounded % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+function actIsoDate(act) {
+  return String(act.startDateLocal || "").slice(0, 10);
+}
+function actDistanceMeters(act) {
+  if (act.officialRaceData?.eventDistanceMeters && act.officialRaceData.eventDistanceMeters > 0) {
+    return act.officialRaceData.eventDistanceMeters;
+  }
+  return Number(act.distanceMeters || 0);
+}
+function actDurationSecs(act) {
+  if (act.officialRaceData?.fatTimeSecs && act.officialRaceData.fatTimeSecs > 0) {
+    return act.officialRaceData.fatTimeSecs;
+  }
+  return Number(act.movingTimeSecs || 0);
+}
+function isOfficial(act) {
+  return Boolean(act.officialRaceData && act.officialRaceData.fatTimeSecs > 0);
+}
+function weekStartIso(iso) {
+  const dt = /* @__PURE__ */ new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return iso;
+  const dow = (dt.getUTCDay() + 6) % 7;
+  dt.setUTCDate(dt.getUTCDate() - dow);
+  return dt.toISOString().slice(0, 10);
+}
+var PR_BRACKETS = [
+  { key: "800m", label: "800m", meters: 800 },
+  { key: "1600m", label: "1600m", meters: 1600 },
+  { key: "mile", label: "Mile", meters: 1609.344 },
+  { key: "5k", label: "5K", meters: 5e3 },
+  { key: "10k", label: "10K", meters: 1e4 },
+  { key: "half", label: "Half Marathon", meters: 21097.5 },
+  { key: "marathon", label: "Marathon", meters: 42195 }
+];
+function buildCleanRoomPublicMonographSnapshot(params) {
+  const cleanResult = sanitizeTelemetryForCleanRoom(
+    { activities: Array.isArray(params.rawActivities) ? params.rawActivities : [] },
+    { requireFirstPartyProvenance: true, forceZeroWeight: true }
+  );
+  const firstPartyActs = cleanResult.activities || [];
+  const stravaRecordsExcluded = cleanResult.stravaRecordsFiltered || 0;
+  const running = firstPartyActs.filter((a) => a && a.sportCategory === "Running" && /^\d{4}-\d{2}-\d{2}/.test(actIsoDate(a))).sort((a, b) => actIsoDate(a).localeCompare(actIsoDate(b)));
+  const todayIso = (params.nowIso || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10);
+  const anchorMs = (/* @__PURE__ */ new Date(`${todayIso}T12:00:00Z`)).getTime();
+  const cutoff12MoIso = new Date(anchorMs - 365 * 86400 * 1e3).toISOString().slice(0, 10);
+  let totalDistanceMeters = 0;
+  let totalDurationSecs = 0;
+  const byYear = /* @__PURE__ */ new Map();
+  const dayTotals = /* @__PURE__ */ new Map();
+  for (const act of running) {
+    const iso = actIsoDate(act);
+    const dist = actDistanceMeters(act);
+    const dur = actDurationSecs(act);
+    totalDistanceMeters += dist;
+    totalDurationSecs += dur;
+    dayTotals.set(iso, (dayTotals.get(iso) || 0) + dist);
+    const yr = Number(iso.slice(0, 4));
+    const prev = byYear.get(yr) || { dist: 0, dur: 0, count: 0 };
+    prev.dist += dist;
+    prev.dur += dur;
+    prev.count += 1;
+    byYear.set(yr, prev);
+  }
+  const availableYears = Array.from(byYear.keys()).sort((a, b) => b - a);
+  const yearlySummaries = availableYears.map((yr) => {
+    const y = byYear.get(yr);
+    return {
+      year: yr,
+      distanceMeters: Math.round(y.dist),
+      avgPaceSecsPerKm: y.dist > 0 && y.dur > 0 ? Math.round(y.dur / (y.dist / 1e3) * 10) / 10 : null,
+      runCount: y.count
+    };
+  });
+  const weekDaysActive = /* @__PURE__ */ new Map();
+  for (const act of running) {
+    const iso = actIsoDate(act);
+    const wk = weekStartIso(iso);
+    const s = weekDaysActive.get(wk) || /* @__PURE__ */ new Set();
+    s.add(iso);
+    weekDaysActive.set(wk, s);
+  }
+  const latestWk = weekStartIso(running.length > 0 ? actIsoDate(running[running.length - 1]) : todayIso);
+  let activeWeeklyStreak = 0;
+  let cursorMs = (/* @__PURE__ */ new Date(`${latestWk}T12:00:00Z`)).getTime();
+  for (let i = 0; i < 200; i++) {
+    const iso = new Date(cursorMs).toISOString().slice(0, 10);
+    if ((weekDaysActive.get(iso)?.size || 0) >= 3) {
+      activeWeeklyStreak += 1;
+      cursorMs -= 7 * 86400 * 1e3;
+    } else {
+      break;
+    }
+  }
+  const trailing365Series = [];
+  if (running.length > 0) {
+    const endIso = actIsoDate(running[running.length - 1]);
+    const endMs = (/* @__PURE__ */ new Date(`${endIso}T12:00:00Z`)).getTime();
+    for (let w = 51; w >= 0; w--) {
+      const pointMs = endMs - w * 7 * 86400 * 1e3;
+      const pointIso = new Date(pointMs).toISOString().slice(0, 10);
+      const startIso = new Date(pointMs - 365 * 86400 * 1e3).toISOString().slice(0, 10);
+      let sum = 0;
+      for (const act of running) {
+        const d = actIsoDate(act);
+        if (d > startIso && d <= pointIso) sum += actDistanceMeters(act);
+      }
+      trailing365Series.push({ date: pointIso, valueMeters: Math.round(sum) });
+    }
+  }
+  const mosaicYears = availableYears.slice(0, 6).map((yr) => {
+    const wkMap = /* @__PURE__ */ new Map();
+    for (const act of running) {
+      const iso = actIsoDate(act);
+      if (Number(iso.slice(0, 4)) !== yr) continue;
+      const jan1 = Date.UTC(yr, 0, 1);
+      const dtMs = Date.parse(`${iso}T12:00:00Z`);
+      const wkIdx = Math.min(51, Math.max(0, Math.floor((dtMs - jan1) / (7 * 86400 * 1e3))));
+      const cur = wkMap.get(wkIdx) || { dist: 0, count: 0, off: false, startIso: iso };
+      cur.dist += actDistanceMeters(act);
+      cur.count += 1;
+      if (isOfficial(act)) cur.off = true;
+      wkMap.set(wkIdx, cur);
+    }
+    const maxWkDist = Math.max(1, ...Array.from(wkMap.values()).map((v) => v.dist));
+    const cells = Array.from({ length: 52 }, (_, weekIndex) => {
+      const cur = wkMap.get(weekIndex);
+      const dist = cur?.dist || 0;
+      const frac = dist / maxWkDist;
+      const tier = dist <= 0 ? 0 : frac >= 0.78 ? 4 : frac >= 0.52 ? 3 : frac >= 0.25 ? 2 : 1;
+      const startDateIso = cur?.startIso || new Date(Date.UTC(yr, 0, 1) + weekIndex * 7 * 86400 * 1e3).toISOString().slice(0, 10);
+      return {
+        weekIndex,
+        tier,
+        hasOfficialRace: Boolean(cur?.off),
+        distanceMeters: Math.round(dist),
+        sessionCount: cur?.count || 0,
+        startDateIso
+      };
+    });
+    return { year: yr, cells };
+  });
+  const prMatrix = [];
+  for (const br of PR_BRACKETS) {
+    let allBest = null;
+    let trailBest = null;
+    let runsAtOrAbove = 0;
+    for (const act of running) {
+      const dist = actDistanceMeters(act);
+      const dur = actDurationSecs(act);
+      const iso = actIsoDate(act);
+      if (dist >= br.meters * 0.98) {
+        runsAtOrAbove += 1;
+      }
+      if (dist >= br.meters * 0.98 && dist <= br.meters * 1.05 && dur > 0) {
+        const scaledSecs = dur * (br.meters / dist);
+        const src = isOfficial(act) ? act.officialRaceData?.platform || "Official FAT" : act.sourceBadges && act.sourceBadges[0] || "First-Party";
+        const display = isOfficial(act) && act.officialRaceData?.displayFatTime ? act.officialRaceData.displayFatTime : formatClockTime(scaledSecs);
+        if (!allBest || scaledSecs < allBest.secs) {
+          allBest = { secs: scaledSecs, iso, src, display };
+        }
+        if (iso >= cutoff12MoIso && (!trailBest || scaledSecs < trailBest.secs)) {
+          trailBest = { secs: scaledSecs };
+        }
+      }
+    }
+    if (allBest || runsAtOrAbove > 0) {
+      const deltaSecs = allBest && trailBest ? Math.max(0, Math.round(trailBest.secs - allBest.secs)) : null;
+      prMatrix.push({
+        bracketKey: br.key,
+        label: br.label,
+        allTimeDisplay: allBest?.display || null,
+        allTimeDate: allBest?.iso || null,
+        allTimeSource: allBest?.src || null,
+        trailing12MoDisplay: trailBest ? formatClockTime(trailBest.secs) : null,
+        trailing12MoDeltaSecs: deltaSecs,
+        isMatchedIn12Mo: deltaSecs !== null && deltaSecs <= 1,
+        lifetimeRunsAtOrAboveDistance: runsAtOrAbove
+      });
+    }
+  }
+  const latestYr = availableYears[0] || Number(todayIso.slice(0, 4));
+  const monthlyLaps = Array.from({ length: 12 }, (_, monthIdx) => ({
+    monthIdx,
+    label: MONTH_SHORT[monthIdx],
+    laps: 0
+  }));
+  let ytdOvalMeters = 0;
+  let lifetimeLaps400m = 0;
+  const statesSet = /* @__PURE__ */ new Set();
+  const countriesSet = /* @__PURE__ */ new Set();
+  const clusters = /* @__PURE__ */ new Map();
+  for (const act of running) {
+    const isTrack = act.subType === "Track" || Boolean(act.stopwatchFusionMeta) || Boolean(act.officialRaceData?.trackType);
+    if (isTrack) {
+      const d = actDistanceMeters(act);
+      const l = Math.round(d / 400);
+      lifetimeLaps400m += l;
+      const iso = actIsoDate(act);
+      if (Number(iso.slice(0, 4)) === latestYr) {
+        const m = Number(iso.slice(5, 7)) - 1;
+        if (m >= 0 && m <= 11) {
+          monthlyLaps[m].laps += l;
+          ytdOvalMeters += d;
+        }
+      }
+    }
+    const coord = act.startLatLng || Array.isArray(act.routeLatLngs) && act.routeLatLngs[0] || Array.isArray(act.streams?.latlng) && act.streams.latlng[0];
+    if (coord && coord.length >= 2 && Number.isFinite(coord[0]) && Number.isFinite(coord[1])) {
+      const r = lookupRegion(coord[0], coord[1]);
+      if (r.state) statesSet.add(r.state);
+      if (r.country) countriesSet.add(r.country);
+      const key = `${coord[0].toFixed(1)},${coord[1].toFixed(1)}`;
+      const prev = clusters.get(key);
+      clusters.set(key, { lat: coord[0], lng: coord[1], count: (prev?.count || 0) + 1 });
+    }
+  }
+  let homeCluster = null;
+  for (const cl of clusters.values()) {
+    if (!homeCluster || cl.count > homeCluster.count) homeCluster = cl;
+  }
+  const uniqueEdges = /* @__PURE__ */ new Set();
+  let totalLocalM = 0;
+  let uniqueLocalM = 0;
+  if (homeCluster) {
+    for (const act of running) {
+      const pts = act.routeLatLngs || act.streams?.latlng;
+      if (!Array.isArray(pts) || pts.length < 2) continue;
+      if (Math.abs(pts[0][0] - homeCluster.lat) > 0.35 || Math.abs(pts[0][1] - homeCluster.lng) > 0.45) {
+        continue;
+      }
+      for (let i = 1; i < pts.length; i++) {
+        const seg = haversineMeters(pts[i - 1], pts[i]);
+        if (seg < 12 || seg > 500) continue;
+        totalLocalM += seg;
+        const k0 = `${Math.round(pts[i - 1][0] * 2500)},${Math.round(pts[i - 1][1] * 1800)}`;
+        const k1 = `${Math.round(pts[i][0] * 2500)},${Math.round(pts[i][1] * 1800)}`;
+        if (k0 === k1) continue;
+        const ek = k0 < k1 ? `${k0}|${k1}` : `${k1}|${k0}`;
+        if (!uniqueEdges.has(ek)) {
+          uniqueEdges.add(ek);
+          uniqueLocalM += seg;
+        }
+      }
+    }
+  }
+  const homeRegion = homeCluster ? lookupRegion(homeCluster.lat, homeCluster.lng) : { state: null, country: null };
+  const offRaces = running.filter((a) => isOfficial(a) && a.officialRaceData);
+  let wins = 0;
+  let podiums = 0;
+  const placementRows = offRaces.slice(-8).reverse().map((act) => {
+    const place = act.officialRaceData.placeFinish || "Finished";
+    if (/\b1st\b|\bwinner\b|^1\s*\//i.test(place)) wins += 1;
+    if (/\b(?:1st|2nd|3rd)\b|^[123]\s*\//i.test(place)) podiums += 1;
+    return {
+      activityId: act.id,
+      eventName: act.officialRaceData.meetName ? `${act.officialRaceData.meetName} (${act.officialRaceData.eventLabel})` : act.name,
+      date: actIsoDate(act),
+      displayTime: act.officialRaceData.displayFatTime,
+      placeFinish: place,
+      sourceLabel: act.officialRaceData.platform || "Official FAT"
+    };
+  });
+  const planned = (params.plannedEvents || []).filter((e) => !e.sportCategory || e.sportCategory === "Running");
+  const pastPlanned = planned.filter((e) => String(e.date || "").slice(0, 10) <= todayIso);
+  const completedPlanned = pastPlanned.filter((e) => dayTotals.has(String(e.date || "").slice(0, 10))).length;
+  const negCands = running.filter(
+    (a) => actDistanceMeters(a) >= 5 * MILE_M * 0.95 && a.firstHalfEf > 0.3 && a.secondHalfEf > 0.3
+  );
+  const negWins = negCands.filter((a) => a.secondHalfEf >= a.firstHalfEf).length;
+  const cycling = firstPartyActs.filter((a) => a.sportCategory === "Cycling");
+  const swimming = firstPartyActs.filter((a) => a.sportCategory === "Swimming");
+  const strength = firstPartyActs.filter((a) => a.sportCategory === "Strength");
+  const hiking = firstPartyActs.filter((a) => a.subType === "Hiking" || a.subType === "Walking");
+  const hikingElev = hiking.reduce((s, a) => s + Number(a.elevationGainMeters || 0), 0);
+  const annualElev = running.filter((a) => Number(actIsoDate(a).slice(0, 4)) === latestYr).reduce((s, a) => s + Number(a.elevationGainMeters || 0), 0);
+  const peakMo = monthlyLaps.reduce((best, cur) => cur.laps > best.laps ? cur : best, monthlyLaps[0]);
+  const highlights = {
+    trackLaps: {
+      ytdLaps400m: monthlyLaps.reduce((s, x) => s + x.laps, 0),
+      lifetimeLaps400m,
+      ytdOvalMeters,
+      monthlyLaps,
+      peakMonthLabel: peakMo && peakMo.laps > 0 ? peakMo.label : null,
+      peakMonthLaps: peakMo?.laps || 0
+    },
+    territory: {
+      statesVisited: Array.from(statesSet).sort(),
+      countriesVisited: Array.from(countriesSet).sort(),
+      totalCitiesOrAreas: clusters.size
+    },
+    hometownStreets: {
+      uniqueStreetMiles: Math.round(uniqueLocalM / MILE_M * 10) / 10,
+      uniqueStreetKm: Math.round(uniqueLocalM / 1e3 * 10) / 10,
+      newRoadPct: totalLocalM > 0 ? Math.min(100, Math.round(uniqueLocalM / totalLocalM * 100)) : 0,
+      hometownLabel: homeRegion.state || homeRegion.country || "Hometown"
+    },
+    localStravaSegments: null,
+    officialPlacements: {
+      totalRaces: offRaces.length,
+      wins,
+      podiums,
+      rows: placementRows
+    },
+    planCompliance: {
+      compliancePct: pastPlanned.length > 0 ? Math.round(completedPlanned / pastPlanned.length * 100) : null,
+      completedCount: completedPlanned,
+      plannedCount: pastPlanned.length,
+      keyWorkoutPct: null
+    },
+    crossSport: {
+      cyclingMeters: Math.round(cycling.reduce((s, a) => s + actDistanceMeters(a), 0)),
+      cyclingRides: cycling.length,
+      cyclingLongRides: cycling.filter((a) => actDistanceMeters(a) >= 40 * MILE_M * 0.98).length,
+      cyclingFtpWatts: 0,
+      swimmingMeters: Math.round(swimming.reduce((s, a) => s + actDistanceMeters(a), 0)),
+      swimSessions: swimming.length,
+      swimCssSecsPer100m: 0,
+      strengthSessions: strength.length,
+      strengthPrs: {},
+      hikingMeters: Math.round(hiking.reduce((s, a) => s + actDistanceMeters(a), 0)),
+      hikingElevGainMeters: Math.round(hikingElev),
+      rainierEquivalents: Math.round(hikingElev / MT_RAINIER_ELEV_M * 10) / 10
+    },
+    negativeSplitPct: negCands.length >= 3 ? Math.round(negWins / negCands.length * 100) : null,
+    negativeSplitSampleCount: negCands.length,
+    weatherExtremes: {
+      minTempF: null,
+      maxTempF: null,
+      peakEfficiencyBandLabel: null
+    },
+    elevationEquivalents: {
+      annualElevGainMeters: Math.round(annualElev),
+      rainierMultiples: Math.round(annualElev / MT_RAINIER_ELEV_M * 10) / 10,
+      everestPct: Math.min(999, Math.round(annualElev / EVEREST_ELEV_M * 100))
+    }
+  };
+  return {
+    config: {
+      ...params.config,
+      enabledModules: params.config.enabledModules.filter(
+        (m) => PUBLIC_MONOGRAPH_ALLOWED_MODULES.has(m)
+      )
+    },
+    cleanRoomVerified: true,
+    firstPartyActivityCount: firstPartyActs.length,
+    stravaRecordsExcluded,
+    totalDistanceMeters: Math.round(totalDistanceMeters),
+    avgPaceSecsPerKm: totalDistanceMeters > 0 && totalDurationSecs > 0 ? Math.round(totalDurationSecs / (totalDistanceMeters / 1e3) * 10) / 10 : null,
+    activeWeeklyStreak,
+    trailing365Series,
+    mosaicYears,
+    prMatrix,
+    highlights,
+    availableYears,
+    yearlySummaries,
+    sportCategory: "Running"
+  };
+}
+
 // server/authService.ts
 import crypto5 from "crypto";
 
@@ -8029,6 +8634,186 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : "Failed to save athlete cloud state"
+    });
+  }
+});
+function ownerPointerVaultKey(vaultKey) {
+  const safe = vaultKey.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  return `public_monograph_owner_${safe}`;
+}
+function handleVaultKey(handle) {
+  return `public_monograph_handle_${handle}`;
+}
+async function resolveIsMinorAccount(req) {
+  const claims = getVerifiedSessionClaims(req);
+  const existingUser = claims?.sub?.startsWith("usr_") ? await getUserById(claims.sub).catch(() => null) : null;
+  const state = await loadAthleteCloudState(req).catch(() => null);
+  const dob = existingUser?.birthMonthYear || state?.athleteProfile?.birthMonthYear;
+  if (dob && resolveAthleteAgeTier({ birthMonthYear: dob }).isMinorU18) {
+    return true;
+  }
+  return Boolean(state?.athleteProfile?.safeSportHideWeight && dob);
+}
+athleteStateRouter.get("/api/athlete/public-monograph", async (req, res) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const isMinorU18 = await resolveIsMinorAccount(req);
+    const pointer = await loadTenantVaultAsync(ownerPointerVaultKey(vaultKey), null);
+    if (!pointer?.handle) {
+      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      return;
+    }
+    const record = await loadTenantVaultAsync(
+      handleVaultKey(pointer.handle),
+      null
+    );
+    if (!record || record.ownerVaultKey !== vaultKey) {
+      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      return;
+    }
+    res.json({
+      ok: true,
+      config: record.snapshot.config,
+      stravaRecordsExcluded: record.snapshot.stravaRecordsExcluded,
+      isMinorU18
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : "Failed to load public monograph config."
+    });
+  }
+});
+athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: "Authentication required to publish public monograph." });
+      return;
+    }
+    const isMinorU18 = await resolveIsMinorAccount(req);
+    if (isMinorU18) {
+      res.status(403).json({
+        ok: false,
+        error: "Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy."
+      });
+      return;
+    }
+    const body = req.body || {};
+    const cleanHandle = sanitizePublicMonographHandle(body.handle);
+    if (cleanHandle.length < 3) {
+      res.status(400).json({
+        ok: false,
+        error: "Handle must contain at least 3 letters, numbers, or hyphens."
+      });
+      return;
+    }
+    const existingForHandle = await loadTenantVaultAsync(
+      handleVaultKey(cleanHandle),
+      null
+    );
+    if (existingForHandle && existingForHandle.ownerVaultKey !== vaultKey) {
+      res.status(409).json({
+        ok: false,
+        error: "That public handle is already claimed. Choose another handle."
+      });
+      return;
+    }
+    const pointer = await loadTenantVaultAsync(
+      ownerPointerVaultKey(vaultKey),
+      null
+    );
+    if (pointer?.handle && pointer.handle !== cleanHandle) {
+      await deleteTenantVault(handleVaultKey(pointer.handle)).catch(() => void 0);
+    }
+    const rawMods = Array.isArray(body.enabledModules) ? body.enabledModules : [];
+    const safeModules = rawMods.map((m) => String(m || "")).filter((m) => PUBLIC_MONOGRAPH_ALLOWED_MODULES.has(m));
+    const finalModules = safeModules.length > 0 ? Array.from(new Set(safeModules)) : ["pr_chronometer"];
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const config = {
+      handle: cleanHandle,
+      displayName: String(body.displayName || "MeetReady Athlete").trim().slice(0, 80) || "Athlete",
+      ...typeof body.locationLabel === "string" && body.locationLabel.trim() ? { locationLabel: body.locationLabel.trim().slice(0, 60) } : {},
+      ...typeof body.disciplineLabel === "string" && body.disciplineLabel.trim() ? { disciplineLabel: body.disciplineLabel.trim().slice(0, 60) } : {},
+      enabledModules: finalModules,
+      defaultUnit: body.defaultUnit === "km" ? "km" : "mi",
+      publishedAt: existingForHandle?.snapshot.config.publishedAt || nowIso,
+      updatedAt: nowIso
+    };
+    const rawActivities = Array.isArray(body.activities) ? body.activities : [];
+    const cloudState = await loadAthleteCloudState(req).catch(() => null);
+    const plannedEvents = Array.isArray(body.plannedEvents) ? body.plannedEvents : cloudState?.plannedEvents || [];
+    const snapshot = buildCleanRoomPublicMonographSnapshot({
+      rawActivities,
+      plannedEvents,
+      config,
+      nowIso
+    });
+    await saveTenantVaultAsync(handleVaultKey(cleanHandle), {
+      ownerVaultKey: vaultKey,
+      snapshot
+    });
+    await saveTenantVaultAsync(ownerPointerVaultKey(vaultKey), {
+      handle: cleanHandle,
+      stravaRecordsExcluded: snapshot.stravaRecordsExcluded
+    });
+    res.json({
+      ok: true,
+      config: snapshot.config,
+      stravaRecordsExcluded: snapshot.stravaRecordsExcluded,
+      firstPartyActivityCount: snapshot.firstPartyActivityCount
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : "Failed to publish public monograph."
+    });
+  }
+});
+athleteStateRouter.delete("/api/athlete/public-monograph", async (req, res) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const pointer = await loadTenantVaultAsync(
+      ownerPointerVaultKey(vaultKey),
+      null
+    );
+    if (pointer?.handle) {
+      await deleteTenantVault(handleVaultKey(pointer.handle)).catch(() => void 0);
+    }
+    await deleteTenantVault(ownerPointerVaultKey(vaultKey)).catch(() => void 0);
+    res.json({ ok: true, revoked: true });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : "Failed to revoke public monograph."
+    });
+  }
+});
+athleteStateRouter.get("/api/public/athlete/:handle", async (req, res) => {
+  try {
+    const cleanHandle = sanitizePublicMonographHandle(req.params.handle);
+    if (cleanHandle.length < 3) {
+      res.status(404).json({ ok: false, error: "Public athlete monograph not found." });
+      return;
+    }
+    const record = await loadTenantVaultAsync(
+      handleVaultKey(cleanHandle),
+      null
+    );
+    if (!record?.snapshot) {
+      res.status(404).json({ ok: false, error: "Public athlete monograph not found or revoked." });
+      return;
+    }
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.json({ ok: true, snapshot: record.snapshot });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : "Failed to load public athlete monograph."
     });
   }
 });
@@ -12259,166 +13044,6 @@ function isDuplicateExternalFieldLog(existing, candidate) {
 
 // server/teamStoreCore.ts
 import crypto8 from "crypto";
-
-// server/cleanRoomFirewall.ts
-var FIRST_PARTY_HARDWARE_TOKENS = [
-  "garmin",
-  "fit",
-  "wahoo",
-  "coros",
-  "suunto",
-  "polar",
-  "apple_watch",
-  "apple watch",
-  "apple_health",
-  "apple health",
-  "health_connect",
-  "health connect",
-  "intervals"
-];
-var ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS = [
-  ...FIRST_PARTY_HARDWARE_TOKENS,
-  "apple",
-  "thresh_stopwatch",
-  "thresh stopwatch",
-  "stopwatch",
-  "manual",
-  "official_race",
-  "official race",
-  "official fat"
-];
-function isStravaOriginRecord(item) {
-  if (!item || typeof item !== "object") return false;
-  const obj = item;
-  const stravaIdVal = obj.stravaId ?? obj.stravaActivityId;
-  if (stravaIdVal !== void 0 && stravaIdVal !== null && String(stravaIdVal).trim() !== "") {
-    return true;
-  }
-  const src = String(
-    obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
-  ).toLowerCase();
-  if (src.includes("strava")) return true;
-  const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
-  if (badges.some((b) => b.includes("strava"))) return true;
-  return false;
-}
-function hasVerifiedCleanRoomProvenance(item) {
-  if (!item || typeof item !== "object") return false;
-  if (isStravaOriginRecord(item)) return false;
-  const obj = item;
-  const badges = Array.isArray(obj.sourceBadges) ? obj.sourceBadges.map((b) => String(b).toLowerCase()) : [];
-  if (badges.some(
-    (b) => ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => b.includes(tok))
-  )) {
-    return true;
-  }
-  const src = String(
-    obj.source || obj.ingestionSource || obj.externalSource || obj.id || ""
-  ).toLowerCase();
-  return ALLOWED_CLEAN_ROOM_PROVENANCE_TOKENS.some((tok) => src.includes(tok));
-}
-var SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS = /* @__PURE__ */ new Set([
-  "weightkg",
-  "weightlbs",
-  "weight",
-  "bmi",
-  "bodymassindex",
-  "bodyfatpct",
-  "bodyfat",
-  "leanbodymass",
-  "wattsperkg",
-  "avgwattsperkg",
-  "targetwkg",
-  "wkg",
-  "wperkg"
-]);
-function stripSafeSportWeightAndBodyCompFields(input, options) {
-  if (input === null || input === void 0 || typeof input !== "object") {
-    return input;
-  }
-  if (Array.isArray(input)) {
-    return input.map(
-      (item) => stripSafeSportWeightAndBodyCompFields(item, options)
-    );
-  }
-  const record = input;
-  const isWellnessDayRecord = "hrvRMSSD" in record || "restingHR" in record;
-  const out = {};
-  for (const [k, v] of Object.entries(record)) {
-    const lowerKey = k.toLowerCase();
-    if (lowerKey === "weightkg" && options?.maskWellnessWeightKgZero && isWellnessDayRecord) {
-      out[k] = 0;
-      continue;
-    }
-    if (SAFESPORT_WEIGHT_AND_BODY_COMP_KEYS.has(lowerKey)) {
-      continue;
-    }
-    out[k] = stripSafeSportWeightAndBodyCompFields(v, options);
-  }
-  return out;
-}
-function sanitizeTelemetryForCleanRoom(rawSummary, options) {
-  if (!rawSummary || typeof rawSummary !== "object") return {};
-  let clone = { ...rawSummary };
-  let strippedCount = 0;
-  for (const key of [
-    "recentWorkouts",
-    "recentActivities",
-    "activities",
-    "workouts",
-    "completedActivities"
-  ]) {
-    const rawList = clone[key];
-    if (Array.isArray(rawList)) {
-      const before = rawList.length;
-      const requirePositive = Boolean(
-        options?.requireFirstPartyProvenance || key === "recentWorkouts"
-      );
-      const filtered = rawList.filter(
-        (item) => requirePositive ? hasVerifiedCleanRoomProvenance(item) : !isStravaOriginRecord(item)
-      );
-      clone[key] = filtered;
-      strippedCount += before - filtered.length;
-    }
-  }
-  if (strippedCount > 0) {
-    const stripStravaDerivedLoad = (obj) => {
-      if (!obj || typeof obj !== "object") return obj;
-      const copy = { ...obj };
-      for (const k of [
-        "ctl",
-        "atl",
-        "tsb",
-        "rampRate",
-        "loadRatio",
-        "dailyLoad",
-        "acuteLoad",
-        "chronicLoad",
-        "acwr"
-      ]) {
-        delete copy[k];
-      }
-      return copy;
-    };
-    if (clone.latestWellness) clone.latestWellness = stripStravaDerivedLoad(clone.latestWellness);
-    if (clone.todayWellness) clone.todayWellness = stripStravaDerivedLoad(clone.todayWellness);
-    if (clone.garminHealthSummary) {
-      clone.garminHealthSummary = stripStravaDerivedLoad(clone.garminHealthSummary);
-    }
-  }
-  delete clone.stravaSegments;
-  delete clone.stravaKudos;
-  delete clone.stravaAthleteId;
-  delete clone.segmentEfforts;
-  if (options?.forceZeroWeight || clone.safeSportHideWeight || clone.isMinorU18 || clone.enforceZeroWeight) {
-    clone = stripSafeSportWeightAndBodyCompFields(clone);
-    clone.safeSportHideWeight = true;
-    clone.zeroWeightEnforced = true;
-  }
-  clone.cleanRoomPolicy = "FIRST_PARTY_GARMIN_FIT_WELLNESS_ONLY";
-  clone.stravaRecordsFiltered = strippedCount;
-  return clone;
-}
 
 // src/utils/raceTimingBadge.ts
 function isHandTimedRaceData(meta, act) {
@@ -46709,7 +47334,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2026-12-28T02:31:55Z" ? "2026-12-28T02:31:55Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-31T18:17:41Z" ? "2026-12-31T18:17:41Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

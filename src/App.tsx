@@ -70,6 +70,7 @@ import { useDelegatedTimingRoute } from './utils/delegatedTimingRoute';
 import { useFanViewRoute } from './utils/fanViewRoute';
 import {
   getFieldOfficialPassCodeFromLocation,
+  getPublicAthleteHandleFromLocation,
   getPublicMeetSlugFromLocation,
   sanitizePublicMeetSlug,
 } from './utils/publicMeetRoute';
@@ -84,15 +85,21 @@ export default function App() {
   const { delegatedPassCode, closeDelegatedPass } = useDelegatedTimingRoute();
   const { isFanRoute, openFanView, closeFanView } = useFanViewRoute();
   const [publicMeetSlug, setPublicMeetSlug] = useState<string | null>(() => getPublicMeetSlugFromLocation());
+  const [publicAthleteHandle, setPublicAthleteHandle] = useState<string | null>(() => getPublicAthleteHandleFromLocation());
   const [fieldOfficialPassCode, setFieldOfficialPassCode] = useState<string | null>(() => getFieldOfficialPassCodeFromLocation());
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncMeet = () => {
       setPublicMeetSlug(getPublicMeetSlugFromLocation());
+      setPublicAthleteHandle(getPublicAthleteHandleFromLocation());
       setFieldOfficialPassCode(getFieldOfficialPassCodeFromLocation());
     };
     window.addEventListener('popstate', syncMeet);
     return () => window.removeEventListener('popstate', syncMeet);
+  }, []);
+  const closePublicAthleteMonograph = useCallback(() => {
+    setPublicAthleteHandle(null);
+    try { window.history.pushState(null, '', '/'); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
   }, []);
   const openPublicMeetCompanion = useCallback((slug: string) => {
     const clean = sanitizePublicMeetSlug(slug) || 'new';
@@ -1497,12 +1504,14 @@ export default function App() {
     !isSampleDemoMode &&
       (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
   );
-  if (publicTeamSlug || publicMeetSlug || fieldOfficialPassCode || delegatedPassCode || isFanRoute || isBrandRoute || isMerchRoute || isShareRoute || showAuthGate) {
+  if (publicAthleteHandle || publicTeamSlug || publicMeetSlug || fieldOfficialPassCode || delegatedPassCode || isFanRoute || isBrandRoute || isMerchRoute || isShareRoute || showAuthGate) {
     const hasWorkspace =
       isSampleDemoMode ||
       (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
     return (
       <PublicStandaloneRoutes
+        publicAthleteHandle={publicAthleteHandle}
+        closePublicAthleteMonograph={closePublicAthleteMonograph}
         publicTeamSlug={publicTeamSlug}
         publicMeetSlug={publicMeetSlug}
         fieldOfficialPassCode={fieldOfficialPassCode}

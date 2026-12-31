@@ -1,15 +1,19 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
+  Award,
   BarChart3,
   ChevronDown,
   ChevronUp,
   Database,
   LineChart,
+  ShareNetwork,
+  Table,
   Timer,
   TrendingUp,
 } from './icons/PhosphorIcons';
 import type {
   AnnualMileageGoal,
+  AthleteGearItem,
   AthleteProfile,
   BenchmarkSegmentHistory,
   DistanceUnit,
@@ -34,13 +38,68 @@ import {
 } from '../utils/formatters';
 import { computeAthleteRacePredictions } from '../physiology/athleteRacePredictorEngine';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import {
+  computeCareerPrDepthMatrix,
+  computeHabitAndCircadianProfile,
+  resolveActivityDistanceMeters,
+  resolveActivityDurationSecs,
+} from '../physiology/retrospectiveEngine';
 
 const ProgressSummaryHub = lazyWithRetry(
   () => import('./trends/ProgressSummaryHub').then((m) => ({ default: m.ProgressSummaryHub })),
   { chunkKey: 'ProgressSummaryHub', restoreTab: 'trends' }
 );
+const DualLensPaceProgressionPanel = lazyWithRetry(
+  () =>
+    import('./trends/DualLensPaceProgressionPanel').then((m) => ({
+      default: m.DualLensPaceProgressionPanel,
+    })),
+  { chunkKey: 'DualLensPaceProgressionPanel', restoreTab: 'trends' }
+);
+const HistoricalTrainingBandsChart = lazyWithRetry(
+  () =>
+    import('./trends/HistoricalTrainingBandsChart').then((m) => ({
+      default: m.HistoricalTrainingBandsChart,
+    })),
+  { chunkKey: 'HistoricalTrainingBandsChart', restoreTab: 'trends' }
+);
+const BiomechanicsAndGearTrendsPanel = lazyWithRetry(
+  () =>
+    import('./trends/BiomechanicsAndGearTrendsPanel').then((m) => ({
+      default: m.BiomechanicsAndGearTrendsPanel,
+    })),
+  { chunkKey: 'BiomechanicsAndGearTrendsPanel', restoreTab: 'trends' }
+);
+const NinetyDayPeakBlueprintDrawer = lazyWithRetry(
+  () =>
+    import('./trends/NinetyDayPeakBlueprintDrawer').then((m) => ({
+      default: m.NinetyDayPeakBlueprintDrawer,
+    })),
+  { chunkKey: 'NinetyDayPeakBlueprintDrawer', restoreTab: 'trends' }
+);
+const RetrospectiveCohortsAndLedgerView = lazyWithRetry(
+  () =>
+    import('./trends/RetrospectiveCohortsAndLedgerView').then((m) => ({
+      default: m.RetrospectiveCohortsAndLedgerView,
+    })),
+  { chunkKey: 'RetrospectiveCohortsAndLedgerView', restoreTab: 'trends' }
+);
+const MonographHallmarksDrawer = lazyWithRetry(
+  () =>
+    import('./trends/MonographHallmarksDrawer').then((m) => ({
+      default: m.MonographHallmarksDrawer,
+    })),
+  { chunkKey: 'MonographHallmarksDrawer', restoreTab: 'trends' }
+);
+const MonographShareModal = lazyWithRetry(
+  () =>
+    import('./trends/MonographShareModal').then((m) => ({
+      default: m.MonographShareModal,
+    })),
+  { chunkKey: 'MonographShareModal', restoreTab: 'trends' }
+);
 
-export type DeepDiveSectionId = 'SUMMARY' | 'TRENDS' | 'CURVES';
+export type DeepDiveSectionId = 'SUMMARY' | 'TRENDS' | 'COHORTS' | 'CURVES';
 
 export interface TodayPhysiologyDeepDiveProps {
   activities: UnifiedActivity[];
@@ -55,6 +114,7 @@ export interface TodayPhysiologyDeepDiveProps {
   athleteWeightKg: number;
   currentCtl: number;
   athleteProfile: AthleteProfile;
+  gearItems?: AthleteGearItem[];
   isScanningSegments: boolean;
   stravaSyncWindow?: StravaSyncWindow;
   initialOpen?: boolean;
@@ -82,6 +142,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   distanceUnit,
   athleteWeightKg,
   athleteProfile,
+  gearItems = [],
   isScanningSegments,
   stravaSyncWindow,
   initialOpen = false,
@@ -103,14 +164,19 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       return false;
     }
   });
+  const [blueprintActivityId, setBlueprintActivityId] = useState<string | null>(null);
+  const [isHallmarksOpen, setIsHallmarksOpen] = useState(false);
+  const [isShareMonographOpen, setIsShareMonographOpen] = useState(false);
+
   const resolveHashSection = (): DeepDiveSectionId | null => {
     if (typeof window === 'undefined') return null;
     const h = window.location.hash.replace(/^#/, '').split('?')[0].trim().toLowerCase();
     if (h === 'trends') return 'TRENDS';
+    if (h === 'cohorts' || h === 'ledger') return 'COHORTS';
     if (h === 'curves' || h === 'charts') return 'CURVES';
     try {
       const stored = sessionStorage.getItem('thresh_progress_subview');
-      if (stored === 'SUMMARY' || stored === 'TRENDS' || stored === 'CURVES') {
+      if (stored === 'SUMMARY' || stored === 'TRENDS' || stored === 'COHORTS' || stored === 'CURVES') {
         return stored;
       }
     } catch {
@@ -148,7 +214,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     };
     const onCustomSubview = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail;
-      if (detail === 'SUMMARY' || detail === 'TRENDS' || detail === 'CURVES') {
+      if (detail === 'SUMMARY' || detail === 'TRENDS' || detail === 'COHORTS' || detail === 'CURVES') {
         setActiveSection(detail);
       }
     };
@@ -232,6 +298,24 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     [activities, athleteProfile, wellnessDays, targetGoals]
   );
 
+  const shareSummary = useMemo(() => {
+    if (!isShareMonographOpen) return null;
+    const running = activities.filter((a) => a.sportCategory === 'Running');
+    const dist = running.reduce((s, a) => s + resolveActivityDistanceMeters(a), 0);
+    const dur = running.reduce((s, a) => s + resolveActivityDurationSecs(a), 0);
+    const elev = running.reduce((s, a) => s + Number(a.elevationGainMeters || 0), 0);
+    const prs = computeCareerPrDepthMatrix(running, { distanceUnit });
+    const habit = computeHabitAndCircadianProfile(running, { sport: 'Running', distanceUnit });
+    return {
+      totalDistanceMeters: dist,
+      runCount: running.length,
+      elevGainMeters: elev,
+      avgGapLabel: dist > 0 && dur > 0 ? formatPace(dur / (dist / 1000), distanceUnit) : '—',
+      prRows: prs,
+      activeWeeklyStreak: habit.streaks.activeWeeklyConsistencyStreak,
+    };
+  }, [isShareMonographOpen, activities, distanceUnit]);
+
   const totalsAndPolarization = useMemo(() => {
     const latestDate =
       activities.length > 0 ? activities[0].startDateLocal.slice(0, 10) : todayIso;
@@ -298,9 +382,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     mobileLabel: string;
     icon: typeof BarChart3;
   }> = [
-    { id: 'SUMMARY', label: 'Summary & Consistency', mobileLabel: 'Summary', icon: BarChart3 },
-    { id: 'TRENDS', label: 'Fitness & Trends', mobileLabel: 'Fitness & Trends', icon: TrendingUp },
-    { id: 'CURVES', label: 'Curves & Lab', mobileLabel: 'Curves & Lab', icon: LineChart },
+    { id: 'SUMMARY', label: 'Overview', mobileLabel: 'Overview', icon: BarChart3 },
+    { id: 'TRENDS', label: 'Pace & Fitness', mobileLabel: 'Pace', icon: TrendingUp },
+    { id: 'COHORTS', label: 'Cohorts & Ledger', mobileLabel: 'Ledger', icon: Table },
+    { id: 'CURVES', label: 'Curves', mobileLabel: 'Curves', icon: LineChart },
   ];
 
   const renderStrava90dCue = () => {
@@ -350,9 +435,29 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         }
       >
         {standalone ? (
-          <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
-            Progress
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+              Progress
+            </h1>
+            <button
+              type="button"
+              data-testid="open-hallmarks-drawer-btn"
+              onClick={() => setIsHallmarksOpen(true)}
+              className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+            >
+              <Award className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
+              <span>Hallmarks</span>
+            </button>
+            <button
+              type="button"
+              data-testid="open-monograph-share-btn"
+              onClick={() => setIsShareMonographOpen(true)}
+              className="min-h-[44px] sm:min-h-[30px] px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShareNetwork className="w-3.5 h-3.5" />
+              <span>Share Monograph</span>
+            </button>
+          </div>
         ) : (
           <button
             type="button"
@@ -382,7 +487,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
           <div
             role="tablist"
             aria-label="Progress sections"
-            className="mr-pill-group w-full sm:w-auto grid grid-cols-3 sm:inline-flex"
+            className="mr-pill-group w-full sm:w-auto grid grid-cols-4 sm:inline-flex"
           >
             {navTabs.map((tab) => {
               const Icon = tab.icon;
@@ -395,7 +500,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   aria-selected={active}
                   data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
                   onClick={() => handleSelectSection(tab.id)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3.5"
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3"
                 >
                   <Icon className="hidden sm:block w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
                   <span className="sm:hidden">{tab.mobileLabel}</span>
@@ -412,13 +517,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         <div className="space-y-4">
           {renderStrava90dCue()}
 
-          {/* VIEW 1: SUMMARY & CONSISTENCY */}
+          {/* VIEW 1: RETROSPECTIVE OVERVIEW */}
           {activeSection === 'SUMMARY' && (
             <div className="space-y-4">
               <Suspense
                 fallback={
                   <div className="mr-open-surface p-8 text-center text-xs text-ap-muted animate-pulse">
-                    Loading training summary &amp; consistency…
+                    Loading retrospective overview…
                   </div>
                 }
               >
@@ -428,6 +533,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   annualMileageGoals={annualMileageGoals}
                   safeSportHideWeight={Boolean(athleteProfile.safeSportHideWeight)}
                   onSelectActivity={onSelectActivity}
+                  onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
                 />
               </Suspense>
 
@@ -600,9 +706,37 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             </div>
           )}
 
-          {/* VIEW 2: FITNESS & TRENDS */}
+          {/* VIEW 2: PACE & FITNESS (WAVE 2 + PMC) */}
           {activeSection === 'TRENDS' && (
             <div className="space-y-4">
+              <Suspense
+                fallback={
+                  <div className="p-6 text-center text-xs font-mono text-ap-muted">
+                    Loading Dual-Lens Pace Progression…
+                  </div>
+                }
+              >
+                <div className="space-y-4 bg-[#F6F3EC] dark:bg-[#121413] p-4 sm:p-5 border border-[#CFC9BC] dark:border-[#2C312E]">
+                  <DualLensPaceProgressionPanel
+                    activities={activities}
+                    athleteProfile={athleteProfile}
+                    targetGoals={targetGoals}
+                    distanceUnit={distanceUnit}
+                    onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
+                  />
+                  <div className="pt-4 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+                    <HistoricalTrainingBandsChart activities={activities} />
+                  </div>
+                  <div className="pt-4 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+                    <BiomechanicsAndGearTrendsPanel
+                      activities={activities}
+                      gearItems={gearItems}
+                      distanceUnit={distanceUnit}
+                    />
+                  </div>
+                </div>
+              </Suspense>
+
               <div data-tour-anchor="progress-pmc-trends">
                 <ProgressFitnessPmcPanel
                   wellnessDays={wellnessDays}
@@ -629,7 +763,24 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             </div>
           )}
 
-          {/* VIEW 3: CURVES & LAB */}
+          {/* VIEW 3: COHORTS & CAREER LEDGER (WAVE 3) */}
+          {activeSection === 'COHORTS' && (
+            <Suspense
+              fallback={
+                <div className="p-6 text-center text-xs font-mono text-ap-muted">
+                  Loading cohorts &amp; career ledger…
+                </div>
+              }
+            >
+              <RetrospectiveCohortsAndLedgerView
+                activities={activities}
+                distanceUnit={distanceUnit}
+                onSelectActivity={onSelectActivity}
+              />
+            </Suspense>
+          )}
+
+          {/* VIEW 4: CURVES & LAB */}
           {activeSection === 'CURVES' && (
             <div className="space-y-4">
               <div data-tour-anchor="progress-duration-curves">
@@ -660,6 +811,49 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {blueprintActivityId && (
+        <Suspense fallback={null}>
+          <NinetyDayPeakBlueprintDrawer
+            targetActivityId={blueprintActivityId}
+            activities={activities}
+            distanceUnit={distanceUnit}
+            onClose={() => setBlueprintActivityId(null)}
+            onSelectActivity={onSelectActivity}
+          />
+        </Suspense>
+      )}
+
+      {isHallmarksOpen && (
+        <Suspense fallback={null}>
+          <MonographHallmarksDrawer
+            isOpen={isHallmarksOpen}
+            onClose={() => setIsHallmarksOpen(false)}
+            activities={activities}
+            distanceUnit={distanceUnit}
+          />
+        </Suspense>
+      )}
+
+      {isShareMonographOpen && shareSummary && (
+        <Suspense fallback={null}>
+          <MonographShareModal
+            isOpen={isShareMonographOpen}
+            onClose={() => setIsShareMonographOpen(false)}
+            activities={activities}
+            plannedEvents={plannedEvents}
+            athleteProfile={athleteProfile}
+            distanceUnit={distanceUnit}
+            prRows={shareSummary.prRows}
+            activeWeeklyStreak={shareSummary.activeWeeklyStreak}
+            avgGapLabel={shareSummary.avgGapLabel}
+            editionLabel={`${currentYear} EDITION`}
+            totalDistanceMeters={shareSummary.totalDistanceMeters}
+            runCount={shareSummary.runCount}
+            elevGainMeters={shareSummary.elevGainMeters}
+          />
+        </Suspense>
       )}
     </section>
   );

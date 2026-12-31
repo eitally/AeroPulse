@@ -31,6 +31,17 @@ export function parseWorkspaceHash(rawHash: string): {
     }
     return { tab: 'trends' };
   }
+  if (hash === 'cohorts' || hash === 'ledger') {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('thresh_progress_subview', 'COHORTS');
+        window.dispatchEvent(new CustomEvent('thresh-progress-subview', { detail: 'COHORTS' }));
+      }
+    } catch {
+      // ignore
+    }
+    return { tab: 'trends' };
+  }
   if (hash === 'curves' || hash === 'charts') {
     try {
       if (typeof sessionStorage !== 'undefined') {

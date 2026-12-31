@@ -1,0 +1,251 @@
+import React, { useMemo, useState } from 'react';
+import type {
+  CohortClusterColorMode,
+  CohortClusterDimension,
+  CohortClusterDot,
+  DistanceUnit,
+  UnifiedActivity,
+} from '../../types';
+import { computeActivityCohortClusters } from '../../physiology/retrospectiveCohortsEngine';
+import { formatDistance, formatPace } from '../../utils/formatters';
+
+export interface CohortClustersExplorerProps {
+  activities: UnifiedActivity[];
+  distanceUnit: DistanceUnit;
+  onSelectActivity?: (activityId: string) => void;
+}
+
+const DIMENSIONS: Array<{ id: CohortClusterDimension; label: string }> = [
+  { id: 'YEAR', label: 'Year' },
+  { id: 'SEASON', label: 'Season' },
+  { id: 'TIME_OF_DAY', label: 'Time of Day' },
+  { id: 'TEMP_BAND', label: 'Temp Band' },
+  { id: 'SURFACE', label: 'Surface' },
+  { id: 'DISTANCE_TIER', label: 'Distance' },
+  { id: 'GEAR', label: 'Shoe' },
+];
+
+function dotColor(dot: CohortClusterDot, colorMode: CohortClusterColorMode, minVal: number, maxVal: number): string {
+  const span = Math.max(0.01, maxVal - minVal);
+  const f = (dot.metricValue - minVal) / span;
+  if (colorMode === 'EF') {
+    if (dot.metricValue >= 1.5) return '#065F46';
+    if (dot.metricValue >= 1.4) return '#10A876';
+    if (dot.metricValue >= 1.3) return '#D97706';
+    return '#B83A24';
+  }
+  if (colorMode === 'GAP') {
+    return f < 0.3 ? '#065F46' : f < 0.55 ? '#10A876' : f < 0.8 ? '#D97706' : '#B83A24';
+  }
+  return f > 0.7 ? '#1E4D36' : f > 0.4 ? '#0D9488' : '#8E887B';
+}
+
+export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
+  activities,
+  distanceUnit,
+  onSelectActivity,
+}) => {
+  const [groupBy, setGroupBy] = useState<CohortClusterDimension>('SEASON');
+  const [colorBy, setColorBy] = useState<CohortClusterColorMode>('EF');
+  const [hovDot, setHovDot] = useState<{ dot: CohortClusterDot; x: number; y: number; W: number; H: number } | null>(null);
+
+  const result = useMemo(
+    () => computeActivityCohortClusters(activities, { groupBy, colorBy, distanceUnit }),
+    [activities, groupBy, colorBy, distanceUnit]
+  );
+
+  const allVals = result.buckets.flatMap((b) => b.dots.map((d) => d.metricValue));
+  const minV = allVals.length ? Math.min(...allVals) : 1;
+  const maxV = allVals.length ? Math.max(...allVals) : 2;
+  const padMin = minV - (maxV - minV) * 0.08;
+  const padMax = maxV + (maxV - minV) * 0.1;
+
+  const W = 980;
+  const H = 224;
+  const pL = 50;
+  const pR = 16;
+  const pT = 18;
+  const pB = 34;
+  const pw = W - pL - pR;
+  const ph = H - pT - pB;
+
+  const yOf = (val: number) => {
+    const f = (val - padMin) / Math.max(0.01, padMax - padMin);
+    return colorBy === 'GAP' ? pT + f * ph : pT + ph - f * ph; // faster/higher on top
+  };
+
+  return (
+    <section
+      data-testid="cohort-clusters-explorer"
+      className="py-4 border-b border-[#CFC9BC] dark:border-[#2C312E] space-y-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <strong className="text-[13.5px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
+            Cohort Clusters
+          </strong>
+          <div className="inline-flex flex-wrap items-center gap-2.5 text-[11.5px]">
+            {DIMENSIONS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                data-testid={`cohort-group-${d.id.toLowerCase()}`}
+                aria-pressed={groupBy === d.id}
+                onClick={() => setGroupBy(d.id)}
+                className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
+                  groupBy === d.id
+                    ? 'bg-[#B83A24] text-white'
+                    : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="inline-flex items-center gap-2.5 text-[11px]">
+          {(['GAP', 'EF', 'RECENCY'] as const).map((cm) => (
+            <button
+              key={cm}
+              type="button"
+              aria-pressed={colorBy === cm}
+              onClick={() => setColorBy(cm)}
+              className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
+                colorBy === cm
+                  ? 'bg-[#1E4D36] text-white'
+                  : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+              }`}
+            >
+              {cm === 'GAP' ? 'GAP' : cm === 'EF' ? 'HR Efficiency' : 'Recency'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {result.buckets.length === 0 ? (
+        <div className="py-6 text-xs text-[#57544D] dark:text-[#A39E93]">
+          No eligible running sessions with {colorBy === 'EF' ? 'heart rate telemetry' : 'pace data'} for this grouping.
+        </div>
+      ) : (
+        <div className="relative overflow-x-auto">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full min-w-[600px] h-auto block select-none"
+            role="img"
+            aria-label={`Cohort clusters grouped by ${groupBy}`}
+            onMouseLeave={() => setHovDot(null)}
+          >
+            {[0, 0.33, 0.66, 1].map((f) => {
+              const v = padMin + f * (padMax - padMin);
+              const y = yOf(v);
+              const label =
+                colorBy === 'GAP'
+                  ? formatPace(distanceUnit === 'km' ? v : v / 1.609344, distanceUnit).replace(`/${distanceUnit}`, '')
+                  : colorBy === 'EF'
+                    ? v.toFixed(2)
+                    : String(Math.round(v));
+              return (
+                <g key={f}>
+                  <line x1={pL} y1={y} x2={W - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
+                  <text x={pL - 7} y={y + 3.5} textAnchor="end" fontSize="9.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+
+            {result.buckets.map((b, bi) => {
+              const lw = pw / result.buckets.length;
+              const lx = pL + bi * lw;
+              const cx = lx + lw / 2;
+              const my = yOf(b.medianMetric);
+              const medText =
+                colorBy === 'GAP'
+                  ? formatPace(distanceUnit === 'km' ? b.medianMetric : b.medianMetric / 1.609344, distanceUnit).replace(`/${distanceUnit}`, '')
+                  : colorBy === 'EF'
+                    ? b.medianMetric.toFixed(2)
+                    : String(Math.round(b.medianMetric));
+              return (
+                <g key={b.key}>
+                  {b.isPeak && (
+                    <rect x={lx + 4} y={pT} width={lw - 8} height={ph} fill="#1E4D36" opacity={0.06} />
+                  )}
+                  {bi > 0 && (
+                    <line x1={lx} y1={pT} x2={lx} y2={pT + ph} stroke="#CFC9BC" strokeDasharray="3 3" />
+                  )}
+                  {b.dots.slice(0, 120).map((dot) => {
+                    const dx = cx + dot.jitterFrac * Math.min(lw * 0.68, 120);
+                    const dy = Math.max(pT + 6, Math.min(pT + ph - 6, yOf(dot.metricValue)));
+                    const r = Math.max(2.6, Math.min(7.5, 2.5 + Math.sqrt(dot.distanceMeters / 1609.344) * 1.1));
+                    const fill = dotColor(dot, colorBy, minV, maxV);
+                    return (
+                      <circle
+                        key={dot.activityId}
+                        cx={dx}
+                        cy={dy}
+                        r={hovDot?.dot.activityId === dot.activityId ? r + 2 : r}
+                        fill={fill}
+                        opacity={0.76}
+                        stroke={hovDot?.dot.activityId === dot.activityId ? '#121413' : '#F6F3EC'}
+                        strokeWidth={hovDot?.dot.activityId === dot.activityId ? 1.8 : 0.6}
+                        className="cursor-pointer"
+                        onMouseEnter={() => setHovDot({ dot, x: dx, y: dy, W, H })}
+                        onClick={() => onSelectActivity?.(dot.activityId)}
+                      />
+                    );
+                  })}
+                  <line x1={lx + 18} y1={my} x2={lx + lw - 18} y2={my} stroke="#121413" strokeWidth={2.2} />
+                  <text x={cx} y={my - 6} textAnchor="middle" fontSize="9.5" fontWeight="800" className="fill-[#121413] dark:fill-[#F6F3EC] tabular-nums">
+                    {medText}
+                  </text>
+                  <text
+                    x={cx}
+                    y={H - 16}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    className={b.isPeak ? 'fill-[#1E4D36] dark:fill-[#86EFAC]' : 'fill-[#121413] dark:fill-[#F6F3EC]'}
+                  >
+                    {b.label}
+                  </text>
+                  <text x={cx} y={H - 3} textAnchor="middle" fontSize="9.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                    n={b.count}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {hovDot && (
+            <div
+              data-testid="cohort-hover-tooltip"
+              className="pointer-events-none absolute z-20 w-[216px] rounded-[5px] bg-[#121413] text-[#F6F3EC] border-t-2 border-[#B83A24] px-2.5 py-2 text-[10.5px] font-mono tabular-nums shadow-lg"
+              style={{
+                top: `${Math.max(4, Math.min(68, (hovDot.y / hovDot.H) * 100 - 12))}%`,
+                left: hovDot.x > hovDot.W * 0.62 ? `calc(${(hovDot.x / hovDot.W) * 100}% - 224px)` : `calc(${(hovDot.x / hovDot.W) * 100}% + 12px)`,
+              }}
+            >
+              <div className="font-bold truncate">{hovDot.dot.name}</div>
+              <div className="text-[#D8FF2A] font-bold">
+                {formatDistance(hovDot.dot.distanceMeters, distanceUnit, 1)}
+                {hovDot.dot.gapSecsPerKm ? ` · ${formatPace(hovDot.dot.gapSecsPerKm, distanceUnit)}` : ''}
+              </div>
+              <div className="text-[#A39E93]">
+                {hovDot.dot.date}
+                {hovDot.dot.avgHr > 0 ? ` · ${Math.round(hovDot.dot.avgHr)} bpm` : ''}
+                {hovDot.dot.efficiencyFactor > 0 ? ` · EF ${hovDot.dot.efficiencyFactor.toFixed(2)}` : ''}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {result.insightSummary && (
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-[11.5px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] tabular-nums">
+          {result.insightSummary}
+        </div>
+      )}
+    </section>
+  );
+};

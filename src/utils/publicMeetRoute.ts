@@ -66,6 +66,29 @@ export function getFieldOfficialPassCodeFromLocation(loc?: {
   }
 }
 
+export function getPublicAthleteHandleFromLocation(loc?: {
+  pathname?: string;
+  search?: string;
+}): string | null {
+  try {
+    const target = loc ?? (typeof window !== 'undefined' ? window.location : null);
+    if (!target) return null;
+    const pathname = String(target.pathname || '');
+    const match = pathname.match(/^\/athlete\/([a-zA-Z0-9-]{3,32})\/?$/);
+    if (match?.[1]) {
+      return decodeURIComponent(match[1]).trim().toLowerCase();
+    }
+    const params = new URLSearchParams(String(target.search || ''));
+    const qHandle = params.get('athlete')?.trim().toLowerCase();
+    if (qHandle && /^[a-z0-9-]{3,32}$/.test(qHandle)) {
+      return qHandle;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function buildPublicMeetCompanionUrl(slug: string, origin?: string): string {
   const cleanSlug = sanitizePublicMeetSlug(slug) || 'new';
   const base =

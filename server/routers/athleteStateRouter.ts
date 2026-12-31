@@ -1,5 +1,6 @@
 import express, { type Request, type Response } from 'express';
 import {
+  deleteTenantVault,
   getScopedPlannedEventsFile,
   getScopedRuntimeStore,
   getVerifiedSessionClaims,
@@ -8,6 +9,12 @@ import {
   resolveSessionScopeKey,
   saveTenantVaultAsync,
 } from '../sessionContext.ts';
+import {
+  buildCleanRoomPublicMonographSnapshot,
+  PUBLIC_MONOGRAPH_ALLOWED_MODULES,
+  sanitizePublicMonographHandle,
+  type PublicMonographStoredRecord,
+} from './publicMonographHelper.ts';
 import { isCanonicalAuthenticatedClaims } from '../securityUtils.ts';
 import { getUserById } from '../authService.ts';
 import { validateCoppaAgeInput } from '../coppaGuard.ts';
@@ -19,7 +26,9 @@ import type {
   AthleteGearItem,
   AthleteProfile,
   DistanceUnit,
+  MonographModuleId,
   PlannedWorkoutEvent,
+  PublicMonographConfig,
   SessionCheckInRecord,
   TargetGoal,
   TrackFootwearClass,
@@ -506,6 +515,230 @@ athleteStateRouter.put('/api/athlete-state', async (req: Request, res: Response)
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Failed to save athlete cloud state',
+    });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// Clean-Room Public Athlete Monograph (/athlete/:handle) — Adult 18+ Opt-In
+// ----------------------------------------------------------------------------
+
+function ownerPointerVaultKey(vaultKey: string): string {
+  const safe = vaultKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+  return `public_monograph_owner_${safe}`;
+}
+
+function handleVaultKey(handle: string): string {
+  return `public_monograph_handle_${handle}`;
+}
+
+async function resolveIsMinorAccount(req: Request): Promise<boolean> {
+  const claims = getVerifiedSessionClaims(req);
+  const existingUser = claims?.sub?.startsWith('usr_')
+    ? await getUserById(claims.sub).catch(() => null)
+    : null;
+  const state = await loadAthleteCloudState(req).catch(() => null);
+  const dob = existingUser?.birthMonthYear || state?.athleteProfile?.birthMonthYear;
+  if (dob && resolveAthleteAgeTier({ birthMonthYear: dob }).isMinorU18) {
+    return true;
+  }
+  return Boolean(state?.athleteProfile?.safeSportHideWeight && dob);
+}
+
+athleteStateRouter.get('/api/athlete/public-monograph', async (req: Request, res: Response) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const isMinorU18 = await resolveIsMinorAccount(req);
+    const pointer = await loadTenantVaultAsync<{
+      handle: string;
+      stravaRecordsExcluded?: number;
+    } | null>(ownerPointerVaultKey(vaultKey), null);
+    if (!pointer?.handle) {
+      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      return;
+    }
+    const record = await loadTenantVaultAsync<PublicMonographStoredRecord | null>(
+      handleVaultKey(pointer.handle),
+      null
+    );
+    if (!record || record.ownerVaultKey !== vaultKey) {
+      res.json({ ok: true, config: null, stravaRecordsExcluded: 0, isMinorU18 });
+      return;
+    }
+    res.json({
+      ok: true,
+      config: record.snapshot.config,
+      stravaRecordsExcluded: record.snapshot.stravaRecordsExcluded,
+      isMinorU18,
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to load public monograph config.',
+    });
+  }
+});
+
+athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res: Response) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: 'Authentication required to publish public monograph.' });
+      return;
+    }
+    const isMinorU18 = await resolveIsMinorAccount(req);
+    if (isMinorU18) {
+      res.status(403).json({
+        ok: false,
+        error:
+          'Public athlete monographs are blocked for U18 minor accounts under MeetReady SafeSport policy.',
+      });
+      return;
+    }
+    const body = (req.body || {}) as {
+      handle?: unknown;
+      displayName?: unknown;
+      locationLabel?: unknown;
+      disciplineLabel?: unknown;
+      enabledModules?: unknown;
+      defaultUnit?: unknown;
+      activities?: unknown;
+      plannedEvents?: unknown;
+    };
+
+    const cleanHandle = sanitizePublicMonographHandle(body.handle);
+    if (cleanHandle.length < 3) {
+      res.status(400).json({
+        ok: false,
+        error: 'Handle must contain at least 3 letters, numbers, or hyphens.',
+      });
+      return;
+    }
+
+    const existingForHandle = await loadTenantVaultAsync<PublicMonographStoredRecord | null>(
+      handleVaultKey(cleanHandle),
+      null
+    );
+    if (existingForHandle && existingForHandle.ownerVaultKey !== vaultKey) {
+      res.status(409).json({
+        ok: false,
+        error: 'That public handle is already claimed. Choose another handle.',
+      });
+      return;
+    }
+
+    const pointer = await loadTenantVaultAsync<{ handle: string } | null>(
+      ownerPointerVaultKey(vaultKey),
+      null
+    );
+    if (pointer?.handle && pointer.handle !== cleanHandle) {
+      await deleteTenantVault(handleVaultKey(pointer.handle)).catch(() => undefined);
+    }
+
+    const rawMods = Array.isArray(body.enabledModules) ? body.enabledModules : [];
+    const safeModules = rawMods
+      .map((m) => String(m || '') as MonographModuleId)
+      .filter((m) => PUBLIC_MONOGRAPH_ALLOWED_MODULES.has(m));
+    const finalModules: MonographModuleId[] =
+      safeModules.length > 0 ? Array.from(new Set(safeModules)) : ['pr_chronometer'];
+
+    const nowIso = new Date().toISOString();
+    const config: PublicMonographConfig = {
+      handle: cleanHandle,
+      displayName: String(body.displayName || 'MeetReady Athlete').trim().slice(0, 80) || 'Athlete',
+      ...(typeof body.locationLabel === 'string' && body.locationLabel.trim()
+        ? { locationLabel: body.locationLabel.trim().slice(0, 60) }
+        : {}),
+      ...(typeof body.disciplineLabel === 'string' && body.disciplineLabel.trim()
+        ? { disciplineLabel: body.disciplineLabel.trim().slice(0, 60) }
+        : {}),
+      enabledModules: finalModules,
+      defaultUnit: body.defaultUnit === 'km' ? 'km' : 'mi',
+      publishedAt: existingForHandle?.snapshot.config.publishedAt || nowIso,
+      updatedAt: nowIso,
+    };
+
+    const rawActivities = Array.isArray(body.activities) ? body.activities : [];
+    const cloudState = await loadAthleteCloudState(req).catch(() => null);
+    const plannedEvents = Array.isArray(body.plannedEvents)
+      ? (body.plannedEvents as PlannedWorkoutEvent[])
+      : cloudState?.plannedEvents || [];
+
+    const snapshot = buildCleanRoomPublicMonographSnapshot({
+      rawActivities,
+      plannedEvents,
+      config,
+      nowIso,
+    });
+
+    await saveTenantVaultAsync(handleVaultKey(cleanHandle), {
+      ownerVaultKey: vaultKey,
+      snapshot,
+    } satisfies PublicMonographStoredRecord);
+    await saveTenantVaultAsync(ownerPointerVaultKey(vaultKey), {
+      handle: cleanHandle,
+      stravaRecordsExcluded: snapshot.stravaRecordsExcluded,
+    });
+
+    res.json({
+      ok: true,
+      config: snapshot.config,
+      stravaRecordsExcluded: snapshot.stravaRecordsExcluded,
+      firstPartyActivityCount: snapshot.firstPartyActivityCount,
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to publish public monograph.',
+    });
+  }
+});
+
+athleteStateRouter.delete('/api/athlete/public-monograph', async (req: Request, res: Response) => {
+  try {
+    const vaultKey = resolveCanonicalAthleteVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const pointer = await loadTenantVaultAsync<{ handle: string } | null>(
+      ownerPointerVaultKey(vaultKey),
+      null
+    );
+    if (pointer?.handle) {
+      await deleteTenantVault(handleVaultKey(pointer.handle)).catch(() => undefined);
+    }
+    await deleteTenantVault(ownerPointerVaultKey(vaultKey)).catch(() => undefined);
+    res.json({ ok: true, revoked: true });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to revoke public monograph.',
+    });
+  }
+});
+
+athleteStateRouter.get('/api/public/athlete/:handle', async (req: Request, res: Response) => {
+  try {
+    const cleanHandle = sanitizePublicMonographHandle(req.params.handle);
+    if (cleanHandle.length < 3) {
+      res.status(404).json({ ok: false, error: 'Public athlete monograph not found.' });
+      return;
+    }
+    const record = await loadTenantVaultAsync<PublicMonographStoredRecord | null>(
+      handleVaultKey(cleanHandle),
+      null
+    );
+    if (!record?.snapshot) {
+      res.status(404).json({ ok: false, error: 'Public athlete monograph not found or revoked.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    res.json({ ok: true, snapshot: record.snapshot });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to load public athlete monograph.',
     });
   }
 });

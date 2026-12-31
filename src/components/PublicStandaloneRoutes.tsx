@@ -58,11 +58,20 @@ const FanMeetStopwatchPage = lazyWithRetry(
     })),
   { chunkKey: 'FanMeetStopwatchPage' }
 );
+const PublicAthleteMonographPage = lazyWithRetry(
+  () =>
+    import('./trends/PublicAthleteMonographPage').then((m) => ({
+      default: m.PublicAthleteMonographPage,
+    })),
+  { chunkKey: 'PublicAthleteMonographPage' }
+);
 const StravaAuthGate = lazyWithRetry(() => import('./StravaAuthGate'), {
   chunkKey: 'StravaAuthGate',
 });
 
 export interface PublicStandaloneRoutesProps {
+  publicAthleteHandle?: string | null;
+  closePublicAthleteMonograph?: () => void;
   publicTeamSlug: string | null;
   publicMeetSlug: string | null;
   fieldOfficialPassCode: string | null;
@@ -140,6 +149,30 @@ export interface PublicStandaloneRoutesProps {
 }
 
 export const PublicStandaloneRoutes: React.FC<PublicStandaloneRoutesProps> = (props) => {
+  if (props.publicAthleteHandle) {
+    return (
+      <IconContext.Provider value={{ weight: 'duotone' }}>
+        <WorkspaceErrorBoundary
+          resetKey={`public-athlete-${props.publicAthleteHandle}`}
+          fallbackTitle="Athlete Monograph Needs Recovery"
+        >
+          <React.Suspense
+            fallback={
+              <div className="min-h-screen bg-[#F6F3EC] text-[#121413] flex items-center justify-center text-xs font-mono">
+                Loading MeetReady Athlete Monograph…
+              </div>
+            }
+          >
+            <PublicAthleteMonographPage
+              handle={props.publicAthleteHandle}
+              onExit={() => props.closePublicAthleteMonograph?.()}
+            />
+          </React.Suspense>
+        </WorkspaceErrorBoundary>
+      </IconContext.Provider>
+    );
+  }
+
   if (props.publicTeamSlug) {
     return (
       <IconContext.Provider value={{ weight: 'duotone' }}>
