@@ -1,4 +1,4 @@
-import type { OfficialRacePlatform, SportCategory } from './telemetry.ts';
+import type { DistanceUnit, OfficialRacePlatform, SportCategory } from './telemetry.ts';
 
 export type RetrospectiveLensId = 'SUMMARY' | 'TRENDS' | 'COHORTS' | 'CURVES';
 
@@ -571,4 +571,105 @@ export interface PublicMonographSnapshot {
     runCount: number;
   }>;
   sportCategory?: SportCategory;
+}
+
+// ── Share Studio Types ────────────────────────────────────────────────────────
+
+export type ShareStudioTabId =
+  | 'STORY_DECK'
+  | 'PHOTO_STICKER'
+  | 'ROUTE_WEB'
+  | 'FEED_CARD'
+  | 'PUBLIC_LINK';
+
+export type StoryDeckCardId =
+  | 'VOLUME_COVER'
+  | 'BREAKTHROUGH_PR'
+  | 'CONSISTENCY'
+  | 'TRACK_TERRITORY';
+
+export type PhotoOverlayStyleId =
+  | 'TRACK_MAGAZINE'
+  | 'TRAIL_ELEVATION'
+  | 'TRANSPARENT_STICKER';
+
+export type RouteWebStyleId = 'ASPHALT_HEAT' | 'CHALK_GALLERY';
+
+export type RouteWebPrivacyMode = 'NONE' | 'BLUR_ZONE' | 'ZOOM_CROP';
+
+export type FeedCardStyleId = 'NIGHT_TRACK' | 'TRACK_CLUB';
+
+export type ShareStudioPeriodPreset =
+  | 'CURRENT_SCOPE'
+  | 'YTD'
+  | 'LAST_90D'
+  | 'LAST_30D'
+  | 'ALL_TIME';
+
+export interface RouteWebTransformConfig {
+  privacyMode: RouteWebPrivacyMode;
+  focusX: number; // 0..1 normalized X inside route frame
+  focusY: number; // 0..1 normalized Y inside route frame
+  radiusFrac: number; // 0.08..0.35 of min(frameW, frameH)
+  zoomLevel: number; // 1.2..3.0 when ZOOM_CROP
+}
+
+export interface CuratedHighlightPill {
+  id: string;
+  value: string;
+  label: string;
+  shortPill: string;
+}
+
+export interface CuratedPrLine {
+  label: string;
+  displayTime: string;
+  isOfficialFat: boolean;
+  is12MoPr: boolean;
+  deltaLabel: string | null;
+  sourceLabel: string;
+}
+
+export interface CuratedWeeklyCell {
+  tier: 0 | 1 | 2 | 3 | 4;
+  hasOfficialRace: boolean;
+}
+
+export interface CuratedShareSummary {
+  athleteName: string;
+  locationLabel: string;
+  periodLabel: string;
+  periodShortTag: string;
+  distanceUnit: DistanceUnit;
+  unitUpper: string;
+  unitWordUpper: string;
+  totalDistanceMeters: number;
+  displayDistanceNumber: string;
+  careerDistanceMeters: number;
+  runCount: number;
+  activeDaysCount: number;
+  elevGainMeters: number;
+  elevGainDisplay: string | null;
+  rainierMultiples: number;
+  avgPaceLabel: string;
+  activeWeeklyStreak: number;
+  longestWeeklyStreak: number;
+  earnedPersonaBadge: string | null;
+  heroPr: CuratedPrLine | null;
+  topPrs: CuratedPrLine[];
+  fastestYearNote: string | null;
+  nonZeroHighlights: CuratedHighlightPill[];
+  availableStoryCards: StoryDeckCardId[];
+  elevationProfile32: number[];
+  monthlyMeters12: number[];
+  weeklyCells52: CuratedWeeklyCell[];
+  trackLaps400m: number;
+  trackOvalDistanceLabel: string;
+  statesVisited: string[];
+  countriesVisited: string[];
+  uniqueStreetLabel: string | null;
+  newRoadPct: number;
+  negativeSplitPct: number | null;
+  routePolylines: [number, number][][];
+  highlights: RetrospectiveHighlightsSummary;
 }

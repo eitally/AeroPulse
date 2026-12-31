@@ -465,7 +465,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               className="min-h-[44px] sm:min-h-[30px] px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ShareNetwork className="w-3.5 h-3.5" />
-              <span>Share Monograph</span>
+              <span>Share Studio</span>
             </button>
           </div>
         ) : (
@@ -859,6 +859,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             isOpen={isShareMonographOpen}
             onClose={() => setIsShareMonographOpen(false)}
             activities={activities}
+            scopedActivities={syncedOverviewActivities || undefined}
+            scopeLabel={syncedOverviewLabel || undefined}
             plannedEvents={plannedEvents}
             athleteProfile={athleteProfile}
             distanceUnit={distanceUnit}

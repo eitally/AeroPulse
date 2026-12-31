@@ -59,14 +59,27 @@ test.describe('Athlete Retrospective & Long-Term Observatory (Waves 1–3)', () 
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('monograph-hallmarks-drawer')).toHaveCount(0);
 
-    // Monograph Share Studio: switch Editions A / B / C, toggle modules & Escape closes
+    // Share Studio: 5 tabs (Story Deck, Photo & Sticker, Route Web w/ Blur/Crop, Feed Card, Public Link) + @meetready.app
+    await expect(page.getByTestId('open-monograph-share-btn')).toContainText('Share Studio');
     await page.getByTestId('open-monograph-share-btn').click();
     await expect(page.getByTestId('monograph-share-modal')).toBeVisible();
-    await page.getByTestId('monograph-edition-chronograph').click();
-    await page.getByTestId('monograph-edition-clay_plate').click();
-    await page.getByTestId('monograph-edition-broadsheet').click();
+    await expect(page.getByTestId('share-studio-canvas')).toBeVisible();
+    await page.getByTestId('share-studio-tab-photo_sticker').click();
+    await page.getByTestId('photo-style-transparent_sticker').click();
+    await page.getByTestId('share-studio-tab-route_web').click();
+    await page.getByTestId('route-web-privacy-blur_zone').click();
+    await page.getByTestId('route-web-privacy-zoom_crop').click();
+    await page.getByTestId('route-web-privacy-none').click();
+    await page.getByTestId('share-studio-tab-feed_card').click();
+    await page.getByTestId('feed-style-track_club').click();
     await page.getByTestId('monograph-module-track_laps').click();
     await page.getByTestId('monograph-module-track_laps').click();
+    const igBtn = page.getByTestId('share-studio-instagram-btn');
+    await expect(igBtn).toBeVisible();
+    expect((await igBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const igLink = page.getByTestId('share-studio-instagram-link');
+    await expect(igLink).toHaveAttribute('href', 'https://www.instagram.com/meetready.app/');
+    await page.getByTestId('share-studio-tab-public_link').click();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('monograph-share-modal')).toHaveCount(0);
 

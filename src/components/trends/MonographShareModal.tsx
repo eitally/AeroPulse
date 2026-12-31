@@ -1,42 +1,58 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   ExternalLink,
-  Globe,
-  ShieldCheck,
-  Trash2,
+  RotateCcw,
+  ShareNetwork,
+  Upload,
   X,
 } from '../icons/PhosphorIcons';
 import type {
   AthleteProfile,
   CareerPrDepthRow,
   DistanceUnit,
-  MonographEditionId,
+  FeedCardStyleId,
   MonographModuleId,
+  PhotoOverlayStyleId,
   PlannedWorkoutEvent,
-  PublicMonographConfig,
+  RouteWebPrivacyMode,
+  RouteWebStyleId,
+  RouteWebTransformConfig,
+  ShareStudioPeriodPreset,
+  ShareStudioTabId,
+  StoryDeckCardId,
   UnifiedActivity,
 } from '../../types';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
-import { computeRetrospectiveHighlights } from '../../physiology/retrospectiveHighlightsEngine';
 import {
-  buildMonographPosterSvg,
-  downloadPosterPngFromSvg,
-  downloadSvgString,
-} from '../../utils/monographPosterSvgEngine';
+  buildCuratedShareSummary,
+  buildInstagramShareCaption,
+  exportCanvasAsPngBlob,
+  downloadBlob,
+  filterActivitiesForSharePeriod,
+  MEETREADY_INSTAGRAM_HANDLE,
+  MEETREADY_INSTAGRAM_URL,
+  shareCanvasForInstagram,
+} from '../../utils/shareStudioCurator';
 import {
-  computeCareerWeeklyMosaic,
-  resolveActivityDistanceMeters,
-  resolveActivityIsoDate,
-} from '../../physiology/retrospectiveEngine';
-import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
+  ensureShareStudioFontsReady,
+  renderFeedSummaryCard,
+  renderPhotoOverlayCard,
+  renderRouteWebPoster,
+  renderStoryDeckCard,
+} from '../../utils/shareStudioCanvasEngine';
+import { ShareStudioPublicLinkPanel } from './ShareStudioPublicLinkPanel';
 
 export interface MonographShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   activities: UnifiedActivity[];
+  scopedActivities?: UnifiedActivity[];
+  scopeLabel?: string;
   plannedEvents?: PlannedWorkoutEvent[];
   athleteProfile: AthleteProfile;
   distanceUnit: DistanceUnit;
@@ -50,27 +66,56 @@ export interface MonographShareModalProps {
   locationLabel?: string;
 }
 
-const EDITION_OPTIONS: Array<{ id: MonographEditionId; label: string; sub: string }> = [
-  { id: 'BROADSHEET', label: 'Olympic Broadsheet', sub: 'Stadium Chalk print plate' },
-  { id: 'CHRONOGRAPH', label: 'Night Chronograph', sub: 'Track Asphalt dial + volt' },
-  { id: 'CLAY_PLATE', label: 'Clay Terrain Plate', sub: 'Mondo Clay career ridge' },
+const STUDIO_TABS: Array<{ id: ShareStudioTabId; label: string }> = [
+  { id: 'STORY_DECK', label: 'Story Deck' },
+  { id: 'PHOTO_STICKER', label: 'Photo & Sticker' },
+  { id: 'ROUTE_WEB', label: 'Route Web' },
+  { id: 'FEED_CARD', label: 'Feed Card' },
+  { id: 'PUBLIC_LINK', label: 'Public Link' },
 ];
 
-const MODULE_OPTIONS: Array<{
-  id: MonographModuleId;
-  label: string;
-  localOnly?: boolean;
-}> = [
-  { id: 'pr_chronometer', label: 'All-Time & 12-Mo PRs' },
+const PERIOD_PRESETS: Array<{ id: ShareStudioPeriodPreset; label: string }> = [
+  { id: 'CURRENT_SCOPE', label: 'Current View' },
+  { id: 'YTD', label: 'This Year' },
+  { id: 'LAST_90D', label: '90 Days' },
+  { id: 'LAST_30D', label: '30 Days' },
+  { id: 'ALL_TIME', label: 'All Time' },
+];
+
+const STORY_CARD_META: Record<StoryDeckCardId, { title: string; sub: string }> = {
+  VOLUME_COVER: { title: 'Volume Cover', sub: 'Mondo Clay split + badge' },
+  BREAKTHROUGH_PR: { title: 'Breakthrough PR', sub: 'Finish-clock marks' },
+  CONSISTENCY: { title: 'Consistency', sub: '52-wk matrix + streak' },
+  TRACK_TERRITORY: { title: 'Track & Territory', sub: '400m oval + passport' },
+};
+
+const PHOTO_STYLE_OPTIONS: Array<{ id: PhotoOverlayStyleId; label: string; sub: string }> = [
+  { id: 'TRACK_MAGAZINE', label: 'Track Cover', sub: 'Photo + bottom scrim' },
+  { id: 'TRAIL_ELEVATION', label: 'Trail Elevation', sub: 'Skyline + climb total' },
+  { id: 'TRANSPARENT_STICKER', label: 'PNG Sticker', sub: 'Clear backdrop overlay' },
+];
+
+const ROUTE_STYLE_OPTIONS: Array<{ id: RouteWebStyleId; label: string; sub: string }> = [
+  { id: 'ASPHALT_HEAT', label: 'City Heat Web', sub: 'Track Asphalt · Clay & Volt' },
+  { id: 'CHALK_GALLERY', label: 'Gallery Print', sub: 'Stadium Chalk · Fine Ink' },
+];
+
+const FEED_STYLE_OPTIONS: Array<{ id: FeedCardStyleId; label: string; sub: string }> = [
+  { id: 'NIGHT_TRACK', label: 'Night Track', sub: 'Asphalt · route + PR clock' },
+  { id: 'TRACK_CLUB', label: 'Track Club', sub: 'Clay & Chalk · dot matrix' },
+];
+
+const MODULE_OPTIONS: Array<{ id: MonographModuleId; label: string; localOnly?: boolean }> = [
+  { id: 'pr_chronometer', label: 'PR Marks' },
   { id: 'track_laps', label: 'Track Laps (400m eq)' },
   { id: 'territory', label: 'States & Countries' },
   { id: 'hometown_streets', label: 'Unique Hometown Streets' },
-  { id: 'official_placements', label: 'Official Race Placements' },
+  { id: 'official_placements', label: 'Official Placements' },
   { id: 'plan_compliance', label: 'Plan Compliance %' },
   { id: 'cross_sport', label: 'Cross-Sport & Lift PRs' },
-  { id: 'negative_splits', label: 'Negative-Split Discipline' },
+  { id: 'negative_splits', label: 'Negative Splits' },
   { id: 'weather_extremes', label: 'Weather Extremes', localOnly: true },
-  { id: 'local_segments', label: 'Segment PRs / KOMs / LL', localOnly: true },
+  { id: 'local_segments', label: 'Segment PRs / KOMs', localOnly: true },
 ];
 
 const DEFAULT_MODULES: MonographModuleId[] = [
@@ -84,215 +129,311 @@ const DEFAULT_MODULES: MonographModuleId[] = [
   'negative_splits',
 ];
 
-function slugifyHandle(raw: string): string {
-  return String(raw || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 32);
+const DEFAULT_ROUTE_TRANSFORM: RouteWebTransformConfig = {
+  privacyMode: 'NONE',
+  focusX: 0.5,
+  focusY: 0.5,
+  radiusFrac: 0.16,
+  zoomLevel: 1.75,
+};
+
+function slugifyFile(raw: string): string {
+  return (
+    String(raw || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32) || 'athlete'
+  );
 }
 
-function isStravaActivityClient(act: UnifiedActivity): boolean {
-  if (act.stravaId && String(act.stravaId).trim() !== '') return true;
-  if (String(act.id || '').toLowerCase().includes('strava')) return true;
-  return (act.sourceBadges || []).some((b) => String(b).toLowerCase().includes('strava'));
-}
+const InstagramIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+  </svg>
+);
 
 const MonographShareModalInner: React.FC<Omit<MonographShareModalProps, 'isOpen'>> = ({
   onClose,
   activities,
+  scopedActivities,
+  scopeLabel,
   plannedEvents = [],
   athleteProfile,
   distanceUnit,
-  prRows,
-  activeWeeklyStreak,
-  avgGapLabel,
-  editionLabel,
-  totalDistanceMeters,
-  runCount,
-  elevGainMeters,
   locationLabel,
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const isDraggingMapRef = useRef(false);
+
   useDialogFocusTrap(true, panelRef, onClose);
 
-  const [edition, setEdition] = useState<MonographEditionId>('BROADSHEET');
+  const [activeTab, setActiveTab] = useState<ShareStudioTabId>('STORY_DECK');
+  const [periodPreset, setPeriodPreset] = useState<ShareStudioPeriodPreset>(
+    scopedActivities && scopedActivities.length > 0 ? 'CURRENT_SCOPE' : 'YTD'
+  );
+  const [storyCardId, setStoryCardId] = useState<StoryDeckCardId>('VOLUME_COVER');
+  const [photoStyle, setPhotoStyle] = useState<PhotoOverlayStyleId>('TRACK_MAGAZINE');
+  const [stickerInk, setStickerInk] = useState<'LIGHT' | 'DARK'>('LIGHT');
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string | null>(null);
+  const [uploadedPhotoImg, setUploadedPhotoImg] = useState<HTMLImageElement | null>(null);
+  const [routeStyle, setRouteStyle] = useState<RouteWebStyleId>('ASPHALT_HEAT');
+  const [routeTransform, setRouteTransform] =
+    useState<RouteWebTransformConfig>(DEFAULT_ROUTE_TRANSFORM);
+  const [feedStyle, setFeedStyle] = useState<FeedCardStyleId>('NIGHT_TRACK');
   const [enabledModules, setEnabledModules] = useState<MonographModuleId[]>(DEFAULT_MODULES);
-  const [isExporting, setIsExporting] = useState(false);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
-
-  const ageTier = useMemo(
-    () =>
-      athleteProfile.birthMonthYear
-        ? resolveAthleteAgeTier({ birthMonthYear: athleteProfile.birthMonthYear })
-        : null,
-    [athleteProfile.birthMonthYear]
-  );
-  const hasVerifiedAdultDob = Boolean(athleteProfile.birthMonthYear && ageTier && !ageTier.isMinorU18);
-  const isMinorU18 = Boolean(ageTier?.isMinorU18);
-  const canPublishPublic = hasVerifiedAdultDob;
-
-  const [publishedConfig, setPublishedConfig] = useState<PublicMonographConfig | null>(null);
-  const [stravaExcludedCount, setStravaExcludedCount] = useState<number>(0);
-  const [handleInput, setHandleInput] = useState<string>(() =>
-    slugifyHandle(athleteProfile.name || 'athlete')
-  );
-  const [displayNameInput, setDisplayNameInput] = useState<string>(athleteProfile.name || 'Athlete');
+  const [displayName, setDisplayName] = useState<string>(athleteProfile.name || 'Athlete');
   const [locationInput, setLocationInput] = useState<string>(locationLabel || '');
-  const [publicUnit, setPublicUnit] = useState<'mi' | 'km'>(distanceUnit);
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [publishStatus, setPublishStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
-    null
-  );
-  const [copiedUrl, setCopiedUrl] = useState(false);
-
-  const localFirstPartyActs = useMemo(
-    () => activities.filter((a) => !isStravaActivityClient(a)),
-    [activities]
-  );
-  const localStravaExcluded = activities.length - localFirstPartyActs.length;
+  const [includeIgTag, setIncludeIgTag] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [copiedTag, setCopiedTag] = useState(false);
+  const [fontsReadyTick, setFontsReadyTick] = useState(0);
 
   useEffect(() => {
-    if (!canPublishPublic) return;
-    if (typeof window !== 'undefined' && window.location.search.includes('demo=1')) return;
-    let cancelled = false;
-    fetch('/api/athlete/public-monograph', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        if (data.config) {
-          setPublishedConfig(data.config);
-          setHandleInput(data.config.handle);
-          setDisplayNameInput(data.config.displayName);
-          if (data.config.locationLabel) setLocationInput(data.config.locationLabel);
-          if (data.config.defaultUnit === 'km' || data.config.defaultUnit === 'mi') {
-            setPublicUnit(data.config.defaultUnit);
-          }
-          if (Array.isArray(data.config.enabledModules) && data.config.enabledModules.length > 0) {
-            setEnabledModules(data.config.enabledModules);
-          }
-        }
-        if (typeof data.stravaRecordsExcluded === 'number') {
-          setStravaExcludedCount(data.stravaRecordsExcluded);
-        }
-      })
-      .catch(() => {
-        // Offline / unauthenticated local mode
-      });
+    let active = true;
+    void ensureShareStudioFontsReady().then(() => {
+      if (active) setFontsReadyTick((t) => t + 1);
+    });
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [canPublishPublic]);
+  }, []);
 
-  const running = useMemo(
-    () => activities.filter((a) => a.sportCategory === 'Running'),
-    [activities]
+  useEffect(() => {
+    return () => {
+      if (uploadedPhotoUrl) URL.revokeObjectURL(uploadedPhotoUrl);
+    };
+  }, [uploadedPhotoUrl]);
+
+  const periodResult = useMemo(
+    () =>
+      filterActivitiesForSharePeriod(activities, scopedActivities, periodPreset, scopeLabel),
+    [activities, scopedActivities, periodPreset, scopeLabel]
   );
 
-  const highlights = useMemo(
+  const summary = useMemo(
     () =>
-      computeRetrospectiveHighlights(activities, {
+      buildCuratedShareSummary({
+        athleteName: displayName,
+        locationLabel: locationInput,
+        allActivities: activities,
+        periodActivities: periodResult.activities,
+        periodLabel: periodResult.periodLabel,
+        periodShortTag: periodResult.periodShortTag,
         plannedEvents,
         athleteProfile,
         distanceUnit,
-        includeStravaSegments: true,
-      }),
-    [activities, plannedEvents, athleteProfile, distanceUnit]
-  );
-
-  const cleanRoomGeoHighlights = useMemo(
-    () =>
-      computeRetrospectiveHighlights(localFirstPartyActs, {
-        plannedEvents,
-        athleteProfile: null,
-        distanceUnit: publicUnit,
-        includeStravaSegments: false,
-      }),
-    [localFirstPartyActs, plannedEvents, publicUnit]
-  );
-
-  const monthlyMeters12 = useMemo(() => {
-    const latestYr = running.reduce(
-      (mx, a) => Math.max(mx, Number(resolveActivityIsoDate(a).slice(0, 4)) || 0),
-      new Date().getFullYear()
-    );
-    const out = Array(12).fill(0);
-    for (const act of running) {
-      const iso = resolveActivityIsoDate(act);
-      if (Number(iso.slice(0, 4)) !== latestYr) continue;
-      const m = Number(iso.slice(5, 7)) - 1;
-      if (m >= 0 && m <= 11) out[m] += resolveActivityDistanceMeters(act);
-    }
-    return out;
-  }, [running]);
-
-  const careerTotalMeters = useMemo(
-    () => running.reduce((s, a) => s + resolveActivityDistanceMeters(a), 0),
-    [running]
-  );
-
-  const yearlyRidge = useMemo(() => {
-    const byYr = new Map<number, number>();
-    for (const act of running) {
-      const y = Number(resolveActivityIsoDate(act).slice(0, 4));
-      if (y > 1990) byYr.set(y, (byYr.get(y) || 0) + resolveActivityDistanceMeters(act));
-    }
-    return Array.from(byYr.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([, v]) => v);
-  }, [running]);
-
-  const weeklyTiers52 = useMemo(() => {
-    const rows = computeCareerWeeklyMosaic(running, { sport: 'Running' });
-    const latest = rows[0];
-    return latest ? latest.cells.map((c) => c.tier) : [];
-  }, [running]);
-
-  const posterSvg = useMemo(
-    () =>
-      buildMonographPosterSvg(edition, {
-        athleteName: displayNameInput || athleteProfile.name || 'Athlete',
-        editionLabel,
-        locationLabel: locationInput || undefined,
-        totalDistanceMeters,
-        runCount,
-        elevGainMeters,
-        activeWeeklyStreak,
-        avgGapLabel,
-        careerTotalMeters,
-        distanceUnit,
-        prRows,
-        highlights,
         enabledModules,
-        monthlyMeters12,
-        weeklyTiers52,
-        yearlyRidge,
       }),
     [
-      edition,
-      displayNameInput,
-      athleteProfile.name,
-      editionLabel,
+      displayName,
       locationInput,
-      totalDistanceMeters,
-      runCount,
-      elevGainMeters,
-      activeWeeklyStreak,
-      avgGapLabel,
-      careerTotalMeters,
+      activities,
+      periodResult,
+      plannedEvents,
+      athleteProfile,
       distanceUnit,
-      prRows,
-      highlights,
       enabledModules,
-      monthlyMeters12,
-      weeklyTiers52,
-      yearlyRidge,
     ]
   );
 
-  const previewDataUrl = useMemo(
-    () => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(posterSvg)}`,
-    [posterSvg]
+  // Keep selected Story Deck card inside the curated available list
+  useEffect(() => {
+    if (!summary.availableStoryCards.includes(storyCardId)) {
+      setStoryCardId(summary.availableStoryCards[0] || 'VOLUME_COVER');
+    }
+  }, [summary.availableStoryCards, storyCardId]);
+
+  const drawCanvas = useCallback(
+    (canvas: HTMLCanvasElement, forExport: boolean) => {
+      if (activeTab === 'STORY_DECK') {
+        renderStoryDeckCard(canvas, storyCardId, summary, { includeIgTag });
+      } else if (activeTab === 'PHOTO_STICKER') {
+        renderPhotoOverlayCard(canvas, photoStyle, summary, uploadedPhotoImg, {
+          includeIgTag,
+          stickerInk,
+        });
+      } else if (activeTab === 'ROUTE_WEB') {
+        renderRouteWebPoster(canvas, routeStyle, summary, routeTransform, {
+          includeIgTag,
+          showInteractiveReticle: !forExport && routeTransform.privacyMode !== 'NONE',
+        });
+      } else if (activeTab === 'FEED_CARD') {
+        renderFeedSummaryCard(canvas, feedStyle, summary, { includeIgTag });
+      }
+    },
+    [
+      activeTab,
+      storyCardId,
+      summary,
+      includeIgTag,
+      photoStyle,
+      uploadedPhotoImg,
+      stickerInk,
+      routeStyle,
+      routeTransform,
+      feedStyle,
+    ]
+  );
+
+  useEffect(() => {
+    if (activeTab === 'PUBLIC_LINK') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rafId = window.requestAnimationFrame(() => drawCanvas(canvas, false));
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeTab, drawCanvas, fontsReadyTick]);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (uploadedPhotoUrl) URL.revokeObjectURL(uploadedPhotoUrl);
+    const nextUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      setUploadedPhotoUrl(nextUrl);
+      setUploadedPhotoImg(img);
+      if (photoStyle === 'TRANSPARENT_STICKER') {
+        setPhotoStyle('TRACK_MAGAZINE');
+      }
+      setActionNotice('Photo loaded locally — never uploaded.');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(nextUrl);
+      setActionNotice('Could not read that image file.');
+    };
+    img.src = nextUrl;
+    e.target.value = '';
+  };
+
+  const handleRemovePhoto = () => {
+    if (uploadedPhotoUrl) URL.revokeObjectURL(uploadedPhotoUrl);
+    setUploadedPhotoUrl(null);
+    setUploadedPhotoImg(null);
+  };
+
+  const updateRouteFocusFromPointer = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || activeTab !== 'ROUTE_WEB' || routeTransform.privacyMode === 'NONE') return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const relX = (clientX - rect.left) / rect.width;
+    const relY = (clientY - rect.top) / rect.height;
+    // Map area occupies upper ~78% of 4:5 poster (CHALK_GALLERY has inner margin)
+    const mapTop = routeStyle === 'CHALK_GALLERY' ? 0.048 : 0;
+    const mapBot = routeStyle === 'CHALK_GALLERY' ? 0.778 : 0.79;
+    const mapLeft = routeStyle === 'CHALK_GALLERY' ? 0.06 : 0;
+    const mapRight = routeStyle === 'CHALK_GALLERY' ? 0.94 : 1;
+    const fx = Math.max(0.08, Math.min(0.92, (relX - mapLeft) / (mapRight - mapLeft)));
+    const fy = Math.max(0.08, Math.min(0.92, (relY - mapTop) / (mapBot - mapTop)));
+    setRouteTransform((prev) => ({ ...prev, focusX: fx, focusY: fy }));
+  };
+
+  const activeExportName = () => {
+    const slug = slugifyFile(displayName);
+    const period = slugifyFile(summary.periodShortTag);
+    const sub =
+      activeTab === 'STORY_DECK'
+        ? storyCardId.toLowerCase()
+        : activeTab === 'PHOTO_STICKER'
+          ? photoStyle.toLowerCase()
+          : activeTab === 'ROUTE_WEB'
+            ? routeStyle.toLowerCase()
+            : feedStyle.toLowerCase();
+    return `meetready-${slug}-${period}-${sub}.png`;
+  };
+
+  const renderCleanExportCanvas = async (): Promise<HTMLCanvasElement> => {
+    await ensureShareStudioFontsReady();
+    const off = document.createElement('canvas');
+    drawCanvas(off, true);
+    return off;
+  };
+
+  const handleDownloadPng = async () => {
+    setIsExporting(true);
+    setActionNotice(null);
+    try {
+      const off = await renderCleanExportCanvas();
+      const blob = await exportCanvasAsPngBlob(off);
+      downloadBlob(blob, activeExportName());
+      setActionNotice(
+        activeTab === 'PHOTO_STICKER' && photoStyle === 'TRANSPARENT_STICKER'
+          ? 'Transparent PNG sticker saved.'
+          : 'High-res PNG saved.'
+      );
+    } catch (err) {
+      setActionNotice(err instanceof Error ? err.message : 'PNG export failed.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleShareInstagram = async () => {
+    setIsExporting(true);
+    setActionNotice(null);
+    try {
+      const off = await renderCleanExportCanvas();
+      const caption = buildInstagramShareCaption(summary);
+      const res = await shareCanvasForInstagram(off, {
+        filename: activeExportName(),
+        caption,
+        title: `MeetReady Share Studio · ${summary.periodLabel}`,
+        preferWebShare: true,
+      });
+      if (res.method === 'CANCELLED') return;
+      if (res.method === 'NATIVE' || res.method === 'WEB_SHARE') {
+        setActionNotice(`Share sheet opened · tag ${MEETREADY_INSTAGRAM_HANDLE}`);
+      } else {
+        setActionNotice(
+          res.captionCopied
+            ? `PNG saved & ${MEETREADY_INSTAGRAM_HANDLE} caption copied — post on Instagram!`
+            : `PNG saved — tag ${MEETREADY_INSTAGRAM_HANDLE} when posting on Instagram!`
+        );
+      }
+    } catch (err) {
+      setActionNotice(err instanceof Error ? err.message : 'Could not prepare Instagram share.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleCopyIgTag = async () => {
+    try {
+      await navigator.clipboard.writeText(buildInstagramShareCaption(summary));
+      setCopiedTag(true);
+      setActionNotice(`Copied caption with ${MEETREADY_INSTAGRAM_HANDLE} #MeetReady.`);
+      setTimeout(() => setCopiedTag(false), 1800);
+    } catch {
+      setActionNotice(`Tag ${MEETREADY_INSTAGRAM_HANDLE} #MeetReady on your post.`);
+    }
+  };
+
+  const handleSyncPublicConfig = useCallback(
+    (patch: {
+      displayName?: string;
+      locationLabel?: string;
+      enabledModules?: MonographModuleId[];
+    }) => {
+      if (patch.displayName) setDisplayName(patch.displayName);
+      if (patch.locationLabel) setLocationInput(patch.locationLabel);
+      if (patch.enabledModules) setEnabledModules(patch.enabledModules);
+    },
+    []
   );
 
   const toggleModule = (modId: MonographModuleId) => {
@@ -301,450 +442,667 @@ const MonographShareModalInner: React.FC<Omit<MonographShareModalProps, 'isOpen'
     );
   };
 
-  const handleDownloadSvg = () => {
-    const slug = slugifyHandle(displayNameInput || 'athlete') || 'athlete';
-    downloadSvgString(posterSvg, `meetready-monograph-${slug}-${edition.toLowerCase()}.svg`);
-    setExportNotice('Vector SVG saved locally.');
+  const isPortrait916 = activeTab === 'STORY_DECK' || activeTab === 'PHOTO_STICKER';
+  const showCheckerboard = activeTab === 'PHOTO_STICKER' && photoStyle === 'TRANSPARENT_STICKER';
+  const activeDeckIdx = Math.max(0, summary.availableStoryCards.indexOf(storyCardId));
+
+  const stepDeck = (delta: number) => {
+    const list = summary.availableStoryCards;
+    if (list.length <= 1) return;
+    const nextIdx = (activeDeckIdx + delta + list.length) % list.length;
+    setStoryCardId(list[nextIdx]);
   };
-
-  const handleDownloadPng = async () => {
-    setIsExporting(true);
-    setExportNotice(null);
-    try {
-      const slug = slugifyHandle(displayNameInput || 'athlete') || 'athlete';
-      await downloadPosterPngFromSvg(
-        posterSvg,
-        `meetready-monograph-${slug}-${edition.toLowerCase()}.png`,
-        2400,
-        3000
-      );
-      setExportNotice('2400×3000 PNG saved locally.');
-    } catch (err) {
-      setExportNotice(err instanceof Error ? err.message : 'PNG export failed.');
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handlePublishPublicProfile = async () => {
-    if (!canPublishPublic) return;
-    const cleanHandle = slugifyHandle(handleInput);
-    if (cleanHandle.length < 3) {
-      setPublishStatus({ kind: 'err', text: 'Handle must be at least 3 letters or numbers.' });
-      return;
-    }
-    setIsPublishing(true);
-    setPublishStatus(null);
-    try {
-      const publicModules = enabledModules.filter(
-        (m) => m !== 'local_segments' && m !== 'weather_extremes'
-      );
-      // Strip 100% of Strava records AND ALL raw GPS coordinates/polylines client-side BEFORE upload
-      // (Strava §5.3 compliance + home-GPS privacy + keeps JSON payload tiny under Vercel 4.5 MB limit)
-      const compactActivities = localFirstPartyActs.slice(0, 5000).map((act) => ({
-        id: act.id,
-        sourceBadges: act.sourceBadges,
-        sportCategory: act.sportCategory,
-        subType: act.subType,
-        environment: act.environment,
-        startDateLocal: act.startDateLocal,
-        distanceMeters: act.distanceMeters,
-        movingTimeSecs: act.movingTimeSecs,
-        elevationGainMeters: act.elevationGainMeters,
-        firstHalfEf: act.firstHalfEf,
-        secondHalfEf: act.secondHalfEf,
-        ...(act.officialRaceData
-          ? {
-              officialRaceData: {
-                platform: act.officialRaceData.platform,
-                meetName: act.officialRaceData.meetName,
-                eventLabel: act.officialRaceData.eventLabel,
-                eventDistanceMeters: act.officialRaceData.eventDistanceMeters,
-                fatTimeSecs: act.officialRaceData.fatTimeSecs,
-                displayFatTime: act.officialRaceData.displayFatTime,
-                trackType: act.officialRaceData.trackType,
-                placeFinish: act.officialRaceData.placeFinish,
-                timingMethod: act.officialRaceData.timingMethod,
-              },
-            }
-          : {}),
-        ...(act.stopwatchFusionMeta ? { stopwatchFusionMeta: act.stopwatchFusionMeta } : {}),
-      }));
-      const geoAggregate = {
-        statesVisited: cleanRoomGeoHighlights.territory.statesVisited,
-        countriesVisited: cleanRoomGeoHighlights.territory.countriesVisited,
-        totalCitiesOrAreas: cleanRoomGeoHighlights.territory.totalCitiesOrAreas,
-        uniqueStreetMiles: cleanRoomGeoHighlights.hometownStreets.uniqueStreetMiles,
-        uniqueStreetKm: cleanRoomGeoHighlights.hometownStreets.uniqueStreetKm,
-        newRoadPct: cleanRoomGeoHighlights.hometownStreets.newRoadPct,
-        hometownLabel: cleanRoomGeoHighlights.hometownStreets.hometownLabel,
-      };
-      const resp = await fetch('/api/athlete/public-monograph', {
-        method: 'PUT',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          handle: cleanHandle,
-          displayName: displayNameInput.trim().slice(0, 80) || athleteProfile.name || 'Athlete',
-          locationLabel: locationInput.trim().slice(0, 60) || undefined,
-          enabledModules: publicModules,
-          defaultUnit: publicUnit,
-          activities: compactActivities,
-          plannedEvents: plannedEvents.slice(0, 450),
-          geoAggregate,
-        }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        setPublishStatus({
-          kind: 'err',
-          text: data.error || 'Could not publish public profile.',
-        });
-        return;
-      }
-      setPublishedConfig(data.config || null);
-      setStravaExcludedCount(localStravaExcluded + (data.stravaRecordsExcluded || 0));
-      setHandleInput(data.config?.handle || cleanHandle);
-      setPublishStatus({
-        kind: 'ok',
-        text: `Live at /athlete/${data.config?.handle || cleanHandle}`,
-      });
-    } catch {
-      setPublishStatus({ kind: 'err', text: 'Network error while publishing profile.' });
-    } finally {
-      setIsPublishing(false);
-    }
-  };
-
-  const handleRevokePublicProfile = async () => {
-    setIsPublishing(true);
-    setPublishStatus(null);
-    try {
-      const resp = await fetch('/api/athlete/public-monograph', {
-        method: 'DELETE',
-        credentials: 'include',
-      });
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        setPublishStatus({ kind: 'err', text: data.error || 'Failed to revoke link.' });
-        return;
-      }
-      setPublishedConfig(null);
-      setPublishStatus({ kind: 'ok', text: 'Public link revoked immediately.' });
-    } catch {
-      setPublishStatus({ kind: 'err', text: 'Network error revoking profile.' });
-    } finally {
-      setIsPublishing(false);
-    }
-  };
-
-  const publicUrl =
-    publishedConfig && typeof window !== 'undefined'
-      ? `${window.location.origin}/athlete/${publishedConfig.handle}`
-      : publishedConfig
-        ? `/athlete/${publishedConfig.handle}`
-        : '';
-
-  const handleCopyLink = async () => {
-    if (!publicUrl) return;
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 1800);
-    } catch {
-      // ignore
-    }
-  };
-
-  const displayedExcluded = Math.max(localStravaExcluded, stravaExcludedCount);
 
   return (
     <div
       data-testid="monograph-share-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="Monograph Share Studio"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 overflow-y-auto"
+      aria-label="Share Studio"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
         ref={panelRef}
-        className="w-full max-w-[1040px] max-h-[94vh] overflow-y-auto bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] border-2 border-[#121413] dark:border-[#2C312E]"
+        className="w-full max-w-[1080px] max-h-[94vh] overflow-y-auto bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] border-2 border-[#121413] dark:border-[#2C312E]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-1 w-full bg-[#B83A24]" />
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#CFC9BC] dark:border-[#2C312E]">
+
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[#CFC9BC] dark:border-[#2C312E]">
           <div>
-            <h2 className="font-sans text-base sm:text-lg font-extrabold tracking-tight">
-              Monograph Share Studio
+            <h2 className="font-sans text-lg font-extrabold tracking-tight leading-none">
+              Share Studio
             </h2>
-            <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-              4:5 Print Plates · 2400×3000 PNG &amp; Vector SVG · Rendered Locally
+            <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1 tabular-nums">
+              Create cards, photo stickers &amp; route posters anytime · tag{' '}
+              <a
+                href={MEETREADY_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-[#B83A24] underline-offset-2 font-semibold text-[#121413] dark:text-[#D8FF2A]"
+              >
+                {MEETREADY_INSTAGRAM_HANDLE}
+              </a>
             </p>
           </div>
           <button
             type="button"
             data-testid="monograph-share-close"
             onClick={onClose}
-            aria-label="Close Monograph Share Studio"
+            aria-label="Close Share Studio"
             className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center border border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Left: Live 4:5 Poster Preview */}
-          <div className="lg:col-span-5 bg-[#EDE9DF] dark:bg-[#0B0D0C] p-4 sm:p-5 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-[#CFC9BC] dark:border-[#2C312E] gap-3">
-            <img
-              data-testid="monograph-poster-preview"
-              src={previewDataUrl}
-              alt={`${edition} monograph poster preview`}
-              className="w-full max-w-[300px] aspect-[4/5] border border-[#121413]/20 dark:border-white/10 bg-[#F6F3EC]"
-            />
-            <div className="flex flex-wrap items-center justify-center gap-2 w-full">
-              <button
-                type="button"
-                data-testid="monograph-download-png"
-                disabled={isExporting}
-                onClick={handleDownloadPng}
-                className="min-h-[44px] flex-1 px-4 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isExporting ? 'Rendering…' : 'PNG 2400×3000'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="monograph-download-svg"
-                onClick={handleDownloadSvg}
-                className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>SVG</span>
-              </button>
-            </div>
-            {exportNotice && (
-              <p className="font-mono text-[11px] text-[#1E4D36] dark:text-[#D8FF2A]">
-                {exportNotice}
-              </p>
-            )}
+        {/* Studio Format Tabs */}
+        <div className="px-4 sm:px-6 pt-3 pb-2.5 border-b border-[#CFC9BC] dark:border-[#2C312E] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#FAF8F4] dark:bg-[#161917]">
+          <div
+            role="tablist"
+            aria-label="Share Studio formats"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {STUDIO_TABS.map((t) => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`share-studio-tab-${t.id.toLowerCase()}`}
+                  onClick={() => {
+                    setActiveTab(t.id);
+                    setActionNotice(null);
+                  }}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#121413] dark:bg-[#D8FF2A] text-[#F6F3EC] dark:text-[#121413]'
+                      : 'border border-[#CFC9BC] dark:border-[#2C312E] text-[#2C2A26] dark:text-[#D6D1C7] hover:bg-[#EDE9DF] dark:hover:bg-[#242826]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Right: Edition Picker + Module Toggles + Public Clean-Room Profile */}
-          <div className="lg:col-span-7 p-4 sm:p-6 space-y-5">
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
-                Poster Edition
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {EDITION_OPTIONS.map((opt) => {
-                  const active = edition === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`monograph-edition-${opt.id.toLowerCase()}`}
-                      aria-pressed={active}
-                      onClick={() => setEdition(opt.id)}
-                      className={`min-h-[54px] px-3.5 py-2.5 rounded-xl text-left border cursor-pointer transition-colors ${
-                        active
-                          ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
-                          : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold">{opt.label}</div>
-                      <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
-                        {opt.sub}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+          {activeTab !== 'PUBLIC_LINK' && (
+            <div
+              role="group"
+              aria-label="Timeframe preset"
+              className="flex flex-wrap items-center gap-1"
+            >
+              {PERIOD_PRESETS.map((p) => {
+                const active = periodPreset === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-testid={`share-studio-period-${p.id.toLowerCase()}`}
+                    aria-pressed={active}
+                    onClick={() => setPeriodPreset(p.id)}
+                    className={`min-h-[34px] sm:min-h-[30px] px-2.5 rounded-md font-mono text-[11px] font-bold cursor-pointer ${
+                      active
+                        ? 'bg-[#B83A24] text-white'
+                        : 'text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#242826]'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
+          )}
+        </div>
 
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
-                Data Modules
+        {activeTab === 'PUBLIC_LINK' ? (
+          <div className="p-5 sm:p-8 max-w-[740px] mx-auto">
+            <ShareStudioPublicLinkPanel
+              activities={activities}
+              plannedEvents={plannedEvents}
+              athleteProfile={athleteProfile}
+              distanceUnit={distanceUnit}
+              enabledModules={enabledModules}
+              displayName={displayName}
+              locationLabel={locationInput}
+              onSyncConfig={handleSyncPublicConfig}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left: Live High-DPI Canvas Preview Stage */}
+            <div className="lg:col-span-6 bg-[#EDE9DF] dark:bg-[#0B0D0C] p-4 sm:p-6 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-[#CFC9BC] dark:border-[#2C312E] gap-3">
+              <div
+                className={`relative w-full overflow-hidden rounded-md shadow-xl border border-black/20 dark:border-white/10 ${
+                  isPortrait916 ? 'max-w-[270px] aspect-[9/16]' : 'max-w-[340px] aspect-[4/5]'
+                }`}
+                style={
+                  showCheckerboard
+                    ? {
+                        backgroundImage:
+                          'linear-gradient(45deg, #242424 25%, transparent 25%), linear-gradient(-45deg, #242424 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #242424 75%), linear-gradient(-45deg, transparent 75%, #242424 75%)',
+                        backgroundSize: '20px 20px',
+                        backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+                        backgroundColor: '#313131',
+                      }
+                    : undefined
+                }
+              >
+                <canvas
+                  ref={canvasRef}
+                  data-testid="share-studio-canvas"
+                  onPointerDown={(e) => {
+                    if (activeTab === 'ROUTE_WEB' && routeTransform.privacyMode !== 'NONE') {
+                      isDraggingMapRef.current = true;
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      updateRouteFocusFromPointer(e.clientX, e.clientY);
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    if (isDraggingMapRef.current) {
+                      updateRouteFocusFromPointer(e.clientX, e.clientY);
+                    }
+                  }}
+                  onPointerUp={() => {
+                    isDraggingMapRef.current = false;
+                  }}
+                  onPointerCancel={() => {
+                    isDraggingMapRef.current = false;
+                  }}
+                  className={`w-full h-full block ${
+                    activeTab === 'ROUTE_WEB' && routeTransform.privacyMode !== 'NONE'
+                      ? 'cursor-crosshair touch-none'
+                      : ''
+                  }`}
+                />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {MODULE_OPTIONS.map((mod) => {
-                  const checked = enabledModules.includes(mod.id);
-                  return (
-                    <label
-                      key={mod.id}
-                      className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-md border border-[#CFC9BC] dark:border-[#2C312E] flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          data-testid={`monograph-module-${mod.id}`}
-                          checked={checked}
-                          onChange={() => toggleModule(mod.id)}
-                          className="accent-[#B83A24] w-4 h-4"
-                        />
-                        <span className="font-semibold">{mod.label}</span>
-                      </span>
-                      {mod.localOnly && (
-                        <span
-                          title="Included in local PNG/SVG posters only — excluded from public profile URLs"
-                          className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#121413] text-[#F6F3EC] dark:bg-[#2C312E] shrink-0"
-                        >
-                          Poster only
-                        </span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* Public Profile (/athlete/:handle) Section — Strictly Verified Adult 18+ Clean-Room */}
-            <div className="pt-4 border-t-2 border-[#121413] dark:border-[#2C312E] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-[#B83A24]" />
-                  <h3 className="text-sm font-extrabold">Public Athlete Monograph</h3>
+              {/* Story Deck Flip Arrows */}
+              {activeTab === 'STORY_DECK' && summary.availableStoryCards.length > 1 && (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label="Previous story card"
+                    onClick={() => stepDeck(-1)}
+                    className="min-h-[40px] min-w-[40px] rounded-full border border-[#121413]/25 dark:border-white/25 inline-flex items-center justify-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {summary.availableStoryCards.map((cid) => (
+                      <button
+                        key={cid}
+                        type="button"
+                        aria-label={`Show ${STORY_CARD_META[cid].title}`}
+                        onClick={() => setStoryCardId(cid)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          cid === storyCardId
+                            ? 'w-6 bg-[#B83A24] dark:bg-[#D8FF2A]'
+                            : 'w-2 bg-[#121413]/25 dark:bg-white/30'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Next story card"
+                    onClick={() => stepDeck(1)}
+                    className="min-h-[40px] min-w-[40px] rounded-full border border-[#121413]/25 dark:border-white/25 inline-flex items-center justify-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase text-[#1E4D36] dark:text-[#D8FF2A]">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Client-Filtered First-Party</span>
-                </span>
-              </div>
+              )}
 
-              {isMinorU18 ? (
-                <div
-                  data-testid="public-monograph-minor-blocked"
-                  className="p-3 border border-[#B83A24] bg-[#B83A24]/5 text-xs text-[#121413] dark:text-[#F6F3EC]"
-                >
-                  Public profile links are disabled for U18 athlete accounts under MeetReady
-                  SafeSport policy. Local 4:5 poster downloads remain available above.
+              {/* Primary Export & Instagram Share Dock */}
+              <div className="w-full max-w-[380px] space-y-2 pt-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="monograph-download-png"
+                    disabled={isExporting}
+                    onClick={handleDownloadPng}
+                    className="min-h-[44px] px-3.5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{isExporting ? 'Rendering…' : 'Download PNG'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="share-studio-instagram-btn"
+                    disabled={isExporting}
+                    onClick={handleShareInstagram}
+                    className="min-h-[44px] px-3.5 rounded-lg bg-[#B83A24] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <ShareNetwork className="w-3.5 h-3.5" />
+                    <span>Share to IG</span>
+                  </button>
                 </div>
-              ) : !hasVerifiedAdultDob ? (
-                <div
-                  data-testid="public-monograph-dob-required"
-                  className="p-3 border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-xs text-[#121413] dark:text-[#F6F3EC]"
-                >
-                  Verify your birth month and year in Settings to confirm you are 18+ before
-                  publishing a public profile link. Local 4:5 poster downloads remain available above.
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                  <button
+                    type="button"
+                    data-testid="share-studio-copy-ig-btn"
+                    onClick={handleCopyIgTag}
+                    className="min-h-[38px] px-2.5 rounded-md border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    {copiedTag ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedTag ? 'Caption Copied' : `Copy ${MEETREADY_INSTAGRAM_HANDLE}`}</span>
+                  </button>
+                  <a
+                    href={MEETREADY_INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="share-studio-instagram-link"
+                    className="min-h-[44px] px-2.5 rounded-md inline-flex items-center gap-1.5 font-bold text-[#B83A24] dark:text-[#D8FF2A] hover:underline"
+                  >
+                    <InstagramIcon className="w-3.5 h-3.5" />
+                    <span>{MEETREADY_INSTAGRAM_HANDLE}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-                    Adult 18+ opt-in · Excludes all Strava records &amp; segments
-                    {displayedExcluded > 0 ? ` (${displayedExcluded} filtered locally)` : ''} and
-                    never uploads GPS routes or coordinates.
+
+                {actionNotice && (
+                  <p
+                    role="status"
+                    className="text-center font-mono text-[11px] text-[#1E4D36] dark:text-[#D8FF2A]"
+                  >
+                    {actionNotice}
                   </p>
+                )}
+              </div>
+            </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <label className="space-y-1 text-[11px] font-mono">
-                      <span className="text-[#57544D] dark:text-[#A39E93]">Handle</span>
-                      <input
-                        type="text"
-                        maxLength={32}
-                        data-testid="public-monograph-handle-input"
-                        value={handleInput}
-                        onChange={(e) => setHandleInput(e.target.value)}
-                        placeholder="elliot-tally"
-                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono"
-                      />
-                    </label>
-                    <label className="space-y-1 text-[11px] font-mono">
-                      <span className="text-[#57544D] dark:text-[#A39E93]">Display Name</span>
-                      <input
-                        type="text"
-                        maxLength={80}
-                        data-testid="public-monograph-name-input"
-                        value={displayNameInput}
-                        onChange={(e) => setDisplayNameInput(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-sans font-semibold"
-                      />
-                    </label>
-                    <label className="space-y-1 text-[11px] font-mono">
-                      <span className="text-[#57544D] dark:text-[#A39E93]">Region / Unit</span>
-                      <div className="flex gap-1">
-                        <input
-                          type="text"
-                          maxLength={60}
-                          value={locationInput}
-                          onChange={(e) => setLocationInput(e.target.value)}
-                          placeholder="Seattle, WA"
-                          className="min-w-0 flex-1 min-h-[44px] sm:min-h-[36px] px-2 rounded-md bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
-                        />
+            {/* Right: Context-Specific Studio Controls */}
+            <div className="lg:col-span-6 p-4 sm:p-6 space-y-5">
+              {/* Shared Name / Location + @meetready.app card tag toggle */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="space-y-1 text-[11px] font-mono">
+                  <span className="text-[#57544D] dark:text-[#A39E93]">Athlete Label</span>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    data-testid="public-monograph-name-input"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-sans font-semibold"
+                  />
+                </label>
+                <label className="space-y-1 text-[11px] font-mono">
+                  <span className="text-[#57544D] dark:text-[#A39E93]">City / Region</span>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={locationInput}
+                    onChange={(e) => setLocationInput(e.target.value)}
+                    placeholder="Seattle, WA"
+                    className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
+                  />
+                </label>
+              </div>
+
+              {activeTab === 'STORY_DECK' && (
+                <div className="space-y-3">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                    9:16 Story Cards ({summary.availableStoryCards.length})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {summary.availableStoryCards.map((cid, idx) => {
+                      const active = storyCardId === cid;
+                      return (
                         <button
+                          key={cid}
                           type="button"
-                          onClick={() => setPublicUnit((u) => (u === 'mi' ? 'km' : 'mi'))}
-                          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-xs font-bold uppercase cursor-pointer"
+                          data-testid={`story-card-btn-${cid.toLowerCase()}`}
+                          aria-pressed={active}
+                          onClick={() => setStoryCardId(cid)}
+                          className={`min-h-[60px] px-3.5 py-2.5 rounded-xl text-left border cursor-pointer transition-colors ${
+                            active
+                              ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
+                              : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                          }`}
                         >
-                          {publicUnit}
+                          <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+                            0{idx + 1}
+                          </div>
+                          <div className="text-xs font-extrabold">{STORY_CARD_META[cid].title}</div>
+                          <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                            {STORY_CARD_META[cid].sub}
+                          </div>
                         </button>
-                      </div>
-                    </label>
+                      );
+                    })}
+                  </div>
+                  <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                    Auto-curated for {summary.periodLabel}: empty metrics and zero values are hidden automatically.
+                  </p>
+                </div>
+              )}
+
+              {activeTab === 'PHOTO_STICKER' && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                      Overlay Template
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {PHOTO_STYLE_OPTIONS.map((opt) => {
+                        const active = photoStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            data-testid={`photo-style-${opt.id.toLowerCase()}`}
+                            aria-pressed={active}
+                            onClick={() => setPhotoStyle(opt.id)}
+                            className={`min-h-[60px] px-3 py-2 rounded-xl text-left border cursor-pointer ${
+                              active
+                                ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
+                                : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold">{opt.label}</div>
+                            <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+                              {opt.sub}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      data-testid="public-monograph-publish-btn"
-                      disabled={isPublishing}
-                      onClick={handlePublishPublicProfile}
-                      className="min-h-[44px] px-4 rounded-lg bg-[#B83A24] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {isPublishing
-                        ? 'Publishing…'
-                        : publishedConfig
-                          ? 'Update Public Profile'
-                          : 'Publish /athlete/' + (slugifyHandle(handleInput) || 'handle')}
-                    </button>
-
-                    {publishedConfig && (
-                      <>
+                  {photoStyle === 'TRANSPARENT_STICKER' ? (
+                    <div className="space-y-2">
+                      <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                        Sticker Ink
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(['LIGHT', 'DARK'] as const).map((ink) => (
+                          <button
+                            key={ink}
+                            type="button"
+                            aria-pressed={stickerInk === ink}
+                            onClick={() => setStickerInk(ink)}
+                            className={`min-h-[44px] rounded-lg border text-xs font-bold cursor-pointer ${
+                              stickerInk === ink
+                                ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
+                                : 'border-[#CFC9BC] dark:border-[#2C312E]'
+                            }`}
+                          >
+                            {ink === 'LIGHT' ? 'White + Volt (for dark photos)' : 'Ink + Clay (for bright sky)'}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                        Exports with a true transparent background — paste directly onto any IG Story or Strava photo.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                        Background Photo (Stays on Device)
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoUpload}
+                        className="sr-only"
+                      />
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={handleCopyLink}
+                          onClick={() => fileInputRef.current?.click()}
                           className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          <span>{copiedUrl ? 'Copied' : 'Copy Link'}</span>
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadedPhotoImg ? 'Replace Photo' : 'Choose Your Photo'}</span>
                         </button>
-                        <a
-                          href={`/athlete/${publishedConfig.handle}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="min-h-[44px] px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold inline-flex items-center gap-1.5"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Open</span>
-                        </a>
-                        <button
-                          type="button"
-                          data-testid="public-monograph-revoke-btn"
-                          disabled={isPublishing}
-                          onClick={handleRevokePublicProfile}
-                          className="min-h-[44px] px-4 rounded-lg border border-[#B83A24] text-[#B83A24] dark:text-[#FF7D66] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Revoke</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-
-                  {publishStatus && (
-                    <p
-                      data-testid="public-monograph-status"
-                      className={`font-mono text-[11px] ${
-                        publishStatus.kind === 'ok'
-                          ? 'text-[#1E4D36] dark:text-[#D8FF2A]'
-                          : 'text-[#B83A24] dark:text-[#FF7D66]'
-                      }`}
-                    >
-                      {publishStatus.text}
-                    </p>
+                        {uploadedPhotoImg && (
+                          <button
+                            type="button"
+                            onClick={handleRemovePhoto}
+                            className="min-h-[44px] px-4 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold cursor-pointer"
+                          >
+                            Use Default Backdrop
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
+
+              {activeTab === 'ROUTE_WEB' && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                      Poster Finish
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {ROUTE_STYLE_OPTIONS.map((opt) => {
+                        const active = routeStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            data-testid={`route-style-${opt.id.toLowerCase()}`}
+                            aria-pressed={active}
+                            onClick={() => setRouteStyle(opt.id)}
+                            className={`min-h-[58px] px-3.5 py-2.5 rounded-xl text-left border cursor-pointer ${
+                              active
+                                ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
+                                : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold">{opt.label}</div>
+                            <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                              {opt.sub}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Optional Crop / Blur Zone Control */}
+                  <div className="space-y-2.5 p-3.5 rounded-xl border border-[#CFC9BC] dark:border-[#2C312E] bg-[#FAF8F4] dark:bg-[#161917]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                        Optional Crop / Blur Zone
+                      </span>
+                      {routeTransform.privacyMode !== 'NONE' && (
+                        <button
+                          type="button"
+                          onClick={() => setRouteTransform(DEFAULT_ROUTE_TRANSFORM)}
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#D8FF2A] cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'NONE', label: 'Off' },
+                          { id: 'BLUR_ZONE', label: 'Blur Zone' },
+                          { id: 'ZOOM_CROP', label: 'Zoom Crop' },
+                        ] as Array<{ id: RouteWebPrivacyMode; label: string }>
+                      ).map((m) => {
+                        const active = routeTransform.privacyMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            data-testid={`route-web-privacy-${m.id.toLowerCase()}`}
+                            aria-pressed={active}
+                            onClick={() =>
+                              setRouteTransform((prev) => ({ ...prev, privacyMode: m.id }))
+                            }
+                            className={`min-h-[44px] sm:min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer ${
+                              active
+                                ? 'bg-[#121413] dark:bg-[#D8FF2A] text-[#F6F3EC] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
+                                : 'border-[#CFC9BC] dark:border-[#2C312E]'
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {routeTransform.privacyMode === 'BLUR_ZONE' && (
+                      <label className="block space-y-1">
+                        <div className="flex justify-between font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                          <span>Blur Radius</span>
+                          <span>{Math.round(routeTransform.radiusFrac * 100)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={8}
+                          max={35}
+                          step={1}
+                          value={Math.round(routeTransform.radiusFrac * 100)}
+                          onChange={(e) =>
+                            setRouteTransform((prev) => ({
+                              ...prev,
+                              radiusFrac: Number(e.target.value) / 100,
+                            }))
+                          }
+                          className="w-full accent-[#B83A24]"
+                        />
+                        <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                          Click or drag on the map preview to position the blur circle. Guide ring hides on export.
+                        </p>
+                      </label>
+                    )}
+
+                    {routeTransform.privacyMode === 'ZOOM_CROP' && (
+                      <label className="block space-y-1">
+                        <div className="flex justify-between font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                          <span>Crop Zoom</span>
+                          <span>{routeTransform.zoomLevel.toFixed(1)}×</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={12}
+                          max={30}
+                          step={1}
+                          value={Math.round(routeTransform.zoomLevel * 10)}
+                          onChange={(e) =>
+                            setRouteTransform((prev) => ({
+                              ...prev,
+                              zoomLevel: Number(e.target.value) / 10,
+                            }))
+                          }
+                          className="w-full accent-[#B83A24]"
+                        />
+                        <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                          Click or drag on the map preview to re-center your favorite loop or neighborhood.
+                        </p>
+                      </label>
+                    )}
+                  </div>
+
+                  <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                    {summary.routePolylines.length > 0
+                      ? `Rendering ${summary.routePolylines.length} GPS routes from your local device cache.`
+                      : 'No GPS routes in this timeframe — displaying sculptural stadium track geometry.'}
+                  </p>
+                </div>
+              )}
+
+              {activeTab === 'FEED_CARD' && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                      4:5 Feed Layout
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {FEED_STYLE_OPTIONS.map((opt) => {
+                        const active = feedStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            data-testid={`feed-style-${opt.id.toLowerCase()}`}
+                            aria-pressed={active}
+                            onClick={() => setFeedStyle(opt.id)}
+                            className={`min-h-[58px] px-3.5 py-2.5 rounded-xl text-left border cursor-pointer ${
+                              active
+                                ? 'border-[#B83A24] bg-[#B83A24]/10 dark:bg-[#B83A24]/20'
+                                : 'border-[#CFC9BC] dark:border-[#2C312E] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold">{opt.label}</div>
+                            <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                              {opt.sub}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                      Included Highlights (Zeros Hidden Automatically)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {MODULE_OPTIONS.map((mod) => {
+                        const checked = enabledModules.includes(mod.id);
+                        return (
+                          <label
+                            key={mod.id}
+                            className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-md border border-[#CFC9BC] dark:border-[#2C312E] flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                data-testid={`monograph-module-${mod.id}`}
+                                checked={checked}
+                                onChange={() => toggleModule(mod.id)}
+                                className="accent-[#B83A24] w-4 h-4"
+                              />
+                              <span className="font-semibold">{mod.label}</span>
+                            </span>
+                            {mod.localOnly && (
+                              <span className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#121413] text-[#F6F3EC] dark:bg-[#2C312E] shrink-0">
+                                Local
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* @meetready.app Card Tag Checkbox */}
+              <div className="pt-3 border-t border-[#CFC9BC] dark:border-[#2C312E] flex flex-wrap items-center justify-between gap-2">
+                <label className="min-h-[44px] inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeIgTag}
+                    onChange={(e) => setIncludeIgTag(e.target.checked)}
+                    className="accent-[#B83A24] w-4 h-4"
+                  />
+                  <span>Tag {MEETREADY_INSTAGRAM_HANDLE} on card</span>
+                </label>
+                <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                  {isPortrait916 ? '1080×1920 PNG' : '1600×2000 PNG'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
