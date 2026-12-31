@@ -155,9 +155,9 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                 <button
                   type="button"
                   onClick={() => setFilter((f) => ({ ...f, startIso: null, endIso: null }))}
-                  className="px-2.5 rounded-full font-mono text-[11px] text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/10 cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                  className="px-2.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                 >
-                  [ Reset ]
+                  Reset
                 </button>
               )}
             </div>
@@ -263,11 +263,11 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
         </div>
 
         <div className="flex items-center gap-3 text-[11px]">
-          <button type="button" onClick={() => handleDownload('CSV')} className="px-2.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer min-h-[44px] sm:min-h-[26px]">
-            [ Export CSV ]
+          <button type="button" onClick={() => handleDownload('CSV')} className="px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-semibold text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] cursor-pointer min-h-[44px] sm:min-h-[26px]">
+            Export CSV
           </button>
-          <button type="button" onClick={() => handleDownload('JSON')} className="px-2.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono font-semibold text-[#57544D] dark:text-[#A39E93] cursor-pointer min-h-[44px] sm:min-h-[26px]">
-            [ JSON ]
+          <button type="button" onClick={() => handleDownload('JSON')} className="px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] cursor-pointer min-h-[44px] sm:min-h-[26px]">
+            JSON
           </button>
         </div>
       </div>
@@ -278,8 +278,8 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
             <strong>2 selected:</strong> {selectedPair[0].name} vs. {selectedPair[1].name}
           </span>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setSelectedIds([])} className="px-2.5 rounded-full font-mono text-[11px] cursor-pointer">
-              [ Clear ]
+            <button type="button" onClick={() => setSelectedIds([])} className="min-h-[44px] sm:min-h-[26px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] cursor-pointer">
+              Clear
             </button>
             {onCompareActivities && (
               <button

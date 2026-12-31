@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { X } from '../icons/PhosphorIcons';
 import type { DistanceUnit, UnifiedActivity } from '../../types';
 import { computeMonographHallmarks } from '../../physiology/retrospectiveEngine';
 
@@ -55,27 +56,46 @@ export const MonographHallmarksDrawer: React.FC<MonographHallmarksDrawerProps> =
           <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
             Hallmarks
           </h2>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              data-testid="hallmarks-annual-reset-toggle"
-              aria-pressed={annualReset}
-              onClick={() => setAnnualReset((v) => !v)}
-              className={`px-2.5 rounded-full font-mono text-[11px] font-semibold cursor-pointer min-h-[44px] sm:min-h-[26px] ${
-                annualReset
-                  ? 'text-[#1E4D36] dark:text-[#86EFAC] bg-[#1E4D36]/10'
-                  : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-              }`}
+          <div className="flex items-center gap-2">
+            <div
+              role="group"
+              aria-label="Hallmarks timeframe"
+              className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B]"
             >
-              [ {annualReset ? `${currentYear} Only` : 'All Time'} ]
-            </button>
+              <button
+                type="button"
+                aria-pressed={!annualReset}
+                onClick={() => setAnnualReset(false)}
+                className={`min-h-[44px] sm:min-h-[28px] px-3 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  !annualReset
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                    : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                All Time
+              </button>
+              <button
+                type="button"
+                data-testid="hallmarks-annual-reset-toggle"
+                aria-pressed={annualReset}
+                onClick={() => setAnnualReset(true)}
+                className={`min-h-[44px] sm:min-h-[28px] px-3 rounded-full text-[11px] font-bold whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+                  annualReset
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                    : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                {currentYear}
+              </button>
+            </div>
             <button
               type="button"
               data-testid="hallmarks-close-btn"
+              aria-label="Close Hallmarks"
               onClick={onClose}
-              className="px-2.5 rounded-full font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer min-h-[44px] sm:min-h-[26px]"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer transition-colors"
             >
-              [ Esc ]
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

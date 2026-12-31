@@ -61,10 +61,10 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
   const padMax = maxV + (maxV - minV) * 0.1;
 
   const W = 980;
-  const H = 224;
-  const pL = 50;
+  const H = 236;
+  const pL = 56;
   const pR = 16;
-  const pT = 18;
+  const pT = 26;
   const pB = 34;
   const pw = W - pL - pR;
   const ph = H - pT - pB;
@@ -104,23 +104,51 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-2.5 text-[11px]">
-          {(['GAP', 'EF', 'RECENCY'] as const).map((cm) => (
-            <button
-              key={cm}
-              type="button"
-              aria-pressed={colorBy === cm}
-              onClick={() => setColorBy(cm)}
-              className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
-                colorBy === cm
-                  ? 'bg-[#1E4D36] text-white'
-                  : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-              }`}
-            >
-              {cm === 'GAP' ? 'GAP' : cm === 'EF' ? 'HR Efficiency' : 'Recency'}
-            </button>
-          ))}
+        <div className="inline-flex items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+            Y-Axis:
+          </span>
+          <div className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px]">
+            {(['EF', 'GAP', 'RECENCY'] as const).map((cm) => (
+              <button
+                key={cm}
+                type="button"
+                aria-pressed={colorBy === cm}
+                onClick={() => setColorBy(cm)}
+                className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer transition-colors ${
+                  colorBy === cm
+                    ? 'bg-[#1E4D36] text-white'
+                    : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                {cm === 'GAP' ? 'GAP' : cm === 'EF' ? 'HR Efficiency' : 'Recency'}
+              </button>
+            ))}
+          </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] font-mono text-[#57544D] dark:text-[#A39E93]">
+        <span>
+          <strong className="text-[#121413] dark:text-[#F6F3EC]">Y-axis:</strong>{' '}
+          {colorBy === 'EF'
+            ? 'Aerobic Efficiency (EF = speed / HR, higher is better)'
+            : colorBy === 'GAP'
+              ? `Grade-Adjusted Pace (min/${distanceUnit}, faster is higher)`
+              : 'Year (newer is higher)'}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-3.5 h-[2.5px] bg-[#121413] dark:bg-[#F6F3EC] inline-block" />
+          Column median
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#10A876] inline-block" />
+          Dot size = distance
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 bg-[#1E4D36]/20 border border-[#1E4D36]/40 inline-block" />
+          Best cohort
+        </span>
       </div>
 
       {result.buckets.length === 0 ? (
@@ -136,6 +164,16 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
             aria-label={`Cohort clusters grouped by ${groupBy}`}
             onMouseLeave={() => setHovDot(null)}
           >
+            <text
+              x={pL - 7}
+              y={13}
+              textAnchor="end"
+              fontSize="9.5"
+              fontWeight="700"
+              className="fill-[#121413] dark:fill-[#F6F3EC] font-mono"
+            >
+              {colorBy === 'EF' ? 'EF ↑' : colorBy === 'GAP' ? `GAP /${distanceUnit} ↑` : 'Year ↑'}
+            </text>
             {[0, 0.33, 0.66, 1].map((f) => {
               const v = padMin + f * (padMax - padMin);
               const y = yOf(v);
@@ -195,9 +233,18 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                       />
                     );
                   })}
-                  <line x1={lx + 18} y1={my} x2={lx + lw - 18} y2={my} stroke="#121413" strokeWidth={2.2} />
-                  <text x={cx} y={my - 6} textAnchor="middle" fontSize="9.5" fontWeight="800" className="fill-[#121413] dark:fill-[#F6F3EC] tabular-nums">
-                    {medText}
+                  <line x1={lx + 18} y1={my} x2={lx + lw - 18} y2={my} className="stroke-[#121413] dark:stroke-[#F6F3EC]" strokeWidth={2.2} />
+                  <rect
+                    x={cx - 28}
+                    y={my - 17}
+                    width={56}
+                    height={13}
+                    rx={6.5}
+                    className="fill-[#F6F3EC] dark:fill-[#121413] stroke-[#CFC9BC] dark:stroke-[#2C312E]"
+                    strokeWidth={0.8}
+                  />
+                  <text x={cx} y={my - 7.5} textAnchor="middle" fontSize="9" fontWeight="800" className="fill-[#121413] dark:fill-[#F6F3EC] tabular-nums">
+                    Med {medText}
                   </text>
                   <text
                     x={cx}

@@ -74,13 +74,27 @@ export const HistoricalTrainingBandsChart: React.FC<HistoricalTrainingBandsChart
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => setGranularity((g) => (g === 'MONTHLY' ? 'WEEKLY' : 'MONTHLY'))}
-            className="px-2.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] cursor-pointer min-h-[44px] sm:min-h-[24px]"
+          <div
+            role="group"
+            aria-label="Training bands granularity"
+            className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[10.5px]"
           >
-            [ {granularity === 'MONTHLY' ? 'Monthly' : 'Weekly'} ]
-          </button>
+            {(['MONTHLY', 'WEEKLY'] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={granularity === g}
+                onClick={() => setGranularity(g)}
+                className={`min-h-[44px] sm:min-h-[22px] px-2.5 rounded-full font-semibold cursor-pointer transition-colors ${
+                  granularity === g
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                    : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                {g === 'MONTHLY' ? 'Monthly' : 'Weekly'}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-[10.5px] tabular-nums text-[#2C2A26] dark:text-[#D6D1C7]">

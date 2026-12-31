@@ -455,7 +455,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             <div
               role="group"
               aria-label="Effort rating 1 to 10"
-              className="grid grid-cols-10 sm:inline-flex items-stretch border-t border-[#121413] dark:border-[#F6F3EC] border-b border-b-[#CFC9BC] dark:border-b-[#2C312E] w-full sm:w-auto"
+              className="inline-flex flex-wrap items-center gap-1 w-full sm:w-auto"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
                 const selected = rpe === n;
@@ -466,10 +466,10 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     data-testid={`today-checkin-rpe-${n}`}
                     aria-pressed={selected}
                     onClick={() => setRpe(n)}
-                    className={`min-w-[30px] sm:min-w-[34px] min-h-[44px] border-r last:border-r-0 border-[#CFC9BC] dark:border-[#2C312E] text-[13px] tabular-nums transition-colors cursor-pointer ${
+                    className={`min-w-[34px] min-h-[44px] sm:min-h-[34px] rounded-full border text-[13px] tabular-nums transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] font-extrabold'
-                        : 'bg-transparent text-[#524E46] dark:text-[#A39E93] font-semibold hover:bg-[#EDE9DF] dark:hover:bg-[#1A1D1B]'
+                        ? 'border-[#121413] dark:border-[#F6F3EC] bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] font-extrabold'
+                        : 'border-[#CFC9BC] dark:border-[#2C312E] bg-transparent text-[#524E46] dark:text-[#A39E93] font-semibold hover:bg-[#EDE9DF] dark:hover:bg-[#1A1D1B]'
                     }`}
                   >
                     {n}

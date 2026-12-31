@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { X } from '../icons/PhosphorIcons';
 import type { DistanceUnit, UnifiedActivity } from '../../types';
 import { computeNinetyDayPeakBlueprint } from '../../physiology/retrospectivePerformanceEngine';
 import { formatDistance, formatPace } from '../../utils/formatters';
@@ -118,10 +119,11 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
             </button>
             <button
               type="button"
+              aria-label="Close 90-Day Blueprint"
               onClick={onClose}
-              className="px-2.5 rounded-full font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer min-h-[44px] sm:min-h-[30px]"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer transition-colors"
             >
-              [ Esc ]
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -300,9 +302,9 @@ export const NinetyDayPeakBlueprintDrawer: React.FC<NinetyDayPeakBlueprintDrawer
                               onSelectActivity(act);
                             }
                           }}
-                          className="px-2.5 rounded-full font-mono text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/10 cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                          className="px-2.5 py-0.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                         >
-                          [ Studio ]
+                          Studio
                         </button>
                       )}
                     </td>

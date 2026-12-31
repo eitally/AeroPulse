@@ -154,9 +154,9 @@ export const CareerPrDepthMatrix: React.FC<CareerPrDepthMatrixProps> = ({
                           type="button"
                           data-testid={`pr-blueprint-btn-${row.bracketKey}`}
                           onClick={() => onInspectNinetyDayPeak(best.activityId)}
-                          className="px-2 rounded-full font-mono text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/10 cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                          className="px-2.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                         >
-                          [ 90d ]
+                          90d
                         </button>
                       )}
                     </td>

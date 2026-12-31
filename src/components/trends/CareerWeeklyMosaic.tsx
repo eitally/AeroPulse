@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { X } from '../icons/PhosphorIcons';
 import type {
   CareerMosaicWeekCell,
   CareerMosaicYearRow,
@@ -346,17 +347,18 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectNinetyDayPeak(drilledWorkouts[0])}
-                  className="px-2.5 rounded-full font-mono text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/10 cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                  className="px-2.5 py-0.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                 >
-                  [ 90d Blueprint ]
+                  90d Blueprint
                 </button>
               )}
               <button
                 type="button"
+                aria-label="Close week drilldown"
                 onClick={() => setSelectedCell(null)}
-                className="px-2.5 rounded-full font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer transition-colors"
               >
-                [ Close ]
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -430,18 +432,18 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectActivity(act)}
-                            className="px-2.5 rounded-full font-mono text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/10 cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                            className="px-2.5 py-0.5 rounded-full border border-[#B83A24]/35 bg-[#B83A24]/8 text-[#9E2E1A] dark:text-[#F07A65] text-[11px] font-semibold hover:bg-[#B83A24]/15 cursor-pointer min-h-[44px] sm:min-h-[24px]"
                           >
-                            [ Studio ]
+                            Studio
                           </button>
                         )}
                         {onCompareActivities && (
                           <button
                             type="button"
                             onClick={() => onCompareActivities(act, '')}
-                            className="px-2.5 rounded-full font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer min-h-[44px] sm:min-h-[24px]"
+                            className="px-2.5 py-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] text-[11px] font-semibold hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] cursor-pointer min-h-[44px] sm:min-h-[24px]"
                           >
-                            [ Compare ]
+                            Compare
                           </button>
                         )}
                       </td>
