@@ -112,6 +112,9 @@ export async function runFetchServerConfigStatus(
         ...((authenticatedUser.authProviders || [])
           .filter((p) => p.provider === 'strava' && p.providerId)
           .map((p) => String(p.providerId))),
+        ...((authenticatedUser.connectedServices || [])
+          .filter((s) => Boolean(s.athleteId))
+          .map((s) => String(s.athleteId))),
       ];
       await reconcileStoreOwnerAthleteId(authenticatedUser.id, linkedIds);
     } else if (isActiveStravaSession && data.stravaAthleteId) {

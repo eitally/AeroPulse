@@ -171,6 +171,32 @@ export function useTelemetrySync({
             athleteProfileRef.current = hydratedProf;
           }
           setIdbSavedAt(cached.savedAt);
+          if (Array.isArray(cached.activities) && cached.activities.length > 0) {
+            writeBootSnapshotSync({
+              activities: cached.activities,
+              wellnessDays: cached.wellnessDays,
+              plannedEvents: cached.plannedEvents || [],
+              athleteProfile: athleteProfileRef.current,
+              savedAt: cached.savedAt,
+            });
+            const totalGarmin = cached.activities.filter(
+              (a) => a.sourceBadges.includes('Garmin') || a.sourceBadges.includes('Intervals.icu')
+            ).length;
+            const totalStrava = cached.activities.filter(
+              (a) => a.sourceBadges.includes('Strava') || Boolean(a.stravaId)
+            ).length;
+            const oldest =
+              cached.earliestActivityDate ||
+              cached.activities[cached.activities.length - 1]?.startDateLocal?.slice(0, 10);
+            setConnectionStatus((prev) => ({
+              ...prev,
+              totalActivitiesCount: cached.activities.length,
+              garminActivitiesCount: totalGarmin,
+              stravaActivitiesCount: totalStrava,
+              earliestActivityDate: oldest || prev.earliestActivityDate,
+              lastSyncedAt: cached.savedAt,
+            }));
+          }
         }
       }
       localStorage.setItem('aeropulse_store_owner_athlete_id', cleanId);

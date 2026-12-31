@@ -8,6 +8,7 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../../types';
+import { getStoreMetadata, saveStoreMetadata } from '../../db/workoutStore';
 import {
   areActivityTimestampsClose,
   resolveActivityStartEpochMs,
@@ -385,7 +386,15 @@ export async function runLiveTelemetrySync(
       if (stravaResp.ok) {
         const stravaData = (await stravaResp.json()) as StravaSyncPayload;
         if (isBrowserSessionLoggedOut()) return;
-        const stravaBackfillKey = `aeropulse_strava_backfill_v4_${stravaData.athleteId || 'self'}`;
+        const stravaAthleteKey = String(stravaData.athleteId || 'self');
+        const stravaBackfillKey = `aeropulse_strava_backfill_v4_${stravaAthleteKey}`;
+        const idbBackfillMap = await getStoreMetadata<Record<string, boolean>>(
+          'strava_backfill_v4_done'
+        ).catch(() => null);
+        const alreadyBackfilled =
+          Boolean(idbBackfillMap?.[stravaAthleteKey]) ||
+          (typeof localStorage !== 'undefined' &&
+            localStorage.getItem(stravaBackfillKey) === '1');
         const oldestStravaMs = stravaActs.reduce((minMs, a) => {
           const t = resolveActivityStartEpochMs(a);
           return Number.isFinite(t) && t > 0 && t < minMs ? t : minMs;
@@ -397,8 +406,7 @@ export async function runLiveTelemetrySync(
             : useDelta &&
                 stravaActs.length >= 1950 &&
                 Number.isFinite(oldestStravaMs) &&
-                typeof localStorage !== 'undefined' &&
-                localStorage.getItem(stravaBackfillKey) !== '1'
+                !alreadyBackfilled
               ? Math.floor(oldestStravaMs / 1000) + 60
               : 0;
         if (cursorBeforeEpoch > 0 && !stravaData.rateLimitPaused) {
@@ -454,16 +462,17 @@ export async function runLiveTelemetrySync(
           stravaData.activities = collectedActs;
           stravaData.hasMoreHistory = lastHasMore;
           stravaData.rateLimitPaused = lastRatePaused;
-          if (
-            !isBrowserSessionLoggedOut() &&
-            !lastHasMore &&
-            !lastRatePaused &&
-            typeof localStorage !== 'undefined'
-          ) {
-            try {
-              localStorage.setItem(stravaBackfillKey, '1');
-            } catch {
-              // Ignore storage quota errors
+          if (!isBrowserSessionLoggedOut() && !lastHasMore && !lastRatePaused) {
+            await saveStoreMetadata('strava_backfill_v4_done', {
+              ...(idbBackfillMap || {}),
+              [stravaAthleteKey]: true,
+            }).catch(() => undefined);
+            if (typeof localStorage !== 'undefined') {
+              try {
+                localStorage.setItem(stravaBackfillKey, '1');
+              } catch {
+                // Ignore storage quota errors
+              }
             }
           }
         }

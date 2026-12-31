@@ -233,4 +233,47 @@ describe('Track 2: Shared-Device Sign-Out Race Guards & Public Team Hub Fixes', 
     expect(onboardingSrc).toContain("'auth_just_signed_in'");
     expect(onboardingSrc).toContain('window.history.replaceState');
   });
+
+  it('preserves IndexedDB on normal Sign Out and only wipes it on explicit clearAllVaultKeys', () => {
+    const onboardingSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/hooks/useWorkspaceOnboarding.ts'),
+      'utf8'
+    );
+    const guardIdx = onboardingSrc.indexOf('if (clearAllVaultKeys)');
+    const clearIdx = onboardingSrc.indexOf('await clearPersistedTelemetrySnapshot()');
+    const clearFieldIdx = onboardingSrc.indexOf('await clearFieldOutboxDb()');
+
+    expect(guardIdx).toBeGreaterThan(-1);
+    expect(clearIdx).toBeGreaterThan(guardIdx);
+    expect(clearFieldIdx).toBeGreaterThan(guardIdx);
+  });
+
+  it('includes connectedServices athleteIds during owner reconciliation and re-hydrates boot snapshot', () => {
+    const runnerSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/hooks/telemetrySync/fetchServerConfigStatusRunner.ts'),
+      'utf8'
+    );
+    const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+    const syncHookSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/hooks/useTelemetrySync.ts'),
+      'utf8'
+    );
+
+    expect(runnerSrc).toContain('authenticatedUser.connectedServices');
+    expect(runnerSrc).toContain('reconcileStoreOwnerAthleteId(authenticatedUser.id, linkedIds)');
+    expect(appSrc).toContain('user.connectedServices');
+    expect(appSrc).toContain('reconcileStoreOwnerAthleteId(user.id, linkedIds)');
+    expect(syncHookSrc).toContain('writeBootSnapshotSync({');
+  });
+
+  it('persists Strava full-backfill completion marker in IndexedDB metadata across Sign Out sweeps', () => {
+    const liveSyncSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/hooks/telemetrySync/runLiveTelemetrySync.ts'),
+      'utf8'
+    );
+    expect(liveSyncSrc).toContain("getStoreMetadata<Record<string, boolean>>(");
+    expect(liveSyncSrc).toContain("'strava_backfill_v4_done'");
+    expect(liveSyncSrc).toContain("saveStoreMetadata('strava_backfill_v4_done'");
+    expect(liveSyncSrc).toContain('!alreadyBackfilled');
+  });
 });

@@ -1550,10 +1550,12 @@ export default function App() {
         connectionStatus={connectionStatus}
         currentUser={currentUser}
         onAuthenticatedUser={(user) => {
+          try { localStorage.removeItem('aeropulse_logged_out'); } catch { /* ignore */ }
+          setIsSessionLoggedOut(false);
           setCurrentUser(user);
-          if (user.name && isGenericAthleteName(athleteProfile.name)) {
-            setAthleteProfile((prev) => ({ ...prev, name: user.name }));
-          }
+          if (user.name && isGenericAthleteName(athleteProfile.name)) setAthleteProfile((prev) => ({ ...prev, name: user.name }));
+          const linkedIds = [...(user.authProviders || []).filter((p) => p.provider === 'strava' && p.providerId).map((p) => String(p.providerId)), ...(user.connectedServices || []).filter((s) => Boolean(s.athleteId)).map((s) => String(s.athleteId))];
+          void reconcileStoreOwnerAthleteId(user.id, linkedIds);
         }}
         onLaunchStravaOAuth={async (mode = 'cloud', joinContext, forcePrompt) => {
           await handleLaunchStravaOAuth(mode, joinContext, forcePrompt);

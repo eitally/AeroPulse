@@ -365,7 +365,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
         <p className="text-[11px] leading-relaxed text-ap-muted dark:text-ap-muted-dark">
           {isSampleDemoMode
             ? 'Sign in with Strava, Google, Apple, or Email to persist your profile, plans, gear, and watch connections across devices.'
-            : 'Your profile, zones, gear locker, calendar plans, goals, check-ins, team memberships, and connected watch tokens persist in your encrypted MeetReady cloud account across sign-outs and devices. Signing out only clears this browser’s local workout cache for shared-device privacy.'}
+            : 'Your profile, zones, gear locker, calendar plans, goals, check-ins, team memberships, and connected watch tokens persist in your encrypted MeetReady cloud account across sign-outs and devices. Your synced workout archive stays cached locally in this browser across sign-outs for instant sign-back-in and is only cleared when you disconnect or sign in to a different account.'}
         </p>
         {!isSampleDemoMode && onOpenSignInMethods && (
           <button

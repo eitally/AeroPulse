@@ -240,14 +240,17 @@ export function useWorkspaceOnboarding({
       } catch {
         // ignore
       }
-      // Always purge shared-device IndexedDB workouts & wellness on Sign Out so the next user
-      // on a school iPad / Chromebook never inherits the prior athlete's history.
-      await clearPersistedTelemetrySnapshot();
-      try {
-        const { clearFieldOutboxDb } = await import('../utils/fieldEventsOutbox');
-        await clearFieldOutboxDb();
-      } catch {
-        // ignore offline chunk/IndexedDB errors during logout
+      // Preserve the local IndexedDB workout archive on normal Sign Out so returning on this
+      // browser hydrates instantaneously and only runs a fast delta sync. Only hard-wipe IndexedDB
+      // on explicit Disconnect / Clear Data / Account Deletion (`clearAllVaultKeys === true`).
+      if (clearAllVaultKeys) {
+        await clearPersistedTelemetrySnapshot();
+        try {
+          const { clearFieldOutboxDb } = await import('../utils/fieldEventsOutbox');
+          await clearFieldOutboxDb();
+        } catch {
+          // ignore offline chunk/IndexedDB errors during logout
+        }
       }
       setIdbSavedAt(null);
       await fetchServerConfigStatus();
