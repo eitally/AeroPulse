@@ -58,6 +58,7 @@ test.describe('Sitewide Seasonal Color Schemes (Homepage -> Workspace -> Appeara
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('account-menu-profile-zones').click();
     await page.getByTestId('settings-nav-display').click();
+    await page.getByTestId('settings-more-display-toggle').click();
     const schemeSection = page.getByTestId('appearance-seasonal-scheme');
     await expect(schemeSection).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('seasonal-scheme-team-override-note')).toHaveCount(0);
@@ -145,6 +146,7 @@ test.describe('Sitewide Seasonal Color Schemes (Homepage -> Workspace -> Appeara
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('account-menu-profile-zones').click();
     await page.getByTestId('settings-nav-display').click();
+    await page.getByTestId('settings-more-display-toggle').click();
     await expect(page.getByTestId('seasonal-scheme-team-override-note')).toBeVisible();
 
     // 5. Static public pages (/for-athletic-directors & /procurement) reflect persisted XC preference

@@ -105,20 +105,32 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await expect(page.getByTestId('badges-filter-earned')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.locator('[data-testid^="badge-category-group-"]').count()).toBeGreaterThan(0);
 
-    // Mobile Settings: all 5 nav tabs visible inside 390px, Age Verification visible, zero clipped pills
+    // Mobile Settings: iOS-style index -> focused sub-screen drill-down
     await page.goto('/?demo=1#settings');
     await expect(page.getByTestId('profile-settings-page')).toBeVisible({ timeout: 15000 });
-    for (const sec of ['profile', 'gear', 'teams', 'connections', 'display']) {
-      const box = await page.getByTestId(`settings-nav-${sec}`).boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    await expect(page.getByTestId('settings-mobile-index')).toBeVisible();
+    for (const sec of ['account', 'profile', 'connections', 'display']) {
+      await expect(page.getByTestId(`settings-nav-${sec}`)).toBeVisible();
     }
+
+    // Account & Age sub-screen
+    await page.getByTestId('settings-nav-account').click();
     await expect(page.getByTestId('settings-age-verification-card')).toBeVisible();
     await expect(page.getByTestId('settings-birth-month-input')).toBeVisible();
     await expect(page.getByTestId('settings-verify-age-btn')).toBeVisible();
+    await page.getByTestId('settings-mobile-back-to-index').click();
+    await expect(page.getByTestId('settings-mobile-index')).toBeVisible();
 
+    // Training Zones sub-screen (sport-adaptive + collapsed Z1-Z6)
+    await page.getByTestId('settings-nav-profile').click();
+    await expect(page.getByTestId('settings-toggle-multisport-fields')).toBeVisible();
+    await expect(page.getByTestId('settings-toggle-zones-table')).toBeVisible();
+    await page.getByTestId('settings-mobile-back-to-index').click();
+
+    // Display sub-screen (compact theme swatches + 0 clipped pills + More display options)
     await page.getByTestId('settings-nav-display').click();
     await expect(page.getByTestId('settings-display-panel')).toBeVisible();
+    await expect(page.getByTestId('settings-more-display-toggle')).toBeVisible();
     const pillClipCount = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll('[data-testid="settings-display-panel"] .mr-pill-btn'));
       return btns.filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1).length;

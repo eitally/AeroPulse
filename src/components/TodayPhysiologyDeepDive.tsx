@@ -38,6 +38,7 @@ import {
 } from '../utils/formatters';
 import { computeAthleteRacePredictions } from '../physiology/athleteRacePredictorEngine';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { buildCompleteAthleteProfile } from '../utils/telemetryStorage';
 import {
   computeCareerPrDepthMatrix,
   computeHabitAndCircadianProfile,
@@ -119,6 +120,13 @@ const ShoeRotationPanel = lazyWithRetry(
     })),
   { chunkKey: 'ShoeRotationPanel', restoreTab: 'trends' }
 );
+const TrackProgressionAndCalibrationPanel = lazyWithRetry(
+  () =>
+    import('./track/TrackProgressionAndCalibrationPanel').then((m) => ({
+      default: m.TrackProgressionAndCalibrationPanel,
+    })),
+  { chunkKey: 'TrackProgressionAndCalibrationPanel', restoreTab: 'trends' }
+);
 
 export type DeepDiveSectionId = 'SUMMARY' | 'TRENDS' | 'COHORTS' | 'CURVES';
 
@@ -148,6 +156,7 @@ export interface TodayPhysiologyDeepDiveProps {
   onOpenCoachWithPrompt: (prompt: string) => void;
   onUpdateAnnualMileageGoal: (sport: 'Running' | 'Cycling' | 'Swimming', targetMeters: number) => void;
   onSaveProfileOverride: (updated: AthleteProfile) => Promise<void>;
+  onSaveGearItems?: (items: AthleteGearItem[]) => void | Promise<void>;
   onOpenOfficialRaceModal?: () => void;
   onOpenDataSources?: () => void;
   onOpenSettings?: () => void;
@@ -185,6 +194,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   onOpenOfficialRaceModal,
   onOpenDataSources,
   onOpenSettings,
+  onSaveProfileOverride,
+  onSaveGearItems,
   onUpdateActivityQuickLog,
   onOpenExplorer,
   onOpenBadges,
@@ -819,7 +830,32 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     gearItems={gearItems}
                     athleteName={athleteProfile.name || 'Athlete'}
                     distanceUnit={distanceUnit}
+                    primarySport={athleteProfile?.primarySport}
+                    onSaveGearItems={onSaveGearItems}
                   />
+                  {(athleteProfile?.primarySport !== 'Cycling' || hasRunningActivities) && (
+                    <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
+                      <TrackProgressionAndCalibrationPanel
+                        activities={activities}
+                        wellnessDays={wellnessDays}
+                        athleteProfile={athleteProfile}
+                        distanceUnit={distanceUnit}
+                        onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
+                          const updated = buildCompleteAthleteProfile(
+                            {
+                              ...athleteProfile,
+                              thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
+                              vo2MaxRunning: Math.round(vdotAer),
+                              source: 'CUSTOM_OVERRIDE',
+                              lastSyncedAt: new Date().toISOString(),
+                            },
+                            wellnessDays[0] || undefined
+                          );
+                          await onSaveProfileOverride(updated);
+                        }}
+                      />
+                    </div>
+                  )}
                   <SameRacePackPanel
                     activities={activities}
                     distanceUnit={distanceUnit}

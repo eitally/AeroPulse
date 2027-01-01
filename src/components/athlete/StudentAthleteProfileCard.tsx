@@ -22,6 +22,7 @@ export interface StudentAthleteProfileCardProps {
   onOpenDataSources?: () => void;
   onSwitchToAdvancedZones: () => void;
   onClose: () => void;
+  embedded?: boolean;
 }
 
 export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps> = ({
@@ -33,6 +34,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
   onOpenDataSources,
   onSwitchToAdvancedZones,
   onClose,
+  embedded = false,
 }) => {
   const isDemoTeam = Boolean(
     activeTeam.brand.teamId.startsWith('demo_') ||
@@ -141,14 +143,16 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
             {myMembership?.graduationYear ? ` · Class of ${myMembership.graduationYear}` : ''}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Athlete Profile modal"
-          className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-[36px] !p-0 inline-flex items-center justify-center cursor-pointer shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {!embedded && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Athlete Profile modal"
+            className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-[36px] !p-0 inline-flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Athlete Account Email Summary */}
@@ -296,30 +300,34 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
       </section>
 
       {/* Optional GPS Watch Connection & Advanced Zones */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
-        {onOpenDataSources && (
-          <button
-            type="button"
-            data-testid="student-profile-connect-watch-btn"
-            onClick={() => {
-              onClose();
-              onOpenDataSources();
-            }}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] text-xs font-bold cursor-pointer"
-          >
-            <Timer className="w-3.5 h-3.5 ap-ink-emerald" />
-            <span>Connect GPS Watch (Strava / Garmin)</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onSwitchToAdvancedZones}
-          className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] text-xs font-semibold ml-auto"
-        >
-          <Sliders className="w-3.5 h-3.5" />
-          <span>Advanced Pace &amp; HR Zones</span>
-        </button>
-      </div>
+      {(!embedded || onOpenDataSources) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
+          {onOpenDataSources && (
+            <button
+              type="button"
+              data-testid="student-profile-connect-watch-btn"
+              onClick={() => {
+                onClose();
+                onOpenDataSources();
+              }}
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] text-xs font-bold cursor-pointer"
+            >
+              <Timer className="w-3.5 h-3.5 ap-ink-emerald" />
+              <span>Connect GPS Watch (Strava / Garmin)</span>
+            </button>
+          )}
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onSwitchToAdvancedZones}
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] text-xs font-semibold ml-auto"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Advanced Pace &amp; HR Zones</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

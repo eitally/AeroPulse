@@ -90,8 +90,7 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     expect(deepDive).toContain('<CustomChartsView');
     expect(deepDive).toContain('strava-90d-history-cue');
 
-    const settingsPage = readSrc('src/components/ProfileSettingsPage.tsx');
-    expect(settingsPage).toContain('<TrackProgressionAndCalibrationPanel');
+    expect(deepDive).toContain('<TrackProgressionAndCalibrationPanel');
 
     const goals = readSrc('src/components/GoalsView.tsx');
     expect(goals).not.toContain('Running Race Time Predictor');

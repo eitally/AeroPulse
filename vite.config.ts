@@ -193,6 +193,8 @@ export default defineConfig(() => {
             '**/assets/SameRacePackPanel-*',
             '**/assets/WmaAndPeerStandingPanel-*',
             '**/assets/ShoeRotationPanel-*',
+            '**/assets/TrackProgressionAndCalibrationPanel-*',
+            '**/assets/ShoeSpikeClosetSection-*',
             '**/assets/craftBadgesEngine-*',
             '**/assets/wmaAgeGradingEngine-*',
             '**/assets/racePackEngine-*',

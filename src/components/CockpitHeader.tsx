@@ -2,11 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AeroPulseLogo } from './AeroPulseLogo';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { openPageFieldGuide } from './ui/OnboardingTooltipTour';
-import {
-  getSavedTextScale,
-  setSavedTextScale,
-  type MeetReadyTextScale,
-} from '../utils/textScale';
 import type {
   DaytimePalette,
   EffectiveThemeVariant,
@@ -228,7 +223,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [mobileHelpExpanded, setMobileHelpExpanded] = useState(false);
-  const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const internalMenuRef = useRef<HTMLDivElement>(null);
   const internalTriggerRef = useRef<HTMLButtonElement>(null);
   const todayHeaderDate = new Intl.DateTimeFormat('en-US', {
@@ -236,11 +230,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     month: 'short',
     day: 'numeric',
   }).format(new Date());
-
-  const handleSelectTextScale = (next: MeetReadyTextScale) => {
-    setTextScale(next);
-    setSavedTextScale(next);
-  };
 
   const hasCoachOnboardingRole = (() => {
     try {
@@ -1346,7 +1335,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     )}
                   </div>
 
-                  {/* Display: Theme & Text Size */}
+                  {/* Display: Quick Light/Dark Toggle */}
                   <div className="mr-mobile-divider-list pt-1 border-t border-[var(--mr-wb-hairline)]">
                     <div className="mr-mobile-divider-row">
                       <span className="text-sm font-medium text-ap-ink dark:text-ap-chalk">
@@ -1380,36 +1369,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                         >
                           <Moon className="w-3.5 h-3.5" weight={isDark ? 'fill' : 'regular'} />
                           <span>Dark</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mr-mobile-divider-row">
-                      <span className="text-sm font-medium text-ap-ink dark:text-ap-chalk">
-                        Text Size
-                      </span>
-                      <div
-                        className="mr-segmented-control"
-                        role="group"
-                        aria-label="Text size"
-                      >
-                        <button
-                          type="button"
-                          data-testid="mobile-sheet-text-scale-standard"
-                          aria-pressed={textScale === 'standard'}
-                          onClick={() => handleSelectTextScale('standard')}
-                          className="mr-segmented-btn"
-                        >
-                          Standard
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="mobile-sheet-text-scale-large"
-                          aria-pressed={textScale === 'large'}
-                          onClick={() => handleSelectTextScale('large')}
-                          className="mr-segmented-btn"
-                        >
-                          Large
                         </button>
                       </div>
                     </div>

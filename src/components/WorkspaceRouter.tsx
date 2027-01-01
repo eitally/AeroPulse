@@ -379,6 +379,7 @@ export const WorkspaceRouter: React.FC = () => {
           onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
           onUpdateAnnualMileageGoal={handleUpdateAnnualMileageGoal}
           onSaveProfileOverride={handleSaveProfileOverride}
+          onSaveGearItems={handleSaveGearItems}
           onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
           onOpenDataSources={onOpenDataSources}
           onOpenSettings={handleOpenProfileModal}
@@ -428,7 +429,7 @@ export const WorkspaceRouter: React.FC = () => {
           }}
           onOpenAgeSettings={() => {
             try {
-              window.sessionStorage.setItem('mr_settings_initial_section', 'profile');
+              window.sessionStorage.setItem('mr_settings_initial_section', 'account');
               window.sessionStorage.setItem('mr_settings_focus_anchor', 'age');
             } catch {
               // ignore

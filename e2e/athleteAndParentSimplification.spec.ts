@@ -100,13 +100,17 @@ test.describe('MEE-39: School Athlete & Parent Experience Simplification', () =>
       /Today's Workout/i
     );
 
-    // Parents / Guardians and Connect Watch live cleanly inside Athlete Profile (account menu -> My Profile & Parents)
+    // Parents / Guardians and Connect Watch live cleanly inside Settings -> Teams & Privacy
     await expect(page.getByTestId('school-home-guardian-card')).toHaveCount(0);
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('account-menu-school-profile').click();
+    await page.getByTestId('settings-nav-teams').click();
     await expect(page.getByTestId('student-athlete-profile-card')).toBeVisible();
     await expect(page.getByTestId('school-home-guardian-card')).toBeVisible();
-    await page.getByRole('button', { name: 'Close Athlete Profile modal' }).click();
+    if (isMobile) {
+      await page.getByTestId('settings-mobile-back-to-index').click();
+    }
+    await page.getByTestId('settings-back-to-workspace-btn').click();
 
     // Next Race card merges Box 14 assignment + rounded RSVP (NO duplicate RSVP or separate Meet Day Card!)
     await expect(page.getByTestId('school-home-logistics-card')).toContainText(

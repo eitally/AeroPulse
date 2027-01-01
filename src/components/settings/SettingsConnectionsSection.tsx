@@ -88,6 +88,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
   const [importProgressText, setImportProgressText] = useState<string | null>(null);
 
   // Advanced options (collapsed by default)
+  const [showOtherWatches, setShowOtherWatches] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [mapProvider, setMapProvider] = useState<MapTileProvider>(
     connectionStatus.mapTileProvider || 'OSM_KEYLESS'
@@ -336,47 +337,32 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
         </button>
       </div>
 
-      {/* Account & Cloud Persistence Clarity Banner */}
+      {/* Compact 1-Line Cloud Status Pill */}
       <div
         data-testid="settings-cloud-persistence-strip"
-        className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 space-y-1.5 text-xs"
+        className="rounded-2xl bg-[var(--mr-wb-inset)]/55 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 font-semibold text-ap-ink dark:text-ap-chalk">
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isSampleDemoMode ? 'bg-amber-500' : 'bg-[#1E4D36] dark:bg-[#4ade80]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>
-              {isSampleDemoMode
-                ? 'Demo Mode (Changes Not Saved)'
-                : isCloudPostgres
-                  ? `MeetReady Cloud Account · Signed in via ${authMethodLabels}`
-                  : `Signed in via ${authMethodLabels}`}
-            </span>
-          </div>
-          <span className="font-mono text-[11px] tabular-nums text-ap-muted dark:text-ap-muted-dark">
-            {totalSessions.toLocaleString()} sessions
-            {idbSavedAt ? ` · Synced ${new Date(idbSavedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}
+        <div className="inline-flex items-center gap-2 font-medium text-ap-ink dark:text-ap-chalk min-w-0">
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              isSampleDemoMode ? 'bg-amber-500' : 'bg-[#1E4D36] dark:bg-[#4ade80]'
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate font-mono text-[11px] tabular-nums">
+            {isSampleDemoMode
+              ? `Demo mode · ${totalSessions.toLocaleString()} sessions`
+              : `${isCloudPostgres ? 'Cloud synced' : 'Synced'} · ${totalSessions.toLocaleString()} sessions · ${authMethodLabels}`}
           </span>
         </div>
-        <p className="text-[11px] leading-relaxed text-ap-muted dark:text-ap-muted-dark">
-          {isSampleDemoMode
-            ? 'Sign in with Strava, Google, Apple, or Email to persist your profile, plans, gear, and watch connections across devices.'
-            : 'Your profile, zones, gear locker, calendar plans, goals, check-ins, team memberships, and connected watch tokens persist in your encrypted MeetReady cloud account across sign-outs and devices. Your synced workout archive stays cached locally in this browser across sign-outs for instant sign-back-in and is only cleared when you disconnect or sign in to a different account.'}
-        </p>
         {!isSampleDemoMode && onOpenSignInMethods && (
           <button
             type="button"
             data-testid="settings-add-backup-signin-btn"
             onClick={onOpenSignInMethods}
-            className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-[11px] font-semibold ap-text-brand -ml-2.5"
+            className="text-[11px] font-semibold ap-text-brand whitespace-nowrap cursor-pointer"
           >
-            {hasStandaloneAccount
-              ? 'Manage sign-in methods (Google, Apple, Email, Passkey) →'
-              : 'Add backup sign-in (Google, Apple, Email or Passkey) →'}
+            Manage sign-in →
           </button>
         )}
       </div>
@@ -397,7 +383,9 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
 
       {/* Direct 1-Click Connected Services List */}
       <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
-        {watchProviders.map((provider) => {
+        {watchProviders
+          .filter((p) => p.connected || p.configured || p.id === 'strava' || p.id === 'intervals')
+          .map((provider) => {
           const isBusy = busyProvider === provider.id;
           return (
             <div key={provider.id} className="py-4 space-y-3">
@@ -579,6 +567,48 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
             </div>
           );
         })}
+
+        {(() => {
+          const otherProviders = watchProviders.filter(
+            (p) => !p.connected && !p.configured && p.id !== 'strava' && p.id !== 'intervals'
+          );
+          if (otherProviders.length === 0) return null;
+          return (
+            <div className="py-3">
+              <button
+                type="button"
+                data-testid="settings-other-watches-toggle"
+                aria-expanded={showOtherWatches}
+                onClick={() => setShowOtherWatches((p) => !p)}
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                    Other watches ({otherProviders.map((p) => p.name.split(' ')[0]).join(', ')})
+                  </div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Sync via Intervals.icu or .FIT / .GPX upload
+                  </div>
+                </div>
+                {showOtherWatches ? (
+                  <ChevronUp className="w-4 h-4 shrink-0 text-ap-muted" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 shrink-0 text-ap-muted" />
+                )}
+              </button>
+              {showOtherWatches && (
+                <div className="mt-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] space-y-2 text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                  {otherProviders.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk">{p.name}</span>
+                      <span>Via Intervals.icu / .FIT</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Apple HealthKit & Android Health Connect (Direct In-Page Biometrics Sync) */}
