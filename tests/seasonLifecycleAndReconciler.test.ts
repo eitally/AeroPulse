@@ -200,7 +200,8 @@ describe('Season Lifecycle Persistence, Permissions & Event-Group Builder UI', (
     const seasonsAfterCreate = createJson.team?.seasons || [];
     expect(seasonsAfterCreate.length).toBe(2);
 
-    const fallSeason = seasonsAfterCreate.find((s) => s.label.includes('2026 Active Season'));
+    const expectedDefaultSeasonLabel = `${new Date().getFullYear()} Active Season`;
+    const fallSeason = seasonsAfterCreate.find((s) => s.label.includes(expectedDefaultSeasonLabel));
     expect(fallSeason).toBeTruthy();
     expect(fallSeason?.isActive).toBe(false);
     expect(fallSeason?.archivedAt).toBeTruthy();
@@ -252,7 +253,7 @@ describe('Season Lifecycle Persistence, Permissions & Event-Group Builder UI', (
     const athTeams = await listTeamsForUser(athleteSid, baseUrl);
     expect(athTeams.length).toBe(1);
     const serialized = JSON.stringify(athTeams[0].seasons || []);
-    expect(serialized).toContain('2026 Active Season');
+    expect(serialized).toContain(expectedDefaultSeasonLabel);
     expect(serialized).toContain('Indoor Winter 2026-2027');
     expect(serialized).toContain('Nora Bennett');
     expect(serialized).not.toContain('liam.private@example.edu');
