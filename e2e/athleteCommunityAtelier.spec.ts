@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Trackside Atelier Athlete & Community Suite', () => {
-  test('Desktop: top-level Explorer, Pods, Badges (100 + hidden), WMA/Friends, Same-Race Pack, Shoe Rotation & /w/mona-fartlek', async ({
+  test('Desktop: top-level Explorer, Badges (dedicated page w/ compact cards & activity provenance), Pods, WMA/Friends, Same-Race Pack & /w/mona-fartlek', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop only');
@@ -12,7 +12,14 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await page.goto('/?demo=1');
     const nav = page.locator('nav[aria-label="Primary workspaces"]');
     await expect(nav.getByTestId('nav-explorer')).toBeVisible({ timeout: 15000 });
+    await expect(nav.getByTestId('nav-badges')).toBeVisible();
     await expect(nav.getByTestId('nav-pods')).toBeVisible();
+
+    // Ensure all top-level nav links stay on a single line with zero horizontal overflow
+    const overflowOnHome = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflowOnHome).toBeLessThanOrEqual(2);
 
     // Street Explorer: configurable base map + color modes + map SVG
     await nav.getByTestId('nav-explorer').click();
@@ -21,6 +28,29 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await page.getByTestId('explorer-color-new_this_month').click();
     await page.getByTestId('explorer-basemap-asphalt').click();
     await expect(page.getByTestId('explorer-map-svg')).toBeVisible();
+
+    // Top-level Badges feature page (100 badges + 15 hidden, compact cards, activity provenance dossier)
+    await nav.getByTestId('nav-badges').click();
+    await expect(page.getByTestId('craft-badges-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('craft-badges-wall')).toBeVisible();
+    await expect(page.getByTestId('badges-filter-hidden')).toContainText('Hidden 15');
+    await expect(page.getByTestId('badges-filter-all')).toContainText('All 100');
+
+    // Verify compact horizontal badge cards (not oversized square tiles)
+    const firstCardBox = await page.locator('[data-testid^="craft-badge-"]').first().boundingBox();
+    expect(firstCardBox).not.toBeNull();
+    expect(firstCardBox!.height).toBeLessThanOrEqual(135);
+
+    // Inspect earned badge provenance in sticky detail dossier & jump into activity
+    await page.getByTestId('badges-filter-hidden').click();
+    await page.getByTestId('badges-filter-earned').click();
+    await expect(page.getByTestId('badge-detail-dossier')).toBeVisible();
+    await expect(page.getByTestId('badge-dossier-explanation')).not.toBeEmpty();
+    const openActBtn = page.getByTestId('badge-dossier-open-activity');
+    if ((await openActBtn.count()) > 0 && (await openActBtn.isVisible())) {
+      await openActBtn.click();
+      await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 15000 });
+    }
 
     // Training Pods: clickable friend profile link, external race link, split convergence SVG
     await nav.getByTestId('nav-pods').click();
@@ -35,18 +65,9 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     );
     await expect(page.getByTestId('pods-split-convergence-svg')).toBeVisible();
 
-    // Badges (100 + 15 hidden) specimen wall inside Progress
-    await nav.getByTestId('nav-trends').click();
-    await expect(page.getByTestId('open-hallmarks-drawer-btn')).toContainText('Badges');
-    await page.getByTestId('open-hallmarks-drawer-btn').click();
-    await expect(page.getByTestId('craft-badges-wall')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('badges-filter-hidden')).toContainText('Hidden 15');
-    await expect(page.getByTestId('badges-filter-all')).toContainText('All 100');
-    await page.getByTestId('badges-filter-hidden').click();
-    await page.getByTestId('badges-filter-earned').click();
-    await page.keyboard.press('Escape');
-
     // Progress > Pace & Fitness: WMA & Peer Standing, Same-Race Pack (Tag as Race)
+    await nav.getByTestId('nav-trends').click();
+    await expect(page.getByTestId('progress-open-badges-btn')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('today-deep-dive-tab-trends').click();
     await expect(page.getByTestId('same-race-pack-panel')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('wma-peer-standing-panel')).toBeVisible({ timeout: 15000 });
@@ -61,7 +82,9 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Mobile (390x844): 5-tab dock with Pods & zero horizontal overflow', async ({ page }) => {
+  test('Mobile (390x844): 5-tab dock with Pods, Badges page via Progress shortcut & zero horizontal overflow', async ({
+    page,
+  }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width >= 768), 'Mobile only');
 
     const pageErrors: string[] = [];
@@ -72,6 +95,11 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await expect(mobileDock.getByRole('button', { name: 'Pods' })).toBeVisible({ timeout: 15000 });
     await mobileDock.getByRole('button', { name: 'Pods' }).click();
     await expect(page.getByTestId('training-pods-view')).toBeVisible({ timeout: 15000 });
+
+    await mobileDock.getByRole('button', { name: 'Progress' }).click();
+    await expect(page.getByTestId('progress-open-badges-btn')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('progress-open-badges-btn').click();
+    await expect(page.getByTestId('craft-badges-view')).toBeVisible({ timeout: 15000 });
 
     const overflowPx = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth

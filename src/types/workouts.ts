@@ -354,6 +354,7 @@ export type ActiveTab =
   | 'curves'
   | 'totals'
   | 'explorer'
+  | 'badges'
   | 'pods'
   | 'stopwatch'
   | 'coach'

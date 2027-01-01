@@ -22,6 +22,9 @@ const VALID_ACTIVE_TABS: readonly ActiveTab[] = [
   'activities',
   'curves',
   'totals',
+  'explorer',
+  'badges',
+  'pods',
   'stopwatch',
   'coach',
 ];

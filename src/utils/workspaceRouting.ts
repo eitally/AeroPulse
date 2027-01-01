@@ -75,7 +75,7 @@ export function parseWorkspaceHash(rawHash: string): {
     }
     return { tab: 'coach' };
   }
-  if (['calendar', 'activities', 'explorer', 'pods', 'stopwatch', 'settings'].includes(hash)) {
+  if (['calendar', 'activities', 'explorer', 'badges', 'pods', 'stopwatch', 'settings'].includes(hash)) {
     return { tab: hash as ActiveTab };
   }
   return {};

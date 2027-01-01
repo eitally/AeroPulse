@@ -138,7 +138,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
         { id: 'fitness' as const, label: 'Today', icon: HeartPulse, match: ['fitness'] },
         { id: 'activities' as const, label: 'Runs', icon: Activity, match: ['activities'] },
         { id: 'calendar' as const, label: 'Calendar', icon: Calendar, match: ['calendar'] },
-        { id: 'trends' as const, label: 'Progress', icon: TrendingUp, match: ['trends', 'curves', 'charts', 'explorer'] },
+        { id: 'trends' as const, label: 'Progress', icon: TrendingUp, match: ['trends', 'curves', 'charts', 'explorer', 'badges'] },
         { id: 'pods' as const, label: 'Pods', icon: Users, match: ['pods'] },
       ] as const);
 

@@ -1,0 +1,421 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Download, ShareNetwork, X } from '../icons/PhosphorIcons';
+import type {
+  CraftBadgeActivityRef,
+  CraftBadgeEvaluation,
+  DistanceUnit,
+  UnifiedActivity,
+} from '../../types';
+import { CRAFT_BADGE_CATEGORY_LABELS } from '../../physiology/craftBadgesEngine';
+import { formatDistance, formatDuration } from '../../utils/formatters';
+import {
+  buildCuratedShareSummary,
+  buildInstagramShareCaption,
+  downloadBlob,
+  exportCanvasAsPngBlob,
+  MEETREADY_INSTAGRAM_HANDLE,
+  shareCanvasForInstagram,
+} from '../../utils/shareStudioCurator';
+import {
+  ensureShareStudioFontsReady,
+  renderBadgeUnlockedCard,
+} from '../../utils/shareStudioCanvasEngine';
+import { CraftBadgeEmblem } from '../trends/CraftBadgeEmblem';
+
+export interface BadgeDetailDossierProps {
+  badge: CraftBadgeEvaluation | null;
+  activities: UnifiedActivity[];
+  athleteName: string;
+  distanceUnit: DistanceUnit;
+  onSelectActivity: (act: UnifiedActivity) => void;
+  onClose?: () => void;
+}
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatDateLabel(iso: string | null | undefined): string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
+  const m = Math.max(0, Math.min(11, Number(iso.slice(5, 7)) - 1));
+  return `${MONTH_SHORT[m]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
+}
+
+export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
+  badge,
+  activities,
+  athleteName,
+  distanceUnit,
+  onSelectActivity,
+  onClose,
+}) => {
+  const [showShareCard, setShowShareCard] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    setShowShareCard(false);
+    setShareNote(null);
+  }, [badge?.def.id]);
+
+  const activityById = useMemo(() => {
+    const map = new Map<string, UnifiedActivity>();
+    for (const a of activities) map.set(a.id, a);
+    return map;
+  }, [activities]);
+
+  const shareSummary = useMemo(
+    () =>
+      buildCuratedShareSummary({
+        athleteName,
+        allActivities: activities,
+        periodActivities: activities,
+        periodLabel: String(new Date().getFullYear()),
+        periodShortTag: String(new Date().getFullYear()),
+        distanceUnit,
+      }),
+    [athleteName, activities, distanceUnit]
+  );
+
+  useEffect(() => {
+    if (!showShareCard || !badge) return;
+    let active = true;
+    void ensureShareStudioFontsReady().then(() => {
+      if (active && canvasRef.current) {
+        renderBadgeUnlockedCard(canvasRef.current, badge, shareSummary, {
+          includeIgTag: true,
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [showShareCard, badge, shareSummary]);
+
+  if (!badge) {
+    return (
+      <div
+        data-testid="badge-detail-dossier"
+        className="rounded-xl border border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] p-5 text-sm text-[#57544D] dark:text-[#A39E93]"
+      >
+        Select any badge to inspect how it was earned and jump straight to the qualifying workout(s).
+      </div>
+    );
+  }
+
+  const handleDownload = async () => {
+    if (!canvasRef.current) return;
+    const blob = await exportCanvasAsPngBlob(canvasRef.current);
+    downloadBlob(blob, `meetready-badge-${badge.def.id}.png`);
+    setShareNote('9:16 card saved.');
+  };
+
+  const handleShareIg = async () => {
+    if (!canvasRef.current) return;
+    const res = await shareCanvasForInstagram(canvasRef.current, {
+      filename: `meetready-badge-${badge.def.id}.png`,
+      caption: `Unlocked "${badge.def.name}" — ${buildInstagramShareCaption(shareSummary)}`,
+      title: `${badge.def.name} · MeetReady`,
+      preferWebShare: true,
+    });
+    if (res.method === 'DOWNLOADED') {
+      setShareNote(`Saved & copied ${MEETREADY_INSTAGRAM_HANDLE} caption.`);
+    }
+  };
+
+  const basisLabel =
+    badge.evidenceBasis === 'SINGLE_ACTIVITY'
+      ? 'Single Session'
+      : badge.evidenceBasis === 'MULTI_ACTIVITY'
+        ? badge.qualifyingActivityCount > 1
+          ? `Multiple Sessions (${badge.qualifyingActivityCount})`
+          : 'Multiple Sessions'
+        : 'Gear & Log';
+
+  const openRef = (ref: CraftBadgeActivityRef) => {
+    const matched = activityById.get(ref.activityId);
+    if (matched) {
+      onClose?.();
+      onSelectActivity(matched);
+    }
+  };
+
+  const unlockingAct = badge.unlockingActivity
+    ? activityById.get(badge.unlockingActivity.activityId)
+    : undefined;
+
+  const secondaryRefs = badge.qualifyingActivities.filter(
+    (r) => !badge.unlockingActivity || r.activityId !== badge.unlockingActivity.activityId
+  );
+
+  return (
+    <aside
+      data-testid="badge-detail-dossier"
+      aria-label="Badge details and qualifying activities"
+      className="rounded-xl border border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] p-4 sm:p-5 space-y-4"
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <CraftBadgeEmblem
+            kind={badge.def.emblemKind}
+            accentHex={badge.def.accentHex}
+            unlocked={badge.unlocked}
+            hiddenLocked={!badge.revealed}
+            size={64}
+          />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+              <span>#{String(badge.def.num).padStart(2, '0')} / 100</span>
+              <span>·</span>
+              <span>{CRAFT_BADGE_CATEGORY_LABELS[badge.def.category]}</span>
+              {badge.def.hidden && badge.revealed && (
+                <>
+                  <span>·</span>
+                  <span className="text-[#B83A24] dark:text-[#D8FF2A] font-bold">Hidden</span>
+                </>
+              )}
+            </div>
+            <h2 className="text-lg font-extrabold tracking-[-0.02em] leading-tight text-[#121413] dark:text-[#F6F3EC]">
+              {badge.revealed ? badge.def.name : 'Hidden Badge'}
+            </h2>
+            <p className="text-xs text-[#57544D] dark:text-[#A39E93]">
+              {badge.revealed ? badge.def.criteriaShort : 'Undiscovered surprise badge'}
+            </p>
+          </div>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            aria-label="Close badge details"
+            onClick={onClose}
+            className="min-h-[40px] min-w-[40px] rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Status + Progress Bar */}
+      <div className="flex items-center justify-between gap-2 py-2.5 border-y border-[#E2DDD1] dark:border-[#2C312E]">
+        <span
+          className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
+            badge.unlocked
+              ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
+              : badge.revealed
+                ? 'border-[#CFC9BC] bg-[#EDE9DF] text-[#57544D] dark:border-[#3A403C] dark:bg-[#222624] dark:text-[#D5D0C5]'
+                : 'border-dashed border-[#9E998E] text-[#57544D] dark:text-[#A39E93]'
+          }`}
+        >
+          {badge.unlocked
+            ? badge.unlockedAtIso
+              ? `Earned ${formatDateLabel(badge.unlockedAtIso)}`
+              : 'Earned'
+            : badge.revealed
+              ? `${badge.progressPct}% · ${badge.progressLabel}`
+              : 'Hidden until earned'}
+        </span>
+        {badge.revealed && (
+          <span className="font-mono text-[10px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+            {basisLabel}
+          </span>
+        )}
+      </div>
+
+      {!badge.unlocked && badge.revealed && (
+        <div className="h-1.5 w-full bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden rounded-full">
+          <div
+            className="h-full bg-[#B83A24] dark:bg-[#D8FF2A]"
+            style={{ width: `${badge.progressPct}%` }}
+          />
+        </div>
+      )}
+
+      {/* How It Was Earned / Activity Provenance */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#121413] dark:text-[#F6F3EC]">
+            {badge.unlocked ? 'How You Earned It' : 'How To Earn It'}
+          </h3>
+          {badge.dateSpanLabel && badge.revealed && (
+            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+              {badge.dateSpanLabel}
+            </span>
+          )}
+        </div>
+        <p
+          data-testid="badge-dossier-explanation"
+          className="text-[13px] leading-relaxed text-[#2C2A26] dark:text-[#E5E0D6]"
+        >
+          {badge.evidenceExplanation}
+        </p>
+      </div>
+
+      {/* Unlocking Activity Spotlight */}
+      {badge.revealed && badge.unlockingActivity && (
+        <div className="rounded-lg border border-[#1E4D36]/40 dark:border-[#86EFAC]/35 bg-[#E4EFE9]/55 dark:bg-[#1E4D36]/20 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#1E4D36] dark:text-[#86EFAC]">
+              {badge.evidenceBasis === 'MULTI_ACTIVITY' ? 'Unlocking Session' : 'Earned During'}
+            </span>
+            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#B9C5BC] tabular-nums">
+              {formatDateLabel(badge.unlockingActivity.dateIso)}
+              {badge.unlockingActivity.startTimeLabel ? ` · ${badge.unlockingActivity.startTimeLabel}` : ''}
+            </span>
+          </div>
+          <div className="text-sm font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-snug">
+            {badge.unlockingActivity.name}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#3A3832] dark:text-[#D5D0C5] tabular-nums">
+            {badge.unlockingActivity.distanceMeters > 0 && (
+              <span>{formatDistance(badge.unlockingActivity.distanceMeters, distanceUnit)}</span>
+            )}
+            {badge.unlockingActivity.durationSecs > 0 && (
+              <span>{formatDuration(badge.unlockingActivity.durationSecs)}</span>
+            )}
+            {badge.unlockingActivity.elevationGainMeters && badge.unlockingActivity.elevationGainMeters > 0 ? (
+              <span>
+                {distanceUnit === 'km'
+                  ? `+${Math.round(badge.unlockingActivity.elevationGainMeters)} m`
+                  : `+${Math.round(badge.unlockingActivity.elevationGainMeters * 3.28084).toLocaleString()} ft`}
+              </span>
+            ) : null}
+            {badge.unlockingActivity.metricDetail &&
+              !badge.unlockingActivity.metricDetail.includes(
+                formatDistance(badge.unlockingActivity.distanceMeters, distanceUnit).split(' ')[0]
+              ) && (
+                <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
+                  {badge.unlockingActivity.metricDetail}
+                </span>
+              )}
+          </div>
+          {unlockingAct && (
+            <button
+              type="button"
+              data-testid="badge-dossier-open-activity"
+              onClick={() => openRef(badge.unlockingActivity!)}
+              className="mt-1 min-h-[38px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              <span>Open Activity</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Qualifying Sessions List (Multi-Activity & In-Progress) */}
+      {badge.revealed && secondaryRefs.length > 0 && (
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+              {badge.unlocked
+                ? `Qualifying Sessions (${badge.qualifyingActivityCount})`
+                : `Logged So Far (${badge.qualifyingActivityCount})`}
+            </h3>
+            {badge.qualifyingActivityCount > badge.qualifyingActivities.length && (
+              <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+                Showing {badge.qualifyingActivities.length} most relevant
+              </span>
+            )}
+          </div>
+          <div className="divide-y divide-[#E2DDD1] dark:divide-[#2C312E] border-y border-[#E2DDD1] dark:border-[#2C312E] max-h-[280px] overflow-y-auto">
+            {secondaryRefs.map((ref) => {
+              const clickable = activityById.has(ref.activityId);
+              return (
+                <button
+                  key={ref.activityId}
+                  type="button"
+                  disabled={!clickable}
+                  onClick={() => openRef(ref)}
+                  className="w-full py-2 px-1 text-left flex items-center justify-between gap-2 hover:bg-[#EDE9DF] dark:hover:bg-[#222624] transition-colors cursor-pointer disabled:cursor-default"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] truncate">
+                      {ref.name}
+                    </div>
+                    <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums truncate">
+                      {formatDateLabel(ref.dateIso)}
+                      {ref.startTimeLabel ? ` · ${ref.startTimeLabel}` : ''}
+                      {ref.metricDetail ? ` · ${ref.metricDetail}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                    {ref.distanceMeters > 0 && (
+                      <span>{formatDistance(ref.distanceMeters, distanceUnit)}</span>
+                    )}
+                    {clickable && <ArrowUpRight className="w-3 h-3 opacity-70" />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Optional Secondary Share Card (Collapsed by default so utility comes first) */}
+      {badge.unlocked && (
+        <div className="pt-2 border-t border-[#E2DDD1] dark:border-[#2C312E] space-y-3">
+          {!showShareCard ? (
+            <button
+              type="button"
+              data-testid={`badge-share-btn-${badge.def.id}`}
+              onClick={() => {
+                setShareNote(null);
+                setShowShareCard(true);
+              }}
+              className="min-h-[38px] w-full px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#222624] transition-colors"
+            >
+              <ShareNetwork className="w-3.5 h-3.5" />
+              <span>Export 9:16 Card</span>
+            </button>
+          ) : (
+            <div data-testid="badge-share-preview" className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+                  Share Studio Preview (1080×1920)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowShareCard(false);
+                    setShareNote(null);
+                  }}
+                  className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
+                >
+                  Hide
+                </button>
+              </div>
+              <div className="flex items-center gap-3">
+                <canvas
+                  ref={canvasRef}
+                  className="w-[108px] aspect-[9/16] rounded shadow border border-black/15 shrink-0"
+                />
+                <div className="flex-1 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleDownload()}
+                    className="min-h-[38px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Save PNG</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleShareIg()}
+                    className="min-h-[38px] w-full px-3 rounded-lg bg-[#B83A24] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ShareNetwork className="w-3.5 h-3.5" />
+                    <span>Share to IG</span>
+                  </button>
+                  {shareNote && (
+                    <p className="font-mono text-[10px] text-[#1E4D36] dark:text-[#D8FF2A]">
+                      {shareNote}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+};

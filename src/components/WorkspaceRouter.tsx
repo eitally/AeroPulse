@@ -77,6 +77,13 @@ const TrainingPodsView = lazyWithRetry(
     })),
   { chunkKey: 'TrainingPodsView', restoreTab: 'pods' }
 );
+const CraftBadgesView = lazyWithRetry(
+  () =>
+    import('./badges/CraftBadgesView').then((m) => ({
+      default: m.CraftBadgesView,
+    })),
+  { chunkKey: 'CraftBadgesView', restoreTab: 'badges' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -376,6 +383,19 @@ export const WorkspaceRouter: React.FC = () => {
           onOpenSettings={handleOpenProfileModal}
           onUpdateActivityQuickLog={handleUpdateActivityQuickLog}
           onOpenExplorer={() => setActiveTab('explorer')}
+          onOpenBadges={() => setActiveTab('badges')}
+        />
+      )}
+
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'badges' && (
+        <CraftBadgesView
+          activities={effectiveActivities}
+          plannedEvents={effectivePlannedEvents}
+          gearItems={effectiveGearItems}
+          sessionCheckIns={effectiveSessionCheckIns}
+          athleteProfile={effectiveAthleteProfile}
+          distanceUnit={distanceUnit}
+          onSelectActivity={handleSelectActivityAndOpenTab}
         />
       )}
 

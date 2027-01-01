@@ -39,6 +39,24 @@ export interface CraftBadgeDefinition {
   accentHex: string;
 }
 
+export type CraftBadgeEvidenceBasis =
+  | 'SINGLE_ACTIVITY'
+  | 'MULTI_ACTIVITY'
+  | 'GEAR_OR_PROFILE';
+
+export interface CraftBadgeActivityRef {
+  activityId: string;
+  dateIso: string;
+  startTimeLabel?: string;
+  name: string;
+  sportCategory: string;
+  subType?: string;
+  distanceMeters: number;
+  durationSecs: number;
+  elevationGainMeters?: number;
+  metricDetail?: string;
+}
+
 export interface CraftBadgeEvaluation {
   def: CraftBadgeDefinition;
   unlocked: boolean;
@@ -46,6 +64,13 @@ export interface CraftBadgeEvaluation {
   progressPct: number; // 0..100
   progressLabel: string;
   revealed: boolean; // false when hidden && !unlocked
+  evidenceBasis: CraftBadgeEvidenceBasis;
+  evidenceSummary: string;
+  evidenceExplanation: string;
+  unlockingActivity?: CraftBadgeActivityRef;
+  qualifyingActivities: CraftBadgeActivityRef[];
+  qualifyingActivityCount: number;
+  dateSpanLabel?: string;
 }
 
 export interface RecipeGamificationState {

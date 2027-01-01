@@ -20,6 +20,7 @@ import { TracksideLiveHeaderPill } from './TracksideLiveHeaderPill';
 import type { RosterTab } from './AthleteRosterModal';
 import {
   Activity,
+  Award,
   HeartPulse,
   Calendar,
   Target,
@@ -667,6 +668,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     match: ['explorer'],
                   },
                   {
+                    id: 'badges',
+                    label: 'Badges',
+                    icon: Award,
+                    href: '#badges',
+                    match: ['badges'],
+                  },
+                  {
                     id: 'pods',
                     label: 'Pods',
                     icon: Users,
@@ -683,10 +691,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   try {
                     if (item.id === 'explorer' && latestActIso) {
                       showDot = latestActIso > (window.localStorage.getItem('thresh_nav_seen_explorer_iso') || '');
+                    } else if (item.id === 'badges' && effectiveActivities.length > 0) {
+                      const seenCount = Number(window.localStorage.getItem('thresh_nav_seen_badges_act_count') || '0');
+                      showDot = effectiveActivities.length > seenCount;
                     } else if (item.id === 'pods' && isSampleDemoMode) {
                       showDot = !window.localStorage.getItem('thresh_nav_seen_pods_iso');
-                    } else if (item.id === 'trends' && effectiveActivities.length > 0) {
-                      showDot = !window.localStorage.getItem('thresh_nav_seen_badges_count');
                     }
                   } catch {
                     showDot = false;
@@ -703,23 +712,23 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       try {
                         if (item.id === 'explorer') {
                           window.localStorage.setItem('thresh_nav_seen_explorer_iso', latestActIso || new Date().toISOString().slice(0, 10));
+                        } else if (item.id === 'badges') {
+                          window.localStorage.setItem('thresh_nav_seen_badges_act_count', String(effectiveActivities.length));
                         } else if (item.id === 'pods') {
                           window.localStorage.setItem('thresh_nav_seen_pods_iso', new Date().toISOString().slice(0, 10));
-                        } else if (item.id === 'trends') {
-                          window.localStorage.setItem('thresh_nav_seen_badges_count', '1');
                         }
                       } catch {
                         // ignore
                       }
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-2.5 py-1 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-1.5 lg:px-2 xl:px-2.5 py-1 text-xs lg:text-[13px] xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner relative">
                       <NavIcon
-                        className="w-4 h-4 shrink-0"
+                        className="hidden xl:inline w-4 h-4 shrink-0"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -753,7 +762,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
             <span
               data-testid="header-today-date"
-              className="hidden md:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
+              className="hidden xl:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
               title={`Today: ${todayHeaderDate}`}
             >
               {todayHeaderDate}
@@ -1133,25 +1142,73 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                         )}
                       </button>
                     ) : !isParentMode && !isSchoolAthleteMode ? (
-                      <button
-                        type="button"
-                        data-testid="mobile-sheet-athlete-plans"
-                        onClick={() => {
-                          setActiveTab('totals');
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
-                      >
-                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
-                          <Target className="w-4 h-4 ap-text-brand shrink-0" />
-                          <span>Training Plans</span>
-                        </span>
-                        {activeTab === 'totals' && (
-                          <span className="text-xs font-mono ap-text-brand font-bold">
-                            Active
+                      <>
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-nav-badges"
+                          onClick={() => {
+                            try {
+                              window.localStorage.setItem(
+                                'thresh_nav_seen_badges_act_count',
+                                String(effectiveActivities.length)
+                              );
+                            } catch {
+                              // ignore
+                            }
+                            setActiveTab('badges');
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                            <Award className="w-4 h-4 ap-text-brand shrink-0" />
+                            <span>Badges</span>
                           </span>
-                        )}
-                      </button>
+                          {activeTab === 'badges' && (
+                            <span className="text-xs font-mono ap-text-brand font-bold">
+                              Active
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-nav-explorer"
+                          onClick={() => {
+                            setActiveTab('explorer');
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                            <Compass className="w-4 h-4 ap-text-brand shrink-0" />
+                            <span>Street Explorer</span>
+                          </span>
+                          {activeTab === 'explorer' && (
+                            <span className="text-xs font-mono ap-text-brand font-bold">
+                              Active
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-athlete-plans"
+                          onClick={() => {
+                            setActiveTab('totals');
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                            <Target className="w-4 h-4 ap-text-brand shrink-0" />
+                            <span>Training Plans</span>
+                          </span>
+                          {activeTab === 'totals' && (
+                            <span className="text-xs font-mono ap-text-brand font-bold">
+                              Active
+                            </span>
+                          )}
+                        </button>
+                      </>
                     ) : null}
 
                     {hasActiveStopwatchPill &&

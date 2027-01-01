@@ -157,6 +157,7 @@ export interface TodayPhysiologyDeepDiveProps {
     opts?: { syncGear?: boolean }
   ) => void;
   onOpenExplorer?: () => void;
+  onOpenBadges?: () => void;
 }
 
 const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
@@ -186,6 +187,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   onOpenSettings,
   onUpdateActivityQuickLog,
   onOpenExplorer,
+  onOpenBadges,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(() => {
     if (initialOpen) return true;
@@ -499,8 +501,18 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
             >
               <Award className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
-              <span>Badges</span>
+              <span>Hallmarks</span>
             </button>
+            {onOpenBadges && (
+              <button
+                type="button"
+                data-testid="progress-open-badges-btn"
+                onClick={onOpenBadges}
+                className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+              >
+                <span>Badges</span>
+              </button>
+            )}
             {onOpenExplorer && (
               <button
                 type="button"
@@ -929,6 +941,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             distanceUnit={distanceUnit}
             gearItems={gearItems}
             athleteProfile={athleteProfile}
+            onOpenBadges={onOpenBadges}
           />
         </Suspense>
       )}

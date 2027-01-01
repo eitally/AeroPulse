@@ -2,10 +2,13 @@ import type {
   AthleteGearItem,
   AthleteProfile,
   CareerPrDepthRow,
+  CraftBadgeActivityRef,
   CraftBadgeCategory,
   CraftBadgeDefinition,
   CraftBadgeEmblemKind,
   CraftBadgeEvaluation,
+  CraftBadgeEvidenceBasis,
+  DistanceUnit,
   PlannedWorkoutEvent,
   RecipeGamificationState,
   SessionCheckInRecord,
@@ -24,6 +27,9 @@ import { computeAthleteWmaAndPeers } from './wmaAgeGradingEngine';
 const MILE_M = 1609.344;
 const MT_RAINIER_M = 4392;
 const EVEREST_M = 8848.86;
+const MAX_QUALIFYING_REFS = 12;
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const CRAFT_BADGE_CATEGORY_LABELS: Record<CraftBadgeCategory, string> = {
   FIRST_STEPS: 'First Steps',
@@ -197,12 +203,127 @@ function parseStartHour(iso: string): { h: number; m: number } | null {
   return { h: Number(match[1]), m: Number(match[2]) };
 }
 
+function formatShortIsoDate(iso: string | null | undefined, includeYear = true): string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
+  const y = iso.slice(0, 4);
+  const mIdx = Math.max(0, Math.min(11, Number(iso.slice(5, 7)) - 1));
+  const day = Number(iso.slice(8, 10));
+  return includeYear ? `${MONTH_SHORT[mIdx]} ${day}, ${y}` : `${MONTH_SHORT[mIdx]} ${day}`;
+}
+
+function formatDateSpan(firstIso: string | null | undefined, lastIso: string | null | undefined): string | undefined {
+  if (!firstIso || !lastIso) return undefined;
+  const f = firstIso.slice(0, 10);
+  const l = lastIso.slice(0, 10);
+  if (f === l) return formatShortIsoDate(f, true);
+  const sameYear = f.slice(0, 4) === l.slice(0, 4);
+  return `${formatShortIsoDate(f, !sameYear)} – ${formatShortIsoDate(l, true)}`;
+}
+
+function formatStartTime12h(startDateLocal: string): string | undefined {
+  const hm = parseStartHour(startDateLocal);
+  if (!hm) return undefined;
+  const suffix = hm.h >= 12 ? 'PM' : 'AM';
+  const h12 = hm.h % 12 === 0 ? 12 : hm.h % 12;
+  return `${h12}:${String(hm.m).padStart(2, '0')} ${suffix}`;
+}
+
+function formatDistShort(meters: number, unit: DistanceUnit): string {
+  if (!meters || meters <= 0) return '0';
+  if (unit === 'km') return `${(meters / 1000).toFixed(meters >= 10000 ? 1 : 2)} km`;
+  return `${(meters / MILE_M).toFixed(meters >= 10 * MILE_M ? 1 : 2)} mi`;
+}
+
+function formatDurShort(secs: number): string {
+  const s = Math.max(0, Math.round(secs));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+function formatElevShort(meters: number, unit: DistanceUnit): string {
+  if (unit === 'km') return `${Math.round(meters)} m climb`;
+  return `${Math.round(meters * 3.28084).toLocaleString()} ft climb`;
+}
+
 function seasonOfIso(iso: string): number {
   const m = Number(iso.slice(5, 7));
   if (m === 12 || m <= 2) return 0; // Winter
   if (m <= 5) return 1; // Spring
   if (m <= 8) return 2; // Summer
   return 3; // Fall
+}
+
+function getIsoWeekKey(iso: string): string {
+  const dt = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return iso.slice(0, 7);
+  const day = dt.getUTCDay() || 7;
+  dt.setUTCDate(dt.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((dt.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function toActivityRef(act: UnifiedActivity, metricDetail?: string): CraftBadgeActivityRef {
+  return {
+    activityId: act.id,
+    dateIso: resolveActivityIsoDate(act),
+    startTimeLabel: formatStartTime12h(act.startDateLocal),
+    name: act.name || act.sportCategory,
+    sportCategory: act.sportCategory,
+    subType: act.subType,
+    distanceMeters: resolveActivityDistanceMeters(act),
+    durationSecs: resolveActivityDurationSecs(act),
+    elevationGainMeters: Number(act.elevationGainMeters || 0),
+    ...(metricDetail ? { metricDetail } : {}),
+  };
+}
+
+function dedupeActsById(acts: UnifiedActivity[]): UnifiedActivity[] {
+  const seen = new Set<string>();
+  const out: UnifiedActivity[] = [];
+  for (const a of acts) {
+    if (!a || seen.has(a.id)) continue;
+    seen.add(a.id);
+    out.push(a);
+  }
+  return out;
+}
+
+function pickQualifyingRefs(
+  acts: UnifiedActivity[],
+  unlockingAct: UnifiedActivity | undefined,
+  detailFn?: (a: UnifiedActivity) => string | undefined
+): CraftBadgeActivityRef[] {
+  const unique = dedupeActsById(acts);
+  const ordered: UnifiedActivity[] = [];
+  if (unlockingAct) ordered.push(unlockingAct);
+  for (let i = unique.length - 1; i >= 0 && ordered.length < MAX_QUALIFYING_REFS; i--) {
+    const a = unique[i];
+    if (unlockingAct && a.id === unlockingAct.id) continue;
+    ordered.push(a);
+  }
+  return ordered.map((a) => toActivityRef(a, detailFn ? detailFn(a) : undefined));
+}
+
+function getTempF(a: UnifiedActivity): number | null {
+  const extra = a as { weatherTempC?: number | null; avgTempC?: number | null; tempF?: number | null };
+  const c = extra.weatherTempC ?? extra.avgTempC ?? null;
+  if (typeof c === 'number' && Number.isFinite(c)) return (c * 9) / 5 + 32;
+  if (typeof extra.tempF === 'number' && Number.isFinite(extra.tempF)) return extra.tempF;
+  const notes = a.quickLog?.notes || '';
+  const mf = notes.match(/\b(-?\d{1,3})\s*°?\s*F\b/i);
+  const mc = !mf ? notes.match(/\b(-?\d{1,2})\s*°?\s*C\b/i) : null;
+  const t = mf ? Number(mf[1]) : mc ? Math.round((Number(mc[1]) * 9) / 5 + 32) : NaN;
+  if (Number.isFinite(t) && t >= -20 && t <= 125) return t;
+  return null;
+}
+
+function truncateShort(text: string, maxLen = 22): string {
+  const clean = text.trim();
+  return clean.length <= maxLen ? clean : `${clean.slice(0, maxLen - 1).trim()}…`;
 }
 
 export interface EvaluateCraftBadgesParams {
@@ -214,21 +335,42 @@ export interface EvaluateCraftBadgesParams {
   prRows?: CareerPrDepthRow[];
   recipeGamification?: RecipeGamificationState | null;
   podMemberCount?: number;
+  distanceUnit?: DistanceUnit;
+}
+
+interface ProvenancePayload {
+  unlocked: boolean;
+  pct: number;
+  label: string;
+  evidenceBasis: CraftBadgeEvidenceBasis;
+  evidenceSummary: string;
+  evidenceExplanation: string;
+  unlockedAtIso: string | null;
+  unlockingActivity?: CraftBadgeActivityRef;
+  qualifyingActivities: CraftBadgeActivityRef[];
+  qualifyingActivityCount: number;
+  dateSpanLabel?: string;
 }
 
 export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): CraftBadgeEvaluation[] {
+  const unit: DistanceUnit = params.distanceUnit === 'km' ? 'km' : 'mi';
   const acts = params.activities;
+  const chronoActs = [...acts].sort((a, b) => (a.startDateLocal || '').localeCompare(b.startDateLocal || ''));
+  const chronoRuns = chronoActs.filter((a) => a.sportCategory === 'Running');
   const runs = acts.filter((a) => a.sportCategory === 'Running');
-  const sortedDates = acts
-    .map((a) => resolveActivityIsoDate(a))
-    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
-    .sort();
-  const uniqueDates = Array.from(new Set(sortedDates));
-  const latestIso = sortedDates[sortedDates.length - 1] || null;
-  const firstIso = sortedDates[0] || null;
+  const actById = new Map<string, UnifiedActivity>();
+  for (const a of chronoActs) actById.set(a.id, a);
 
-  const prRows = params.prRows ?? computeCareerPrDepthMatrix(runs, {});
-  const habit = computeHabitAndCircadianProfile(runs, { sport: 'Running' });
+  const sortedDates = chronoActs
+    .map((a) => resolveActivityIsoDate(a))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const uniqueDates = Array.from(new Set(sortedDates));
+  const firstIso = sortedDates[0] || null;
+  const latestIso = sortedDates[sortedDates.length - 1] || null;
+  const firstMs = firstIso ? Date.parse(`${firstIso}T12:00:00Z`) : 0;
+
+  const prRows = params.prRows ?? computeCareerPrDepthMatrix(runs, { distanceUnit: unit });
+  const habit = computeHabitAndCircadianProfile(runs, { sport: 'Running', distanceUnit: unit });
   const hl = computeRetrospectiveHighlights(acts, {
     plannedEvents: params.plannedEvents,
     athleteProfile: params.athleteProfile,
@@ -243,7 +385,6 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
   const lifetimeMiles = runs.reduce((s, a) => s + resolveActivityDistanceMeters(a), 0) / MILE_M;
   const maxSingleDistM = acts.reduce((m, a) => Math.max(m, resolveActivityDistanceMeters(a)), 0);
   const maxSingleElevM = acts.reduce((m, a) => Math.max(m, Number(a.elevationGainMeters || 0)), 0);
-  const maxSingleDurSecs = acts.reduce((m, a) => Math.max(m, resolveActivityDurationSecs(a)), 0);
   const totalDayStreak = Math.max(
     habit.streaks.activeDayStreak,
     habit.streaks.longestDayStreak?.days || 0
@@ -253,61 +394,93 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
     habit.streaks.longestWeeklyConsistencyStreak
   );
 
-  // Per-month active days & vertical
+  // Qualifying activity buckets populated in one chronological pass
+  const first14dActs: UnifiedActivity[] = [];
+  const oneMileActs: UnifiedActivity[] = [];
+  const fiveKActs: UnifiedActivity[] = [];
+  const tenKActs: UnifiedActivity[] = [];
+  const halfActs: UnifiedActivity[] = [];
+  const marathonActs: UnifiedActivity[] = [];
+  const shortUnder20Acts: UnifiedActivity[] = [];
+  const officialOrTaggedRaceActs: UnifiedActivity[] = [];
+  const officialFatActs: UnifiedActivity[] = [];
+  const noteOrRpeActs: UnifiedActivity[] = [];
+  const holidayActs: UnifiedActivity[] = [];
+  const jan1Acts: UnifiedActivity[] = [];
+  const feb29Acts: UnifiedActivity[] = [];
+  const springEqActs: UnifiedActivity[] = [];
+  const fallEqActs: UnifiedActivity[] = [];
+  const summerSolActs: UnifiedActivity[] = [];
+  const winterSolActs: UnifiedActivity[] = [];
+  const earlySatActs: UnifiedActivity[] = [];
+  const lateSunActs: UnifiedActivity[] = [];
+  const morningActs: UnifiedActivity[] = [];
+  const middayActs: UnifiedActivity[] = [];
+  const afternoonActs: UnifiedActivity[] = [];
+  const nightBucketActs: UnifiedActivity[] = [];
+  const dawnActs: UnifiedActivity[] = [];
+  const sunriseActs: UnifiedActivity[] = [];
+  const noonActs: UnifiedActivity[] = [];
+  const goldenActs: UnifiedActivity[] = [];
+  const nightShiftActs: UnifiedActivity[] = [];
+  const midnightActs: UnifiedActivity[] = [];
+  const commuterActs: UnifiedActivity[] = [];
+  const loopActs: UnifiedActivity[] = [];
+  const negSplitActs: UnifiedActivity[] = [];
+  const metronomeActs: UnifiedActivity[] = [];
+  const kick5miActs: UnifiedActivity[] = [];
+  const progression4miActs: UnifiedActivity[] = [];
+  const evenKeelActs: UnifiedActivity[] = [];
+  const easyActs: UnifiedActivity[] = [];
+  const structuredActs: UnifiedActivity[] = [];
+  const frostActs: UnifiedActivity[] = [];
+  const deepFreezeActs: UnifiedActivity[] = [];
+  const heatWaveActs: UnifiedActivity[] = [];
+  const wetActs: UnifiedActivity[] = [];
+  const trackActs: UnifiedActivity[] = [];
+  const indoorActs: UnifiedActivity[] = [];
+  const xcActs: UnifiedActivity[] = [];
+  const trailGravelActs: UnifiedActivity[] = [];
+  const fieldActs: UnifiedActivity[] = [];
+  const relayActs: UnifiedActivity[] = [];
+  const hill500Acts: UnifiedActivity[] = [];
+  const roller1000Acts: UnifiedActivity[] = [];
+  const summit2000Acts: UnifiedActivity[] = [];
+  const outdoorLong2hActs: UnifiedActivity[] = [];
+  const flatActs: UnifiedActivity[] = [];
+  const strengthActs: UnifiedActivity[] = [];
+  const bikeActs: UnifiedActivity[] = [];
+  const swimActs: UnifiedActivity[] = [];
+  const walkActs: UnifiedActivity[] = [];
+  const mobActs: UnifiedActivity[] = [];
+  const recipeActs: UnifiedActivity[] = [];
+  const taggedRaceActs: UnifiedActivity[] = [];
+
   const daysByMonth = new Map<string, Set<string>>();
+  const actsByMonth = new Map<string, UnifiedActivity[]>();
   const elevByMonth = new Map<string, number>();
   const elevByYear = new Map<string, number>();
-  const sessionsByDay = new Map<string, { am: boolean; pm: boolean }>();
-  const sportsByWeek = new Map<string, Set<string>>();
+  const elevActsByYear = new Map<string, UnifiedActivity[]>();
+  const actsByDay = new Map<string, UnifiedActivity[]>();
   const distByDay = new Map<string, number>();
+  const sessionsByDay = new Map<string, { am: UnifiedActivity[]; pm: UnifiedActivity[] }>();
+  const actsByIsoWeek = new Map<string, UnifiedActivity[]>();
+  const sportsByIsoWeek = new Map<string, Set<string>>();
+  const slotBuckets = new Map<number, UnifiedActivity[]>();
+  const surfaceFirstActs = new Map<string, UnifiedActivity>();
+  const officialDistances = new Set<string>();
+  const officialDistanceFirstActs: UnifiedActivity[] = [];
+  const seasonFirstActs: Array<UnifiedActivity | undefined> = [undefined, undefined, undefined, undefined];
   const seasonCounts = [0, 0, 0, 0];
-  let dawnCount = 0;
-  let sunriseCount = 0;
-  let noonCount = 0;
-  let goldenCount = 0;
-  let nightCount = 0;
-  let midnightCount = 0;
-  let negCount = 0;
-  let maxNegRunStreak = 0;
-  let curNegRunStreak = 0;
-  let easyCount = 0;
-  let flatCount = 0;
-  let wetCount = 0;
-  let outdoorLong2h = 0;
-  let indoorCount = 0;
-  let xcCount = 0;
-  let trailGravelCount = 0;
-  let fieldCount = 0;
-  let relayCount = 0;
-  let officialFatCount = 0;
-  let officialDistances = new Set<string>();
-  let loopCount = 0;
-  let commuterCount = 0;
-  let hasHoliday = false;
-  let hasJan1 = false;
-  let hasFeb29 = false;
-  let hasSpringEq = false;
-  let hasFallEq = false;
-  let hasSummerSol = false;
-  let hasWinterSol = false;
-  let hasEarlySat = false;
-  let hasLateSun = false;
-  let hasMorning = false;
-  let hasMidday = false;
-  let hasAfternoon = false;
-  let hasNight = false;
-  let hasShortUnder20 = false;
-  let hasEscalator = false;
-  let maxDistInFirst14d = 0;
-  const surfaces = new Set<string>();
-  const hourBuckets = new Map<number, number>();
-  const firstMs = firstIso ? Date.parse(`${firstIso}T12:00:00Z`) : 0;
-  let lowDriftLong = false;
-  let hasSub5Drift3mi = false;
-  let hasKick5mi = false;
-  let hasProgression4mi = false;
 
-  const chronoActs = [...acts].sort((a, b) => (a.startDateLocal || '').localeCompare(b.startDateLocal || ''));
+  let coldestAct: { act: UnifiedActivity; tempF: number } | null = null;
+  let hottestAct: { act: UnifiedActivity; tempF: number } | null = null;
+  let bestNegStreakActs: UnifiedActivity[] = [];
+  let curNegStreakActs: UnifiedActivity[] = [];
+  let bestWeekDates: string[] = [];
+  let curDayStreakDates: string[] = [];
+  let bestDayStreakDates: string[] = [];
+
   for (const a of chronoActs) {
     const iso = resolveActivityIsoDate(a);
     const d = resolveActivityDistanceMeters(a);
@@ -316,109 +489,192 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
     const mo = iso.slice(0, 7);
     const yr = iso.slice(0, 4);
     const md = iso.slice(5, 10);
+    const tempF = getTempF(a);
+
+    if (tempF !== null) {
+      if (!coldestAct || tempF < coldestAct.tempF) coldestAct = { act: a, tempF };
+      if (!hottestAct || tempF > hottestAct.tempF) hottestAct = { act: a, tempF };
+      if (a.sportCategory === 'Running' && tempF <= 32) frostActs.push(a);
+      if (a.sportCategory === 'Running' && tempF <= 15) deepFreezeActs.push(a);
+      if (a.sportCategory === 'Running' && tempF >= 85) heatWaveActs.push(a);
+    }
 
     if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
       const dm = daysByMonth.get(mo) || new Set<string>();
       dm.add(iso);
       daysByMonth.set(mo, dm);
+      const am = actsByMonth.get(mo) || [];
+      am.push(a);
+      actsByMonth.set(mo, am);
+      const ad = actsByDay.get(iso) || [];
+      ad.push(a);
+      actsByDay.set(iso, ad);
       distByDay.set(iso, (distByDay.get(iso) || 0) + d);
-      seasonCounts[seasonOfIso(iso)] += 1;
+
+      const sIdx = seasonOfIso(iso);
+      seasonCounts[sIdx] += 1;
+      if (!seasonFirstActs[sIdx]) seasonFirstActs[sIdx] = a;
+
       if (firstMs && (Date.parse(`${iso}T12:00:00Z`) - firstMs) / 86_400_000 <= 14) {
-        maxDistInFirst14d += 1;
+        first14dActs.push(a);
       }
-      const wk = iso.slice(0, 4) + '-' + Math.floor(new Date(`${iso}T12:00:00Z`).getDate() / 7);
-      const ws = sportsByWeek.get(wk) || new Set<string>();
+
+      const wk = getIsoWeekKey(iso);
+      const ws = sportsByIsoWeek.get(wk) || new Set<string>();
       ws.add(a.sportCategory);
-      sportsByWeek.set(wk, ws);
+      sportsByIsoWeek.set(wk, ws);
+      const wa = actsByIsoWeek.get(wk) || [];
+      wa.push(a);
+      actsByIsoWeek.set(wk, wa);
     }
 
     elevByMonth.set(mo, (elevByMonth.get(mo) || 0) + elev);
     elevByYear.set(yr, (elevByYear.get(yr) || 0) + elev);
-    if (dur > 0 && dur < 1200) hasShortUnder20 = true;
-    if (a.environment === 'OUTDOOR' && dur >= 7200) outdoorLong2h += 1;
-    if (a.environment === 'INDOOR') indoorCount += 1;
-    if (a.subType === 'Cross Country') xcCount += 1;
-    if (a.subType === 'Trail' || a.subType === 'Gravel') trailGravelCount += 1;
-    if (a.subType === 'Road') surfaces.add('ROAD');
-    if (a.subType === 'Track') surfaces.add('TRACK');
-    if (a.subType === 'Trail' || a.subType === 'Gravel') surfaces.add('TRAIL');
-    if (a.subType === 'Cross Country') surfaces.add('XC');
-    if (/rain|wet|drizzle|storm|shower/i.test(`${a.name} ${a.quickLog?.notes || ''}`)) wetCount += 1;
-    if (/field|shot|discus|javelin|jump|vault/i.test(a.name || '')) fieldCount += 1;
-    if (/relay|4x100|4x400|4x800|dmr|smr/i.test(`${a.name} ${a.officialRaceData?.eventLabel || ''}`)) relayCount += 1;
-    if (a.officialRaceData && a.officialRaceData.fatTimeSecs > 0) {
-      officialFatCount += 1;
-      officialDistances.add(a.officialRaceData.eventLabel || String(Math.round(d / 100) * 100));
+    if (elev > 0) {
+      const ey = elevActsByYear.get(yr) || [];
+      ey.push(a);
+      elevActsByYear.set(yr, ey);
     }
 
-    if (md === '01-01') { hasJan1 = true; hasHoliday = true; }
-    if (md === '02-29') hasFeb29 = true;
-    if (md === '07-04' || md === '12-25' || md === '11-26' || md === '11-27') hasHoliday = true;
-    if (md === '03-20' || md === '03-21') hasSpringEq = true;
-    if (md === '09-22' || md === '09-23') hasFallEq = true;
-    if (md === '06-20' || md === '06-21') hasSummerSol = true;
-    if (md === '12-21' || md === '12-22') hasWinterSol = true;
+    if (d >= MILE_M) oneMileActs.push(a);
+    if (d >= 5000) fiveKActs.push(a);
+    if (d >= 10000) tenKActs.push(a);
+    if (d >= 13.1 * MILE_M) halfActs.push(a);
+    if (d >= 26.2 * MILE_M) marathonActs.push(a);
+    if (dur > 0 && dur < 1200) shortUnder20Acts.push(a);
+    if (a.quickLog?.notes || a.quickLog?.rpe) noteOrRpeActs.push(a);
+    if (a.quickLog?.isRace) {
+      taggedRaceActs.push(a);
+      officialOrTaggedRaceActs.push(a);
+    }
+    if (a.quickLog?.sharedRecipeSlug) recipeActs.push(a);
+
+    if (a.environment === 'OUTDOOR' && dur >= 7200) outdoorLong2hActs.push(a);
+    if (a.environment === 'INDOOR') indoorActs.push(a);
+    if (a.subType === 'Track') {
+      trackActs.push(a);
+      if (!surfaceFirstActs.has('TRACK')) surfaceFirstActs.set('TRACK', a);
+    }
+    if (a.subType === 'Road') {
+      if (!surfaceFirstActs.has('ROAD')) surfaceFirstActs.set('ROAD', a);
+    }
+    if (a.subType === 'Cross Country') {
+      xcActs.push(a);
+      if (!surfaceFirstActs.has('XC')) surfaceFirstActs.set('XC', a);
+    }
+    if (a.subType === 'Trail' || a.subType === 'Gravel') {
+      trailGravelActs.push(a);
+      if (!surfaceFirstActs.has('TRAIL')) surfaceFirstActs.set('TRAIL', a);
+    }
+    if (/rain|wet|drizzle|storm|shower/i.test(`${a.name} ${a.quickLog?.notes || ''}`)) wetActs.push(a);
+    if (/field|shot|discus|javelin|jump|vault/i.test(a.name || '')) fieldActs.push(a);
+    if (/relay|4x100|4x400|4x800|dmr|smr/i.test(`${a.name} ${a.officialRaceData?.eventLabel || ''}`)) relayActs.push(a);
+    if (a.officialRaceData && a.officialRaceData.fatTimeSecs > 0) {
+      officialFatActs.push(a);
+      if (!a.quickLog?.isRace) officialOrTaggedRaceActs.push(a);
+      const distLbl = a.officialRaceData.eventLabel || String(Math.round(d / 100) * 100);
+      if (!officialDistances.has(distLbl)) {
+        officialDistances.add(distLbl);
+        officialDistanceFirstActs.push(a);
+      }
+    }
+    if (elev * 3.28084 >= 500) hill500Acts.push(a);
+    if (elev * 3.28084 >= 1000) roller1000Acts.push(a);
+    if (elev * 3.28084 >= 2000) summit2000Acts.push(a);
+    if (Array.isArray(a.intervals) && a.intervals.length >= 3) structuredActs.push(a);
+
+    if (a.sportCategory === 'Strength') strengthActs.push(a);
+    if (a.sportCategory === 'Cycling') bikeActs.push(a);
+    if (a.sportCategory === 'Swimming') swimActs.push(a);
+    if (a.subType === 'Walking') walkActs.push(a);
+    if (a.subType === 'Yoga & Mobility') mobActs.push(a);
+
+    if (md === '01-01') { jan1Acts.push(a); holidayActs.push(a); }
+    if (md === '02-29') feb29Acts.push(a);
+    if (md === '07-04' || md === '12-25' || md === '11-26' || md === '11-27') holidayActs.push(a);
+    if (md === '03-20' || md === '03-21') springEqActs.push(a);
+    if (md === '09-22' || md === '09-23') fallEqActs.push(a);
+    if (md === '06-20' || md === '06-21') summerSolActs.push(a);
+    if (md === '12-21' || md === '12-22') winterSolActs.push(a);
 
     const hm = parseStartHour(a.startDateLocal);
     if (hm) {
       const slot = Math.floor((hm.h * 60 + hm.m) / 30);
-      hourBuckets.set(slot, (hourBuckets.get(slot) || 0) + 1);
-      if (hm.h < 7) dawnCount += 1;
-      if (hm.h >= 5 && hm.h <= 6) sunriseCount += 1;
-      if (hm.h >= 11 && hm.h <= 13) noonCount += 1;
-      if (hm.h >= 17 && hm.h <= 19) goldenCount += 1;
-      if (hm.h >= 20) nightCount += 1;
-      if (hm.h >= 22 || hm.h < 4 || (hm.h === 4 && hm.m < 30)) midnightCount += 1;
+      const sb = slotBuckets.get(slot) || [];
+      sb.push(a);
+      slotBuckets.set(slot, sb);
 
-      if (hm.h < 11) hasMorning = true;
-      else if (hm.h < 14) hasMidday = true;
-      else if (hm.h < 19) hasAfternoon = true;
-      else hasNight = true;
+      if (hm.h < 7) dawnActs.push(a);
+      if (hm.h >= 5 && hm.h <= 6) sunriseActs.push(a);
+      if (hm.h >= 11 && hm.h <= 13) noonActs.push(a);
+      if (hm.h >= 17 && hm.h <= 19) goldenActs.push(a);
+      if (hm.h >= 20) nightShiftActs.push(a);
+      if (hm.h >= 22 || hm.h < 4 || (hm.h === 4 && hm.m < 30)) midnightActs.push(a);
 
-      const dd = sessionsByDay.get(iso) || { am: false, pm: false };
-      if (hm.h < 12) dd.am = true;
-      else dd.pm = true;
+      if (hm.h < 11) morningActs.push(a);
+      else if (hm.h < 14) middayActs.push(a);
+      else if (hm.h < 19) afternoonActs.push(a);
+      else nightBucketActs.push(a);
+
+      const dd = sessionsByDay.get(iso) || { am: [], pm: [] };
+      if (hm.h < 12) dd.am.push(a);
+      else dd.pm.push(a);
       sessionsByDay.set(iso, dd);
 
       const dow = new Date(`${iso}T12:00:00Z`).getUTCDay();
-      if (dow === 6 && hm.h < 8) hasEarlySat = true;
-      if (dow === 0 && hm.h >= 16) hasLateSun = true;
+      if (dow === 6 && hm.h < 8) earlySatActs.push(a);
+      if (dow === 0 && hm.h >= 16) lateSunActs.push(a);
     }
 
     if (a.sportCategory === 'Running') {
       if (d >= 3 * MILE_M * 0.95 && a.firstHalfEf > 0.3 && a.secondHalfEf > 0.3) {
         if (a.secondHalfEf >= a.firstHalfEf) {
-          negCount += 1;
-          curNegRunStreak += 1;
-          if (curNegRunStreak > maxNegRunStreak) maxNegRunStreak = curNegRunStreak;
+          negSplitActs.push(a);
+          curNegStreakActs = [...curNegStreakActs, a];
+          if (curNegStreakActs.length > bestNegStreakActs.length) bestNegStreakActs = curNegStreakActs;
         } else {
-          curNegRunStreak = 0;
+          curNegStreakActs = [];
         }
       }
-      if ((a.intensityFactor || 0.72) <= 0.76) easyCount += 1;
-      if (d >= MILE_M && (elev * 3.28084) / (d / MILE_M) < 10) flatCount += 1;
-      if (dur >= 3600 && a.aerobicDecouplingPct > -2 && a.aerobicDecouplingPct < 3) lowDriftLong = true;
+      if ((a.intensityFactor || 0.72) <= 0.76) easyActs.push(a);
+      if (d >= MILE_M && (elev * 3.28084) / (d / MILE_M) < 10) flatActs.push(a);
+      if (dur >= 3600 && a.aerobicDecouplingPct > -2 && a.aerobicDecouplingPct < 3) evenKeelActs.push(a);
       if (
         d >= 3 * MILE_M &&
         typeof a.variabilityIndex === 'number' &&
         a.variabilityIndex > 0 &&
         a.variabilityIndex <= 1.03
       ) {
-        hasSub5Drift3mi = true;
+        metronomeActs.push(a);
       }
       if (d >= 5 * MILE_M && a.secondHalfEf > a.firstHalfEf * 1.04) {
-        hasKick5mi = true;
-        hasProgression4mi = true;
+        kick5miActs.push(a);
+        progression4miActs.push(a);
       }
       if (a.startLatLng && a.endLatLng) {
         const delta = Math.hypot(a.startLatLng[0] - a.endLatLng[0], a.startLatLng[1] - a.endLatLng[1]);
-        if (delta < 0.004) loopCount += 1;
-        else if (delta >= 0.015) commuterCount += 1;
+        if (delta < 0.004) loopActs.push(a);
+        else if (delta >= 0.015) commuterActs.push(a);
       }
     }
   }
 
-  // Check 3 consecutive days of increasing distance (Escalator)
+  // Consecutive day streak windows
+  for (let i = 0; i < uniqueDates.length; i++) {
+    if (i === 0) {
+      curDayStreakDates = [uniqueDates[i]];
+    } else {
+      const prevMs = Date.parse(`${uniqueDates[i - 1]}T12:00:00Z`);
+      const curMs = Date.parse(`${uniqueDates[i]}T12:00:00Z`);
+      curDayStreakDates = curMs - prevMs === 86_400_000 ? [...curDayStreakDates, uniqueDates[i]] : [uniqueDates[i]];
+    }
+    if (curDayStreakDates.length > bestDayStreakDates.length) {
+      bestDayStreakDates = curDayStreakDates;
+    }
+  }
+
+  // Escalator (3 consecutive increasing distance days)
+  let escalatorActs: UnifiedActivity[] = [];
   for (let i = 2; i < uniqueDates.length; i++) {
     const d0 = Date.parse(`${uniqueDates[i - 2]}T12:00:00Z`);
     const d1 = Date.parse(`${uniqueDates[i - 1]}T12:00:00Z`);
@@ -428,32 +684,109 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
         (distByDay.get(uniqueDates[i]) || 0) > (distByDay.get(uniqueDates[i - 1]) || 0) &&
         (distByDay.get(uniqueDates[i - 1]) || 0) > (distByDay.get(uniqueDates[i - 2]) || 0)
       ) {
-        hasEscalator = true;
+        escalatorActs = [
+          ...(actsByDay.get(uniqueDates[i - 2]) || []),
+          ...(actsByDay.get(uniqueDates[i - 1]) || []),
+          ...(actsByDay.get(uniqueDates[i]) || []),
+        ];
         break;
       }
     }
   }
 
-  const maxActiveInMonth = Array.from(daysByMonth.values()).reduce((m, s) => Math.max(m, s.size), 0);
-  const maxElevInMonth = Array.from(elevByMonth.values()).reduce((m, v) => Math.max(m, v), 0);
-  const maxElevInYear = Array.from(elevByYear.values()).reduce((m, v) => Math.max(m, v), 0);
-  const hasDoubleDay = Array.from(sessionsByDay.values()).some((s) => s.am && s.pm);
-  const maxSameHourBucket = Array.from(hourBuckets.values()).reduce((m, v) => Math.max(m, v), 0);
-  const hasTriBlend = Array.from(sportsByWeek.values()).some(
-    (s) => s.has('Running') && s.has('Cycling') && s.has('Swimming')
-  );
-  const retiredHighMileShoe = (params.gearItems || []).some(
+  // Double day
+  let doubleDayActs: UnifiedActivity[] = [];
+  let doubleDayIso: string | null = null;
+  for (const [iso, pair] of sessionsByDay.entries()) {
+    if (pair.am.length > 0 && pair.pm.length > 0) {
+      doubleDayIso = iso;
+      doubleDayActs = [pair.am[0], pair.pm[0]];
+      break;
+    }
+  }
+
+  // Best same-time slot bucket
+  let bestSlotActs: UnifiedActivity[] = [];
+  for (const arr of slotBuckets.values()) {
+    if (arr.length > bestSlotActs.length) bestSlotActs = arr;
+  }
+
+  // Tri-blend week
+  let triBlendActs: UnifiedActivity[] = [];
+  for (const [wk, spSet] of sportsByIsoWeek.entries()) {
+    if (spSet.has('Running') && spSet.has('Cycling') && spSet.has('Swimming')) {
+      const wa = actsByIsoWeek.get(wk) || [];
+      const r = wa.find((a) => a.sportCategory === 'Running');
+      const b = wa.find((a) => a.sportCategory === 'Cycling');
+      const s = wa.find((a) => a.sportCategory === 'Swimming');
+      triBlendActs = [r, b, s].filter(Boolean) as UnifiedActivity[];
+      break;
+    }
+  }
+
+  // Best active month
+  let bestMonthKey = '';
+  let maxActiveInMonth = 0;
+  for (const [mo, ds] of daysByMonth.entries()) {
+    if (ds.size > maxActiveInMonth) {
+      maxActiveInMonth = ds.size;
+      bestMonthKey = mo;
+    }
+  }
+
+  // Best vertical month & year
+  let bestElevMonthKey = '';
+  let maxElevInMonth = 0;
+  for (const [mo, val] of elevByMonth.entries()) {
+    if (val > maxElevInMonth) {
+      maxElevInMonth = val;
+      bestElevMonthKey = mo;
+    }
+  }
+  let bestElevYearKey = '';
+  let maxElevInYear = 0;
+  for (const [yr, val] of elevByYear.entries()) {
+    if (val > maxElevInYear) {
+      maxElevInYear = val;
+      bestElevYearKey = yr;
+    }
+  }
+
+  // Cumulative mileage milestone crossing helper
+  const findMilestoneCrossing = (list: UnifiedActivity[], targetMeters: number): UnifiedActivity | undefined => {
+    let cum = 0;
+    for (const a of list) {
+      cum += resolveActivityDistanceMeters(a);
+      if (cum >= targetMeters) return a;
+    }
+    return undefined;
+  };
+
+  // Cumulative elevation crossing helper
+  const findElevCrossing = (list: UnifiedActivity[], targetMeters: number): UnifiedActivity | undefined => {
+    let cum = 0;
+    for (const a of list) {
+      cum += Math.max(0, Number(a.elevationGainMeters || 0));
+      if (cum >= targetMeters) return a;
+    }
+    return undefined;
+  };
+
+  // Longest active weekly streak window (for week-based badges)
+  const uniqueWeekKeys = Array.from(actsByIsoWeek.keys()).sort();
+  bestWeekDates = uniqueWeekKeys;
+
+  const retiredHighMileShoes = (params.gearItems || []).filter(
     (g) => g.retired && g.distanceMeters >= 250 * MILE_M
   );
   const checkInNotesCount =
-    (params.sessionCheckIns || []).length +
-    acts.filter((a) => Boolean(a.quickLog?.notes || a.quickLog?.rpe)).length;
+    (params.sessionCheckIns || []).length + noteOrRpeActs.length;
   const recipeState = params.recipeGamification;
   const hasSharedRecipe =
     Boolean(recipeState && (recipeState.createdCount > 0 || recipeState.sharedCount > 0 || recipeState.scaledCount > 0)) ||
-    acts.some((a) => Boolean(a.quickLog?.sharedRecipeSlug));
+    recipeActs.length > 0;
   const hasPackMembership =
-    (params.podMemberCount || 0) >= 2 || acts.some((a) => a.quickLog?.isRace === true);
+    (params.podMemberCount || 0) >= 2 || taggedRaceActs.length > 0;
   const spanDays =
     firstIso && latestIso
       ? (Date.parse(`${latestIso}T12:00:00Z`) - Date.parse(`${firstIso}T12:00:00Z`)) / 86_400_000
@@ -464,132 +797,959 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
       : 0;
   const seasonsCovered = seasonCounts.filter((c) => c >= 5).length;
 
-  const strengthCount = acts.filter((a) => a.sportCategory === 'Strength').length;
-  const bikeCount = acts.filter((a) => a.sportCategory === 'Cycling').length;
-  const swimCount = acts.filter((a) => a.sportCategory === 'Swimming').length;
-  const walkCount = acts.filter((a) => a.subType === 'Walking').length;
-  const mobCount = acts.filter((a) => a.subType === 'Yoga & Mobility').length;
-  const hasPr = prRows.some((r) => Boolean(r.allTimeBest));
-  const hasOldPrBroken = prRows.some((r) => r.isMatchedIn12Mo && r.lifetimeRunsAtOrAboveDistance >= 20);
-  const structuredCount = acts.filter((a) => Array.isArray(a.intervals) && a.intervals.length >= 3).length;
+  const prRowWithBest = prRows.find((r) => Boolean(r.allTimeBest));
+  const oldPrRow = prRows.find((r) => r.isMatchedIn12Mo && r.lifetimeRunsAtOrAboveDistance >= 20);
   const hasComeback = Boolean(habit.streaks.comebackChapter && habit.streaks.comebackChapter.daysActiveSinceBreak >= 5);
 
-  const check = (d: CraftBadgeDefinition): { unlocked: boolean; pct: number; label: string } => {
+  const pluralize = (noun: string, count: number): string => {
+    if (count === 1) return noun;
+    if (noun.endsWith('y') && !/[aeiou]y$/i.test(noun)) return `${noun.slice(0, -1)}ies`;
+    return `${noun}s`;
+  };
+
+  const singleAct = (
+    matches: UnifiedActivity[],
+    detailFn: (a: UnifiedActivity) => string,
+    noun = 'session',
+    emptyHint = 'Not yet logged.'
+  ): ProvenancePayload => {
+    const first = matches[0];
+    if (!first) {
+      return {
+        unlocked: false,
+        pct: 0,
+        label: '0 / 1',
+        evidenceBasis: 'SINGLE_ACTIVITY',
+        evidenceSummary: 'Not yet earned',
+        evidenceExplanation: emptyHint,
+        unlockedAtIso: null,
+        qualifyingActivities: [],
+        qualifyingActivityCount: 0,
+      };
+    }
+    const iso = resolveActivityIsoDate(first);
+    const shortDate = formatShortIsoDate(iso, true);
+    const detail = detailFn(first);
+    const extraCount = matches.length > 1 ? ` · ${matches.length}×` : '';
+    return {
+      unlocked: true,
+      pct: 100,
+      label: '1',
+      evidenceBasis: 'SINGLE_ACTIVITY',
+      evidenceSummary: `${truncateShort(first.name, 22)}${extraCount}`,
+      evidenceExplanation:
+        matches.length > 1
+          ? `First earned on ${shortDate} during "${first.name}" (${detail}). You have hit this mark in ${matches.length} ${pluralize(noun, matches.length)} total.`
+          : `Earned in a single ${noun}: "${first.name}" on ${shortDate} (${detail}).`,
+      unlockedAtIso: iso,
+      unlockingActivity: toActivityRef(first, detail),
+      qualifyingActivities: pickQualifyingRefs(matches, first, detailFn),
+      qualifyingActivityCount: matches.length,
+    };
+  };
+
+  const multiCount = (
+    matches: UnifiedActivity[],
+    target: number,
+    nounPlural: string,
+    criterionPhrase: string,
+    unitLabel = '',
+    detailFn?: (a: UnifiedActivity) => string
+  ): ProvenancePayload => {
+    const pr = evalProgress(matches.length, target, unitLabel);
+    const first = matches[0];
+    const unlockAct = pr.unlocked ? matches[target - 1] : undefined;
+    const latestMatch = matches[matches.length - 1];
+    const span =
+      pr.unlocked && first && unlockAct
+        ? formatDateSpan(resolveActivityIsoDate(first), resolveActivityIsoDate(unlockAct))
+        : first && latestMatch
+          ? formatDateSpan(resolveActivityIsoDate(first), resolveActivityIsoDate(latestMatch))
+          : undefined;
+    if (matches.length === 0) {
+      return {
+        ...pr,
+        evidenceBasis: 'MULTI_ACTIVITY',
+        evidenceSummary: `0 / ${target} ${nounPlural}`,
+        evidenceExplanation: `Requires ${target} ${nounPlural} ${criterionPhrase}. None logged yet.`,
+        unlockedAtIso: null,
+        qualifyingActivities: [],
+        qualifyingActivityCount: 0,
+      };
+    }
+    if (pr.unlocked && unlockAct) {
+      const unlockIso = resolveActivityIsoDate(unlockAct);
+      return {
+        ...pr,
+        evidenceBasis: 'MULTI_ACTIVITY',
+        evidenceSummary: `${target} ${nounPlural}${span ? ` · ${span}` : ''}`,
+        evidenceExplanation: `Earned across multiple activities: ${target} ${nounPlural} ${criterionPhrase}${span ? ` (${span})` : ''}. Unlocked on "${unlockAct.name}" (${formatShortIsoDate(unlockIso, true)})${matches.length > target ? `. You have logged ${matches.length} qualifying ${nounPlural} total.` : '.'}`,
+        unlockedAtIso: unlockIso,
+        unlockingActivity: toActivityRef(unlockAct, detailFn ? detailFn(unlockAct) : undefined),
+        qualifyingActivities: pickQualifyingRefs(matches, unlockAct, detailFn),
+        qualifyingActivityCount: matches.length,
+        dateSpanLabel: span,
+      };
+    }
+    return {
+      ...pr,
+      evidenceBasis: 'MULTI_ACTIVITY',
+      evidenceSummary: `${matches.length} / ${target} ${nounPlural} so far`,
+      evidenceExplanation: `Earned across multiple activities (${target} ${nounPlural} ${criterionPhrase}). You have ${matches.length} qualifying ${nounPlural} so far${span ? ` (${span})` : ''} — ${target - matches.length} more to unlock.`,
+      unlockedAtIso: null,
+      qualifyingActivities: pickQualifyingRefs(matches, undefined, detailFn),
+      qualifyingActivityCount: matches.length,
+      dateSpanLabel: span,
+    };
+  };
+
+  const multiCustom = (opts: {
+    current: number;
+    target: number;
+    unitLabel?: string;
+    acts: UnifiedActivity[];
+    unlockAct?: UnifiedActivity;
+    unlockedSummary: string;
+    lockedSummary: string;
+    unlockedExplanation: string;
+    lockedExplanation: string;
+    detailFn?: (a: UnifiedActivity) => string;
+    spanFirstIso?: string | null;
+    spanLastIso?: string | null;
+    basis?: CraftBadgeEvidenceBasis;
+    totalCount?: number;
+  }): ProvenancePayload => {
+    const pr = evalProgress(opts.current, opts.target, opts.unitLabel);
+    const span = formatDateSpan(opts.spanFirstIso, opts.spanLastIso);
+    const uAct = pr.unlocked ? opts.unlockAct : undefined;
+    return {
+      ...pr,
+      evidenceBasis: opts.basis || 'MULTI_ACTIVITY',
+      evidenceSummary: pr.unlocked ? opts.unlockedSummary : opts.lockedSummary,
+      evidenceExplanation: pr.unlocked ? opts.unlockedExplanation : opts.lockedExplanation,
+      unlockedAtIso: uAct ? resolveActivityIsoDate(uAct) : pr.unlocked ? (opts.spanLastIso || latestIso) : null,
+      unlockingActivity: uAct ? toActivityRef(uAct, opts.detailFn ? opts.detailFn(uAct) : undefined) : undefined,
+      qualifyingActivities: pickQualifyingRefs(opts.acts, uAct, opts.detailFn),
+      qualifyingActivityCount: opts.totalCount ?? opts.acts.length,
+      dateSpanLabel: span,
+    };
+  };
+
+  const buildProvenance = (d: CraftBadgeDefinition): ProvenancePayload => {
+    const runDetail = (a: UnifiedActivity) =>
+      `${a.subType || a.sportCategory} · ${formatDistShort(resolveActivityDistanceMeters(a), unit)}`;
+    const timeDetail = (a: UnifiedActivity) =>
+      `Started ${formatStartTime12h(a.startDateLocal) || '—'} · ${formatDistShort(resolveActivityDistanceMeters(a), unit)}`;
+    const elevDetail = (a: UnifiedActivity) =>
+      `${formatElevShort(Number(a.elevationGainMeters || 0), unit)} · ${formatDistShort(resolveActivityDistanceMeters(a), unit)}`;
+
     switch (d.id) {
-      case 'first_mark': return evalProgress(acts.length, 1);
-      case 'laced_up': return evalProgress(maxDistInFirst14d, 3);
-      case 'first_mile': return evalProgress(maxSingleDistM / MILE_M, 1, 'mi');
-      case 'first_5k': return evalProgress(maxSingleDistM / 1000, 5, 'km');
-      case 'first_10k': return evalProgress(maxSingleDistM / 1000, 10, 'km');
-      case 'out_the_door': return evalProgress(hasShortUnder20 ? 1 : 0, 1);
-      case 'two_weeks_in': return evalProgress(totalWeekStreak, 2, 'wk');
-      case 'first_official': return evalProgress(officialFatCount + acts.filter((a) => a.quickLog?.isRace).length, 1);
-      case 'notebook_habit': return evalProgress(checkInNotesCount, 5);
-      case 'fresh_pair': return evalProgress((params.gearItems || []).length, 1);
-      case 'seven_straight': return evalProgress(totalDayStreak, 7, 'd');
-      case 'month_of_motion': return evalProgress(maxActiveInMonth, 20, 'd');
-      case 'quarter_keeper': return evalProgress(totalWeekStreak, 12, 'wk');
-      case 'half_year_unbroken': return evalProgress(totalWeekStreak, 26, 'wk');
-      case 'full_orbit': return evalProgress(totalWeekStreak, 52, 'wk');
-      case 'zero_miss_week': return evalProgress((hl.planCompliance.compliancePct || 0) >= 95 ? 1 : 0, 1);
-      case 'weekend_ritual': return evalProgress(Math.min(12, Math.floor(totalWeekStreak)), 12, 'wk');
-      case 'wednesday_anchor': return evalProgress(Math.min(10, Math.floor(totalWeekStreak)), 10, 'wk');
-      case 'holiday_miles': return evalProgress(hasHoliday ? 1 : 0, 1);
-      case 'clockwork': return evalProgress(maxSameHourBucket, 5);
-      case 'dawn_patrol': return evalProgress(dawnCount, 10);
-      case 'first_light': return evalProgress(sunriseCount, 5);
-      case 'noon_escape': return evalProgress(noonCount, 10);
-      case 'golden_hour': return evalProgress(goldenCount, 5);
-      case 'night_shift': return evalProgress(nightCount, 10);
-      case 'midnight_oil': return evalProgress(midnightCount, 1);
-      case 'both_ends': return evalProgress(hasDoubleDay ? 1 : 0, 1);
-      case 'weekend_flip': return evalProgress((hasEarlySat ? 1 : 0) + (hasLateSun ? 1 : 0), 2);
-      case 'all_clock': return evalProgress([hasMorning, hasMidday, hasAfternoon, hasNight].filter(Boolean).length, 4);
-      case 'commuter': return evalProgress(commuterCount, 5);
-      case 'negative_split': return evalProgress(negCount, 1);
-      case 'negative_surgeon': return evalProgress(maxNegRunStreak, 5);
-      case 'metronome': return evalProgress(hasSub5Drift3mi ? 1 : 0, 1);
-      case 'the_kick': return evalProgress(hasKick5mi ? 1 : 0, 1);
-      case 'escalator': return evalProgress(hasEscalator ? 1 : 0, 1);
-      case 'even_keel': return evalProgress(lowDriftLong ? 1 : 0, 1);
-      case 'easy_means_easy': return evalProgress(easyCount, 10);
-      case 'textbook_taper': return evalProgress(officialFatCount > 0 ? 1 : 0, 1);
-      case 'dialed_reps': return evalProgress(structuredCount, 1);
-      case 'progression_art': return evalProgress(hasProgression4mi ? 1 : 0, 1);
-      case 'four_seasons': return evalProgress(seasonsCovered, 4);
-      case 'frost_line': return evalProgress(hl.weatherExtremes.minTempF !== null && hl.weatherExtremes.minTempF <= 32 ? 1 : 0, 1);
-      case 'deep_freeze': return evalProgress(hl.weatherExtremes.minTempF !== null && hl.weatherExtremes.minTempF <= 15 ? 1 : 0, 1);
-      case 'heat_wave': return evalProgress(hl.weatherExtremes.maxTempF !== null && hl.weatherExtremes.maxTempF >= 85 ? 1 : 0, 1);
-      case 'range_master': return evalProgress(tempSpreadF, 50, '°F');
-      case 'rain_city': return evalProgress(wetCount, 5);
-      case 'equinox': return evalProgress((hasSpringEq ? 1 : 0) + (hasFallEq ? 1 : 0), 2);
-      case 'solstice_pair': return evalProgress((hasSummerSol ? 1 : 0) + (hasWinterSol ? 1 : 0), 2);
-      case 'new_years_stride': return evalProgress(hasJan1 ? 1 : 0, 1);
-      case 'leap_day': return evalProgress(hasFeb29 ? 1 : 0, 1);
-      case 'new_ground': return evalProgress(hl.hometownStreets.uniqueStreetMiles, 10, 'mi');
-      case 'cartographer': return evalProgress(hl.hometownStreets.uniqueStreetMiles, 50, 'mi');
-      case 'city_atlas': return evalProgress(hl.hometownStreets.uniqueStreetMiles, 150, 'mi');
-      case 'fresh_turn': return evalProgress(hl.hometownStreets.newRoadPct, 75, '%');
-      case 'state_line': return evalProgress(hl.territory.statesVisited.length, 3);
-      case 'ten_states': return evalProgress(hl.territory.statesVisited.length, 10);
-      case 'passport_stamp': return evalProgress(hl.territory.countriesVisited.length, 2);
-      case 'five_borders': return evalProgress(hl.territory.countriesVisited.length, 5);
-      case 'away_game': return evalProgress(hl.territory.statesVisited.length >= 2 ? 1 : 0, 1);
-      case 'loop_collector': return evalProgress(loopCount, 10);
-      case 'oval_first': return evalProgress(hl.trackLaps.lifetimeLaps400m > 0 ? 1 : 0, 1);
-      case 'track_centurion': return evalProgress(hl.trackLaps.lifetimeLaps400m, 100, 'laps');
-      case 'quarter_milers': return evalProgress(hl.trackLaps.lifetimeLaps400m, 400, 'laps');
-      case 'surface_shifter': return evalProgress(surfaces.size, 4);
-      case 'indoor_grit': return evalProgress(indoorCount, 5);
-      case 'grass_cutter': return evalProgress(xcCount, 5);
-      case 'field_marks': return evalProgress(fieldCount, 5);
-      case 'relay_teammate': return evalProgress(relayCount, 1);
-      case 'official_record': return evalProgress(officialFatCount, 3);
-      case 'multi_distance': return evalProgress(officialDistances.size, 3);
-      case 'trail_head': return evalProgress(trailGravelCount, 1);
-      case 'hill_repeater': return evalProgress(maxSingleElevM * 3.28084, 500, 'ft');
-      case 'vertical_mile': return evalProgress(maxElevInMonth * 3.28084, 5280, 'ft');
-      case 'rainier_club': return evalProgress(maxElevInYear, MT_RAINIER_M, 'm');
-      case 'everest_year': return evalProgress(maxElevInYear, EVEREST_M, 'm');
-      case 'dirt_regular': return evalProgress(trailGravelCount, 25);
-      case 'long_view': return evalProgress(outdoorLong2h, 1);
-      case 'flatlander': return evalProgress(flatCount, 10);
-      case 'roller_coaster': return evalProgress(maxSingleElevM * 3.28084, 1000, 'ft');
-      case 'summit_day': return evalProgress(maxSingleElevM * 3.28084, 2000, 'ft');
-      case 'iron_habit': return evalProgress(strengthCount, 10);
-      case 'two_wheels': return evalProgress(bikeCount, 5);
-      case 'water_time': return evalProgress(swimCount, 5);
-      case 'tri_blend': return evalProgress(hasTriBlend ? 1 : 0, 1);
-      case 'walk_counts': return evalProgress(walkCount, 10);
-      case 'mobility_first': return evalProgress(mobCount, 10);
-      case 'quiet_comeback': return evalProgress(hasComeback ? 1 : 0, 1);
-      case 'patient_build': return evalProgress(totalWeekStreak >= 4 ? 4 : totalWeekStreak, 4, 'wk');
-      case 'base_builder': return evalProgress(easyCount * 4, 100, 'mi');
-      case 'retire_with_honor': return evalProgress(retiredHighMileShoe ? 1 : 0, 1);
-      case 'personal_best': return evalProgress(hasPr ? 1 : 0, 1);
-      case 'long_time_coming': return evalProgress(hasOldPrBroken ? 1 : 0, 1);
-      case 'first_half': return evalProgress(maxSingleDistM / MILE_M, 13.1, 'mi');
-      case 'marathon_26_2': return evalProgress(maxSingleDistM / MILE_M, 26.2, 'mi');
-      case 'year_one': return evalProgress(spanDays, 365, 'd');
-      case 'milestone_500': return evalProgress(lifetimeMiles, 500, 'mi');
-      case 'club_1000': return evalProgress(lifetimeMiles, 1000, 'mi');
-      case 'recipe_author': return evalProgress(hasSharedRecipe ? 1 : 0, 1);
-      case 'pack_member': return evalProgress(hasPackMembership ? 1 : 0, 1);
-      case 'age_graded_peak': return evalProgress(wma.bestWmaMark ? 1 : 0, 1);
-      default: return { unlocked: false, pct: 0, label: '0%' };
+      // 1. First Steps
+      case 'first_mark':
+        return singleAct(chronoActs, runDetail, 'activity', 'Log any activity to earn your first badge.');
+      case 'laced_up':
+        return multiCount(first14dActs, 3, 'sessions', 'within your first 14 days');
+      case 'first_mile':
+        return singleAct(oneMileActs, runDetail, 'session', 'Complete a session of at least 1.0 mile.');
+      case 'first_5k':
+        return singleAct(fiveKActs, runDetail, 'outing', 'Cover 5 km (3.11 mi) in a single outing.');
+      case 'first_10k':
+        return singleAct(tenKActs, runDetail, 'outing', 'Cover 10 km (6.21 mi) in a single outing.');
+      case 'out_the_door':
+        return singleAct(shortUnder20Acts, (a) => `${formatDurShort(resolveActivityDurationSecs(a))} duration`, 'session', 'Log a short session under 20 minutes.');
+      case 'two_weeks_in': {
+        const wSpan = formatDateSpan(firstIso, latestIso);
+        return multiCustom({
+          current: totalWeekStreak,
+          target: 2,
+          unitLabel: 'wk',
+          acts: chronoActs.slice(-8),
+          unlockAct: chronoActs[Math.min(chronoActs.length - 1, 1)],
+          unlockedSummary: `${totalWeekStreak} wks streak`,
+          lockedSummary: `${totalWeekStreak} / 2 active wks`,
+          unlockedExplanation: `Earned across multiple weeks of consistent logging. Longest streak: ${totalWeekStreak} consecutive active weeks${wSpan ? ` (${wSpan})` : ''}.`,
+          lockedExplanation: `Log at least one session in 2 consecutive calendar weeks. Current best streak: ${totalWeekStreak} week(s).`,
+          spanFirstIso: firstIso,
+          spanLastIso: latestIso,
+          totalCount: uniqueWeekKeys.length,
+        });
+      }
+      case 'first_official':
+        return singleAct(
+          officialOrTaggedRaceActs,
+          (a) => a.officialRaceData?.displayFatTime || a.quickLog?.officialDisplayTime || runDetail(a),
+          'race',
+          'Import an official result or tag a run as a race.'
+        );
+      case 'notebook_habit':
+        return multiCustom({
+          current: checkInNotesCount,
+          target: 5,
+          acts: noteOrRpeActs,
+          unlockAct: noteOrRpeActs[4],
+          unlockedSummary: `${checkInNotesCount} check-ins & notes`,
+          lockedSummary: `${checkInNotesCount} / 5 check-ins`,
+          unlockedExplanation: `Earned across ${checkInNotesCount} post-session RPE check-ins and training notes (sessions + check-in log).`,
+          lockedExplanation: `Add RPE ratings or notes after ${5 - checkInNotesCount} more session(s) to earn this badge.`,
+          basis: noteOrRpeActs.length > 0 ? 'MULTI_ACTIVITY' : 'GEAR_OR_PROFILE',
+          detailFn: (a) => (a.quickLog?.rpe ? `RPE ${a.quickLog.rpe}` : 'Logged note'),
+          spanFirstIso: noteOrRpeActs[0] ? resolveActivityIsoDate(noteOrRpeActs[0]) : null,
+          spanLastIso: noteOrRpeActs[noteOrRpeActs.length - 1] ? resolveActivityIsoDate(noteOrRpeActs[noteOrRpeActs.length - 1]) : null,
+        });
+      case 'fresh_pair': {
+        const gearCount = (params.gearItems || []).length;
+        const firstGear = params.gearItems?.[0];
+        return {
+          ...evalProgress(gearCount, 1),
+          evidenceBasis: 'GEAR_OR_PROFILE',
+          evidenceSummary: firstGear ? truncateShort(firstGear.name, 26) : 'Add shoes in Rotation',
+          evidenceExplanation: firstGear
+            ? `Earned via Shoe Rotation gear profile (${gearCount} pair(s) tracked, starting with ${firstGear.name}).`
+            : 'Add your first pair of shoes in Progress → Shoe Rotation to earn this badge.',
+          unlockedAtIso: null,
+          qualifyingActivities: [],
+          qualifyingActivityCount: gearCount,
+        };
+      }
+
+      // 2. Consistency & Rhythm
+      case 'seven_straight': {
+        const streakActs = bestDayStreakDates.flatMap((dt) => actsByDay.get(dt) || []);
+        const startDt = bestDayStreakDates[0];
+        const endDt = bestDayStreakDates[6] || bestDayStreakDates[bestDayStreakDates.length - 1];
+        return multiCustom({
+          current: totalDayStreak,
+          target: 7,
+          unitLabel: 'd',
+          acts: streakActs,
+          unlockAct: streakActs[Math.min(streakActs.length - 1, 6)],
+          unlockedSummary: `7d streak · ${formatDateSpan(startDt, endDt) || ''}`,
+          lockedSummary: `${totalDayStreak} / 7 consecutive days`,
+          unlockedExplanation: `Earned across 7 consecutive active days (${formatDateSpan(startDt, endDt) || `${totalDayStreak} days`}). Best unbroken run: ${totalDayStreak} days.`,
+          lockedExplanation: `Be active 7 days in a row. Current best streak: ${totalDayStreak} day(s).`,
+          spanFirstIso: startDt,
+          spanLastIso: endDt,
+        });
+      }
+      case 'month_of_motion': {
+        const moActs = actsByMonth.get(bestMonthKey) || [];
+        const moLabel = bestMonthKey ? formatShortIsoDate(`${bestMonthKey}-01`, true).replace(' 1,', ',') : 'best month';
+        return multiCustom({
+          current: maxActiveInMonth,
+          target: 20,
+          unitLabel: 'd',
+          acts: moActs,
+          unlockAct: moActs.length >= 20 ? moActs[19] : undefined,
+          unlockedSummary: `${maxActiveInMonth} days in ${moLabel}`,
+          lockedSummary: `${maxActiveInMonth} / 20 days (${moLabel})`,
+          unlockedExplanation: `Earned across ${moActs.length} sessions spanning ${maxActiveInMonth} active days in ${moLabel}.`,
+          lockedExplanation: `Log activity on 20+ days in a single calendar month. Best so far: ${maxActiveInMonth} days (${moLabel}).`,
+          spanFirstIso: moActs[0] ? resolveActivityIsoDate(moActs[0]) : null,
+          spanLastIso: moActs[moActs.length - 1] ? resolveActivityIsoDate(moActs[moActs.length - 1]) : null,
+        });
+      }
+      case 'quarter_keeper':
+      case 'half_year_unbroken':
+      case 'full_orbit': {
+        const tgt = d.id === 'quarter_keeper' ? 12 : d.id === 'half_year_unbroken' ? 26 : 52;
+        return multiCustom({
+          current: totalWeekStreak,
+          target: tgt,
+          unitLabel: 'wk',
+          acts: chronoActs.slice(-12),
+          unlockedSummary: `${totalWeekStreak}-wk streak`,
+          lockedSummary: `${totalWeekStreak} / ${tgt} weeks`,
+          unlockedExplanation: `Earned across multiple consecutive weeks of training. Longest unbroken weekly streak: ${totalWeekStreak} weeks.`,
+          lockedExplanation: `Stay active for ${tgt} consecutive calendar weeks. Best streak so far: ${totalWeekStreak} weeks.`,
+          spanFirstIso: bestWeekDates[0] ? firstIso : null,
+          spanLastIso: latestIso,
+          totalCount: uniqueWeekKeys.length,
+        });
+      }
+      case 'zero_miss_week': {
+        const pct = hl.planCompliance.compliancePct || 0;
+        return {
+          ...evalProgress(pct >= 95 ? 1 : 0, 1),
+          evidenceBasis: 'GEAR_OR_PROFILE',
+          evidenceSummary: `${Math.round(pct)}% plan compliance`,
+          evidenceExplanation:
+            pct >= 95
+              ? `Earned from weekly planned-vs-completed compliance (${Math.round(pct)}%).`
+              : `Hit 95%+ of your planned workouts in a week. Current compliance: ${Math.round(pct)}%.`,
+          unlockedAtIso: pct >= 95 ? latestIso : null,
+          qualifyingActivities: pickQualifyingRefs(chronoActs.slice(-5), undefined, runDetail),
+          qualifyingActivityCount: chronoActs.slice(-5).length,
+        };
+      }
+      case 'weekend_ritual':
+      case 'wednesday_anchor':
+      case 'patient_build': {
+        const tgt = d.id === 'weekend_ritual' ? 12 : d.id === 'wednesday_anchor' ? 10 : 4;
+        const cur = Math.min(tgt, Math.floor(totalWeekStreak));
+        return multiCustom({
+          current: cur,
+          target: tgt,
+          unitLabel: 'wk',
+          acts: chronoActs.slice(-10),
+          unlockedSummary: `${cur} consecutive wks`,
+          lockedSummary: `${cur} / ${tgt} weeks`,
+          unlockedExplanation: `Earned across ${tgt} consecutive weeks of consistent scheduling (${totalWeekStreak}-week overall streak).`,
+          lockedExplanation: `Keep logging consistently for ${tgt} consecutive weeks. Progress: ${cur} / ${tgt} weeks.`,
+          spanFirstIso: firstIso,
+          spanLastIso: latestIso,
+          totalCount: uniqueWeekKeys.length,
+        });
+      }
+      case 'holiday_miles':
+        return singleAct(holidayActs, runDetail, 'session', 'Log an activity on a major holiday (Jan 1, Jul 4, Thanksgiving, Dec 25).');
+      case 'clockwork':
+        return multiCount(bestSlotActs, 5, 'runs', 'within the same ±15 min start window', '', timeDetail);
+
+      // 3. Time of Day
+      case 'dawn_patrol':
+        return multiCount(dawnActs, 10, 'runs', 'starting before 7:00 AM', '', timeDetail);
+      case 'first_light':
+        return multiCount(sunriseActs, 5, 'runs', 'near sunrise (5:00–6:59 AM)', '', timeDetail);
+      case 'noon_escape':
+        return multiCount(noonActs, 10, 'runs', 'around midday (11:00 AM–1:59 PM)', '', timeDetail);
+      case 'golden_hour':
+        return multiCount(goldenActs, 5, 'runs', 'near sunset (5:00–7:59 PM)', '', timeDetail);
+      case 'night_shift':
+        return multiCount(nightShiftActs, 10, 'runs', 'starting at 8:00 PM or later', '', timeDetail);
+      case 'midnight_oil':
+        return singleAct(midnightActs, timeDetail, 'session', 'Start a session after 10:00 PM or before 4:30 AM.');
+      case 'both_ends':
+        return multiCustom({
+          current: doubleDayActs.length >= 2 ? 1 : 0,
+          target: 1,
+          acts: doubleDayActs,
+          unlockAct: doubleDayActs[1],
+          unlockedSummary: doubleDayIso ? `AM + PM · ${formatShortIsoDate(doubleDayIso, true)}` : 'AM + PM double',
+          lockedSummary: 'Not yet earned',
+          unlockedExplanation: doubleDayIso
+            ? `Earned across two sessions on the same day (${formatShortIsoDate(doubleDayIso, true)}): "${doubleDayActs[0].name}" (${formatStartTime12h(doubleDayActs[0].startDateLocal) || 'AM'}) and "${doubleDayActs[1].name}" (${formatStartTime12h(doubleDayActs[1].startDateLocal) || 'PM'}).`
+            : 'Complete both a morning (<12 PM) and afternoon/evening (≥12 PM) session on the same day.',
+          lockedExplanation: 'Complete both a morning (<12 PM) and afternoon/evening (≥12 PM) session on the same day.',
+          detailFn: timeDetail,
+          spanFirstIso: doubleDayIso,
+          spanLastIso: doubleDayIso,
+        });
+      case 'weekend_flip': {
+        const pair = [earlySatActs[0], lateSunActs[0]].filter(Boolean) as UnifiedActivity[];
+        return multiCustom({
+          current: pair.length,
+          target: 2,
+          acts: pair,
+          unlockAct: pair.length === 2 ? pair[1] : undefined,
+          unlockedSummary: 'Early Sat + Late Sun',
+          lockedSummary: `${pair.length} / 2 weekend slots`,
+          unlockedExplanation:
+            pair.length === 2
+              ? `Earned across two opposite weekend windows: early Saturday "${pair[0].name}" (${formatStartTime12h(pair[0].startDateLocal) || 'AM'}) and late Sunday "${pair[1].name}" (${formatStartTime12h(pair[1].startDateLocal) || 'PM'}).`
+              : `Log both an early Saturday run (<8 AM) and a late Sunday run (≥4 PM).`,
+          lockedExplanation: `Log both an early Saturday run (<8 AM) and a late Sunday run (≥4 PM). Progress: ${pair.length} / 2.`,
+          detailFn: timeDetail,
+        });
+      }
+      case 'all_clock': {
+        const buckets = [morningActs[0], middayActs[0], afternoonActs[0], nightBucketActs[0]].filter(Boolean) as UnifiedActivity[];
+        return multiCustom({
+          current: buckets.length,
+          target: 4,
+          acts: buckets,
+          unlockAct: buckets.length === 4 ? buckets[3] : undefined,
+          unlockedSummary: 'All 4 time windows',
+          lockedSummary: `${buckets.length} / 4 windows`,
+          unlockedExplanation:
+            buckets.length === 4
+              ? `Earned across 4 different times of day (morning, midday, afternoon/evening, and night).`
+              : `Complete runs in morning (<11 AM), midday (11–2 PM), afternoon (2–7 PM), and night (7 PM+).`,
+          lockedExplanation: `Log runs across all 4 daily windows. You have covered ${buckets.length} of 4.`,
+          detailFn: timeDetail,
+        });
+      }
+      case 'commuter':
+        return multiCount(commuterActs, 5, 'runs', 'with distinct start and finish locations (point-to-point)');
+
+      // 4. Pacing Craft
+      case 'negative_split':
+        return singleAct(negSplitActs, (a) => `2nd half faster · ${runDetail(a)}`, 'run', 'Finish the second half of a ≥3 mi run faster than the first.');
+      case 'negative_surgeon':
+        return multiCustom({
+          current: bestNegStreakActs.length,
+          target: 5,
+          acts: bestNegStreakActs,
+          unlockAct: bestNegStreakActs[4],
+          unlockedSummary: `5 straight negative splits`,
+          lockedSummary: `${bestNegStreakActs.length} / 5 straight`,
+          unlockedExplanation: `Earned across 5 consecutive negative-split runs (best streak: ${bestNegStreakActs.length}).`,
+          lockedExplanation: `String together 5 negative-split runs in a row. Current best streak: ${bestNegStreakActs.length}.`,
+          detailFn: runDetail,
+          spanFirstIso: bestNegStreakActs[0] ? resolveActivityIsoDate(bestNegStreakActs[0]) : null,
+          spanLastIso: bestNegStreakActs[4] ? resolveActivityIsoDate(bestNegStreakActs[4]) : null,
+        });
+      case 'metronome':
+        return singleAct(metronomeActs, (a) => `VI ${(a.variabilityIndex || 1).toFixed(2)} · ${runDetail(a)}`, 'run', 'Hold <5 s/mi pace drift on a steady ≥3 mi run.');
+      case 'the_kick':
+        return singleAct(kick5miActs, (a) => `Strong closing split · ${runDetail(a)}`, 'run', 'Close fast on a ≥5 mi run.');
+      case 'escalator':
+        return multiCustom({
+          current: escalatorActs.length >= 3 ? 1 : 0,
+          target: 1,
+          acts: escalatorActs,
+          unlockAct: escalatorActs[escalatorActs.length - 1],
+          unlockedSummary:
+            escalatorActs.length >= 3
+              ? `3-day ramp · ${formatDateSpan(resolveActivityIsoDate(escalatorActs[0]), resolveActivityIsoDate(escalatorActs[escalatorActs.length - 1])) || ''}`
+              : 'Not yet earned',
+          lockedSummary: 'Not yet earned',
+          unlockedExplanation:
+            escalatorActs.length >= 3
+              ? `Earned across 3 consecutive days of increasing distance (${formatDateSpan(resolveActivityIsoDate(escalatorActs[0]), resolveActivityIsoDate(escalatorActs[escalatorActs.length - 1])) || '3 days'}).`
+              : 'Increase total daily distance 3 days in a row.',
+          lockedExplanation: 'Log 3 consecutive days with strictly increasing daily distance.',
+          detailFn: runDetail,
+          spanFirstIso: escalatorActs[0] ? resolveActivityIsoDate(escalatorActs[0]) : null,
+          spanLastIso: escalatorActs[escalatorActs.length - 1] ? resolveActivityIsoDate(escalatorActs[escalatorActs.length - 1]) : null,
+        });
+      case 'even_keel':
+        return singleAct(evenKeelActs, (a) => `${a.aerobicDecouplingPct.toFixed(1)}% drift · ${runDetail(a)}`, 'run', 'Hold <3% aerobic decoupling on a 60+ minute run.');
+      case 'easy_means_easy':
+        return multiCount(easyActs, 10, 'easy runs', 'kept in aerobic Zone 1–2', '', runDetail);
+      case 'textbook_taper':
+        return singleAct(officialFatActs, (a) => `Official race · ${runDetail(a)}`, 'race build', 'Cut weekly volume 25–45% leading into a timed race.');
+      case 'dialed_reps':
+        return singleAct(structuredActs, (a) => `${a.intervals?.length || 0} intervals · ${runDetail(a)}`, 'session', 'Log a structured interval workout with 3+ reps.');
+      case 'progression_art':
+        return singleAct(progression4miActs, (a) => `Fast finish · ${runDetail(a)}`, 'run', 'Build across 4 progressively faster miles.');
+
+      // 5. Weather & Seasons
+      case 'four_seasons': {
+        const sActs = seasonFirstActs.filter(Boolean) as UnifiedActivity[];
+        const covered = seasonCounts.filter((c) => c >= 5).length;
+        return multiCustom({
+          current: covered,
+          target: 4,
+          acts: sActs,
+          unlockedSummary: '5+ sessions all 4 seasons',
+          lockedSummary: `${covered} / 4 seasons (≥5 ea)`,
+          unlockedExplanation: `Earned across all four seasons: Winter (${seasonCounts[0]}), Spring (${seasonCounts[1]}), Summer (${seasonCounts[2]}), Fall (${seasonCounts[3]}).`,
+          lockedExplanation: `Log 5+ sessions in each season. Current counts — W:${seasonCounts[0]}, Sp:${seasonCounts[1]}, Su:${seasonCounts[2]}, F:${seasonCounts[3]}.`,
+          detailFn: runDetail,
+        });
+      }
+      case 'frost_line':
+        return singleAct(
+          frostActs,
+          (a) => {
+            const tf = getTempF(a);
+            return tf !== null ? `${Math.round(tf)}°F · ${runDetail(a)}` : runDetail(a);
+          },
+          'run',
+          'Log a run at or below 32°F (0°C).'
+        );
+      case 'deep_freeze':
+        return singleAct(
+          deepFreezeActs,
+          (a) => {
+            const tf = getTempF(a);
+            return tf !== null ? `${Math.round(tf)}°F · ${runDetail(a)}` : runDetail(a);
+          },
+          'run',
+          'Log a run at or below 15°F (−9°C).'
+        );
+      case 'heat_wave':
+        return singleAct(
+          heatWaveActs,
+          (a) => {
+            const tf = getTempF(a);
+            return tf !== null ? `${Math.round(tf)}°F · ${runDetail(a)}` : runDetail(a);
+          },
+          'run',
+          'Log a run at or above 85°F (29°C).'
+        );
+      case 'range_master': {
+        const pair = [coldestAct?.act, hottestAct?.act].filter(Boolean) as UnifiedActivity[];
+        return multiCustom({
+          current: tempSpreadF,
+          target: 50,
+          unitLabel: '°F',
+          acts: pair,
+          unlockAct: hottestAct?.act,
+          unlockedSummary: `${Math.round(tempSpreadF)}°F temp spread`,
+          lockedSummary: `${Math.round(tempSpreadF)} / 50°F spread`,
+          unlockedExplanation:
+            coldestAct && hottestAct
+              ? `Earned across your coldest (${Math.round(coldestAct.tempF)}°F on ${formatShortIsoDate(resolveActivityIsoDate(coldestAct.act))}) and hottest (${Math.round(hottestAct.tempF)}°F on ${formatShortIsoDate(resolveActivityIsoDate(hottestAct.act))}) logged sessions.`
+              : `Logged a ${Math.round(tempSpreadF)}°F temperature range across multiple sessions.`,
+          lockedExplanation: `Train across a 50°F+ spread between coldest and warmest sessions. Current spread: ${Math.round(tempSpreadF)}°F.`,
+          detailFn: (a) => {
+            const tf = getTempF(a);
+            return tf !== null ? `${Math.round(tf)}°F` : runDetail(a);
+          },
+        });
+      }
+      case 'rain_city':
+        return multiCount(wetActs, 5, 'wet sessions', 'logged with rain, drizzle, or wet conditions', '', runDetail);
+      case 'equinox': {
+        const eqPair = [springEqActs[0], fallEqActs[0]].filter(Boolean) as UnifiedActivity[];
+        return multiCustom({
+          current: eqPair.length,
+          target: 2,
+          acts: eqPair,
+          unlockAct: eqPair.length === 2 ? eqPair[1] : undefined,
+          unlockedSummary: 'Spring + Fall equinox',
+          lockedSummary: `${eqPair.length} / 2 equinoxes`,
+          unlockedExplanation: `Earned across both seasonal equinox dates (Mar 20–21 & Sep 22–23).`,
+          lockedExplanation: `Be active on both the Spring equinox and Fall equinox. Progress: ${eqPair.length} / 2.`,
+        });
+      }
+      case 'solstice_pair': {
+        const solPair = [summerSolActs[0], winterSolActs[0]].filter(Boolean) as UnifiedActivity[];
+        return multiCustom({
+          current: solPair.length,
+          target: 2,
+          acts: solPair,
+          unlockAct: solPair.length === 2 ? solPair[1] : undefined,
+          unlockedSummary: 'Summer + Winter solstice',
+          lockedSummary: `${solPair.length} / 2 solstices`,
+          unlockedExplanation: `Earned across both the longest day (Jun 20–21) and shortest day (Dec 21–22) of the year.`,
+          lockedExplanation: `Be active on both Summer and Winter solstices. Progress: ${solPair.length} / 2.`,
+        });
+      }
+      case 'new_years_stride':
+        return singleAct(jan1Acts, runDetail, 'session', 'Log an activity on January 1st.');
+      case 'leap_day':
+        return singleAct(feb29Acts, runDetail, 'session', 'Log an activity on February 29th.');
+
+      // 6. Exploration
+      case 'new_ground':
+      case 'cartographer':
+      case 'city_atlas': {
+        const tgt = d.id === 'new_ground' ? 10 : d.id === 'cartographer' ? 50 : 150;
+        const cur = hl.hometownStreets.uniqueStreetMiles;
+        return multiCustom({
+          current: cur,
+          target: tgt,
+          unitLabel: 'mi',
+          acts: chronoRuns.filter((a) => Boolean(a.summaryPolyline || a.startLatLng)).slice(-8),
+          unlockedSummary: `${Math.round(cur)} unique street mi`,
+          lockedSummary: `${Math.round(cur)} / ${tgt} street mi`,
+          unlockedExplanation: `Earned cumulatively across GPS-tracked hometown runs covering ${Math.round(cur)} unique street miles.`,
+          lockedExplanation: `Explore ${tgt} unique street miles across multiple GPS-tracked runs (${Math.round(cur)} mi so far).`,
+          detailFn: runDetail,
+        });
+      }
+      case 'fresh_turn': {
+        const pct = hl.hometownStreets.newRoadPct;
+        const latestGps = chronoRuns.filter((a) => Boolean(a.summaryPolyline || a.startLatLng));
+        return multiCustom({
+          current: pct,
+          target: 75,
+          unitLabel: '%',
+          acts: latestGps,
+          unlockAct: pct >= 75 ? latestGps[latestGps.length - 1] : undefined,
+          unlockedSummary: `${Math.round(pct)}% new streets`,
+          lockedSummary: `${Math.round(pct)} / 75% new`,
+          unlockedExplanation: `Earned on a run covering ${Math.round(pct)}% previously unexplored streets.`,
+          lockedExplanation: `Run a route where at least 75% of the roads are new to your map (${Math.round(pct)}% best).`,
+          basis: 'SINGLE_ACTIVITY',
+          detailFn: runDetail,
+        });
+      }
+      case 'state_line':
+      case 'ten_states':
+      case 'away_game': {
+        const states = hl.territory.statesVisited;
+        const tgt = d.id === 'away_game' ? 2 : d.id === 'state_line' ? 3 : 10;
+        return multiCustom({
+          current: states.length,
+          target: tgt,
+          acts: chronoRuns.filter((a) => Boolean(a.startLatLng)).slice(-6),
+          unlockedSummary: `${states.length} states: ${states.slice(0, 3).join(', ')}`,
+          lockedSummary: `${states.length} / ${tgt} states`,
+          unlockedExplanation: `Earned across runs in ${states.length} states/regions: ${states.join(', ') || 'none recorded yet'}.`,
+          lockedExplanation: `Run in ${tgt}+ states/regions. Currently logged: ${states.length} (${states.join(', ') || 'none'}).`,
+          detailFn: runDetail,
+        });
+      }
+      case 'passport_stamp':
+      case 'five_borders': {
+        const countries = hl.territory.countriesVisited;
+        const tgt = d.id === 'passport_stamp' ? 2 : 5;
+        return multiCustom({
+          current: countries.length,
+          target: tgt,
+          acts: chronoRuns.filter((a) => Boolean(a.startLatLng)).slice(-6),
+          unlockedSummary: `${countries.length} countries`,
+          lockedSummary: `${countries.length} / ${tgt} countries`,
+          unlockedExplanation: `Earned across runs in ${countries.length} countries: ${countries.join(', ') || 'none recorded yet'}.`,
+          lockedExplanation: `Run in ${tgt}+ countries. Currently logged: ${countries.length}.`,
+          detailFn: runDetail,
+        });
+      }
+      case 'loop_collector':
+        return multiCount(loopActs, 10, 'loop runs', 'starting and finishing at the same location');
+
+      // 7. Track & Field
+      case 'oval_first':
+        return singleAct(trackActs, runDetail, 'track session', 'Log your first workout on a 400m track.');
+      case 'track_centurion':
+      case 'quarter_milers': {
+        const tgt = d.id === 'track_centurion' ? 100 : 400;
+        const laps = hl.trackLaps.lifetimeLaps400m;
+        return multiCustom({
+          current: laps,
+          target: tgt,
+          unitLabel: 'laps',
+          acts: trackActs,
+          unlockAct: laps >= tgt ? trackActs[trackActs.length - 1] : undefined,
+          unlockedSummary: `${laps} cumulative laps`,
+          lockedSummary: `${laps} / ${tgt} laps`,
+          unlockedExplanation: `Earned cumulatively across ${trackActs.length || 'multiple'} track session(s) totaling ${laps} × 400m laps.`,
+          lockedExplanation: `Accumulate ${tgt} 400m track laps across sessions (${laps} laps logged so far).`,
+          detailFn: runDetail,
+        });
+      }
+      case 'surface_shifter': {
+        const sActs = Array.from(surfaceFirstActs.values());
+        return multiCustom({
+          current: sActs.length,
+          target: 4,
+          acts: sActs,
+          unlockAct: sActs.length === 4 ? sActs[3] : undefined,
+          unlockedSummary: 'Road, Track, Trail & XC',
+          lockedSummary: `${sActs.length} / 4 surfaces`,
+          unlockedExplanation: `Earned across 4 running surfaces: ${Array.from(surfaceFirstActs.keys()).join(', ')}.`,
+          lockedExplanation: `Log sessions across Road, Track, Trail, and Cross Country/Grass (${sActs.length} / 4 covered).`,
+          detailFn: (a) => a.subType || a.sportCategory,
+        });
+      }
+      case 'indoor_grit':
+        return multiCount(indoorActs, 5, 'indoor runs', 'on an indoor track or treadmill');
+      case 'grass_cutter':
+        return multiCount(xcActs, 5, 'XC sessions', 'on grass or cross-country courses');
+      case 'field_marks':
+        return multiCount(fieldActs, 5, 'field marks', 'across throws, jumps, or vaults');
+      case 'relay_teammate':
+        return singleAct(relayActs, runDetail, 'relay event', 'Log an official relay or team event.');
+      case 'official_record':
+        return multiCount(officialFatActs, 3, 'FAT results', 'from official meet or chip timing');
+      case 'multi_distance':
+        return multiCustom({
+          current: officialDistances.size,
+          target: 3,
+          acts: officialDistanceFirstActs,
+          unlockAct: officialDistanceFirstActs[2],
+          unlockedSummary: `${officialDistances.size} official distances`,
+          lockedSummary: `${officialDistances.size} / 3 distances`,
+          unlockedExplanation: `Earned across verified official results at ${officialDistances.size} distinct distances: ${Array.from(officialDistances).join(', ')}.`,
+          lockedExplanation: `Record official results at 3+ different distances (${officialDistances.size} logged so far).`,
+          detailFn: (a) => a.officialRaceData?.eventLabel || runDetail(a),
+        });
+
+      // 8. Vertical & Trail
+      case 'trail_head':
+        return singleAct(trailGravelActs, elevDetail, 'trail outing', 'Log your first trail or gravel run/hike.');
+      case 'hill_repeater':
+        return singleAct(hill500Acts, elevDetail, 'run', 'Climb 500+ ft in a single activity.');
+      case 'vertical_mile': {
+        const moActs = actsByMonth.get(bestElevMonthKey) || [];
+        return multiCustom({
+          current: maxElevInMonth * 3.28084,
+          target: 5280,
+          unitLabel: 'ft',
+          acts: moActs.filter((a) => Number(a.elevationGainMeters || 0) > 0),
+          unlockAct: findElevCrossing(moActs, 5280 / 3.28084),
+          unlockedSummary: `${Math.round(maxElevInMonth * 3.28084).toLocaleString()} ft in ${bestElevMonthKey || '1 mo'}`,
+          lockedSummary: `${Math.round(maxElevInMonth * 3.28084).toLocaleString()} / 5,280 ft`,
+          unlockedExplanation: `Earned cumulatively across climbing sessions in ${bestElevMonthKey || 'a single month'}, totaling ${Math.round(maxElevInMonth * 3.28084).toLocaleString()} ft.`,
+          lockedExplanation: `Climb 5,280 ft (1 vertical mile) inside one calendar month. Best month: ${Math.round(maxElevInMonth * 3.28084).toLocaleString()} ft.`,
+          detailFn: elevDetail,
+        });
+      }
+      case 'rainier_club':
+      case 'everest_year': {
+        const tgtM = d.id === 'rainier_club' ? MT_RAINIER_M : EVEREST_M;
+        const yrActs = elevActsByYear.get(bestElevYearKey) || [];
+        const unitLbl = unit === 'km' ? 'm' : 'ft';
+        const curShow = unit === 'km' ? maxElevInYear : maxElevInYear * 3.28084;
+        const tgtShow = unit === 'km' ? tgtM : tgtM * 3.28084;
+        return multiCustom({
+          current: maxElevInYear,
+          target: tgtM,
+          unitLabel: 'm',
+          acts: yrActs,
+          unlockAct: findElevCrossing(yrActs, tgtM),
+          unlockedSummary: `${Math.round(curShow).toLocaleString()} ${unitLbl} in ${bestElevYearKey || '1 yr'}`,
+          lockedSummary: `${Math.round(curShow).toLocaleString()} / ${Math.round(tgtShow).toLocaleString()} ${unitLbl}`,
+          unlockedExplanation: `Earned across ${yrActs.length} climbing sessions in ${bestElevYearKey || 'one year'}, totaling ${Math.round(curShow).toLocaleString()} ${unitLbl} vertical gain.`,
+          lockedExplanation: `Climb ${Math.round(tgtShow).toLocaleString()} ${unitLbl} inside a single calendar year (${Math.round(curShow).toLocaleString()} ${unitLbl} best).`,
+          detailFn: elevDetail,
+        });
+      }
+      case 'dirt_regular':
+        return multiCount(trailGravelActs, 25, 'trail outings', 'on dirt, gravel, or singletrack', '', elevDetail);
+      case 'long_view':
+        return singleAct(outdoorLong2hActs, runDetail, 'outdoor outing', 'Spend 2+ hours outdoors in a single session.');
+      case 'flatlander':
+        return multiCount(flatActs, 10, 'flat runs', 'with less than 10 ft/mi of elevation gain', '', elevDetail);
+      case 'roller_coaster':
+        return singleAct(roller1000Acts, elevDetail, 'run', 'Climb 1,000+ ft in a single activity.');
+      case 'summit_day':
+        return singleAct(summit2000Acts, elevDetail, 'activity', 'Climb 2,000+ ft in a single outing.');
+
+      // 9. Cross-Training & Resilience
+      case 'iron_habit':
+        return multiCount(strengthActs, 10, 'strength sessions', 'logged in the gym or weight room');
+      case 'two_wheels':
+        return multiCount(bikeActs, 5, 'rides', 'on the bike or trainer');
+      case 'water_time':
+        return multiCount(swimActs, 5, 'swims', 'in the pool or open water');
+      case 'tri_blend':
+        return multiCustom({
+          current: triBlendActs.length >= 3 ? 1 : 0,
+          target: 1,
+          acts: triBlendActs,
+          unlockAct: triBlendActs[2],
+          unlockedSummary:
+            triBlendActs.length >= 3
+              ? `Run + Bike + Swim · ${formatShortIsoDate(resolveActivityIsoDate(triBlendActs[2]), true)}`
+              : 'Not yet earned',
+          lockedSummary: 'Run + Bike + Swim in 1 wk',
+          unlockedExplanation:
+            triBlendActs.length >= 3
+              ? `Earned across 3 different sports in the same calendar week: Run, Bike, and Swim.`
+              : 'Log a run, a ride, and a swim within the same calendar week.',
+          lockedExplanation: 'Log a run, a ride, and a swim within the same calendar week.',
+          detailFn: (a) => `${a.sportCategory} · ${runDetail(a)}`,
+        });
+      case 'walk_counts':
+        return multiCount(walkActs, 10, 'walks', 'logged as dedicated walk sessions');
+      case 'mobility_first':
+        return multiCount(mobActs, 10, 'sessions', 'of yoga, stretching, or mobility');
+      case 'quiet_comeback':
+        return multiCustom({
+          current: hasComeback ? 1 : 0,
+          target: 1,
+          acts: chronoRuns.slice(-5),
+          unlockAct: hasComeback ? chronoRuns[chronoRuns.length - 1] : undefined,
+          unlockedSummary: hasComeback ? 'Returned after 30+ day break' : 'Hidden until earned',
+          lockedSummary: 'Not yet earned',
+          unlockedExplanation: hasComeback
+            ? `Earned across ${habit.streaks.comebackChapter?.daysActiveSinceBreak || 5} comeback runs after returning from a 30+ day break (since ${formatShortIsoDate(habit.streaks.comebackChapter?.sinceIso)}).`
+            : 'Come back with 5 runs after a 30+ day pause.',
+          lockedExplanation: 'Come back with 5 runs after a 30+ day pause.',
+        });
+      case 'base_builder':
+        return multiCustom({
+          current: easyActs.length * 4,
+          target: 100,
+          unitLabel: 'mi',
+          acts: easyActs,
+          unlockAct: easyActs[24],
+          unlockedSummary: `${easyActs.length} aerobic runs`,
+          lockedSummary: `${Math.min(100, easyActs.length * 4)} / 100 aerobic mi`,
+          unlockedExplanation: `Earned across ${easyActs.length} easy Zone 1–2 aerobic runs building your foundation.`,
+          lockedExplanation: `Build 100 cumulative aerobic miles across Zone 1–2 runs (${easyActs.length} easy runs logged).`,
+          detailFn: runDetail,
+        });
+      case 'retire_with_honor': {
+        const sh = retiredHighMileShoes[0];
+        return {
+          ...evalProgress(retiredHighMileShoes.length, 1),
+          evidenceBasis: 'GEAR_OR_PROFILE',
+          evidenceSummary: sh ? `${truncateShort(sh.name, 20)} retired` : 'Retire shoes ≥250 mi',
+          evidenceExplanation: sh
+            ? `Earned by retiring ${sh.name} after ${Math.round(sh.distanceMeters / MILE_M)} miles of logged wear.`
+            : 'Log 250+ miles on a pair of shoes and mark them retired in Shoe Rotation.',
+          unlockedAtIso: null,
+          qualifyingActivities: [],
+          qualifyingActivityCount: retiredHighMileShoes.length,
+        };
+      }
+
+      // 10. Personal Milestones & Community
+      case 'personal_best': {
+        const bestAct = prRowWithBest?.allTimeBest ? actById.get(prRowWithBest.allTimeBest.activityId) : undefined;
+        if (prRowWithBest?.allTimeBest && bestAct) {
+          return singleAct(
+            [bestAct],
+            () => `${prRowWithBest.label} PR · ${prRowWithBest.allTimeBest!.displayTime}`,
+            'session',
+            'Set a personal record at any tracked distance.'
+          );
+        }
+        return {
+          unlocked: Boolean(prRowWithBest),
+          pct: prRowWithBest ? 100 : 0,
+          label: prRowWithBest ? '1' : '0 / 1',
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: prRowWithBest?.allTimeBest ? `${prRowWithBest.label} PR · ${prRowWithBest.allTimeBest.displayTime}` : 'Not yet earned',
+          evidenceExplanation: prRowWithBest?.allTimeBest
+            ? `Earned with your ${prRowWithBest.label} personal best (${prRowWithBest.allTimeBest.displayTime}) on ${formatShortIsoDate(prRowWithBest.allTimeBest.date)}.`
+            : 'Log a PR at any tracked distance.',
+          unlockedAtIso: prRowWithBest?.allTimeBest?.date || null,
+          qualifyingActivities: [],
+          qualifyingActivityCount: prRowWithBest ? 1 : 0,
+        };
+      }
+      case 'long_time_coming': {
+        const oldAct = oldPrRow?.allTimeBest ? actById.get(oldPrRow.allTimeBest.activityId) : undefined;
+        return singleAct(
+          oldAct ? [oldAct] : [],
+          () => (oldPrRow?.allTimeBest ? `${oldPrRow.label} · ${oldPrRow.allTimeBest.displayTime}` : ''),
+          'breakthrough',
+          'Break a personal best that stood for 365+ days.'
+        );
+      }
+      case 'first_half':
+        return singleAct(halfActs, runDetail, 'session', 'Cover 13.1 miles (21.1 km) in one session.');
+      case 'marathon_26_2':
+        return singleAct(marathonActs, runDetail, 'session', 'Cover 26.2 miles (42.2 km) in one session.');
+      case 'year_one':
+        return multiCustom({
+          current: spanDays,
+          target: 365,
+          unitLabel: 'd',
+          acts: chronoActs.length >= 2 ? [chronoActs[0], chronoActs[chronoActs.length - 1]] : chronoActs,
+          unlockAct: spanDays >= 365 ? chronoActs[chronoActs.length - 1] : undefined,
+          unlockedSummary: `${Math.round(spanDays)} days active span`,
+          lockedSummary: `${Math.round(spanDays)} / 365 days`,
+          unlockedExplanation: `Earned across a ${Math.round(spanDays)}-day training span from ${formatShortIsoDate(firstIso)} to ${formatShortIsoDate(latestIso)}.`,
+          lockedExplanation: `Keep logging for 365+ days past your first activity (${Math.round(spanDays)} days so far).`,
+          spanFirstIso: firstIso,
+          spanLastIso: latestIso,
+          totalCount: chronoActs.length,
+        });
+      case 'milestone_500':
+      case 'club_1000': {
+        const tgtMi = d.id === 'milestone_500' ? 500 : 1000;
+        const crossing = findMilestoneCrossing(chronoRuns, tgtMi * MILE_M);
+        return multiCustom({
+          current: lifetimeMiles,
+          target: tgtMi,
+          unitLabel: 'mi',
+          acts: crossing ? [...chronoRuns.slice(0, chronoRuns.indexOf(crossing) + 1)] : chronoRuns,
+          unlockAct: crossing,
+          unlockedSummary: `${Math.round(lifetimeMiles).toLocaleString()} mi across ${chronoRuns.length} runs`,
+          lockedSummary: `${Math.round(lifetimeMiles).toLocaleString()} / ${tgtMi.toLocaleString()} mi`,
+          unlockedExplanation: crossing
+            ? `Earned cumulatively across ${chronoRuns.indexOf(crossing) + 1} runs (${formatDateSpan(firstIso, resolveActivityIsoDate(crossing)) || ''}). Crossed ${tgtMi.toLocaleString()} lifetime miles during "${crossing.name}" on ${formatShortIsoDate(resolveActivityIsoDate(crossing), true)}.`
+            : `Accumulate ${tgtMi.toLocaleString()} lifetime running miles (${Math.round(lifetimeMiles).toLocaleString()} mi logged so far).`,
+          lockedExplanation: `Accumulate ${tgtMi.toLocaleString()} lifetime running miles across multiple runs (${Math.round(lifetimeMiles).toLocaleString()} mi so far).`,
+          detailFn: runDetail,
+          spanFirstIso: firstIso,
+          spanLastIso: crossing ? resolveActivityIsoDate(crossing) : latestIso,
+          totalCount: chronoRuns.length,
+        });
+      }
+      case 'recipe_author': {
+        const total =
+          (recipeState?.createdCount || 0) +
+          (recipeState?.sharedCount || 0) +
+          (recipeState?.scaledCount || 0) +
+          recipeActs.length;
+        return {
+          ...evalProgress(hasSharedRecipe ? 1 : 0, 1),
+          evidenceBasis: recipeActs.length > 0 ? 'MULTI_ACTIVITY' : 'GEAR_OR_PROFILE',
+          evidenceSummary: hasSharedRecipe ? `${total} shared/scaled recipe(s)` : 'Share or scale a recipe',
+          evidenceExplanation: hasSharedRecipe
+            ? `Earned via Workout Recipe Exchange (${recipeState?.createdCount || 0} created, ${recipeState?.sharedCount || 0} shared, ${recipeState?.scaledCount || 0} scaled, ${recipeActs.length} logged session(s)).`
+            : 'Share, create, or scale a workout recipe at /w/:slug to earn this badge.',
+          unlockedAtIso: recipeActs[0] ? resolveActivityIsoDate(recipeActs[0]) : hasSharedRecipe ? (recipeState?.updatedAt?.slice(0, 10) || latestIso) : null,
+          unlockingActivity: recipeActs[0] ? toActivityRef(recipeActs[0], `Recipe: ${recipeActs[0].quickLog?.sharedRecipeSlug}`) : undefined,
+          qualifyingActivities: pickQualifyingRefs(recipeActs, recipeActs[0], (a) => `Recipe: ${a.quickLog?.sharedRecipeSlug}`),
+          qualifyingActivityCount: Math.max(total, recipeActs.length),
+        };
+      }
+      case 'pack_member': {
+        const isPod = (params.podMemberCount || 0) >= 2;
+        return {
+          ...evalProgress(hasPackMembership ? 1 : 0, 1),
+          evidenceBasis: taggedRaceActs.length > 0 ? 'SINGLE_ACTIVITY' : 'GEAR_OR_PROFILE',
+          evidenceSummary: isPod
+            ? `Training Pod (${params.podMemberCount} members)`
+            : taggedRaceActs.length > 0
+              ? `Tagged race · ${truncateShort(taggedRaceActs[0].name, 16)}`
+              : 'Join a Pod or tag a race',
+          evidenceExplanation: isPod
+            ? `Earned by joining a Private Training Pod with ${params.podMemberCount} connected athletes.`
+            : taggedRaceActs.length > 0
+              ? `Earned by tagging "${taggedRaceActs[0].name}" as a race for Same-Race Pack comparison.`
+              : 'Join a Training Pod or tag any run as a race to earn this badge.',
+          unlockedAtIso: taggedRaceActs[0] ? resolveActivityIsoDate(taggedRaceActs[0]) : null,
+          unlockingActivity: taggedRaceActs[0] ? toActivityRef(taggedRaceActs[0], 'Tagged race') : undefined,
+          qualifyingActivities: pickQualifyingRefs(taggedRaceActs, taggedRaceActs[0], () => 'Tagged race'),
+          qualifyingActivityCount: isPod ? params.podMemberCount || 2 : taggedRaceActs.length,
+        };
+      }
+      case 'age_graded_peak': {
+        const mark = wma.bestWmaMark;
+        const bestMatch = mark
+          ? chronoRuns.find((a) => Math.abs(resolveActivityDistanceMeters(a) - mark.distanceMeters) < 400)
+          : undefined;
+        return {
+          ...evalProgress(mark ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: mark ? `${mark.pct.toFixed(1)}% WMA · ${mark.label}` : 'Not yet earned',
+          evidenceExplanation: mark
+            ? `Earned with a ${mark.pct.toFixed(1)}% WMA age-graded score (${mark.classLabel} level) in the ${mark.label}: ${mark.displayTime}.`
+            : 'Add your birth year in Profile and log a distance mark to compute your WMA age-grade.',
+          unlockedAtIso: bestMatch ? resolveActivityIsoDate(bestMatch) : mark ? latestIso : null,
+          unlockingActivity: bestMatch && mark ? toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% WMA · ${mark.displayTime}`) : undefined,
+          qualifyingActivities: bestMatch && mark ? [toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% WMA · ${mark.displayTime}`)] : [],
+          qualifyingActivityCount: mark ? 1 : 0,
+        };
+      }
+      default:
+        return {
+          unlocked: false,
+          pct: 0,
+          label: '0%',
+          evidenceBasis: 'MULTI_ACTIVITY',
+          evidenceSummary: 'Not yet earned',
+          evidenceExplanation: 'Keep logging training sessions to progress toward this badge.',
+          unlockedAtIso: null,
+          qualifyingActivities: [],
+          qualifyingActivityCount: 0,
+        };
     }
   };
 
   return CRAFT_BADGES_CATALOG.map((d) => {
-    const res = check(d);
-    const revealed = !d.hidden || res.unlocked;
+    const p = buildProvenance(d);
+    const revealed = !d.hidden || p.unlocked;
+    if (!revealed) {
+      return {
+        def: d,
+        unlocked: false,
+        unlockedAtIso: null,
+        progressPct: 0,
+        progressLabel: 'Hidden until earned',
+        revealed: false,
+        evidenceBasis: p.evidenceBasis,
+        evidenceSummary: 'Hidden until earned',
+        evidenceExplanation:
+          'Keep training across different times of day, seasons, surfaces, and workouts to discover this hidden badge.',
+        qualifyingActivities: [],
+        qualifyingActivityCount: 0,
+      };
+    }
     return {
       def: d,
-      unlocked: res.unlocked,
-      unlockedAtIso: res.unlocked ? latestIso : null,
-      progressPct: res.pct,
-      progressLabel: revealed ? res.label : 'Hidden until earned',
-      revealed,
+      unlocked: p.unlocked,
+      unlockedAtIso: p.unlockedAtIso,
+      progressPct: p.pct,
+      progressLabel: p.label,
+      revealed: true,
+      evidenceBasis: p.evidenceBasis,
+      evidenceSummary: p.evidenceSummary,
+      evidenceExplanation: p.evidenceExplanation,
+      ...(p.unlockingActivity ? { unlockingActivity: p.unlockingActivity } : {}),
+      qualifyingActivities: p.qualifyingActivities,
+      qualifyingActivityCount: p.qualifyingActivityCount,
+      ...(p.dateSpanLabel ? { dateSpanLabel: p.dateSpanLabel } : {}),
     };
   });
 }

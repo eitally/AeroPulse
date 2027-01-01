@@ -94,6 +94,92 @@ describe('Craft Badges (100 total, 15 hidden), WMA, Race Pack, Recipes & Shoe In
     expect(byId.get('leap_day')?.unlocked).toBe(true);
     expect(byId.get('recipe_author')?.unlocked).toBe(true);
     expect(byId.get('deep_freeze')?.revealed).toBe(false);
+
+    // Every badge exposes valid provenance metadata
+    for (const e of evals) {
+      expect(['SINGLE_ACTIVITY', 'MULTI_ACTIVITY', 'GEAR_OR_PROFILE']).toContain(e.evidenceBasis);
+      expect(e.evidenceSummary.length).toBeGreaterThan(0);
+      expect(e.evidenceExplanation.length).toBeGreaterThan(0);
+    }
+
+    // Single-activity badge links directly to unlocking workout & exact date
+    const first5k = byId.get('first_5k')!;
+    expect(first5k.evidenceBasis).toBe('SINGLE_ACTIVITY');
+    expect(first5k.unlockedAtIso).toBe('2026-02-29');
+    expect(first5k.unlockingActivity?.activityId).toBe('r1');
+    expect(first5k.qualifyingActivities[0]?.activityId).toBe('r1');
+
+    // Unrevealed hidden badge masks activity provenance
+    const deepFreeze = byId.get('deep_freeze')!;
+    expect(deepFreeze.evidenceSummary).toBe('Hidden until earned');
+    expect(deepFreeze.qualifyingActivities).toEqual([]);
+  });
+
+  it('tracks multi-activity provenance, exact unlocking date, and partial in-progress sessions', () => {
+    const dawnRuns: UnifiedActivity[] = Array.from({ length: 10 }, (_, idx) => {
+      const day = String(idx + 1).padStart(2, '0');
+      return mkRun({
+        id: `dawn-${idx + 1}`,
+        name: `Morning Loop ${idx + 1}`,
+        startDateLocal: `2026-01-${day}T06:15:00`,
+        distanceMeters: 6437,
+        movingTimeSecs: 1920,
+      });
+    });
+    // Add a later afternoon run to prove unlockedAtIso uses the 10th dawn run, not latestIso
+    const laterPm = mkRun({
+      id: 'pm-later',
+      name: 'Afternoon Shakeout',
+      startDateLocal: '2026-03-15T16:30:00',
+      distanceMeters: 4828,
+      movingTimeSecs: 1500,
+    });
+    const amDouble = mkRun({
+      id: 'am-double',
+      name: 'AM Double',
+      startDateLocal: '2026-03-15T07:30:00',
+      distanceMeters: 6437,
+      movingTimeSecs: 1900,
+    });
+
+    const evals = evaluateAllCraftBadges({
+      activities: [...dawnRuns, amDouble, laterPm],
+      distanceUnit: 'mi',
+    });
+    const byId = new Map(evals.map((e) => [e.def.id, e]));
+
+    const dawnPatrol = byId.get('dawn_patrol')!;
+    expect(dawnPatrol.unlocked).toBe(true);
+    expect(dawnPatrol.evidenceBasis).toBe('MULTI_ACTIVITY');
+    expect(dawnPatrol.unlockedAtIso).toBe('2026-01-10');
+    expect(dawnPatrol.unlockingActivity?.activityId).toBe('dawn-10');
+    expect(dawnPatrol.evidenceExplanation).toMatch(/multiple activities/i);
+    expect(dawnPatrol.qualifyingActivityCount).toBe(10);
+    expect(dawnPatrol.qualifyingActivities.some((r) => r.activityId === 'dawn-10')).toBe(true);
+
+    const bothEnds = byId.get('both_ends')!;
+    expect(bothEnds.unlocked).toBe(true);
+    expect(bothEnds.evidenceBasis).toBe('MULTI_ACTIVITY');
+    expect(bothEnds.qualifyingActivities.map((r) => r.activityId)).toEqual(
+      expect.arrayContaining(['am-double', 'pm-later'])
+    );
+
+    const sevenStraight = byId.get('seven_straight')!;
+    expect(sevenStraight.unlocked).toBe(true);
+    expect(sevenStraight.evidenceBasis).toBe('MULTI_ACTIVITY');
+    expect(sevenStraight.qualifyingActivities.length).toBeGreaterThanOrEqual(7);
+
+    // Partial in-progress badge populates qualifying sessions before unlock
+    const partialEvals = evaluateAllCraftBadges({
+      activities: dawnRuns.slice(0, 6),
+      distanceUnit: 'mi',
+    });
+    const partialDawn = partialEvals.find((e) => e.def.id === 'dawn_patrol')!;
+    expect(partialDawn.unlocked).toBe(false);
+    expect(partialDawn.progressPct).toBe(60);
+    expect(partialDawn.qualifyingActivityCount).toBe(6);
+    expect(partialDawn.qualifyingActivities.length).toBe(6);
+    expect(partialDawn.evidenceExplanation).toMatch(/6 qualifying/i);
   });
 
   it('computes WMA 2023 age-graded scores and connected friends peer standing', () => {
