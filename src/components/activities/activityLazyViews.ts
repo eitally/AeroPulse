@@ -1,4 +1,5 @@
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+export type { MapTileStyle } from '../InteractiveRouteMap';
 
 export const InteractiveRouteMap = lazyWithRetry(
   () => import('../InteractiveRouteMap').then((m) => ({ default: m.InteractiveRouteMap })),

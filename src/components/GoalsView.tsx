@@ -1063,15 +1063,6 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {visibleArchetypes.map((arch) => {
                   const active = arch.id === selectedArchetypeId;
-                  const accentStroke = active ? '#B83A24' : '#57544D';
-                  const waveY =
-                    arch.category === 'TRACK'
-                      ? 'M0 44 L44 44 L56 14 L76 44 L98 14 L118 44 L140 14 L160 44 L240 44'
-                      : arch.category === 'CYCLING'
-                        ? 'M0 44 Q42 38 78 24 T152 20 T240 14'
-                        : arch.category === 'SWIM_TRI'
-                          ? 'M0 32 Q30 22 60 32 T120 32 T180 32 T240 32'
-                          : 'M0 44 C48 42, 76 34, 120 26 C164 18, 198 12, 240 10';
                   return (
                     <button
                       key={arch.id}
@@ -1083,44 +1074,21 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                           : 'border-[#E6E1D6] dark:border-[#2A2F2D] bg-[var(--mr-wb-surface)] hover:shadow-md'
                       }`}
                     >
-                      {/* Quiet-Luxury Bespoke Discipline Elevation Header */}
+                      {/* Clean Compact Discipline Header Strip */}
                       <div
-                        className="relative h-16 w-full overflow-hidden bg-[var(--mr-wb-inset)]"
+                        className="px-3.5 py-2 flex items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/70"
                         style={{
                           backgroundImage: active
-                            ? 'linear-gradient(135deg, rgba(184,58,36,0.14) 0%, transparent 72%)'
-                            : 'linear-gradient(135deg, rgba(30,77,54,0.08) 0%, transparent 72%)',
+                            ? 'linear-gradient(135deg, rgba(184,58,36,0.12) 0%, transparent 72%)'
+                            : 'linear-gradient(135deg, rgba(30,77,54,0.06) 0%, transparent 72%)',
                         }}
                       >
-                        <svg
-                          viewBox="0 0 240 52"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                          className="w-full h-full opacity-55"
-                        >
-                          <path
-                            d="M0 18 H240 M0 34 H240"
-                            stroke="currentColor"
-                            strokeWidth="0.6"
-                            className="text-black/[0.06] dark:text-white/[0.07]"
-                          />
-                          <path
-                            d={waveY}
-                            fill="none"
-                            stroke={accentStroke}
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-sans px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)]/95 text-ap-ink dark:text-ap-chalk font-semibold">
-                            {arch.badge}
-                          </span>
-                          <span className="text-[11px] font-mono font-bold tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                            {arch.defaultWeeks}w
-                          </span>
-                        </div>
+                        <span className="text-[11px] font-sans px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk font-semibold">
+                          {arch.badge}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                          {arch.defaultWeeks}w
+                        </span>
                       </div>
 
                       <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">

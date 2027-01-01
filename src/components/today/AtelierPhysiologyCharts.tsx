@@ -19,6 +19,7 @@ export const TwinReadinessBalanceBeam: React.FC<{
   sleepScore?: number;
   rhrLatestBpm?: number;
   plainLanguageMode?: boolean;
+  compact?: boolean;
 }> = ({
   readinessScore,
   legFreshnessPct,
@@ -30,6 +31,7 @@ export const TwinReadinessBalanceBeam: React.FC<{
   sleepScore,
   rhrLatestBpm,
   plainLanguageMode = false,
+  compact = false,
 }) => {
   const [showInfo, setShowInfo] = useState(false);
   const enginePct = isCalibrating ? 0 : Math.max(0, Math.min(100, Math.round(readinessScore)));
@@ -50,7 +52,7 @@ export const TwinReadinessBalanceBeam: React.FC<{
   return (
     <div
       data-testid="readiness-dual-arc-dial"
-      className="relative flex flex-col gap-3 w-full focus:outline-none"
+      className={`relative flex flex-col w-full focus:outline-none ${compact ? 'gap-1.5' : 'gap-3'}`}
       role="img"
       tabIndex={0}
       onMouseEnter={() => setShowInfo(true)}
@@ -73,10 +75,10 @@ export const TwinReadinessBalanceBeam: React.FC<{
       }
     >
       <div className="grid grid-cols-[100px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_64px] gap-2.5 sm:gap-3 items-center">
-        <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
+        <span className={`${compact ? 'text-[12px]' : 'text-[13px] sm:text-[15px]'} font-bold text-[#121413] dark:text-[#F6F3EC] truncate`}>
           {plainLanguageMode ? 'Energy engine' : 'Aerobic engine'}
         </span>
-        <div className="h-3 rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden">
+        <div className={`${compact ? 'h-2.5' : 'h-3'} rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden`}>
           <div
             className="h-full rounded-full transition-all duration-300"
             style={{
@@ -90,17 +92,17 @@ export const TwinReadinessBalanceBeam: React.FC<{
             style={{ left: '70%' }}
           />
         </div>
-        <span className="font-display text-[22px] sm:text-[28px] font-extrabold leading-none text-right tabular-nums whitespace-nowrap text-[#1E4D36] dark:text-[#86EFAC]">
+        <span className={`font-display ${compact ? 'text-[20px]' : 'text-[22px] sm:text-[28px]'} font-extrabold leading-none text-right tabular-nums whitespace-nowrap text-[#1E4D36] dark:text-[#86EFAC]`}>
           {isCalibrating ? '—' : `${enginePct}%`}
         </span>
       </div>
 
       {legsPct !== null && (
         <div className="grid grid-cols-[100px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_64px] gap-2.5 sm:gap-3 items-center">
-          <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
+          <span className={`${compact ? 'text-[12px]' : 'text-[13px] sm:text-[15px]'} font-bold text-[#121413] dark:text-[#F6F3EC] truncate`}>
             Legs &amp; bone
           </span>
-          <div className="h-3 rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden">
+          <div className={`${compact ? 'h-2.5' : 'h-3'} rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden`}>
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{ width: `${legsPct}%`, backgroundImage: legBarGradient }}
@@ -112,7 +114,7 @@ export const TwinReadinessBalanceBeam: React.FC<{
             />
           </div>
           <span
-            className={`font-display text-[22px] sm:text-[28px] font-extrabold leading-none text-right tabular-nums whitespace-nowrap ${
+            className={`font-display ${compact ? 'text-[20px]' : 'text-[22px] sm:text-[28px]'} font-extrabold leading-none text-right tabular-nums whitespace-nowrap ${
               legsPct < 45
                 ? 'text-[#B83A24] dark:text-[#F07A65]'
                 : legsPct < 70
@@ -125,21 +127,23 @@ export const TwinReadinessBalanceBeam: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E6E1D6] dark:border-[#2C312E] text-[12px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
-        <span>70% marker = baseline clearance</span>
-        {legsPct !== null && !isCalibrating && (
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${
-              isLimiting
-                ? 'bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-[#9E2E1A] dark:text-[#F07A65]'
-                : 'bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC]'
-            }`}
-          >
-            {divergence > 0 ? `+${divergence}` : `−${Math.abs(divergence)}`} pt divergence
-            {isLimiting ? ' · limiting factor active' : ''}
-          </span>
-        )}
-      </div>
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E6E1D6] dark:border-[#2C312E] text-[12px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
+          <span>70% marker = baseline clearance</span>
+          {legsPct !== null && !isCalibrating && (
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${
+                isLimiting
+                  ? 'bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-[#9E2E1A] dark:text-[#F07A65]'
+                  : 'bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC]'
+              }`}
+            >
+              {divergence > 0 ? `+${divergence}` : `−${Math.abs(divergence)}`} pt divergence
+              {isLimiting ? ' · limiting factor active' : ''}
+            </span>
+          )}
+        </div>
+      )}
 
       {showInfo && !isCalibrating && (
         <div

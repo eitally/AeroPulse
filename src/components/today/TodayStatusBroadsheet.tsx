@@ -335,11 +335,20 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             ? 'linear-gradient(135deg, rgba(184,58,36,0.06) 0%, transparent 55%)'
             : 'linear-gradient(135deg, rgba(30,77,54,0.06) 0%, transparent 55%)',
         }}
-        className="border-t border-b border-[#DDD8CC] dark:border-[#2A2F2D] px-4 py-4 space-y-3 bg-[var(--mr-wb-surface)] overflow-hidden"
+        className="border-t border-b border-[#DDD8CC] dark:border-[#2A2F2D] px-3.5 py-2.5 space-y-2 bg-[var(--mr-wb-surface)] overflow-hidden"
       >
-        <div data-tour-anchor="today-morning-readiness" className="space-y-3">
+        <div data-tour-anchor="today-morning-readiness" className="space-y-2">
           {renderReadinessHeader()}
-          {renderVerdictCopy(true)}
+          <p
+            data-testid="readiness-guardrail-reconciliation"
+            className="text-[12.5px] leading-snug text-[#524E46] dark:text-[#D4CFC4]"
+          >
+            {isCalibrating
+              ? 'Sync runs to calibrate readiness.'
+              : isHighImpact
+                ? 'Engine primed — keep leg impact low today.'
+                : 'Aligned and ready to train.'}
+          </p>
           <TwinReadinessBalanceBeam
             readinessScore={productivity.readinessScore}
             legFreshnessPct={legFreshnessPct}
@@ -351,31 +360,32 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             sleepScore={productivity.sleepScoreLatest}
             rhrLatestBpm={productivity.rhrLatestBpm}
             plainLanguageMode={plainLanguageMode}
+            compact
           />
-          <div className="pt-2.5 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+          <div className="pt-2 border-t border-[#E6E1D6] dark:border-[#2C312E]">
             {hasWearableBiometrics ? (
               <div className="grid grid-cols-4 gap-2 tabular-nums">
                 <div>
-                  <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">HRV</div>
-                  <div className="font-display text-[22px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">HRV</div>
+                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
                     {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs}ms` : '—'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">Sleep</div>
-                  <div className="font-display text-[22px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">Sleep</div>
+                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
                     {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">RHR</div>
-                  <div className="font-display text-[22px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">RHR</div>
+                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
                     {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm}` : '—'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">Form</div>
-                  <div className="font-display text-[22px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">Form</div>
+                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
                     {canonicalPmc.tsbText}
                   </div>
                 </div>

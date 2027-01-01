@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CircadianFirstTouchHero } from '../src/components/CircadianFirstTouchHero';
+import { TodayPendingCheckInCard } from '../src/components/today/TodayPendingCheckInCard';
 import {
   parseSyntaxToEditableBlocks,
   serializeEditableBlocksToSyntax,
@@ -78,13 +79,28 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
       })
     );
 
-    // Status-first Today shows the compact <48h check-in interstitial with RPE 1-10 + Gear Used
+    // Status-first Today shows the slim 1-row <48h check-in ribbon (modal holds full RPE 1-10 + Chalk map)
     expect(html).toContain('data-testid="today-pending-checkin-card"');
+    expect(html).toContain('data-testid="today-pending-checkin-open-sheet"');
     expect(html).toContain('Morning 6x800m Cruise Threshold');
-    expect(html).toContain('data-testid="today-checkin-rpe-1"');
-    expect(html).toContain('data-testid="today-checkin-rpe-10"');
     expect(html).toContain('data-testid="today-readiness-panel"');
     expect(html).toContain('data-testid="today-plan-card"');
+
+    // Verify modal renders full RPE 1-10 rail + Stadium Chalk map backdrop switcher when opened
+    const modalHtml = renderToStaticMarkup(
+      React.createElement(TodayPendingCheckInCard, {
+        activity: todayRun,
+        distanceUnit: 'mi',
+        gearItems: [],
+        initialModalOpen: true,
+        onSaveCheckIn: () => {},
+        onDismiss: () => {},
+        onOpenStudio: () => {},
+      })
+    );
+    expect(modalHtml).toContain('data-testid="today-checkin-rpe-1"');
+    expect(modalHtml).toContain('data-testid="today-checkin-rpe-10"');
+    expect(modalHtml).toContain('data-testid="today-checkin-exclude-metrics"');
     // Today stays a pure single-view morning cockpit (session analysis lives in dedicated Activities tab)
     expect(html).not.toContain('today-post-session-card');
     expect(html).not.toContain('today-tab-post-session');

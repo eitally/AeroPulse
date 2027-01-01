@@ -573,6 +573,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         onOpenCoachWithPrompt={onOpenCoachWithPrompt}
         onQuickLogRun={onQuickLogRun}
         onOpenTracksideStopwatch={onOpenTracksideStopwatch}
+        isSampleDemoMode={isSampleDemoMode}
       />
 
       {!promoteTeamCardAboveHero && teamStatusCard}

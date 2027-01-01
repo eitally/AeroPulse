@@ -104,6 +104,7 @@ interface CircadianFirstTouchHeroProps {
   onOpenCoachWithPrompt?: (prompt: string) => void;
   onQuickLogRun?: (activity: UnifiedActivity) => void;
   onOpenTracksideStopwatch?: () => void;
+  isSampleDemoMode?: boolean;
 }
 
 export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = ({
@@ -125,6 +126,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   onOpenDataSources,
   onQuickLogRun,
   onOpenTracksideStopwatch,
+  isSampleDemoMode = false,
   isWorkbenchExpanded,
   onToggleWorkbench,
 }) => {
@@ -316,6 +318,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
 
   const recentInjuryMemory = useMemo(() => {
     const nowMs = Date.parse(`${todayIso}T12:00:00Z`);
+    const alreadyFollowedUpToday = sessionCheckIns.some((c) => {
+      const d = (c.date || '').slice(0, 10);
+      return d === todayIso && (c.ritualSlot === 'MORNING' || Boolean(c.painArea));
+    });
+    if (alreadyFollowedUpToday) return null;
     const match = [...sessionCheckIns]
       .filter((c) => {
         if (!c.painArea) return false;
@@ -330,7 +337,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     if (dismissedInjuryKey === key) return null;
     const pretty =
       match.painArea.charAt(0) + match.painArea.slice(1).toLowerCase();
-    return { key, pretty, date: match.date };
+    return { key, rawArea: match.painArea, pretty, date: match.date };
   }, [sessionCheckIns, todayIso, dismissedInjuryKey]);
 
   useEffect(() => {
@@ -503,37 +510,37 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* Open-Canvas Today Stage (Zero Outer Box Cage) */}
-      <section className="space-y-3 sm:space-y-4">
+      <section className="space-y-2 sm:space-y-4">
 
-        {/* Airy Editorial Header directly on the open canvas */}
-        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+        {/* Airy Editorial Header — single tight row on mobile */}
+        <div className="px-1 pt-0.5 sm:pt-1 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-x-3 min-w-0">
+            <h1 className="font-sans font-bold tracking-[-0.025em] text-xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
               Today
             </h1>
-            <span className="text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">
+            <span className="hidden sm:inline text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">
               {greetingLabel} · {todayDisplayDate}
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
             {nextRaceCountdown ? (
               <span
                 data-testid="today-race-countdown-pill"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] px-2.5 sm:px-3 py-1 text-[11px] sm:text-[11.5px] font-semibold tabular-nums max-w-[230px] sm:max-w-none"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A]" aria-hidden="true" />
-                <span className="truncate max-w-[160px] sm:max-w-[220px]">{nextRaceCountdown.title}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A] shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-[140px] sm:max-w-[220px]">{nextRaceCountdown.title}</span>
                 <span className="opacity-75">·</span>
-                <span className="font-mono font-bold text-[#D8FF2A] dark:text-[#B83A24]">
+                <span className="font-mono font-bold text-[#D8FF2A] dark:text-[#B83A24] shrink-0">
                   {nextRaceCountdown.days === 0 ? 'Today' : `${nextRaceCountdown.days}d`}
                 </span>
               </span>
             ) : recentWeekCount > 0 ? (
               <span
                 data-testid="today-rhythm-pill"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] px-2.5 sm:px-3 py-1 text-[11px] sm:text-[11.5px] font-semibold tabular-nums"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]" aria-hidden="true" />
                 {recentWeekCount} session{recentWeekCount === 1 ? '' : 's'} this week
@@ -543,51 +550,77 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           </div>
         </div>
 
-        {/* Gentle Micro-Injury Follow-Up Memory Strip */}
+        {/* Persistent Micro-Injury Follow-Up Memory Strip */}
         {recentInjuryMemory && (
           <div
             data-testid="today-injury-memory-strip"
-            className="mr-open-surface mr-mobile-flat-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            className="mr-open-surface mr-mobile-flat-card px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
             style={{
               backgroundImage:
                 'linear-gradient(90deg, rgba(184,58,36,0.06) 0%, transparent 60%)',
             }}
           >
             <span className="text-ap-ink dark:text-ap-chalk font-medium">
-              Checking in: how is your <strong>{recentInjuryMemory.pretty}</strong> feeling today?
+              <strong>{recentInjuryMemory.pretty}</strong> check-in: how is it today?
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setDismissedInjuryKey(recentInjuryMemory.key)}
-                className="min-h-[36px] sm:min-h-[28px] px-3 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/14 text-[#1E4D36] dark:text-[#86EFAC] font-semibold cursor-pointer"
+                data-testid="injury-memory-good-btn"
+                onClick={() => {
+                  setDismissedInjuryKey(recentInjuryMemory.key);
+                  void onRecordSessionCheckIn?.({
+                    date: todayIso,
+                    rpe: 0,
+                    painFlag: false,
+                    painArea: recentInjuryMemory.rawArea,
+                    sorenessNote: 'Morning follow-up: feeling good',
+                    ritualSlot: 'MORNING',
+                  });
+                  setRxToast(`${recentInjuryMemory.pretty} noted as feeling good.`);
+                  window.setTimeout(() => setRxToast(null), 4000);
+                }}
+                className="min-h-[34px] sm:min-h-[28px] px-3 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/14 text-[#1E4D36] dark:text-[#86EFAC] font-semibold cursor-pointer"
               >
                 Feeling good
               </button>
               <button
                 type="button"
+                data-testid="injury-memory-tender-btn"
                 onClick={() => {
                   setDismissedInjuryKey(recentInjuryMemory.key);
+                  void onRecordSessionCheckIn?.({
+                    date: todayIso,
+                    rpe: 0,
+                    painFlag: true,
+                    painArea: recentInjuryMemory.rawArea,
+                    sorenessNote: 'Morning follow-up: still tender — eased today',
+                    autoSwappedToRecovery: true,
+                    ritualSlot: 'MORNING',
+                  });
                   if (shouldOfferBikeAlternative) setLoadedBikeAlternative(true);
                   else handleSelectTimeBudget(30);
+                  setRxToast(`Logged ${recentInjuryMemory.pretty} follow-up · eased today's session.`);
+                  window.setTimeout(() => setRxToast(null), 4500);
                 }}
-                className="min-h-[36px] sm:min-h-[28px] px-3 rounded-full bg-[#B83A24]/12 dark:bg-[#F07A65]/18 text-[#9E2E1A] dark:text-[#F07A65] font-semibold cursor-pointer"
+                className="min-h-[34px] sm:min-h-[28px] px-3 rounded-full bg-[#B83A24]/12 dark:bg-[#F07A65]/18 text-[#9E2E1A] dark:text-[#F07A65] font-semibold cursor-pointer"
               >
-                Still tender · Ease today
+                Still tender · Ease
               </button>
             </div>
           </div>
         )}
 
         {/* Pure Single-View Today Stage */}
-        <div className="space-y-3 sm:space-y-4">
-          {/* CONDITIONAL <48H PENDING DEBRIEF: Shown ONLY when latest activity is <48h old AND lacks RPE/notes */}
+        <div className="space-y-2.5 sm:space-y-4">
+          {/* CONDITIONAL <48H PENDING DEBRIEF: Slim 1-row ribbon + modal popup (auto-pops once per <24h live sync) */}
           {latestActivity &&
             isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds) && (
               <TodayPendingCheckInCard
                 activity={latestActivity}
                 distanceUnit={distanceUnit}
                 gearItems={gearItems}
+                autoOpenInLiveSession={!isSampleDemoMode}
                 onDismiss={(id) =>
                   setDismissedCheckInIds((prev) => {
                     const next = new Set(prev);

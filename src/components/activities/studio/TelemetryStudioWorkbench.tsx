@@ -144,7 +144,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [sidebarTab, setSidebarTab] = useState<'SESSIONS' | 'SQUAD'>('SESSIONS');
-  const [feedFilter, setFeedFilter] = useState<'ALL' | 'RACES' | 'TRACK' | 'ROAD'>('ALL');
+  const [feedFilter, setFeedFilter] = useState<'ALL' | 'RACES' | 'TRACK' | 'ROAD' | 'EXCLUDED'>('ALL');
   const [sidebarSearch, setSidebarSearch] = useState<string>('');
   const [visibleCount, setVisibleCount] = useState<number>(50);
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(() => new Set());
@@ -174,9 +174,15 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
     [activities]
   );
 
+  const excludedCount = useMemo(
+    () => sortedActivities.filter((a) => Boolean(a.quickLog?.excludeFromMetrics)).length,
+    [sortedActivities]
+  );
+
   const filteredActivities = useMemo(() => {
     const q = sidebarSearch.trim().toLowerCase();
     return sortedActivities.filter((a) => {
+      if (feedFilter === 'EXCLUDED' && !Boolean(a.quickLog?.excludeFromMetrics)) return false;
       if (feedFilter === 'RACES' && !Boolean(a.officialRaceData || a.isCompetitionDay)) return false;
       if (feedFilter === 'TRACK' && a.subType !== 'Track') return false;
       if (feedFilter === 'ROAD' && (a.subType === 'Track' || Boolean(a.officialRaceData))) return false;
@@ -472,6 +478,22 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
               </button>
             ))}
           </div>
+          {(excludedCount > 0 || feedFilter === 'EXCLUDED') && (
+            <button
+              type="button"
+              data-testid="studio-feed-filter-excluded"
+              aria-pressed={feedFilter === 'EXCLUDED'}
+              onClick={() => setFeedFilter((prev) => (prev === 'EXCLUDED' ? 'ALL' : 'EXCLUDED'))}
+              className={`w-full min-h-[30px] px-2.5 rounded-full text-[11px] font-bold flex items-center justify-between cursor-pointer transition-colors ${
+                feedFilter === 'EXCLUDED'
+                  ? 'bg-[#D97706] text-white'
+                  : 'bg-[#D97706]/15 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#D97706]/24'
+              }`}
+            >
+              <span>Excluded from metrics</span>
+              <span className="font-mono tabular-nums">{excludedCount}</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -572,23 +594,39 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-xs font-bold truncate text-ap-ink dark:text-ap-chalk">
-                      {act.quickLog?.customTitle || act.name}
-                    </span>
                     <span
-                      className={`shrink-0 px-1.5 py-0.5 rounded font-mono text-[11px] font-bold ${
-                        isRace
-                          ? 'bg-[#1E4D36] text-white'
-                          : (act.trainingLoad || 0) >= 75
-                            ? 'bg-[#B83A24]/15 text-[#B83A24] dark:text-[#E05238]'
-                            : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
+                      className={`text-xs font-bold truncate ${
+                        act.quickLog?.excludeFromMetrics
+                          ? 'text-ap-muted dark:text-ap-muted-dark line-through decoration-[#D97706]/70'
+                          : 'text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
-                      {isRace && act.officialRaceData?.displayFatTime
-                        ? act.officialRaceData.displayFatTime
-                        : isRace && act.officialRaceData?.fatTimeSecs
-                          ? formatStopwatch(act.officialRaceData.fatTimeSecs)
-                          : `${Math.round(act.trainingLoad || 0)} TSS`}
+                      {act.quickLog?.customTitle || act.name}
+                    </span>
+                    <span className="shrink-0 inline-flex items-center gap-1">
+                      {act.quickLog?.excludeFromMetrics && (
+                        <span
+                          data-testid="studio-feed-excluded-badge"
+                          className="px-1.5 py-0.5 rounded bg-[#D97706]/18 text-[#92400E] dark:text-[#FBBF24] font-mono text-[10px] font-bold"
+                        >
+                          EXCL
+                        </span>
+                      )}
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold ${
+                          isRace
+                            ? 'bg-[#1E4D36] text-white'
+                            : (act.trainingLoad || 0) >= 75
+                              ? 'bg-[#B83A24]/15 text-[#B83A24] dark:text-[#E05238]'
+                              : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {isRace && act.officialRaceData?.displayFatTime
+                          ? act.officialRaceData.displayFatTime
+                          : isRace && act.officialRaceData?.fatTimeSecs
+                            ? formatStopwatch(act.officialRaceData.fatTimeSecs)
+                            : `${Math.round(act.trainingLoad || 0)} TSS`}
+                      </span>
                     </span>
                   </div>
                   <div className="flex items-center justify-between font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark mt-0.5 tabular-nums">
@@ -1062,7 +1100,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                           : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                       }`}
                     >
-                      {activeActivity.quickLog?.excludeFromMetrics ? 'Excluded from metrics' : 'Exclude'}
+                      {activeActivity.quickLog?.excludeFromMetrics ? 'Excluded · Restore' : 'Exclude'}
                     </button>
                   )}
 

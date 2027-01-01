@@ -9,7 +9,7 @@ import {
   interpolateShortBlendZoneColor,
 } from '../physiology/zoneColors';
 
-export type MapTileStyle = 'DARK' | 'STREET' | 'TOPO' | 'SATELLITE';
+export type MapTileStyle = 'DARK' | 'CHALK' | 'STREET' | 'TOPO' | 'SATELLITE';
 export type RouteColorMode = 'STRAVA' | 'POWER' | 'HR' | 'ALTITUDE';
 
 interface ResolvedTileConfig {
@@ -68,6 +68,15 @@ function buildTileConfigs(
         zoomOffset: -1,
         providerBadge: 'Mapbox API Key Active',
       },
+      CHALK: {
+        label: 'Mapbox Chalk',
+        url: `https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}@2x?access_token=${encKey}`,
+        attribution: '&copy; Mapbox &copy; OpenStreetMap',
+        maxZoom: 20,
+        tileSize: 512,
+        zoomOffset: -1,
+        providerBadge: 'Mapbox API Key Active',
+      },
       STREET: {
         label: 'Mapbox Streets',
         url: `https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token=${encKey}`,
@@ -108,6 +117,13 @@ function buildTileConfigs(
         maxZoom: 19,
         providerBadge: 'OpenCycleMap / Thunderforest Key Active',
       },
+      CHALK: {
+        label: 'Chalk Topo',
+        url: `https://tile.thunderforest.com/outdoors/{z}/{x}/{y}.png?apikey=${encKey}`,
+        attribution: '&copy; Thunderforest &copy; OpenStreetMap',
+        maxZoom: 19,
+        providerBadge: 'OpenCycleMap / Thunderforest Key Active',
+      },
       STREET: {
         label: 'OpenCycleMap',
         url: `https://tile.thunderforest.com/cycle/{z}/{x}/{y}.png?apikey=${encKey}`,
@@ -139,6 +155,13 @@ function buildTileConfigs(
       attribution: '&copy; CARTO &copy; OpenStreetMap',
       maxZoom: 20,
       providerBadge: 'CARTO Dark Matter',
+    },
+    CHALK: {
+      label: 'Stadium Chalk',
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+      providerBadge: 'OpenStreetMap Chalk',
     },
     STREET: {
       label: 'OpenStreetMap',
@@ -291,6 +314,7 @@ interface SingleActivityMapProps {
   compact?: boolean;
   hideSatellite?: boolean;
   minimalThumbnail?: boolean;
+  defaultTileStyle?: MapTileStyle;
 }
 
 interface MultiActivityMapProps {
@@ -325,12 +349,20 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
     return 'STRAVA';
   };
 
-  const [hasUserSelectedTile, setHasUserSelectedTile] = useState<boolean>(false);
+  const controlledTileStyle = props.mode === 'SINGLE' ? props.defaultTileStyle : undefined;
+  const [hasUserSelectedTile, setHasUserSelectedTile] = useState<boolean>(Boolean(controlledTileStyle));
   const [tileStyle, setTileStyle] = useState<MapTileStyle>(() =>
-    typeof document !== 'undefined' && !document.documentElement.classList.contains('dark')
+    controlledTileStyle ||
+    (typeof document !== 'undefined' && !document.documentElement.classList.contains('dark')
       ? 'STREET'
-      : 'DARK'
+      : 'DARK')
   );
+  useEffect(() => {
+    if (controlledTileStyle) {
+      setHasUserSelectedTile(true);
+      setTileStyle(controlledTileStyle);
+    }
+  }, [controlledTileStyle]);
   useEffect(() => {
     if (hasUserSelectedTile || typeof document === 'undefined') return;
     const syncThemeTile = () => {
@@ -1050,7 +1082,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
       )}
 
       {/* Map Canvas Container */}
-      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full mr-compact-map' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : ''}`}>
+      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full mr-compact-map' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : tileStyle === 'CHALK' ? 'mr-chalk-map' : ''}`}>
         <div
           ref={mapContainerRef}
           className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 ${
@@ -1068,9 +1100,10 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
         {/* Compact Floating Mode + Style Controls & Continuous Gradient Legend */}
         {isCompact && !props.minimalThumbnail && (() => {
           const styleOrder: MapTileStyle[] = hideSatellite
-            ? ['DARK', 'STREET', 'TOPO']
-            : ['DARK', 'STREET', 'TOPO', 'SATELLITE'];
+            ? ['CHALK', 'DARK', 'STREET', 'TOPO']
+            : ['CHALK', 'DARK', 'STREET', 'TOPO', 'SATELLITE'];
           const styleLabels: Record<MapTileStyle, string> = {
+            CHALK: 'Chalk',
             DARK: 'Dark',
             STREET: 'Map',
             TOPO: 'Topo',

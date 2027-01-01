@@ -488,7 +488,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       aria-label="Progress and Physiology Analytics"
       className={
         standalone
-          ? 'space-y-4'
+          ? 'space-y-2.5 sm:space-y-4'
           : 'mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-3 sm:space-y-4'
       }
     >
@@ -496,43 +496,45 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}
         className={
           standalone
-            ? 'px-1 pt-1 flex flex-wrap items-center justify-between gap-3'
+            ? 'px-2 sm:px-1 pt-0.5 sm:pt-1 flex flex-wrap items-center justify-between gap-2 sm:gap-3'
             : 'flex flex-wrap items-center justify-between gap-3'
         }
       >
         {standalone ? (
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-3 w-full sm:w-auto min-w-0">
+            <h1 className="font-sans font-bold tracking-[-0.025em] text-xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
               Progress
             </h1>
-            <button
-              type="button"
-              data-testid="open-hallmarks-drawer-btn"
-              onClick={() => setIsHallmarksOpen(true)}
-              className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
-            >
-              <Award className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
-              <span>Hallmarks</span>
-            </button>
-            {onOpenBadges && (
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
-                data-testid="progress-open-badges-btn"
-                onClick={onOpenBadges}
-                className="inline-flex min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                data-testid="open-hallmarks-drawer-btn"
+                onClick={() => setIsHallmarksOpen(true)}
+                className="min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
               >
-                <span>Badges</span>
+                <Award className="hidden sm:block w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
+                <span>Hallmarks</span>
               </button>
-            )}
-            <button
-              type="button"
-              data-testid="open-monograph-share-btn"
-              onClick={() => setIsShareMonographOpen(true)}
-              className="min-h-[44px] sm:min-h-[30px] px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ShareNetwork className="w-3.5 h-3.5" />
-              <span>Share Studio</span>
-            </button>
+              {onOpenBadges && (
+                <button
+                  type="button"
+                  data-testid="progress-open-badges-btn"
+                  onClick={onOpenBadges}
+                  className="inline-flex min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                >
+                  <span>Badges</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="open-monograph-share-btn"
+                onClick={() => setIsShareMonographOpen(true)}
+                className="min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <ShareNetwork className="hidden sm:block w-3.5 h-3.5" />
+                <span>Share Studio</span>
+              </button>
+            </div>
           </div>
         ) : (
           <button

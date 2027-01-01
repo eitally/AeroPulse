@@ -1140,6 +1140,9 @@ html.dark.ap-midnight-slate .ap-pill-active {
   .mr-dark-map .leaflet-control-zoom a:hover {
     background-color: #242826 !important;
   }
+  .mr-chalk-map .leaflet-tile-pane {
+    filter: sepia(26%) saturate(42%) contrast(94%) brightness(105%);
+  }
 
   .mr-bib-token {
     border-radius: 8px;
