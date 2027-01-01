@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type {
   CompetitiveSeasonKey,
   RetrospectiveHorizonMode,
@@ -35,6 +35,8 @@ export const RetrospectiveTimeSpine: React.FC<RetrospectiveTimeSpineProps> = ({
   selectedMonthIdx = 0,
   onSelectMonthIdx,
 }) => {
+  const [mobileMonthsOpen, setMobileMonthsOpen] = useState(false);
+
   const sports: Array<{ id: SportCategory | 'ALL'; label: string }> = [
     { id: 'Running', label: 'Run' },
     { id: 'Cycling', label: 'Bike' },
@@ -125,44 +127,63 @@ export const RetrospectiveTimeSpine: React.FC<RetrospectiveTimeSpineProps> = ({
         </div>
       </div>
 
-      {/* Month selector appears crisply when inspecting a specific Year or Month */}
+      {/* Month selector appears crisply on desktop; collapsible on mobile to prevent pill soup */}
       {(horizon === 'YEAR' || horizon === 'MONTH') && onSelectMonthIdx && (
-        <div className="flex items-center gap-1 overflow-x-auto pt-1 border-t border-black/[0.06] dark:border-white/[0.06] [scrollbar-width:none]">
-          <button
-            type="button"
-            data-testid="spine-horizon-full-year"
-            aria-pressed={horizon === 'YEAR'}
-            onClick={() => onSelectHorizon('YEAR')}
-            className={`${tabBase} ${
-              horizon === 'YEAR'
-                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
-            }`}
+        <div className="pt-1 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <div className="sm:hidden flex items-center justify-between">
+            <button
+              type="button"
+              aria-expanded={mobileMonthsOpen || horizon === 'MONTH'}
+              onClick={() => setMobileMonthsOpen((v) => !v)}
+              className="min-h-[36px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-[11.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+            >
+              {horizon === 'MONTH' ? `${MONTHS[selectedMonthIdx]} ${selectedYear} ▾` : `Months (${selectedYear}) ▾`}
+            </button>
+          </div>
+          <div
+            className={`${
+              mobileMonthsOpen || horizon === 'MONTH' ? 'flex' : 'hidden sm:flex'
+            } items-center gap-1 overflow-x-auto pt-1 sm:pt-0 [scrollbar-width:none]`}
           >
-            Full {selectedYear}
-          </button>
-          {MONTHS.map((m, idx) => {
-            const active = horizon === 'MONTH' && selectedMonthIdx === idx;
-            return (
-              <button
-                key={m}
-                type="button"
-                data-testid={`progress-month-${idx}`}
-                aria-pressed={active}
-                onClick={() => {
-                  onSelectMonthIdx(idx);
-                  onSelectHorizon('MONTH');
-                }}
-                className={`${tabBase} ${
-                  active
-                    ? 'bg-[#EDE9DF] dark:bg-[#242826] text-[#121413] dark:text-[#F6F3EC]'
-                    : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
-                }`}
-              >
-                {m}
-              </button>
-            );
-          })}
+            <button
+              type="button"
+              data-testid="spine-horizon-full-year"
+              aria-pressed={horizon === 'YEAR'}
+              onClick={() => {
+                onSelectHorizon('YEAR');
+                setMobileMonthsOpen(false);
+              }}
+              className={`${tabBase} ${
+                horizon === 'YEAR'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+              }`}
+            >
+              Full {selectedYear}
+            </button>
+            {MONTHS.map((m, idx) => {
+              const active = horizon === 'MONTH' && selectedMonthIdx === idx;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  data-testid={`progress-month-${idx}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    onSelectMonthIdx(idx);
+                    onSelectHorizon('MONTH');
+                  }}
+                  className={`${tabBase} ${
+                    active
+                      ? 'bg-[#EDE9DF] dark:bg-[#242826] text-[#121413] dark:text-[#F6F3EC]'
+                      : 'text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                  }`}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

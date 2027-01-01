@@ -357,6 +357,16 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
             setHoverBarIdx(null);
           }}
         >
+          <defs>
+            <linearGradient id="mr-clay-area-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#B83A24" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#B83A24" stopOpacity="0.02" />
+            </linearGradient>
+            <linearGradient id="mr-clay-bar-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#D64E35" />
+              <stop offset="100%" stopColor="#B83A24" />
+            </linearGradient>
+          </defs>
           {ticks.map((t) => {
             const y = yOf(t * unitFactor);
             return (
@@ -369,6 +379,8 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
                   stroke="currentColor"
                   className="text-[#E2DDD1] dark:text-[#2C312E]"
                   strokeWidth={1}
+                  strokeDasharray="2 4"
+                  opacity={0.65}
                 />
                 <text
                   x={pL - 8}
@@ -424,9 +436,9 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
                       y={by}
                       width={bw}
                       height={bh}
-                      rx={2}
-                      fill={isHov ? '#9E2E1A' : '#B83A24'}
-                      opacity={hoverBarIdx === null || isHov ? 0.94 : 0.48}
+                      rx={5}
+                      fill={isHov ? '#9E2E1A' : 'url(#mr-clay-bar-grad)'}
+                      opacity={hoverBarIdx === null || isHov ? 0.96 : 0.45}
                     />
                     {showPrior && prV > 0 && (
                       <line
@@ -538,7 +550,7 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
                 </g>
               )}
 
-              <path d={areaPath} fill="#B83A24" opacity={0.11} />
+              <path d={areaPath} fill="url(#mr-clay-area-grad)" />
               {priorPath && (
                 <path
                   d={priorPath}
@@ -548,7 +560,17 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
                   opacity={0.72}
                 />
               )}
-              <path d={linePath} fill="none" stroke="#B83A24" strokeWidth={2.5} strokeLinejoin="round" />
+              <path d={linePath} fill="none" stroke="#B83A24" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+              {pts.length > 0 && (() => {
+                const lastX = xOf(pts.length - 1);
+                const lastY = yOf(valOf(pts[pts.length - 1]));
+                return (
+                  <g pointerEvents="none">
+                    <circle cx={lastX} cy={lastY} r={8} fill="#B83A24" opacity={0.18} />
+                    <circle cx={lastX} cy={lastY} r={4} fill="#B83A24" stroke="#F6F3EC" strokeWidth={1.8} />
+                  </g>
+                );
+              })()}
 
               {xTicks.map((tk) => {
                 const idx = Math.round(tk.frac * (pts.length - 1));

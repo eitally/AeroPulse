@@ -519,18 +519,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 type="button"
                 data-testid="progress-open-badges-btn"
                 onClick={onOpenBadges}
-                className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                className="inline-flex min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
               >
                 <span>Badges</span>
-              </button>
-            )}
-            {onOpenExplorer && (
-              <button
-                type="button"
-                onClick={onOpenExplorer}
-                className="sm:hidden min-h-[44px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>Explorer</span>
               </button>
             )}
             <button

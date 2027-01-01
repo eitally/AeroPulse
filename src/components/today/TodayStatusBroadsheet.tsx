@@ -330,7 +330,12 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
     return (
       <section
         data-testid="today-readiness-panel"
-        className="border-t-2 border-b border-[#121413] dark:border-[#F6F3EC] py-4 space-y-3 bg-transparent"
+        style={{
+          backgroundImage: isHighImpact
+            ? 'linear-gradient(135deg, rgba(184,58,36,0.06) 0%, transparent 55%)'
+            : 'linear-gradient(135deg, rgba(30,77,54,0.06) 0%, transparent 55%)',
+        }}
+        className="border-t border-b border-[#DDD8CC] dark:border-[#2A2F2D] px-4 py-4 space-y-3 bg-[var(--mr-wb-surface)] overflow-hidden"
       >
         <div data-tour-anchor="today-morning-readiness" className="space-y-3">
           {renderReadinessHeader()}
@@ -404,7 +409,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                     type="button"
                     data-testid="circadian-link-wearable-btn"
                     onClick={onOpenDataSources || onOpenProfile}
-                    className="text-[13px] font-semibold text-[#B83A24] dark:text-[#F07A65] underline underline-offset-4 cursor-pointer"
+                    className="rounded-full px-3 py-1 bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-[12px] font-semibold text-[#B83A24] dark:text-[#F07A65] hover:bg-[#B83A24]/18 transition-colors cursor-pointer"
                   >
                     Link Garmin, Wahoo, Polar, or Intervals.icu for sleep &amp; HRV
                   </button>
@@ -530,21 +535,26 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   return (
     <section
       data-testid="today-readiness-panel"
-      className="px-4 sm:px-5 pt-4 sm:pt-5 bg-transparent text-[#121413] dark:text-[#F6F3EC]"
+      style={{
+        backgroundImage: isHighImpact
+          ? 'linear-gradient(135deg, rgba(184,58,36,0.065) 0%, transparent 48%)'
+          : 'linear-gradient(135deg, rgba(30,77,54,0.065) 0%, transparent 48%)',
+      }}
+      className="px-4 sm:px-7 pt-5 sm:pt-7 pb-1 bg-[var(--mr-wb-surface)] rounded-none sm:rounded-2xl border-y sm:border border-[#DDD8CC] dark:border-[#2A2F2D] sm:shadow-[0_1px_2px_rgba(18,20,19,0.04),0_12px_28px_-18px_rgba(18,20,19,0.14)] overflow-hidden text-[#121413] dark:text-[#F6F3EC]"
     >
       {/* Band 1: Verdict Headline + Twin Horizontal Balance Beam */}
       <div
         data-tour-anchor="today-morning-readiness"
-        className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.25fr] gap-6 lg:gap-12 items-end pb-7 border-b-2 border-[#121413] dark:border-[#F6F3EC]"
+        className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.25fr] gap-6 lg:gap-12 items-end pb-7 border-b border-[#DDD8CC] dark:border-[#2A2F2D]"
       >
         <div className="space-y-2.5">
           {renderReadinessHeader()}
-          <h2 className="font-display font-extrabold text-[clamp(2.35rem,4.6vw,3.9rem)] leading-[0.92] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+          <h2 className="font-display font-extrabold text-[clamp(2.35rem,4.6vw,3.9rem)] leading-[0.94] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
             {isCalibrating
               ? 'Calibrating your baseline.'
               : isHighImpact
-                ? 'Protect your legs today.'
-                : 'Cleared to train well.'}
+                ? 'Smart recovery builds speed.'
+                : 'Ready to roll today.'}
           </h2>
           {renderVerdictCopy(false)}
         </div>
@@ -564,8 +574,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       </div>
 
       {/* Band 2: 6-Column Canonical KPI Hairline Strip (40.5 - 36.2 = +4.3 exact!) */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 border-b border-[#CFC9BC] dark:border-[#2C312E] tabular-nums">
-        <div className="py-4 pr-3 lg:pr-4 border-r border-b lg:border-b-0 border-[#CFC9BC] dark:border-[#2C312E]">
+      <div className="grid grid-cols-3 lg:grid-cols-6 border-b border-[#E6E1D6] dark:border-[#252A28] tabular-nums">
+        <div className="py-4 pr-3 lg:pr-4 border-r border-b lg:border-b-0 border-[#E6E1D6] dark:border-[#252A28] transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
           <div className="text-[13px] text-[#524E46] dark:text-[#A39E93]">
             {plainLanguageMode ? 'Fitness' : 'Fitness (CTL)'}
           </div>
@@ -665,7 +675,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 type="button"
                 data-testid="circadian-link-wearable-btn"
                 onClick={onOpenDataSources || onOpenProfile}
-                className="text-left text-[13px] font-semibold text-[#B83A24] dark:text-[#F07A65] underline underline-offset-4 cursor-pointer"
+                className="self-start rounded-full px-3 py-1 bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-left text-[12px] font-semibold text-[#B83A24] dark:text-[#F07A65] hover:bg-[#B83A24]/18 transition-colors cursor-pointer"
               >
                 Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV
               </button>

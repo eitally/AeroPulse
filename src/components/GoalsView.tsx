@@ -1077,14 +1077,21 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       key={arch.id}
                       type="button"
                       onClick={() => handleSelectArchetype(arch)}
-                      className={`text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer ${
+                      className={`mr-card-lift text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer border ${
                         active
-                          ? 'bg-ap-clay/[0.06] dark:bg-ap-volt/[0.08] ring-2 ring-ap-clay dark:ring-ap-volt'
-                          : 'bg-[var(--mr-wb-inset)]/55 hover:bg-[var(--mr-wb-inset)]'
+                          ? 'border-ap-clay/45 dark:border-ap-volt/45 bg-ap-clay/[0.06] dark:bg-ap-volt/[0.08] ring-2 ring-ap-clay dark:ring-ap-volt shadow-sm'
+                          : 'border-[#E6E1D6] dark:border-[#2A2F2D] bg-[var(--mr-wb-surface)] hover:shadow-md'
                       }`}
                     >
                       {/* Quiet-Luxury Bespoke Discipline Elevation Header */}
-                      <div className="relative h-16 w-full overflow-hidden bg-[var(--mr-wb-inset)]">
+                      <div
+                        className="relative h-16 w-full overflow-hidden bg-[var(--mr-wb-inset)]"
+                        style={{
+                          backgroundImage: active
+                            ? 'linear-gradient(135deg, rgba(184,58,36,0.14) 0%, transparent 72%)'
+                            : 'linear-gradient(135deg, rgba(30,77,54,0.08) 0%, transparent 72%)',
+                        }}
+                      >
                         <svg
                           viewBox="0 0 240 52"
                           preserveAspectRatio="none"

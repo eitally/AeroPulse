@@ -1787,14 +1787,14 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               buildReschedulePlannedEventPatch(draggedEv, cell.dateStr)
                             );
                           }}
-                          className={`p-2 min-w-0 overflow-hidden border-r last:border-r-0 border-[var(--mr-wb-hairline)] flex flex-col justify-between transition-colors group ${
+                          className={`p-2 min-w-0 overflow-hidden border-r last:border-r-0 border-[#E4DFD4] dark:border-[#252A28] flex flex-col justify-between transition-colors group ${
                             dragOverDateStr === cell.dateStr
                               ? 'ring-2 ring-inset ring-ap-clay dark:ring-ap-volt bg-ap-clay/10 dark:bg-ap-volt/10'
                               : !cell.isCurrentMonth
-                                ? 'bg-[var(--mr-wb-inset)]/45'
+                                ? 'bg-[var(--mr-wb-inset)]/40'
                                 : isToday
-                                  ? 'bg-[var(--ap-school-accent)]/[0.04]'
-                                  : 'hover:bg-[var(--mr-wb-inset)]/30'
+                                  ? 'bg-[#B83A24]/[0.045] dark:bg-[#D8FF2A]/[0.04] border-t-2 border-t-[#B83A24] dark:border-t-[#D8FF2A]'
+                                  : 'hover:bg-[var(--mr-wb-inset)]/35'
                           }`}
                         >
                           <div className="space-y-2">

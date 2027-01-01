@@ -263,6 +263,75 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const [isHotWeather, setIsHotWeather] = useState<boolean>(false);
   const [isExportingFit, setIsExportingFit] = useState<boolean>(false);
   const [rxToast, setRxToast] = useState<string | null>(null);
+  const [dismissedInjuryKey, setDismissedInjuryKey] = useState<string | null>(null);
+
+  const greetingLabel = useMemo(() => {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good morning';
+    if (hr < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+  const todayDisplayDate = useMemo(
+    () =>
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }),
+    []
+  );
+
+  const nextRaceCountdown = useMemo(() => {
+    const nowMs = Date.parse(`${todayIso}T12:00:00Z`);
+    const candidates = plannedEvents
+      .filter((ev) => {
+        const d = (ev.date || '').slice(0, 10);
+        if (!d || d < todayIso) return false;
+        return Boolean(
+          ev.meetPriorityTier ||
+            /\b(race|marathon|half|5k|10k|meet|invitational|championship|time trial)\b/i.test(
+              ev.name || ''
+            )
+        );
+      })
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const next = candidates[0];
+    if (!next) return null;
+    const days = Math.max(
+      0,
+      Math.round((Date.parse(`${next.date.slice(0, 10)}T12:00:00Z`) - nowMs) / 86_400_000)
+    );
+    return { title: next.name, days };
+  }, [plannedEvents, todayIso]);
+
+  const recentWeekCount = useMemo(() => {
+    const cutoff = Date.parse(`${todayIso}T12:00:00Z`) - 6 * 86_400_000;
+    return activities.filter((a) => {
+      if (a.quickLog?.excludeFromMetrics) return false;
+      const ts = Date.parse(`${(a.startDateLocal || '').slice(0, 10)}T12:00:00Z`);
+      return Number.isFinite(ts) && ts >= cutoff;
+    }).length;
+  }, [activities, todayIso]);
+
+  const recentInjuryMemory = useMemo(() => {
+    const nowMs = Date.parse(`${todayIso}T12:00:00Z`);
+    const match = [...sessionCheckIns]
+      .filter((c) => {
+        if (!c.painArea) return false;
+        const d = (c.date || '').slice(0, 10);
+        if (!d || d >= todayIso) return false;
+        const ageDays = (nowMs - Date.parse(`${d}T12:00:00Z`)) / 86_400_000;
+        return Number.isFinite(ageDays) && ageDays >= 1 && ageDays <= 5;
+      })
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    if (!match?.painArea) return null;
+    const key = `${match.date}:${match.painArea}`;
+    if (dismissedInjuryKey === key) return null;
+    const pretty =
+      match.painArea.charAt(0) + match.painArea.slice(1).toLowerCase();
+    return { key, pretty, date: match.date };
+  }, [sessionCheckIns, todayIso, dismissedInjuryKey]);
 
   useEffect(() => {
     setTimeBudget('PLAN');
@@ -439,12 +508,76 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
       <section className="space-y-3 sm:space-y-4">
 
         {/* Airy Editorial Header directly on the open canvas */}
-        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
-            Today
-          </h1>
-          <PageGuideTrigger pageId="today" />
+        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
+            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+              Today
+            </h1>
+            <span className="text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">
+              {greetingLabel} · {todayDisplayDate}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {nextRaceCountdown ? (
+              <span
+                data-testid="today-race-countdown-pill"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A]" aria-hidden="true" />
+                <span className="truncate max-w-[160px] sm:max-w-[220px]">{nextRaceCountdown.title}</span>
+                <span className="opacity-75">·</span>
+                <span className="font-mono font-bold text-[#D8FF2A] dark:text-[#B83A24]">
+                  {nextRaceCountdown.days === 0 ? 'Today' : `${nextRaceCountdown.days}d`}
+                </span>
+              </span>
+            ) : recentWeekCount > 0 ? (
+              <span
+                data-testid="today-rhythm-pill"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]" aria-hidden="true" />
+                {recentWeekCount} session{recentWeekCount === 1 ? '' : 's'} this week
+              </span>
+            ) : null}
+            <PageGuideTrigger pageId="today" />
+          </div>
         </div>
+
+        {/* Gentle Micro-Injury Follow-Up Memory Strip */}
+        {recentInjuryMemory && (
+          <div
+            data-testid="today-injury-memory-strip"
+            className="mr-open-surface mr-mobile-flat-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(184,58,36,0.06) 0%, transparent 60%)',
+            }}
+          >
+            <span className="text-ap-ink dark:text-ap-chalk font-medium">
+              Checking in: how is your <strong>{recentInjuryMemory.pretty}</strong> feeling today?
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setDismissedInjuryKey(recentInjuryMemory.key)}
+                className="min-h-[36px] sm:min-h-[28px] px-3 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/14 text-[#1E4D36] dark:text-[#86EFAC] font-semibold cursor-pointer"
+              >
+                Feeling good
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDismissedInjuryKey(recentInjuryMemory.key);
+                  if (shouldOfferBikeAlternative) setLoadedBikeAlternative(true);
+                  else handleSelectTimeBudget(30);
+                }}
+                className="min-h-[36px] sm:min-h-[28px] px-3 rounded-full bg-[#B83A24]/12 dark:bg-[#F07A65]/18 text-[#9E2E1A] dark:text-[#F07A65] font-semibold cursor-pointer"
+              >
+                Still tender · Ease today
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Pure Single-View Today Stage */}
         <div className="space-y-3 sm:space-y-4">

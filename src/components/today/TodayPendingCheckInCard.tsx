@@ -94,7 +94,31 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   const [painArea, setPainArea] = useState<SessionCheckInRecord['painArea']>(undefined);
   const [selectedGearId, setSelectedGearId] = useState<string>(() => defaultGear?.id || '');
   const [notes, setNotes] = useState<string>('');
+  const [excludeFromMetrics, setExcludeFromMetrics] = useState<boolean>(
+    Boolean(activity.quickLog?.excludeFromMetrics)
+  );
   const [saving, setSaving] = useState<boolean>(false);
+
+  const highlightBadge = useMemo(() => {
+    if (
+      typeof activity.aerobicDecouplingPct === 'number' &&
+      Number.isFinite(activity.aerobicDecouplingPct) &&
+      activity.aerobicDecouplingPct < 4
+    ) {
+      return `Strong aerobic control · ${activity.aerobicDecouplingPct.toFixed(1)}% drift`;
+    }
+    if ((activity.elevationGainMeters || 0) >= 180) {
+      const gain =
+        distanceUnit === 'mi'
+          ? `${Math.round((activity.elevationGainMeters || 0) * 3.28084)} ft`
+          : `${Math.round(activity.elevationGainMeters || 0)} m`;
+      return `Solid vertical · +${gain}`;
+    }
+    if ((activity.distanceMeters || 0) >= 12000) {
+      return 'Endurance builder';
+    }
+    return null;
+  }, [activity, distanceUnit]);
 
   const hasMapRoute =
     (Array.isArray(activity.routeLatLngs) && activity.routeLatLngs.length >= 2) ||
@@ -123,6 +147,8 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
         notes: notes.trim() || undefined,
         gearId: chosenGear?.id,
         gearName: chosenGear?.name,
+        excludeFromMetrics: excludeFromMetrics || undefined,
+        excludeReason: excludeFromMetrics ? 'Excluded during check-in' : undefined,
         reviewedAt: new Date().toISOString(),
         loggedAt: new Date().toISOString(),
       };
@@ -364,6 +390,25 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     className="mr-input w-full min-h-[44px] px-3 py-2 text-sm placeholder:text-ap-muted focus:outline-none"
                   />
                 </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                    Bad GPS, stroller, or glitch?
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="today-checkin-exclude-metrics"
+                    aria-pressed={excludeFromMetrics}
+                    onClick={() => setExcludeFromMetrics((v) => !v)}
+                    className={`min-h-[40px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      excludeFromMetrics
+                        ? 'bg-[#D97706]/18 text-[#92400E] dark:text-[#FBBF24]'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {excludeFromMetrics ? 'Excluded from metrics' : 'Exclude from metrics'}
+                  </button>
+                </div>
               </div>
             </div>
           </MobileBottomSheet>
@@ -373,19 +418,21 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
       {/* Desktop (md+): Full inline RPE + Legs + Gear + Notes form preserved */}
       {!isMobile && (
         <div className="hidden md:grid grid-cols-1 lg:grid-cols-[240px_1fr]">
-      {/* Left: Compact Short-Blend HR Route Preview (when GPS exists) */}
+      {/* Left: Framed Short-Blend HR Route Preview (when GPS exists) */}
       {hasMapRoute ? (
-        <div className="hidden lg:block border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] min-h-[150px]">
-          <Suspense fallback={<div className="h-full min-h-[150px] bg-[var(--mr-wb-inset)]" />}>
-            <InteractiveRouteMap
-              mode="SINGLE"
-              activity={activity}
-              distanceUnit={distanceUnit}
-              compact
-              hideSatellite
-              minimalThumbnail
-            />
-          </Suspense>
+        <div className="hidden lg:block p-3 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/45">
+          <div className="h-full min-h-[146px] rounded-xl overflow-hidden shadow-inner">
+            <Suspense fallback={<div className="h-full min-h-[146px] bg-[var(--mr-wb-inset)]" />}>
+              <InteractiveRouteMap
+                mode="SINGLE"
+                activity={activity}
+                distanceUnit={distanceUnit}
+                compact
+                hideSatellite
+                minimalThumbnail
+              />
+            </Suspense>
+          </div>
         </div>
       ) : (
         <div className="hidden lg:flex flex-col justify-center px-4 py-3 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs">
@@ -414,6 +461,11 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             <h2 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
               {activity.name}
             </h2>
+            {highlightBadge && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] text-[11px] font-semibold">
+                {highlightBadge}
+              </span>
+            )}
             <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
               {(activity.distanceMeters || 0) > 100 &&
                 `${formatDistance(activity.distanceMeters, distanceUnit, 2)} · `}
@@ -557,7 +609,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
           </div>
         )}
 
-        {/* Row 2: Notes + Save & Dismiss */}
+        {/* Row 2: Notes + Forgiving Exclude Toggle + Save */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <input
             type="text"
@@ -567,6 +619,20 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             placeholder="Quick notes (optional: pacing, weather, feel)…"
             className="mr-input w-full sm:flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs placeholder:text-ap-muted focus:outline-none"
           />
+          <button
+            type="button"
+            data-testid="today-checkin-exclude-metrics"
+            aria-pressed={excludeFromMetrics}
+            onClick={() => setExcludeFromMetrics((v) => !v)}
+            title="Keep workout visible while excluding bad GPS or stroller runs from PRs and totals"
+            className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+              excludeFromMetrics
+                ? 'bg-[#D97706]/18 text-[#92400E] dark:text-[#FBBF24]'
+                : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            }`}
+          >
+            {excludeFromMetrics ? 'Excluded from metrics' : 'Exclude from metrics'}
+          </button>
           <button
             type="button"
             data-testid="today-checkin-save-btn"

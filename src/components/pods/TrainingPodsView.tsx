@@ -426,7 +426,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                   setShowJoinPod((s) => !s);
                   setShowCreatePod(false);
                 }}
-                className="min-h-[44px] px-4 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold cursor-pointer"
+                className="min-h-[44px] px-4 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220] transition-colors"
               >
                 Join Pod
               </button>
@@ -436,7 +436,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                   setShowCreatePod((s) => !s);
                   setShowJoinPod(false);
                 }}
-                className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold cursor-pointer"
+                className="min-h-[44px] px-4 rounded-full border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold cursor-pointer hover:bg-[#121413] hover:text-[#F6F3EC] dark:hover:bg-[#F6F3EC] dark:hover:text-[#121413] transition-colors"
               >
                 New Pod
               </button>
@@ -447,7 +447,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
               type="button"
               data-testid="pods-invite-btn"
               onClick={handleCopyInvite}
-              className="min-h-[44px] px-4 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedInvite ? 'Invite Copied' : 'Invite Friend'}</span>
@@ -471,7 +471,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
               type="button"
               data-testid="pods-open-age-settings-btn"
               onClick={onOpenAgeSettings}
-              className="self-start sm:self-auto shrink-0 min-h-[40px] px-4 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="self-start sm:self-auto shrink-0 min-h-[40px] px-4 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               Verify Age in Settings →
             </button>
@@ -494,7 +494,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
           />
           <button
             type="submit"
-            className="min-h-[44px] px-5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+            className="min-h-[44px] px-5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
           >
             Create Pod
           </button>
@@ -513,7 +513,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
           />
           <button
             type="submit"
-            className="min-h-[44px] px-5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+            className="min-h-[44px] px-5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
           >
             Join
           </button>
@@ -543,7 +543,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                 return (
                   <div
                     key={m.memberId}
-                    className="py-3 grid grid-cols-12 items-center gap-3"
+                    className="py-3 px-2 -mx-2 rounded-xl grid grid-cols-12 items-center gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <div className="col-span-5 sm:col-span-3 flex items-center gap-2.5 min-w-0">
                       <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">
@@ -629,6 +629,12 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                   role="img"
                   aria-label="Split convergence plot across reps"
                 >
+                  <defs>
+                    <linearGradient id="mr-pod-lead-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#B83A24" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#B83A24" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
                   {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                     const y = 18 + t * 168;
                     const paceVal = maxSplit - t * (maxSplit - minSplit);
@@ -678,9 +684,14 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                       y: 18 + ((maxSplit - s) / Math.max(1, maxSplit - minSplit)) * 168,
                     }));
                     const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+                    const areaD =
+                      mi === 0 && pts.length >= 2
+                        ? `${d} L${pts[pts.length - 1].x},186 L${pts[0].x},186 Z`
+                        : '';
                     return (
                       <g key={m.memberId}>
-                        <path d={d} fill="none" stroke={color} strokeWidth="2" opacity="0.82" />
+                        {areaD && <path d={areaD} fill="url(#mr-pod-lead-grad)" />}
+                        <path d={d} fill="none" stroke={color} strokeWidth={mi === 0 ? '2.5' : '2'} opacity="0.88" strokeLinecap="round" strokeLinejoin="round" />
                         {pts.map((p, pi) => (
                           <circle key={pi} cx={p.x} cy={p.y} r="4.5" fill={color}>
                             <title>
@@ -758,7 +769,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                   />
                   <button
                     type="submit"
-                    className="min-h-[40px] px-4 rounded-lg bg-[#B83A24] text-white text-xs font-bold cursor-pointer"
+                    className="min-h-[40px] px-5 rounded-full bg-[#B83A24] text-white text-xs font-bold cursor-pointer"
                   >
                     Save Race
                   </button>

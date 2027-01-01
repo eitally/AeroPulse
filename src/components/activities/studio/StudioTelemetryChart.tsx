@@ -416,6 +416,14 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
       ? buildLinePath((s) => s.pwr, bounds.minPwr, bounds.maxPwr, padT, mainPlotH, false)
       : '';
 
+  const lastXPos =
+    samples.length > 1
+      ? xAtVal(xAxisMode === 'DISTANCE' ? samples[samples.length - 1].dist : samples[samples.length - 1].t).toFixed(1)
+      : `${padL}`;
+  const mainBaseY = (padT + mainPlotH).toFixed(1);
+  const paceArea = pacePath && samples.length > 1 ? `${pacePath} L${lastXPos},${mainBaseY} L${padL},${mainBaseY} Z` : '';
+  const hrArea = hrPath && samples.length > 1 ? `${hrPath} L${lastXPos},${mainBaseY} L${padL},${mainBaseY} Z` : '';
+
   const elevSubPath =
     showCadSubLane && physiology.hasRealElev
       ? buildLinePath((s) => s.elev, bounds.minElev, bounds.maxElev, subTopY, subPlotH, false)
@@ -635,6 +643,16 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
           role="img"
           aria-label="Synchronized multi-stream activity telemetry"
         >
+          <defs>
+            <linearGradient id="mr-studio-pace-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--mr-stream-pace)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--mr-stream-pace)" stopOpacity="0.01" />
+            </linearGradient>
+            <linearGradient id="mr-studio-hr-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--mr-stream-hr)" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--mr-stream-hr)" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
           {/* Detected Work Interval Shaded Bands + Clickable Top Chips */}
           {intervals
             .filter((iv) => iv.isWork)
@@ -729,11 +747,13 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
               {pwrPath && (
                 <path d={pwrPath} fill="none" stroke="var(--mr-stream-pwr)" strokeWidth="1.5" opacity="0.88" />
               )}
+              {paceArea && <path d={paceArea} fill="url(#mr-studio-pace-grad)" pointerEvents="none" />}
+              {hrArea && <path d={hrArea} fill="url(#mr-studio-hr-grad)" pointerEvents="none" />}
               {pacePath && (
-                <path d={pacePath} fill="none" stroke="var(--mr-stream-pace)" strokeWidth="1.85" />
+                <path d={pacePath} fill="none" stroke="var(--mr-stream-pace)" strokeWidth="1.9" />
               )}
               {hrPath && (
-                <path d={hrPath} fill="none" stroke="var(--mr-stream-hr)" strokeWidth="1.85" />
+                <path d={hrPath} fill="none" stroke="var(--mr-stream-hr)" strokeWidth="1.8" />
               )}
 
               {/* Left Y-Axis (HR or Power) & Right Y-Axis (Inverted Pace) */}

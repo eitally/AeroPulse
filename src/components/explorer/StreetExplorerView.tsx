@@ -109,7 +109,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
       activities.reduce((mx, a) => {
         const d = resolveActivityIsoDate(a);
         return d > mx ? d : mx;
-      }, new Date().toISOString().slice(0, 10)),
+      }, '') || new Date().toISOString().slice(0, 10),
     [activities]
   );
   const recentMonthPrefix = latestIso.slice(0, 7);
@@ -327,7 +327,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 data-testid={`explorer-basemap-${opt.id.toLowerCase()}`}
                 aria-pressed={baseMap === opt.id}
                 onClick={() => setBaseMap(opt.id)}
-                className={`min-h-[38px] sm:min-h-[30px] px-2.5 rounded-md font-mono text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[38px] sm:min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors ${
                   baseMap === opt.id
                     ? isDarkMap
                       ? 'bg-[#D8FF2A] text-[#121413]'
@@ -352,7 +352,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 data-testid={`explorer-color-${opt.id.toLowerCase()}`}
                 aria-pressed={colorMode === opt.id}
                 onClick={() => setColorMode(opt.id)}
-                className={`min-h-[38px] sm:min-h-[30px] px-2.5 rounded-md font-mono text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[38px] sm:min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors ${
                   colorMode === opt.id
                     ? 'bg-[#B83A24] text-white'
                     : isDarkMap
@@ -443,22 +443,35 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
               const isHovered = tr.activity.id === hoveredActivityId;
               const stroke = resolveStroke(tr);
               return (
-                <path
-                  key={tr.activity.id}
-                  data-testid={`explorer-track-${tr.activity.id}`}
-                  d={tr.d}
-                  fill="none"
-                  stroke={isSelected ? '#FFFFFF' : stroke}
-                  strokeOpacity={isSelected || isHovered ? 1 : tr.isRecentMonth && colorMode === 'NEW_THIS_MONTH' ? 0.95 : 0.62}
-                  strokeWidth={isSelected ? 4.5 : isHovered ? 4 : tr.isRecentMonth && colorMode === 'NEW_THIS_MONTH' ? 3 : 2.1}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="cursor-pointer transition-opacity"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedActivityId(tr.activity.id);
-                  }}
-                />
+                <g key={tr.activity.id}>
+                  {isDarkMap && (
+                    <path
+                      d={tr.d}
+                      fill="none"
+                      stroke={isSelected ? '#D8FF2A' : stroke}
+                      strokeOpacity={isSelected || isHovered ? 0.34 : 0.18}
+                      strokeWidth={isSelected ? 9 : isHovered ? 8 : 6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      pointerEvents="none"
+                    />
+                  )}
+                  <path
+                    data-testid={`explorer-track-${tr.activity.id}`}
+                    d={tr.d}
+                    fill="none"
+                    stroke={isSelected ? '#FFFFFF' : stroke}
+                    strokeOpacity={isSelected || isHovered ? 1 : tr.isRecentMonth && colorMode === 'NEW_THIS_MONTH' ? 0.95 : 0.72}
+                    strokeWidth={isSelected ? 4.2 : isHovered ? 3.8 : tr.isRecentMonth && colorMode === 'NEW_THIS_MONTH' ? 3 : 2.1}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="cursor-pointer transition-opacity"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedActivityId(tr.activity.id);
+                    }}
+                  />
+                </g>
               );
             })}
 
@@ -525,7 +538,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 type="button"
                 data-testid="explorer-open-activity-btn"
                 onClick={() => onSelectActivity(selectedTrack.activity)}
-                className="min-h-[40px] w-full px-3 rounded-lg bg-[#D8FF2A] text-[#121413] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] w-full px-4 rounded-full bg-[#D8FF2A] text-[#121413] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Open Activity Record</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -574,27 +587,67 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
           }`}
         >
           <div className="space-y-6">
-            <div>
-              <div className="font-sans text-sm font-bold opacity-80">
-                {highlights.hometownStreets.hometownLabel || 'Hometown Streets'}
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="font-sans text-sm font-bold opacity-80">
+                  {highlights.hometownStreets.hometownLabel || 'Hometown Streets'}
+                </div>
+                <div className="font-['Barlow_Condensed',sans-serif] text-6xl font-extrabold leading-none tracking-tight mt-1 tabular-nums">
+                  {streetVal}{' '}
+                  <span className="text-3xl opacity-75">{distanceUnit}</span>
+                </div>
+                <div className="font-mono text-xs opacity-75 mt-1 tabular-nums">
+                  {completionPct}% unique road segments · {mapProjection.count} tracks plotted
+                </div>
               </div>
-              <div className="font-['Barlow_Condensed',sans-serif] text-6xl font-extrabold leading-none tracking-tight mt-1 tabular-nums">
-                {streetVal}{' '}
-                <span className="text-3xl opacity-75">{distanceUnit}</span>
-              </div>
-              <div className="font-mono text-xs opacity-75 mt-1 tabular-nums">
-                {completionPct}% unique road segments · {mapProjection.count} tracks plotted
-              </div>
-              <div
-                className={`mt-3 h-1.5 w-full rounded-full overflow-hidden ${
-                  isDarkMap ? 'bg-[#262B28]' : 'bg-[#E2DDD1]'
-                }`}
+              <svg
+                width="56"
+                height="56"
+                viewBox="0 0 56 56"
+                className="shrink-0 mt-1"
+                aria-hidden="true"
               >
-                <div
-                  className="h-full bg-[#B83A24]"
-                  style={{ width: `${Math.min(100, Math.max(4, completionPct))}%` }}
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="23"
+                  fill="none"
+                  stroke={isDarkMap ? '#262B28' : '#E2DDD1'}
+                  strokeWidth="5"
                 />
-              </div>
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="23"
+                  fill="none"
+                  stroke={isDarkMap ? '#D8FF2A' : '#B83A24'}
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(completionPct / 100) * 144.5} 144.5`}
+                  transform="rotate(-90 28 28)"
+                />
+                <text
+                  x="28"
+                  y="32"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="700"
+                  fontFamily="JetBrains Mono, monospace"
+                  fill={isDarkMap ? '#F6F3EC' : '#121413'}
+                >
+                  {completionPct}%
+                </text>
+              </svg>
+            </div>
+            <div
+              className={`h-1.5 w-full rounded-full overflow-hidden ${
+                isDarkMap ? 'bg-[#262B28]' : 'bg-[#E2DDD1]'
+              }`}
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#B83A24] to-[#E05A40]"
+                style={{ width: `${Math.min(100, Math.max(4, completionPct))}%` }}
+              />
             </div>
 
             <div className="space-y-3.5">
@@ -605,16 +658,67 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                     <span>{row.pct}%</span>
                   </div>
                   <div
-                    className={`h-[2px] w-full ${isDarkMap ? 'bg-[#2C312E]' : 'bg-[#CFC9BC]'}`}
+                    className={`h-[3px] rounded-full overflow-hidden w-full ${isDarkMap ? 'bg-[#2C312E]' : 'bg-[#E2DDD1]'}`}
                   >
                     <div
-                      className="h-full bg-[#B83A24]"
+                      className="h-full rounded-full bg-[#B83A24]"
                       style={{ width: `${row.pct}%` }}
                     />
                   </div>
                 </div>
               ))}
             </div>
+
+            {visibleTracks.length > 0 && (
+              <div
+                className={`pt-4 border-t space-y-2 ${
+                  isDarkMap ? 'border-[#2C312E]' : 'border-[#CFC9BC]'
+                }`}
+              >
+                <div className="font-sans text-xs font-bold uppercase tracking-wider opacity-70">
+                  Recent Explored Routes
+                </div>
+                <div className="space-y-1.5">
+                  {visibleTracks.slice(0, 4).map((tr) => {
+                    const isSel = tr.activity.id === selectedActivityId;
+                    return (
+                      <button
+                        key={tr.activity.id}
+                        type="button"
+                        onClick={() => setSelectedActivityId(tr.activity.id)}
+                        className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          isSel
+                            ? isDarkMap
+                              ? 'bg-[#D8FF2A]/16 text-[#F6F3EC]'
+                              : 'bg-[#B83A24]/10 text-[#121413]'
+                            : isDarkMap
+                              ? 'hover:bg-[#1E2220]'
+                              : 'hover:bg-[#EDE9DF]/70'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: SPORT_COLORS[tr.sportKey] || '#B83A24' }}
+                          />
+                          <span className="min-w-0 block">
+                            <span className="block text-xs font-semibold truncate">
+                              {tr.activity.name}
+                            </span>
+                            <span className="block font-mono text-[10.5px] opacity-65 tabular-nums">
+                              {resolveActivityIsoDate(tr.activity)}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="font-mono text-[11px] font-bold tabular-nums shrink-0 opacity-85">
+                          {formatDistance(resolveActivityDistanceMeters(tr.activity), distanceUnit, 1)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div
               className={`pt-4 border-t font-mono text-xs tabular-nums ${
@@ -636,7 +740,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
             type="button"
             data-testid="explorer-open-share-studio-btn"
             onClick={onOpenShareStudio}
-            className="min-h-[44px] w-full px-4 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] w-full px-5 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             <span>Open in Share Studio</span>
             <ExternalLink className="w-3.5 h-3.5" />

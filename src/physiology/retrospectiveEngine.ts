@@ -238,6 +238,7 @@ export function filterActivitiesByRetrospectiveScope(
       : '';
 
   return activities.filter((act) => {
+    if (act.quickLog?.excludeFromMetrics) return false;
     if (filter.sport !== 'ALL' && act.sportCategory !== filter.sport) return false;
     const iso = resolveActivityIsoDate(act);
     if (!iso) return false;
@@ -297,7 +298,7 @@ export function computeTrailingRibbonSeries(
           : 7);
 
   const sportActs = activities.filter(
-    (a) => opts.sport === 'ALL' || a.sportCategory === opts.sport
+    (a) => !a.quickLog?.excludeFromMetrics && (opts.sport === 'ALL' || a.sportCategory === opts.sport)
   );
 
   // Aggregate daily totals
@@ -645,7 +646,9 @@ export function computeCareerWeeklyMosaic(
 ): CareerMosaicYearRow[] {
   const sport = opts?.sport ?? 'ALL';
   const prIds = opts?.prActivityIds ?? new Set<string>();
-  const filtered = activities.filter((a) => sport === 'ALL' || a.sportCategory === sport);
+  const filtered = activities.filter(
+    (a) => !a.quickLog?.excludeFromMetrics && (sport === 'ALL' || a.sportCategory === sport)
+  );
   if (filtered.length === 0) return [];
 
   const yearSet = new Set<number>();
@@ -795,7 +798,9 @@ export function computeHabitAndCircadianProfile(
 ): HabitAndCircadianProfile {
   const sport = opts?.sport ?? 'ALL';
   const weeklyTargetDays = opts?.weeklyTargetDays ?? 3;
-  const filtered = activities.filter((a) => sport === 'ALL' || a.sportCategory === sport);
+  const filtered = activities.filter(
+    (a) => !a.quickLog?.excludeFromMetrics && (sport === 'ALL' || a.sportCategory === sport)
+  );
 
   const wdCounts = Array.from({ length: 7 }, (_, i) => ({
     weekdayIdx: i,
@@ -1165,7 +1170,9 @@ export function computeCareerPrDepthMatrix(
   opts?: { distanceUnit?: DistanceUnit; schoolMode?: boolean; nowMs?: number }
 ): CareerPrDepthRow[] {
   const schoolMode = Boolean(opts?.schoolMode);
-  const runningActs = activities.filter((a) => a.sportCategory === 'Running');
+  const runningActs = activities.filter(
+    (a) => !a.quickLog?.excludeFromMetrics && a.sportCategory === 'Running'
+  );
   const maxActMs = runningActs.reduce(
     (mx, a) => Math.max(mx, parseIsoUtcMs(resolveActivityIsoDate(a)) || 0),
     0

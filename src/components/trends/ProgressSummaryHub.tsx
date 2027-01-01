@@ -425,9 +425,22 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
             Consistency
           </div>
-          <div className="text-xl sm:text-2xl font-black tracking-tight text-[#1E4D36] dark:text-[#D8FF2A]">
-            {habitProfile.streaks.activeWeeklyConsistencyStreak} wk streak
-          </div>
+          {habitProfile.streaks.activeWeeklyConsistencyStreak > 0 ? (
+            <div className="text-xl sm:text-2xl font-black tracking-tight text-[#1E4D36] dark:text-[#D8FF2A]">
+              {habitProfile.streaks.activeWeeklyConsistencyStreak} wk streak
+            </div>
+          ) : (
+            <>
+              <div className="text-xl sm:text-2xl font-black tracking-tight text-[#121413] dark:text-[#F6F3EC]">
+                {kpis.count} session{kpis.count === 1 ? '' : 's'}
+              </div>
+              <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+                {habitProfile.streaks.longestWeeklyConsistencyStreak > 0
+                  ? `Best streak: ${habitProfile.streaks.longestWeeklyConsistencyStreak} wk${habitProfile.streaks.longestWeeklyConsistencyStreak === 1 ? '' : 's'}`
+                  : 'Build a fresh rhythm'}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -817,7 +830,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     <section
       data-testid="progress-summary-hub"
       aria-label="Training Progress and Summary Hub"
-      className="space-y-5 bg-[#F6F3EC] dark:bg-[#121413] p-4 sm:p-5 border border-[#CFC9BC] dark:border-[#2C312E]"
+      className="space-y-5 bg-[var(--mr-wb-surface)] p-4 sm:p-6 rounded-none sm:rounded-2xl border-y sm:border border-[#DDD8CC] dark:border-[#2A2F2D] sm:shadow-[0_1px_2px_rgba(18,20,19,0.04),0_12px_28px_-18px_rgba(18,20,19,0.14)]"
     >
       {renderHeaderAndKpis()}
 

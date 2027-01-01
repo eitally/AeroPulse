@@ -34,6 +34,7 @@ import {
 import { StudioTelemetryChart } from './StudioTelemetryChart';
 import { StudioModeAwareRightPane } from './StudioModeAwareRightPane';
 import { evaluateActivityExecution } from '../../../physiology/workoutExecutionEngine';
+import { useOptionalTelemetryWorkspace } from '../../../contexts/TelemetryWorkspaceContext';
 
 export interface TelemetryStudioWorkbenchProps {
   activities: UnifiedActivity[];
@@ -137,6 +138,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   onUpdateActivityGear,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
+  const wsCtx = useOptionalTelemetryWorkspace();
 
   // Sidebar state (collapsible via `[` on >=1280px; slide-over drawer at 768-1279px)
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
@@ -414,21 +416,21 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
       {/* Sidebar Header: Coach Squad toggle or Sessions title */}
       <div className="mr-wb-pane-hdr shrink-0">
         {isCoachMode && squadQueue.length > 0 ? (
-          <div className="mr-pill-group">
+          <div className="mr-pill-group min-w-0">
             <button
               type="button"
               aria-pressed={sidebarTab === 'SESSIONS'}
               onClick={() => setSidebarTab('SESSIONS')}
-              className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2 !py-0.5 !text-xs font-mono font-bold"
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2 !py-0.5 !text-[11px] font-mono font-bold"
             >
-              Sessions
+              Runs
             </button>
             <button
               type="button"
               data-testid="studio-coach-squad-tab"
               aria-pressed={sidebarTab === 'SQUAD'}
               onClick={() => setSidebarTab('SQUAD')}
-              className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2 !py-0.5 !text-xs font-mono font-bold"
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2 !py-0.5 !text-[11px] font-mono font-bold"
             >
               Squad ({squadQueue.length})
             </button>
@@ -436,8 +438,8 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
         ) : (
           <span className="mr-wb-pane-title">Sessions &amp; Plan</span>
         )}
-        <span className="font-mono text-xs text-[#B83A24] dark:text-[#E05238] font-bold">
-          {filteredActivities.length} logs
+        <span className="font-mono text-[11px] text-[#B83A24] dark:text-[#E05238] font-bold shrink-0 whitespace-nowrap">
+          {filteredActivities.length}
         </span>
       </div>
 
@@ -1036,6 +1038,34 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     </button>
                   )}
 
+                  {!isNonOwnerView && wsCtx?.handleUpdateActivityQuickLog && (
+                    <button
+                      type="button"
+                      data-testid="studio-exclude-metrics-btn"
+                      aria-pressed={Boolean(activeActivity.quickLog?.excludeFromMetrics)}
+                      onClick={() => {
+                        const prev = activeActivity.quickLog;
+                        const nextExcluded = !Boolean(prev?.excludeFromMetrics);
+                        wsCtx.handleUpdateActivityQuickLog?.(activeActivity.id, {
+                          rpe: prev?.rpe ?? 5,
+                          feelRating: prev?.feelRating ?? 'NORMAL',
+                          ...(prev || {}),
+                          loggedAt: prev?.loggedAt || new Date().toISOString(),
+                          excludeFromMetrics: nextExcluded,
+                          excludeReason: nextExcluded ? 'Flagged in Studio' : undefined,
+                        });
+                      }}
+                      title="Keep workout visible while excluding bad GPS, stroller, or glitch runs from PRs and totals"
+                      className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                        activeActivity.quickLog?.excludeFromMetrics
+                          ? 'bg-[#D97706]/18 text-[#92400E] dark:text-[#FBBF24]'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
+                    >
+                      {activeActivity.quickLog?.excludeFromMetrics ? 'Excluded from metrics' : 'Exclude'}
+                    </button>
+                  )}
+
                   {compactSplit && onExpandFullStudio && (
                     <button
                       type="button"
@@ -1188,32 +1218,61 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                         </tr>
                       </thead>
                       <tbody>
-                        {intervalSummary.rows.map((iv) => {
-                          const isSel = selectedIntervalId === iv.id;
-                          return (
-                            <tr
-                              key={iv.id}
-                              data-work={iv.isWork ? 'true' : 'false'}
-                              data-selected={isSel ? 'true' : 'false'}
-                              data-testid={`studio-interval-row-${iv.id}`}
-                              onClick={() => setSelectedIntervalId(isSel ? null : iv.id)}
-                            >
-                              <td className="font-semibold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate">
-                                {iv.label}
-                              </td>
-                              <td>
-                                {formatTrackExactDistance(
-                                  iv.distanceMeters,
-                                  distanceUnit,
-                                  provenance.isTrackOrRace
-                                )}
-                              </td>
-                              <td>{formatStopwatch(iv.durationSecs)}</td>
-                              <td className={iv.isWork ? 'font-bold text-[#B83A24] dark:text-[#E05238]' : ''}>
-                                {activeActivity.sportCategory === 'Cycling'
-                                  ? formatCyclingSpeed(iv.paceSecsPerKm, distanceUnit)
-                                  : formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
-                              </td>
+                        {(() => {
+                          const validPaces = intervalSummary.rows
+                            .map((r) => r.paceSecsPerKm)
+                            .filter((p): p is number => typeof p === 'number' && p > 0);
+                          const minP = validPaces.length ? Math.min(...validPaces) : 200;
+                          const maxP = validPaces.length ? Math.max(...validPaces) : 340;
+                          const spanP = Math.max(10, maxP - minP);
+                          return intervalSummary.rows.map((iv) => {
+                            const isSel = selectedIntervalId === iv.id;
+                            const barPct =
+                              iv.paceSecsPerKm && iv.paceSecsPerKm > 0
+                                ? Math.max(
+                                    18,
+                                    Math.min(100, Math.round(((maxP - iv.paceSecsPerKm) / spanP) * 82 + 18))
+                                  )
+                                : 0;
+                            return (
+                              <tr
+                                key={iv.id}
+                                data-work={iv.isWork ? 'true' : 'false'}
+                                data-selected={isSel ? 'true' : 'false'}
+                                data-testid={`studio-interval-row-${iv.id}`}
+                                onClick={() => setSelectedIntervalId(isSel ? null : iv.id)}
+                              >
+                                <td className="font-semibold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate">
+                                  {iv.label}
+                                </td>
+                                <td>
+                                  {formatTrackExactDistance(
+                                    iv.distanceMeters,
+                                    distanceUnit,
+                                    provenance.isTrackOrRace
+                                  )}
+                                </td>
+                                <td>{formatStopwatch(iv.durationSecs)}</td>
+                                <td className={iv.isWork ? 'font-bold text-[#B83A24] dark:text-[#E05238]' : ''}>
+                                  <div className="flex flex-col items-end gap-0.5">
+                                    <span>
+                                      {activeActivity.sportCategory === 'Cycling'
+                                        ? formatCyclingSpeed(iv.paceSecsPerKm, distanceUnit)
+                                        : formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
+                                    </span>
+                                    {barPct > 0 && (
+                                      <span className="w-12 h-1 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden block">
+                                        <span
+                                          className="block h-full rounded-full"
+                                          style={{
+                                            width: `${barPct}%`,
+                                            backgroundColor: iv.isWork ? '#B83A24' : '#0D9488',
+                                          }}
+                                        />
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
                               {intervalSummary.targetPaceSecsPerKm && (
                                 <td
                                   className={
@@ -1243,8 +1302,9 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                                 </span>
                               </td>
                             </tr>
-                          );
-                        })}
+                            );
+                          });
+                        })()}
                       </tbody>
                     </table>
                   </div>

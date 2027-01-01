@@ -186,6 +186,8 @@ export interface WorkoutQuickLog {
   officialDisplayTime?: string;
   officialPlaceFinish?: string;
   sharedRecipeSlug?: string;
+  excludeFromMetrics?: boolean;
+  excludeReason?: string;
 }
 
 export interface PlannedWorkoutCompliance {

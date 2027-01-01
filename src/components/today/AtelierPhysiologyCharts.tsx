@@ -38,14 +38,14 @@ export const TwinReadinessBalanceBeam: React.FC<{
   const divergence = legsPct !== null ? legsPct - enginePct : 0;
   const isLimiting = legsPct !== null && legsPct < 45 && enginePct - legsPct >= 25;
 
-  const legBarColor =
+  const legBarGradient =
     legsPct === null
-      ? '#1E4D36'
+      ? 'linear-gradient(90deg, #1E4D36 0%, #2E7D57 100%)'
       : legsPct < 45
-        ? '#B83A24'
+        ? 'linear-gradient(90deg, #B83A24 0%, #DC5B3E 100%)'
         : legsPct < 70
-          ? '#9A6414'
-          : '#1E4D36';
+          ? 'linear-gradient(90deg, #B45309 0%, #D97706 100%)'
+          : 'linear-gradient(90deg, #1E4D36 0%, #2E7D57 100%)';
 
   return (
     <div
@@ -72,44 +72,47 @@ export const TwinReadinessBalanceBeam: React.FC<{
             }`
       }
     >
-      <div className="grid grid-cols-[112px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_56px] gap-3 items-center">
-        <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC]">
+      <div className="grid grid-cols-[100px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_64px] gap-2.5 sm:gap-3 items-center">
+        <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
           {plainLanguageMode ? 'Energy engine' : 'Aerobic engine'}
         </span>
-        <div className="h-3.5 bg-[#E8E3D7] dark:bg-[#242826] relative">
+        <div className="h-3 rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden">
           <div
-            className="h-full bg-[#1E4D36] dark:bg-[#86EFAC] transition-all duration-300"
-            style={{ width: `${enginePct}%` }}
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${enginePct}%`,
+              backgroundImage: 'linear-gradient(90deg, #1E4D36 0%, #2E7D57 100%)',
+            }}
           />
           <i
             aria-hidden="true"
-            className="absolute -top-1 -bottom-1 border-l border-dashed border-[#121413]/45 dark:border-[#F6F3EC]/45"
+            className="absolute top-0 bottom-0 w-0.5 rounded-full bg-[#121413]/45 dark:bg-[#F6F3EC]/50"
             style={{ left: '70%' }}
           />
         </div>
-        <span className="font-display text-[28px] font-extrabold leading-none text-right tabular-nums text-[#1E4D36] dark:text-[#86EFAC]">
+        <span className="font-display text-[22px] sm:text-[28px] font-extrabold leading-none text-right tabular-nums whitespace-nowrap text-[#1E4D36] dark:text-[#86EFAC]">
           {isCalibrating ? '—' : `${enginePct}%`}
         </span>
       </div>
 
       {legsPct !== null && (
-        <div className="grid grid-cols-[112px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_56px] gap-3 items-center">
-          <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC]">
+        <div className="grid grid-cols-[100px_minmax(0,1fr)_52px] sm:grid-cols-[124px_minmax(0,1fr)_64px] gap-2.5 sm:gap-3 items-center">
+          <span className="text-[13px] sm:text-[15px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
             Legs &amp; bone
           </span>
-          <div className="h-3.5 bg-[#E8E3D7] dark:bg-[#242826] relative">
+          <div className="h-3 rounded-full bg-[#EAE5DA] dark:bg-[#242826] relative overflow-hidden">
             <div
-              className="h-full transition-all duration-300"
-              style={{ width: `${legsPct}%`, backgroundColor: legBarColor }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${legsPct}%`, backgroundImage: legBarGradient }}
             />
             <i
               aria-hidden="true"
-              className="absolute -top-1 -bottom-1 border-l border-dashed border-[#121413]/45 dark:border-[#F6F3EC]/45"
+              className="absolute top-0 bottom-0 w-0.5 rounded-full bg-[#121413]/45 dark:bg-[#F6F3EC]/50"
               style={{ left: '70%' }}
             />
           </div>
           <span
-            className={`font-display text-[28px] font-extrabold leading-none text-right tabular-nums ${
+            className={`font-display text-[22px] sm:text-[28px] font-extrabold leading-none text-right tabular-nums whitespace-nowrap ${
               legsPct < 45
                 ? 'text-[#B83A24] dark:text-[#F07A65]'
                 : legsPct < 70
@@ -122,15 +125,15 @@ export const TwinReadinessBalanceBeam: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2 border-t border-[#CFC9BC] dark:border-[#2C312E] text-[13px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
-        <span>Dashed line = baseline clearance (70%)</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E6E1D6] dark:border-[#2C312E] text-[12px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
+        <span>70% marker = baseline clearance</span>
         {legsPct !== null && !isCalibrating && (
           <span
-            className={
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${
               isLimiting
-                ? 'font-bold text-[#B83A24] dark:text-[#F07A65]'
-                : 'font-medium text-[#524E46] dark:text-[#D4CFC4]'
-            }
+                ? 'bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-[#9E2E1A] dark:text-[#F07A65]'
+                : 'bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC]'
+            }`}
           >
             {divergence > 0 ? `+${divergence}` : `−${Math.abs(divergence)}`} pt divergence
             {isLimiting ? ' · limiting factor active' : ''}
