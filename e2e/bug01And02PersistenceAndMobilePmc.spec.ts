@@ -179,7 +179,7 @@ test.describe('BUG-01 & BUG-02: Strava Deployment Persistence & Mobile Portrait/
 
     // Reload non-demo workspace URL
     await page.goto('/#fitness');
-    await expect(page.getByText('Morning Readiness')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Connect with Strava')).toHaveCount(0);
 
     // Assert rotated tokens from /api/config/status were persisted into localStorage
@@ -227,7 +227,7 @@ test.describe('BUG-01 & BUG-02: Strava Deployment Persistence & Mobile Portrait/
     });
 
     await page.goto('/#fitness');
-    await expect(page.getByText('Morning Readiness')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 10000 });
     await expect.poll(() => syncUrls.length, { timeout: 8000 }).toBeGreaterThanOrEqual(1);
     expect(syncUrls[0]).not.toContain('deltaOnly=true');
 

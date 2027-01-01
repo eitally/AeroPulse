@@ -18,6 +18,7 @@ import {
   WORKOUT_BLOCK_TYPES,
 } from './today/TodayWorkoutBlockEditor';
 import { TodayStatusBroadsheet } from './today/TodayStatusBroadsheet';
+import { MobileBottomSheet } from './MobileBottomSheet';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
   TodayPendingCheckInCard,
@@ -266,6 +267,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const [isExportingFit, setIsExportingFit] = useState<boolean>(false);
   const [rxToast, setRxToast] = useState<string | null>(null);
   const [dismissedInjuryKey, setDismissedInjuryKey] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const greetingLabel = useMemo(() => {
     const hr = new Date().getHours();
@@ -512,43 +514,45 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   return (
     <div className="space-y-3 sm:space-y-5">
       {/* Open-Canvas Today Stage (Zero Outer Box Cage) */}
-      <section className="space-y-2 sm:space-y-4">
+      <section className="space-y-0 sm:space-y-4">
 
-        {/* Airy Editorial Header — single tight row on mobile */}
-        <div className="px-1 pt-0.5 sm:pt-1 flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-x-3 min-w-0">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
-              Today
-            </h1>
-            <span className="hidden sm:inline text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">
-              {greetingLabel} · {todayDisplayDate}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 min-w-0">
-            {nextRaceCountdown ? (
-              <span
-                data-testid="today-race-countdown-pill"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] px-2.5 sm:px-3 py-1 text-[11px] sm:text-[11.5px] font-semibold tabular-nums max-w-[230px] sm:max-w-none"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A] shrink-0" aria-hidden="true" />
-                <span className="truncate max-w-[140px] sm:max-w-[220px]">{nextRaceCountdown.title}</span>
-                <span className="opacity-75">·</span>
-                <span className="font-mono font-bold text-[#D8FF2A] dark:text-[#B83A24] shrink-0">
-                  {nextRaceCountdown.days === 0 ? 'Today' : `${nextRaceCountdown.days}d`}
+        {/* Desktop Editorial Header (Mobile uses Swiss Broadsheet Masthead directly inside TodayStatusBroadsheet) */}
+        {!isMobile && (
+          <div className="px-1 pt-1 flex items-center justify-between gap-2">
+            <div className="flex items-baseline gap-x-3 min-w-0">
+              <h1 className="font-sans font-bold tracking-[-0.025em] text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
+                Today
+              </h1>
+              <span className="text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">
+                {greetingLabel} · {todayDisplayDate}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 min-w-0">
+              {nextRaceCountdown ? (
+                <span
+                  data-testid="today-race-countdown-pill"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A] shrink-0" aria-hidden="true" />
+                  <span className="truncate max-w-[220px]">{nextRaceCountdown.title}</span>
+                  <span className="opacity-75">·</span>
+                  <span className="font-mono font-bold text-[#D8FF2A] dark:text-[#B83A24] shrink-0">
+                    {nextRaceCountdown.days === 0 ? 'Today' : `${nextRaceCountdown.days}d`}
+                  </span>
                 </span>
-              </span>
-            ) : recentWeekCount > 0 ? (
-              <span
-                data-testid="today-rhythm-pill"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] px-2.5 sm:px-3 py-1 text-[11px] sm:text-[11.5px] font-semibold tabular-nums"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]" aria-hidden="true" />
-                {recentWeekCount} session{recentWeekCount === 1 ? '' : 's'} this week
-              </span>
-            ) : null}
-            <PageGuideTrigger pageId="today" />
+              ) : recentWeekCount > 0 ? (
+                <span
+                  data-testid="today-rhythm-pill"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]" aria-hidden="true" />
+                  {recentWeekCount} session{recentWeekCount === 1 ? '' : 's'} this week
+                </span>
+              ) : null}
+              <PageGuideTrigger pageId="today" />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Persistent Micro-Injury Follow-Up Memory Strip */}
         {recentInjuryMemory && (
@@ -612,9 +616,10 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         )}
 
         {/* Pure Single-View Today Stage */}
-        <div className="space-y-2.5 sm:space-y-4">
-          {/* CONDITIONAL <48H PENDING DEBRIEF: Slim 1-row ribbon + modal popup (auto-pops once per <24h live sync) */}
-          {latestActivity &&
+        <div className="space-y-0 sm:space-y-4">
+          {/* Desktop only: slim top ribbon (Mobile embeds Check In right inside Latest Run band!) */}
+          {!isMobile &&
+            latestActivity &&
             isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds) && (
               <TodayPendingCheckInCard
                 activity={latestActivity}
@@ -649,7 +654,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               />
             )}
 
-          {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Desktop: 3 cols; Mobile <768px: Compact Readiness above Today's Workout) */}
+          {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Desktop: full broadsheet; Mobile: Swiss Broadsheet Masthead) */}
           <TodayStatusBroadsheet
             productivity={productivity}
             orthopedicSummary={orthopedicSummary ?? null}
@@ -660,11 +665,365 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             distanceUnit={distanceUnit}
             plainLanguageMode={plainLanguageMode}
             sectionMode={isMobile ? 'READINESS_ONLY' : 'ALL'}
+            nextRaceKicker={
+              nextRaceCountdown
+                ? `${nextRaceCountdown.title.split(/\s+/).slice(0, 2).join(' ')} IN ${nextRaceCountdown.days}D`
+                : null
+            }
             onOpenDataSources={onOpenDataSources}
             onOpenProfile={onOpenAthleteProfileModal}
           />
 
-            {/* SECOND ROW: Today's Workout (Left 7 cols) + Clickable Recent Sessions (Right 5 cols) */}
+          {/* Mobile Swiss Broadsheet Open Bands: Today's Session + Latest Run (Zero card cages, 1px hairlines) */}
+          {isMobile && (() => {
+            const estTss = todayScheduled?.plannedLoad
+              ? Math.round(todayScheduled.plannedLoad)
+              : Math.round(totalMins * 1.44);
+            const primarySplitUnit = distanceUnit === 'mi'
+              ? formatPacePerUnit(primaryWorkPaceKm * 1.609344, 'mi')
+              : formatPacePerUnit(primaryWorkPaceKm, 'km');
+            const easySplitUnit = distanceUnit === 'mi'
+              ? formatPacePerUnit(easyPaceKm * 1.609344, 'mi')
+              : formatPacePerUnit(easyPaceKm, 'km');
+            const pendingLatest =
+              latestActivity &&
+              isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds);
+            const latestDateIso = (latestActivity?.startDateLocal || '').slice(0, 10);
+            const latestWhen = !latestDateIso
+              ? ''
+              : latestDateIso === todayIso
+                ? 'TODAY'
+                : 'YESTERDAY';
+            const latestPts = latestActivity?.routeLatLngs || [];
+            let miniPath = 'M16 40 C10 28, 18 14, 30 14 C40 14, 46 24, 42 36 C38 46, 22 48, 16 40 Z';
+            if (latestPts.length >= 4) {
+              let minLa = Infinity, maxLa = -Infinity, minLn = Infinity, maxLn = -Infinity;
+              for (const [la, ln] of latestPts) {
+                if (la < minLa) minLa = la;
+                if (la > maxLa) maxLa = la;
+                if (ln < minLn) minLn = ln;
+                if (ln > maxLn) maxLn = ln;
+              }
+              const sLa = Math.max(0.002, maxLa - minLa);
+              const sLn = Math.max(0.002, maxLn - minLn);
+              const step = Math.max(1, Math.floor(latestPts.length / 40));
+              const cmds: string[] = [];
+              for (let i = 0; i < latestPts.length; i += step) {
+                const [la, ln] = latestPts[i];
+                const x = 8 + ((ln - minLn) / sLn) * 40;
+                const y = 48 - ((la - minLa) / sLa) * 40;
+                cmds.push(`${cmds.length === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+              }
+              miniPath = cmds.join(' ');
+            }
+
+            return (
+              <div className="bg-transparent">
+                {/* Band 2: Open Today's Session */}
+                <div
+                  data-testid="today-plan-card"
+                  data-tour-anchor="today-prescription"
+                  className="w-full px-4 py-3.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-2.5 bg-transparent"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
+                        Today&apos;s Session
+                      </div>
+                      <h2 className="font-display font-extrabold text-[23px] leading-[1.08] tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC] mt-0.5 truncate">
+                        {baseTitle} · {totalMins}m
+                      </h2>
+                      <div className="text-[11.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
+                        ~{estTss} TSS · {activeSport === 'Cycling' ? 'Easy cycling' : 'Track or road'}
+                        {timeBudget !== 'PLAN' ? ` · ${timeBudget}m fit` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="today-more-options-btn"
+                      aria-label="Workout options and customization"
+                      onClick={() => setMobileMenuOpen(true)}
+                      className="min-w-[36px] min-h-[36px] rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] font-bold text-lg leading-none cursor-pointer shrink-0"
+                    >
+                      ⋯
+                    </button>
+                  </div>
+
+                  {/* Compact Skyline with Subtle Interval Paces */}
+                  <TodayWorkoutBlockEditor
+                    blocks={blocks}
+                    onChangeBlocks={setBlocks}
+                    sport={activeSport}
+                    distanceUnit={distanceUnit}
+                    thresholdPaceSecsPerKm={thresholdPaceKm}
+                    ftp={athleteFtp}
+                    conditionsMultiplier={conditionsMultiplier}
+                    zonePaceOverridesKm={zonePaceOverridesKm}
+                    onChangeZonePaceOverridesKm={setZonePaceOverridesKm}
+                    zoneWattOverrides={zoneWattOverrides}
+                    onChangeZoneWattOverrides={setZoneWattOverrides}
+                    isEditing={isCustomizing}
+                    compactMobileBroadsheet
+                    onReset={() => {
+                      setBlocks(parseSyntaxToEditableBlocks(baseSyntax));
+                      setZonePaceOverridesKm({});
+                      setZoneWattOverrides({});
+                    }}
+                  />
+
+                  {/* Crisp 1-Line Target Splits */}
+                  {activeSport === 'Running' && (
+                    <div
+                      data-testid="today-target-splits"
+                      className="text-[11.5px] font-mono text-[#57544D] dark:text-[#A39E93] tabular-nums truncate text-center"
+                    >
+                      {WORKOUT_BLOCK_TYPES[primaryWorkZone].label.split(' ')[0]}{' '}
+                      <strong className="text-[#121413] dark:text-[#F6F3EC]">{primarySplitUnit}</strong>
+                      {' · '}400m{' '}
+                      <strong className="text-[#121413] dark:text-[#F6F3EC]">
+                        {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
+                      </strong>
+                      {' · '}Easy{' '}
+                      <strong className="text-[#121413] dark:text-[#F6F3EC]">{easySplitUnit}</strong>
+                    </div>
+                  )}
+
+                  {/* Clean 2-Button Action Row */}
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="hero-quick-fit-export-btn"
+                      disabled={isExportingFit}
+                      onClick={() => void handleSendToWatch()}
+                      className="ap-btn-primary !min-h-[42px] !text-[13px] font-bold cursor-pointer"
+                    >
+                      {isExportingFit ? 'Building…' : 'Send to Watch'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hero-switch-sport-btn"
+                      onClick={() => {
+                        if (loadedBikeAlternative) setLoadedBikeAlternative(false);
+                        else if (shouldOfferBikeAlternative) setLoadedBikeAlternative(true);
+                        else handleSelectRxSport(activeSport === 'Running' ? 'Cycling' : 'Running');
+                      }}
+                      className="min-h-[42px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[#121413] dark:text-[#F6F3EC] text-[13px] font-bold cursor-pointer transition-colors"
+                    >
+                      {activeSport === 'Running' ? 'Switch to Bike' : 'Switch to Run'}
+                    </button>
+                  </div>
+
+                  {rxToast && (
+                    <div className="rounded-full ap-status-prime px-3 py-1 text-[11.5px] font-medium">
+                      {rxToast}
+                    </div>
+                  )}
+                </div>
+
+                {/* Band 3: Open Latest Run Band w/ Warm Chalk Route Thumbnail */}
+                {latestActivity && (
+                  <div
+                    data-testid="today-recent-sessions-ledger"
+                    className="w-full px-4 py-3.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-2"
+                  >
+                    <div className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
+                      Latest Run{latestWhen ? ` · ${latestWhen}` : ''}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-label={`Open ${latestActivity.name}`}
+                        onClick={() => onSelectActivity?.(latestActivity)}
+                        className="w-14 h-14 rounded-xl overflow-hidden bg-[#EDE9DF] dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] shrink-0 cursor-pointer"
+                      >
+                        <svg viewBox="0 0 56 56" className="w-full h-full block" aria-hidden="true">
+                          <path d="M0 14h56M0 28h56M0 42h56M14 0v56M28 0v56M42 0v56" stroke="#D8D2C5" strokeWidth="0.6" opacity="0.7" />
+                          <path d={miniPath} fill="none" stroke="#121413" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.22" />
+                          <path d={miniPath} fill="none" stroke="#B83A24" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectActivity?.(latestActivity)}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate leading-tight">
+                          {latestActivity.name}
+                        </div>
+                        <div className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums whitespace-nowrap mt-0.5">
+                          {formatDistance(latestActivity.distanceMeters || 0, distanceUnit, 2)}
+                          {latestActivity.avgPaceSecsPerKm
+                            ? ` · ${formatPacePerUnit(
+                                distanceUnit === 'mi'
+                                  ? latestActivity.avgPaceSecsPerKm * 1.609344
+                                  : latestActivity.avgPaceSecsPerKm,
+                                distanceUnit
+                              )}`
+                            : ''}
+                          {latestActivity.avgHr ? ` · ${Math.round(latestActivity.avgHr)} bpm` : ''}
+                        </div>
+                        {typeof latestActivity.aerobicDecouplingPct === 'number' &&
+                          Number.isFinite(latestActivity.aerobicDecouplingPct) && (
+                            <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[10px] font-bold tabular-nums">
+                              {latestActivity.aerobicDecouplingPct.toFixed(1)}% drift
+                            </span>
+                          )}
+                      </button>
+                      {pendingLatest ? (
+                        <TodayPendingCheckInCard
+                          activity={latestActivity}
+                          distanceUnit={distanceUnit}
+                          gearItems={gearItems}
+                          compactTriggerOnly
+                          autoOpenInLiveSession={!isSampleDemoMode}
+                          onDismiss={(id) =>
+                            setDismissedCheckInIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(id);
+                              return next;
+                            })
+                          }
+                          onOpenStudio={(act) => onSelectActivity?.(act)}
+                          onSaveCheckIn={async ({ activity, quickLog, rpe, legFeel, painArea }) => {
+                            wsCtx?.handleUpdateActivityQuickLog?.(activity.id, quickLog, { syncGear: true });
+                            if (onRecordSessionCheckIn) {
+                              await onRecordSessionCheckIn({
+                                date: (activity.startDateLocal || todayIso).slice(0, 10),
+                                activityId: activity.id,
+                                rpe,
+                                legFeel,
+                                painArea,
+                              });
+                            }
+                            setDismissedCheckInIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(activity.id);
+                              return next;
+                            });
+                          }}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onSelectActivity?.(latestActivity)}
+                          className="min-h-[36px] px-3 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          Open →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Mobile Overflow Options Sheet (Time-Fit, Customize, Weather, Log, Stopwatch) */}
+                <MobileBottomSheet
+                  isOpen={mobileMenuOpen}
+                  onClose={() => setMobileMenuOpen(false)}
+                  testId="today-mobile-options-sheet"
+                  title="Workout Options"
+                  subtitle={`${baseTitle} · ${totalMins}m`}
+                >
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                        Time Available Today
+                      </div>
+                      <div className="mr-pill-group w-full">
+                        {(['PLAN', 30, 45, 60] as const).map((opt) => (
+                          <button
+                            key={String(opt)}
+                            type="button"
+                            aria-pressed={timeBudget === opt}
+                            onClick={() => {
+                              handleSelectTimeBudget(opt);
+                              setMobileMenuOpen(false);
+                            }}
+                            className="mr-pill-btn flex-1 !min-h-[40px] justify-center tabular-nums"
+                          >
+                            {opt === 'PLAN' ? 'Planned' : `${opt}m`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                        Weather Adjustment
+                      </div>
+                      <div className="mr-pill-group">
+                        <button
+                          type="button"
+                          aria-pressed={!isHotWeather}
+                          onClick={() => setIsHotWeather(false)}
+                          className="mr-pill-btn !min-h-[40px]"
+                        >
+                          64°F Optimal
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={isHotWeather}
+                          onClick={() => setIsHotWeather(true)}
+                          className="mr-pill-btn !min-h-[40px]"
+                        >
+                          84°F (+4%)
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomizing((prev) => !prev);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="ap-btn-secondary !min-h-[44px]"
+                      >
+                        {isCustomizing ? 'Done Editing' : 'Edit Blocks'}
+                      </button>
+                      {onOpenTracksideStopwatch && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenTracksideStopwatch();
+                          }}
+                          className="ap-btn-secondary !min-h-[44px]"
+                        >
+                          Stopwatch
+                        </button>
+                      )}
+                      {onQuickLogRun && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowQuickLog(true);
+                            setMobileMenuOpen(false);
+                          }}
+                          className="ap-btn-secondary !min-h-[44px]"
+                        >
+                          Quick Log Run
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onToggleWorkbench();
+                          setMobileMenuOpen(false);
+                        }}
+                        className="ap-btn-secondary !min-h-[44px]"
+                      >
+                        Workbench
+                      </button>
+                    </div>
+                  </div>
+                </MobileBottomSheet>
+              </div>
+            );
+          })()}
+
+            {/* SECOND ROW (Desktop >= 768px): Today's Workout (Left 7 cols) + Clickable Recent Sessions (Right 5 cols) */}
+            {!isMobile && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 items-stretch">
             <div
               data-testid="today-plan-card"
@@ -1208,6 +1567,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </div>
               </div>
             </div>
+            )}
 
           {/* Mobile (<768px): Fitness, Strain, Race Readiness & 7-Day Zone Mix sit cleanly below Today's Workout */}
           {isMobile && (

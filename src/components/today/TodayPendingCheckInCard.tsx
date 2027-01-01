@@ -26,6 +26,7 @@ export interface TodayPendingCheckInCardProps {
   gearItems: AthleteGearItem[];
   autoOpenInLiveSession?: boolean;
   initialModalOpen?: boolean;
+  compactTriggerOnly?: boolean;
   onSaveCheckIn: (
     payload: {
       activity: UnifiedActivity;
@@ -86,6 +87,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   gearItems,
   autoOpenInLiveSession = false,
   initialModalOpen = false,
+  compactTriggerOnly = false,
   onSaveCheckIn,
   onDismiss,
   onOpenStudio,
@@ -217,55 +219,66 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   return (
     <section
       data-testid="today-pending-checkin-card"
-      className="mr-open-surface mr-mobile-flat-card overflow-hidden"
+      className={compactTriggerOnly ? 'shrink-0' : 'mr-open-surface mr-mobile-flat-card overflow-hidden'}
     >
-      {/* Unified Slim 1-Row Check-In Ribbon (Desktop & Mobile — zero giant top form) */}
-      <div className="px-3.5 sm:px-4 py-2 flex items-center justify-between gap-2.5 min-h-[48px]">
+      {compactTriggerOnly ? (
         <button
           type="button"
+          data-testid="today-pending-checkin-open-sheet"
           onClick={() => setModalOpen(true)}
-          className="min-w-0 flex-1 flex items-center gap-2.5 text-left cursor-pointer"
+          className="min-h-[36px] px-3.5 py-1 rounded-full bg-white dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer"
         >
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
-            aria-hidden="true"
-          />
-          <span className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
-            <span className="text-[13px] sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate leading-tight">
-              {activity.name}
-            </span>
-            {highlightBadge && (
-              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] text-[11px] font-semibold whitespace-nowrap shrink-0">
-                {highlightBadge}
-              </span>
-            )}
-            <span className="text-[11.5px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark truncate leading-tight">
-              {summaryMetrics}
-              {activity.avgHr ? ` · ${Math.round(activity.avgHr)} bpm` : ''}
-            </span>
-          </span>
+          Check In →
         </button>
-
-        <div className="flex items-center gap-1 shrink-0">
+      ) : (
+        /* Unified Slim 1-Row Check-In Ribbon (Desktop — zero giant top form) */
+        <div className="px-3.5 sm:px-4 py-2 flex items-center justify-between gap-2.5 min-h-[48px]">
           <button
             type="button"
-            data-testid="today-pending-checkin-skip"
-            onClick={() => onDismiss(activity.id)}
-            className="mr-action-quiet !min-h-[36px] sm:!min-h-[30px] !px-2.5 text-xs"
-          >
-            Skip
-          </button>
-          <button
-            type="button"
-            data-testid="today-pending-checkin-open-sheet"
             onClick={() => setModalOpen(true)}
-            className="ap-btn-primary !min-h-[36px] sm:!min-h-[32px] !px-3.5 !py-1 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            className="min-w-0 flex-1 flex items-center gap-2.5 text-left cursor-pointer"
           >
-            Check In →
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
+              <span className="text-[13px] sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate leading-tight">
+                {activity.name}
+              </span>
+              {highlightBadge && (
+                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/12 text-[#1E4D36] dark:text-[#86EFAC] text-[11px] font-semibold whitespace-nowrap shrink-0">
+                  {highlightBadge}
+                </span>
+              )}
+              <span className="text-[11.5px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark truncate leading-tight">
+                {summaryMetrics}
+                {activity.avgHr ? ` · ${Math.round(activity.avgHr)} bpm` : ''}
+              </span>
+            </span>
           </button>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              data-testid="today-pending-checkin-skip"
+              onClick={() => onDismiss(activity.id)}
+              className="mr-action-quiet !min-h-[36px] sm:!min-h-[30px] !px-2.5 text-xs"
+            >
+              Skip
+            </button>
+            <button
+              type="button"
+              data-testid="today-pending-checkin-open-sheet"
+              onClick={() => setModalOpen(true)}
+              className="ap-btn-primary !min-h-[36px] sm:!min-h-[32px] !px-3.5 !py-1 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              Check In →
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Centered Modal (Desktop) / Bottom Sheet (Mobile) */}
       <MobileBottomSheet

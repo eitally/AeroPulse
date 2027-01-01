@@ -9,6 +9,7 @@ import type {
   SportCategory,
   TrailingWindowDays,
   UnifiedActivity,
+  UnifiedWellnessDay,
 } from '../../types';
 import {
   computeCareerNotablesAndEchoes,
@@ -29,9 +30,11 @@ import { TrailingMomentumGhostChart } from './TrailingMomentumGhostChart';
 import { CareerWeeklyMosaic } from './CareerWeeklyMosaic';
 import { HabitAutobiographyStrip } from './HabitAutobiographyStrip';
 import { CareerPrDepthMatrix } from './CareerPrDepthMatrix';
+import { MobileProgressAtlasView, type AtlasRangeKey } from './MobileProgressAtlasView';
 
 export interface ProgressSummaryHubProps {
   activities: UnifiedActivity[];
+  wellnessDays?: UnifiedWellnessDay[];
   distanceUnit: DistanceUnit;
   annualMileageGoals?: AnnualMileageGoal[];
   schoolMode?: boolean;
@@ -46,6 +49,7 @@ type ScopeMode = 'WEEK' | 'MONTH' | 'YEAR' | 'ALL';
 
 export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   activities,
+  wellnessDays = [],
   distanceUnit,
   annualMileageGoals = [],
   schoolMode = false,
@@ -734,130 +738,60 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   );
 
   if (isMobileViewport) {
-    const mobileScopeValue = horizon === 'SEASON' && selectedSeason ? `SEASON:${selectedSeason}` : horizon;
-    const handleMobileScopeChange = (val: string) => {
-      if (val.startsWith('SEASON:')) {
-        setSelectedSeason(val.replace('SEASON:', '') as CompetitiveSeasonKey);
-        setHorizon('SEASON');
+    const ytdPrRows = computeCareerPrDepthMatrix(
+      sportFilteredAll.filter((a) => resolveActivityIsoDate(a).startsWith(String(selectedYear))),
+      { schoolMode }
+    );
+    const handleAtlasRange = (range: AtlasRangeKey) => {
+      if (range === '1W') {
+        setHorizon('WEEK');
+        setWindowDaysOverride(7);
+      } else if (range === '1M') {
+        setHorizon('MONTH');
+        setWindowDaysOverride(30);
+      } else if (range === '3M') {
+        setHorizon('YEAR');
+        setWindowDaysOverride(90);
+      } else if (range === 'YTD') {
+        setHorizon('YEAR');
+        setWindowDaysOverride(365);
+      } else if (range === '1Y') {
+        setHorizon('YEAR');
+        setWindowDaysOverride(365);
       } else {
-        setHorizon(val as RetrospectiveHorizonMode);
+        setHorizon('ALL');
+        setWindowDaysOverride(365);
       }
-      setWindowDaysOverride(null);
     };
 
     return (
-      <section
-        data-testid="progress-summary-hub"
-        aria-label="Training Progress and Summary Hub"
-        className="space-y-2.5 bg-[var(--mr-wb-surface)] px-3 py-2.5 border-y border-[#DDD8CC] dark:border-[#2A2F2D]"
-      >
-        {/* Minimal 1-Row Mobile Filter Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          <select
-            aria-label="Period scope"
-            data-testid="progress-mobile-scope-select"
-            value={mobileScopeValue}
-            onChange={(e) => handleMobileScopeChange(e.target.value)}
-            className="min-h-[36px] px-3 rounded-full bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer shrink-0"
-          >
-            <option value="WEEK">Week</option>
-            <option value="MONTH">Month</option>
-            <option value="YEAR">{selectedYear}</option>
-            <option value="ALL">All Time</option>
-            <option value="SEASON:FALL_XC">Fall XC</option>
-            <option value="SEASON:WINTER_INDOOR">Winter</option>
-            <option value="SEASON:SPRING_TRACK">Spring</option>
-            <option value="SEASON:SUMMER_BASE">Summer</option>
-          </select>
-
-          <select
-            aria-label="Sport filter"
-            data-testid="progress-mobile-sport-select"
-            value={selectedSport}
-            onChange={(e) => setSelectedSport(e.target.value as SportCategory | 'ALL')}
-            className="min-h-[36px] px-3 rounded-full bg-[#B83A24] text-white text-xs font-bold cursor-pointer shrink-0"
-          >
-            <option value="ALL">All Sports</option>
-            <option value="Running">Run</option>
-            <option value="Cycling">Bike</option>
-            <option value="Swimming">Swim</option>
-          </select>
-
-          <button
-            type="button"
-            data-testid="progress-mobile-filters-btn"
-            onClick={() => setIsMobileFiltersOpen(true)}
-            className="ml-auto min-h-[36px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
-          >
-            Year / Mo ▾
-          </button>
-        </div>
-
-        {/* Ultra-Compact 4-Column Horizontal KPI Strip */}
-        <div className="grid grid-cols-4 divide-x divide-[#E6E1D6] dark:divide-[#2A2F2D] border-y border-[#E6E1D6] dark:border-[#2A2F2D] py-1.5 tabular-nums">
-          <div className="pr-1.5 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[#57544D] dark:text-[#A39E93]">Vol</div>
-            <div className="text-[14px] font-black leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
-              {formatDistance(kpis.dist, distanceUnit, 0)}
-            </div>
-          </div>
-          <div className="px-1.5 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[#57544D] dark:text-[#A39E93]">Pace</div>
-            <div className="text-[14px] font-black leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
-              {kpis.avgPace ? formatPace(kpis.avgPace, distanceUnit).replace(`/${distanceUnit}`, '') : '—'}
-            </div>
-          </div>
-          <div className="px-1.5 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[#57544D] dark:text-[#A39E93]">Load</div>
-            <div className="text-[14px] font-black leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
-              {kpis.load}
-            </div>
-          </div>
-          <div className="pl-1.5 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[#57544D] dark:text-[#A39E93]">Runs</div>
-            <div className="text-[14px] font-black leading-tight text-[#1E4D36] dark:text-[#D8FF2A] truncate">
-              {habitProfile.streaks.activeWeeklyConsistencyStreak > 0
-                ? `${habitProfile.streaks.activeWeeklyConsistencyStreak}w strk`
-                : `${kpis.count}`}
-            </div>
-          </div>
-        </div>
-
-        {/* Chart Immediately Front-and-Center Above the Fold */}
-        {renderVolumeChart()}
-
-        {prRows.length > 0 && (
-          <div className="pt-1 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3">
-            <CareerPrDepthMatrix
-              rows={prRows.slice(0, 5)}
-              distanceUnit={distanceUnit}
-              onSelectActivityId={(id) => {
-                const found = activityById.get(id);
-                if (found) onSelectActivity?.(found);
-              }}
-              onInspectNinetyDayPeak={onInspectNinetyDayPeak}
-            />
-          </div>
-        )}
-
-        <button
-          type="button"
-          data-testid="progress-mobile-lab-trigger"
-          onClick={() => setIsMobileLabSheetOpen(true)}
-          className="w-full min-h-[44px] px-4 rounded-full border border-[#121413] dark:border-[#CFC9BC] flex items-center justify-between text-xs font-bold cursor-pointer"
-        >
-          <span>See full mosaic, habits &amp; segments</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
+      <>
+        <MobileProgressAtlasView
+          activities={sportFilteredAll}
+          wellnessDays={wellnessDays}
+          distanceUnit={distanceUnit}
+          trailingSeries={trailingSeries}
+          kpis={kpis}
+          allTimePrRows={prRows}
+          ytdPrRows={ytdPrRows}
+          horizon={horizon}
+          metric={volumeMetric}
+          ribbonMode={ribbonMode}
+          onSelectRange={handleAtlasRange}
+          onToggleMode={setRibbonMode}
+          onOpenFilters={() => setIsMobileFiltersOpen(true)}
+          onOpenLab={() => setIsMobileLabSheetOpen(true)}
+          onSelectActivity={onSelectActivity}
+        />
 
         <MobileBottomSheet
           isOpen={isMobileFiltersOpen}
           onClose={() => setIsMobileFiltersOpen(false)}
           testId="progress-mobile-filters-sheet"
-          title="Filter Period & Sport"
+          title="Filter Period, Sport & Chart"
           subtitle={trailingSeries.horizonLabel}
         >
-          <div className="p-3">
+          <div className="p-3 space-y-4">
             <RetrospectiveTimeSpine
               horizon={horizon}
               onSelectHorizon={(h) => {
@@ -874,6 +808,27 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
               selectedMonthIdx={selectedMonthIdx}
               onSelectMonthIdx={setSelectedMonthIdx}
             />
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <span className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">Mileage metric</span>
+              <div className="mr-pill-group">
+                <button
+                  type="button"
+                  aria-pressed={volumeMetric === 'DISTANCE'}
+                  onClick={() => setVolumeMetric('DISTANCE')}
+                  className="mr-pill-btn !min-h-[36px]"
+                >
+                  Distance
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={volumeMetric === 'LOAD'}
+                  onClick={() => setVolumeMetric('LOAD')}
+                  className="mr-pill-btn !min-h-[36px]"
+                >
+                  Load
+                </button>
+              </div>
+            </div>
           </div>
         </MobileBottomSheet>
 
@@ -917,7 +872,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             {renderScatterAndSegments()}
           </div>
         </MobileBottomSheet>
-      </section>
+      </>
     );
   }
 

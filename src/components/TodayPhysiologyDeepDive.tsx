@@ -30,6 +30,7 @@ import { PhysiologicalTrendsView } from './PhysiologicalTrendsView';
 import { CustomChartsView } from './CustomChartsView';
 import { ProgressFitnessPmcPanel } from './progress/ProgressFitnessPmcPanel';
 import { PageGuideTrigger } from './ui/PageGuideTrigger';
+import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   computeAnnualMileageSummary,
@@ -200,6 +201,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   onOpenExplorer,
   onOpenBadges,
 }) => {
+  const isCompactHeader = useIsMobileViewport(640);
   const [isOpen, setIsOpen] = useState<boolean>(() => {
     if (initialOpen) return true;
     try {
@@ -501,18 +503,18 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         }
       >
         {standalone ? (
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-3 w-full sm:w-auto min-w-0">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
-              Progress
-            </h1>
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          !isCompactHeader && (
+            <div className="flex items-center gap-3">
+              <h1 className="font-sans font-bold tracking-[-0.025em] text-[28px] leading-none text-ap-ink dark:text-ap-chalk shrink-0">
+                Progress
+              </h1>
               <button
                 type="button"
                 data-testid="open-hallmarks-drawer-btn"
                 onClick={() => setIsHallmarksOpen(true)}
-                className="min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                className="min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
               >
-                <Award className="hidden sm:block w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
+                <Award className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
                 <span>Hallmarks</span>
               </button>
               {onOpenBadges && (
@@ -520,7 +522,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   type="button"
                   data-testid="progress-open-badges-btn"
                   onClick={onOpenBadges}
-                  className="inline-flex min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                  className="inline-flex min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
                 >
                   <span>Badges</span>
                 </button>
@@ -529,13 +531,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 type="button"
                 data-testid="open-monograph-share-btn"
                 onClick={() => setIsShareMonographOpen(true)}
-                className="min-h-[38px] sm:min-h-[30px] px-2.5 sm:px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[30px] px-3.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <ShareNetwork className="hidden sm:block w-3.5 h-3.5" />
+                <ShareNetwork className="w-3.5 h-3.5" />
                 <span>Share Studio</span>
               </button>
             </div>
-          </div>
+          )
         ) : (
           <button
             type="button"
@@ -560,33 +562,91 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
         <div
           data-tour-anchor="progress-lens-switcher"
-          className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
+          className={
+            standalone
+              ? 'flex items-center justify-between gap-2 w-full sm:w-auto px-2 sm:px-0 border-b border-[#DDD8CC] dark:border-[#2A2F2D] sm:border-b-0'
+              : 'flex flex-wrap items-center gap-2 w-full sm:w-auto'
+          }
         >
-          <div
-            role="tablist"
-            aria-label="Progress sections"
-            className="mr-pill-group w-full sm:w-auto grid grid-cols-4 sm:inline-flex"
-          >
-            {navTabs.map((tab) => {
-              const Icon = tab.icon;
-              const active = effectiveOpen && activeSection === tab.id;
-              return (
+          {/* Desktop pill switcher (also used on non-standalone embedded mobile deep dive) */}
+          {(!standalone || !isCompactHeader) && (
+            <div
+              role="tablist"
+              aria-label="Progress sections"
+              className={`${standalone ? 'inline-flex' : 'w-full sm:w-auto grid grid-cols-4 sm:inline-flex'} mr-pill-group`}
+            >
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = effectiveOpen && activeSection === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
+                    onClick={() => handleSelectSection(tab.id)}
+                    className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3"
+                  >
+                    <Icon className="hidden sm:block w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
+                    <span className="sm:hidden">{tab.mobileLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Mobile standalone: single 44px underline tab bar + 2 minimal circular icon buttons */}
+          {standalone && isCompactHeader && (
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div role="tablist" aria-label="Progress sections" className="flex items-center gap-4 min-w-0">
+                {navTabs.map((tab) => {
+                  const active = effectiveOpen && activeSection === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
+                      onClick={() => handleSelectSection(tab.id)}
+                      className={`min-h-[44px] border-t-0 border-l-0 border-r-0 border-b-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                        active
+                          ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC] font-bold'
+                          : 'border-transparent text-[#57544D] dark:text-[#A39E93] font-medium'
+                      }`}
+                    >
+                      {tab.mobileLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenBadges && (
+                  <button
+                    type="button"
+                    data-testid="progress-open-badges-btn"
+                    aria-label="Badges"
+                    onClick={onOpenBadges}
+                    className="w-9 h-9 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                  >
+                    <Award className="w-4 h-4 text-[#1E4D36] dark:text-[#D8FF2A]" />
+                  </button>
+                )}
                 <button
-                  key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
-                  onClick={() => handleSelectSection(tab.id)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3"
+                  data-testid="open-monograph-share-btn"
+                  aria-label="Share Studio"
+                  onClick={() => setIsShareMonographOpen(true)}
+                  className="w-9 h-9 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
                 >
-                  <Icon className="hidden sm:block w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
-                  <span className="sm:hidden">{tab.mobileLabel}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
+                  <ShareNetwork className="w-4 h-4" />
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            </div>
+          )}
+
           {standalone && <PageGuideTrigger pageId="progress" />}
         </div>
       </div>
@@ -607,6 +667,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               >
                 <ProgressSummaryHub
                   activities={activities}
+                  wellnessDays={wellnessDays}
                   distanceUnit={distanceUnit}
                   annualMileageGoals={annualMileageGoals}
                   safeSportHideWeight={Boolean(athleteProfile.safeSportHideWeight)}

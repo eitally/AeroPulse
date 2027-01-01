@@ -38,6 +38,7 @@ export interface TodayStatusBroadsheetProps {
   distanceUnit: DistanceUnit;
   plainLanguageMode?: boolean;
   sectionMode?: 'ALL' | 'READINESS_ONLY' | 'SECONDARY_ONLY';
+  nextRaceKicker?: string | null;
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
 }
@@ -57,6 +58,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   distanceUnit,
   plainLanguageMode = false,
   sectionMode = 'ALL',
+  nextRaceKicker = null,
   onOpenDataSources,
   onOpenProfile,
 }) => {
@@ -327,106 +329,210 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   );
 
   if (sectionMode === 'READINESS_ONLY') {
+    const todayKicker = new Date().toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }).toUpperCase();
+    const enginePct = isCalibrating ? 0 : Math.max(0, Math.min(100, Math.round(productivity.readinessScore)));
+    const legsPct =
+      legFreshnessPct !== null ? Math.max(0, Math.min(100, Math.round(legFreshnessPct))) : null;
+    // Equal-angle 270° side-by-side radial arcs (exact same sweep scale for honest visual comparison!)
+    const arcLen = 2 * Math.PI * 24 * 0.75; // r=24, 270° sweep
+    const engDash = (enginePct / 100) * arcLen;
+    const legLen = 2 * Math.PI * 16.5 * 0.75; // r=16.5, 270° sweep
+    const legDash = legsPct !== null ? (legsPct / 100) * legLen : 0;
+
     return (
       <section
         data-testid="today-readiness-panel"
-        style={{
-          backgroundImage: isHighImpact
-            ? 'linear-gradient(135deg, rgba(184,58,36,0.06) 0%, transparent 55%)'
-            : 'linear-gradient(135deg, rgba(30,77,54,0.06) 0%, transparent 55%)',
-        }}
-        className="border-t border-b border-[#DDD8CC] dark:border-[#2A2F2D] px-3.5 py-2.5 space-y-2 bg-[var(--mr-wb-surface)] overflow-hidden"
+        className="border-b border-[#DDD8CC] dark:border-[#2A2F2D] px-4 pt-2.5 pb-0 bg-transparent text-[#121413] dark:text-[#F6F3EC]"
       >
-        <div data-tour-anchor="today-morning-readiness" className="space-y-2">
-          {renderReadinessHeader()}
-          <p
-            data-testid="readiness-guardrail-reconciliation"
-            className="text-[12.5px] leading-snug text-[#524E46] dark:text-[#D4CFC4]"
-          >
-            {isCalibrating
-              ? 'Sync runs to calibrate readiness.'
-              : isHighImpact
-                ? 'Engine primed — keep leg impact low today.'
-                : 'Aligned and ready to train.'}
-          </p>
-          <TwinReadinessBalanceBeam
-            readinessScore={productivity.readinessScore}
-            legFreshnessPct={legFreshnessPct}
-            impactAcwr={impactAcwr > 0 ? impactAcwr : null}
-            isCalibrating={isCalibrating}
-            hrvLatestMs={productivity.hrvLatestMs}
-            hrv7dAvgMs={productivity.hrv7dAvgMs}
-            sleepHours={productivity.sleepHoursLatest}
-            sleepScore={productivity.sleepScoreLatest}
-            rhrLatestBpm={productivity.rhrLatestBpm}
-            plainLanguageMode={plainLanguageMode}
-            compact
-          />
-          <div className="pt-2 border-t border-[#E6E1D6] dark:border-[#2C312E]">
+        <div data-tour-anchor="today-morning-readiness">
+          {/* Open Swiss Editorial Masthead */}
+          <div className="flex items-center justify-between gap-3 pb-3.5">
+            <div className="min-w-0 space-y-1">
+              <div className="font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] truncate">
+                {todayKicker}
+                {nextRaceKicker ? ` · ${nextRaceKicker.toUpperCase()}` : ''}
+              </div>
+              <h1 className="font-display font-extrabold text-[29px] leading-[0.96] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+                {isCalibrating ? (
+                  <>
+                    Calibrating
+                    <br />
+                    your baseline.
+                  </>
+                ) : isHighImpact ? (
+                  <>
+                    Smart recovery
+                    <br />
+                    builds speed.
+                  </>
+                ) : (
+                  <>
+                    Ready to roll
+                    <br />
+                    today.
+                  </>
+                )}
+              </h1>
+            </div>
+
+            {/* Matched-Sweep Twin Readiness Arcs */}
+            <div
+              data-testid="readiness-dual-arc-dial"
+              className="flex items-center gap-2 shrink-0"
+              role="img"
+              aria-label={`Engine readiness ${enginePct} percent${legsPct !== null ? `, leg freshness ${legsPct} percent` : ''}`}
+            >
+              <svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true">
+                <g transform="rotate(135 32 32)">
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="24"
+                    fill="none"
+                    className="stroke-[#E6E1D6] dark:stroke-[#262B28]"
+                    strokeWidth="6.5"
+                    strokeLinecap="round"
+                    strokeDasharray={`${arcLen} 200`}
+                  />
+                  {!isCalibrating && (
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="24"
+                      fill="none"
+                      stroke="#1E4D36"
+                      strokeWidth="6.5"
+                      strokeLinecap="round"
+                      strokeDasharray={`${engDash} 200`}
+                    />
+                  )}
+                  {legsPct !== null && (
+                    <>
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="16.5"
+                        fill="none"
+                        className="stroke-[#E6E1D6] dark:stroke-[#262B28]"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={`${legLen} 200`}
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="16.5"
+                        fill="none"
+                        stroke={legsPct < 45 ? '#B83A24' : legsPct < 70 ? '#B45309' : '#1E4D36'}
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={`${legDash} 200`}
+                      />
+                    </>
+                  )}
+                </g>
+              </svg>
+              <div className="flex flex-col leading-none gap-1.5 tabular-nums">
+                <div>
+                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-none">
+                    {isCalibrating ? '—' : enginePct}
+                  </div>
+                  <div className="font-mono text-[8.5px] font-bold tracking-[0.06em] text-[#57544D] dark:text-[#A39E93] mt-0.5">
+                    RDY
+                  </div>
+                </div>
+                {legsPct !== null && (
+                  <div>
+                    <div
+                      className={`font-display text-[19px] font-extrabold leading-none ${
+                        legsPct < 45
+                          ? 'text-[#B83A24] dark:text-[#F07A65]'
+                          : legsPct < 70
+                            ? 'text-[#B45309] dark:text-[#FBBF24]'
+                            : 'text-[#1E4D36] dark:text-[#86EFAC]'
+                      }`}
+                    >
+                      {legsPct}
+                    </div>
+                    <div className="font-mono text-[8.5px] font-bold tracking-[0.06em] text-[#57544D] dark:text-[#A39E93] mt-0.5">
+                      STR
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 1-Line Hairline Biometric Ticker */}
+          <div className="border-t border-[#DDD8CC] dark:border-[#2A2F2D] py-2">
             {hasWearableBiometrics ? (
-              <div className="grid grid-cols-4 gap-2 tabular-nums">
-                <div>
-                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">HRV</div>
-                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+              <div className="grid grid-cols-4 divide-x divide-[#DDD8CC] dark:divide-[#2A2F2D] text-center tabular-nums">
+                <div className="px-1 flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className="font-mono text-[9.5px] text-[#57544D] dark:text-[#A39E93]">HRV</span>
+                  <span className="font-mono text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC]">
                     {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs}ms` : '—'}
-                  </div>
+                  </span>
                 </div>
-                <div>
-                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">Sleep</div>
-                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
-                    {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
-                  </div>
+                <div className="px-1 flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className="font-mono text-[9.5px] text-[#57544D] dark:text-[#A39E93]">SLP</span>
+                  <span className="font-mono text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC]">
+                    {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest.toFixed(1)}h` : '—'}
+                  </span>
                 </div>
-                <div>
-                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">RHR</div>
-                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                <div className="px-1 flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className="font-mono text-[9.5px] text-[#57544D] dark:text-[#A39E93]">RHR</span>
+                  <span className="font-mono text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC]">
                     {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm}` : '—'}
-                  </div>
+                  </span>
                 </div>
-                <div>
-                  <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">Form</div>
-                  <div className="font-display text-[19px] font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-tight">
+                <div className="px-1 flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className="font-mono text-[9.5px] text-[#57544D] dark:text-[#A39E93]">FRM</span>
+                  <span className="font-mono text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC]">
                     {canonicalPmc.tsbText}
-                  </div>
+                  </span>
                 </div>
               </div>
             ) : (
-              <div data-testid="strava-only-readiness-summary" className="space-y-2">
-                <div className="grid grid-cols-3 gap-2 tabular-nums">
-                  <div>
-                    <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">
-                      {plainLanguageMode ? 'Fresh' : 'Form'}
-                    </div>
-                    <div className="font-display text-[24px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
-                      {canonicalPmc.tsbText}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">Fitness</div>
-                    <div className="font-display text-[24px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
-                      {canonicalPmc.ctlText}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">7d Load</div>
-                    <div className="font-display text-[24px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
-                      {productivity.acuteLoad7d}
-                    </div>
-                  </div>
+              <div
+                data-testid="strava-only-readiness-summary"
+                className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums"
+              >
+                <div className="flex items-center gap-3">
+                  <span>
+                    <span className="text-[#57544D] dark:text-[#A39E93]">FRM </span>
+                    <strong>{canonicalPmc.tsbText}</strong>
+                  </span>
+                  <span>
+                    <span className="text-[#57544D] dark:text-[#A39E93]">CTL </span>
+                    <strong>{canonicalPmc.ctlText}</strong>
+                  </span>
+                  <span>
+                    <span className="text-[#57544D] dark:text-[#A39E93]">7d </span>
+                    <strong>{productivity.acuteLoad7d}</strong>
+                  </span>
                 </div>
                 {(onOpenDataSources || onOpenProfile) && (
                   <button
                     type="button"
                     data-testid="circadian-link-wearable-btn"
                     onClick={onOpenDataSources || onOpenProfile}
-                    className="rounded-full px-3 py-1 bg-[#B83A24]/10 dark:bg-[#F07A65]/15 text-[12px] font-semibold text-[#B83A24] dark:text-[#F07A65] hover:bg-[#B83A24]/18 transition-colors cursor-pointer"
+                    className="rounded-full px-2.5 py-0.5 bg-[#B83A24]/10 text-[10.5px] font-sans font-semibold text-[#B83A24] dark:text-[#F07A65] cursor-pointer whitespace-nowrap"
                   >
-                    Link Garmin, Wahoo, Polar, or Intervals.icu for sleep &amp; HRV
+                    + HRV
                   </button>
                 )}
               </div>
             )}
           </div>
+          <p data-testid="readiness-guardrail-reconciliation" className="sr-only">
+            {isHighImpact
+              ? 'Engine primed — keep leg impact low today.'
+              : 'Aligned and ready to train.'}
+          </p>
         </div>
       </section>
     );
@@ -524,7 +630,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
 
   if (sectionMode === 'SECONDARY_ONLY') {
     return (
-      <section className="bg-transparent border-t border-[#CFC9BC] dark:border-[#2C312E]">
+      <section className="px-4 bg-transparent border-t border-[#CFC9BC] dark:border-[#2C312E]">
         {renderAnalyticsBand()}
         <div className="py-6 border-b border-[#CFC9BC] dark:border-[#2C312E]">
           <SpeedReservePaceRuler
