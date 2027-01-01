@@ -95,6 +95,7 @@ export const WorkspaceRouter: React.FC = () => {
   const [activeDelegatedAssignment, setActiveDelegatedAssignment] =
     useState<DelegatedTimingSessionRecord | null>(null);
   const {
+    currentUser,
     distanceUnit,
     resendConfigured,
     isSampleDemoMode,
@@ -421,8 +422,18 @@ export const WorkspaceRouter: React.FC = () => {
           athleteProfile={effectiveAthleteProfile}
           distanceUnit={distanceUnit}
           isSampleDemoMode={isSampleDemoMode}
+          verifiedBirthMonthYear={currentUser?.birthMonthYear}
           onOpenAthleteHandle={(handle) => {
             window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
+          }}
+          onOpenAgeSettings={() => {
+            try {
+              window.sessionStorage.setItem('mr_settings_initial_section', 'profile');
+              window.sessionStorage.setItem('mr_settings_focus_anchor', 'age');
+            } catch {
+              // ignore
+            }
+            setActiveTab('settings');
           }}
         />
       )}

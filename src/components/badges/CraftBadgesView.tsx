@@ -47,7 +47,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
   distanceUnit,
   onSelectActivity,
 }) => {
-  const [filterMode, setFilterMode] = useState<FilterMode>('ALL');
+  const [filterMode, setFilterMode] = useState<FilterMode>('EARNED');
   const [categoryFilter, setCategoryFilter] = useState<CraftBadgeCategory | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null);
@@ -116,6 +116,24 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
       return true;
     });
   }, [badges, filterMode, categoryFilter, query]);
+
+  const groupedByCategory = useMemo(() => {
+    const categories = Object.keys(CRAFT_BADGE_CATEGORY_LABELS) as CraftBadgeCategory[];
+    return categories
+      .map((cat) => {
+        const items = filtered.filter((b) => b.def.category === cat);
+        const allInCat = badges.filter((b) => b.def.category === cat);
+        const earnedInCat = allInCat.filter((b) => b.unlocked).length;
+        return {
+          cat,
+          label: CRAFT_BADGE_CATEGORY_LABELS[cat],
+          items,
+          earnedInCat,
+          totalInCat: allInCat.length,
+        };
+      })
+      .filter((g) => g.items.length > 0);
+  }, [filtered, badges]);
 
   const activeBadge: CraftBadgeEvaluation | null = useMemo(() => {
     if (selectedBadgeId) {
@@ -264,8 +282,8 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
         >
           {(
             [
-              { id: 'ALL', label: `All ${badges.length}` },
               { id: 'EARNED', label: `Earned ${earnedBadges.length}` },
+              { id: 'ALL', label: `All ${badges.length}` },
               { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}` },
               { id: 'HIDDEN', label: `Hidden ${hiddenTotal}` },
               { id: 'LOCKED', label: `Locked ${badges.length - earnedBadges.length}` },
@@ -295,93 +313,131 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
         </span>
       </div>
 
-      {/* Main Split: Compact Horizontal Card Grid + Sticky Provenance Dossier */}
+      {/* Main Split: Category-Grouped Compact Horizontal Card Grid + Sticky Provenance Dossier */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
-        <div
-          data-testid="craft-badges-wall"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"
-        >
-          {filtered.map((b) => {
-            const isSelected = activeBadge?.def.id === b.def.id;
-            return (
-              <button
-                key={b.def.id}
-                type="button"
-                data-testid={`craft-badge-${b.def.id}`}
-                aria-pressed={isSelected}
-                onClick={() => handleSelectCard(b.def.id)}
-                className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 transition-colors cursor-pointer min-w-0 ${
-                  isSelected
-                    ? 'border-[#B83A24] dark:border-[#D8FF2A] bg-[#EDE9DF] dark:bg-[#202422]'
-                    : b.unlocked
-                      ? 'border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] hover:border-[#121413]/40 dark:hover:border-[#F6F3EC]/40'
-                      : 'border-[#E2DDD1] dark:border-[#262A28] bg-[#F6F3EC]/60 dark:bg-[#151816] hover:border-[#CFC9BC] dark:hover:border-[#3A403C]'
-                }`}
-              >
-                <CraftBadgeEmblem
-                  kind={b.def.emblemKind}
-                  accentHex={b.def.accentHex}
-                  unlocked={b.unlocked}
-                  hiddenLocked={!b.revealed}
-                  size={42}
-                />
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-baseline justify-between gap-1.5">
-                    <span className="text-[13px] font-extrabold leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
-                      {b.revealed ? b.def.name : 'Hidden Badge'}
-                    </span>
-                    <span
-                      className={`font-mono text-[10px] shrink-0 tabular-nums ${
-                        b.unlocked
-                          ? 'font-bold text-[#1E4D36] dark:text-[#86EFAC]'
-                          : 'text-[#57544D] dark:text-[#A39E93]'
+        <div data-testid="craft-badges-wall" className="space-y-6">
+          {groupedByCategory.map((group) => (
+            <div
+              key={group.cat}
+              data-testid={`badge-category-group-${group.cat.toLowerCase()}`}
+              className="space-y-2.5"
+            >
+              <div className="flex items-baseline justify-between gap-2 pb-1.5 border-b border-[#CFC9BC] dark:border-[#2C312E]">
+                <h2 className="font-sans text-xs font-extrabold uppercase tracking-[0.06em] text-[#121413] dark:text-[#F6F3EC]">
+                  {group.label}
+                </h2>
+                <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                  {group.earnedInCat} / {group.totalInCat} earned
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {group.items.map((b) => {
+                  const isSelected = activeBadge?.def.id === b.def.id;
+                  return (
+                    <button
+                      key={b.def.id}
+                      type="button"
+                      data-testid={`craft-badge-${b.def.id}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectCard(b.def.id)}
+                      className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 transition-colors cursor-pointer min-w-0 ${
+                        isSelected
+                          ? 'border-[#B83A24] dark:border-[#D8FF2A] bg-[#EDE9DF] dark:bg-[#202422]'
+                          : b.unlocked
+                            ? 'border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] hover:border-[#121413]/40 dark:hover:border-[#F6F3EC]/40'
+                            : 'border-[#E2DDD1] dark:border-[#262A28] bg-[#F6F3EC]/60 dark:bg-[#151816] hover:border-[#CFC9BC] dark:hover:border-[#3A403C]'
                       }`}
                     >
-                      {b.unlocked
-                        ? formatTinyDate(b.unlockedAtIso) || 'Earned'
-                        : b.revealed
-                          ? `${b.progressPct}%`
-                          : '?'}
-                    </span>
-                  </div>
-                  <div className="text-[11px] leading-snug text-[#57544D] dark:text-[#A39E93] truncate">
-                    {b.revealed ? b.def.criteriaShort : 'Keep training to reveal'}
-                  </div>
+                      <CraftBadgeEmblem
+                        kind={b.def.emblemKind}
+                        accentHex={b.def.accentHex}
+                        unlocked={b.unlocked}
+                        hiddenLocked={!b.revealed}
+                        size={42}
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-baseline justify-between gap-1.5">
+                          <span className="text-[13px] font-extrabold leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
+                            {b.revealed ? b.def.name : 'Hidden Badge'}
+                          </span>
+                          <span
+                            className={`font-mono text-[10px] shrink-0 tabular-nums ${
+                              b.unlocked
+                                ? 'font-bold text-[#1E4D36] dark:text-[#86EFAC]'
+                                : 'text-[#57544D] dark:text-[#A39E93]'
+                            }`}
+                          >
+                            {b.unlocked
+                              ? formatTinyDate(b.unlockedAtIso) || 'Earned'
+                              : b.revealed
+                                ? `${b.progressPct}%`
+                                : '?'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] leading-snug text-[#57544D] dark:text-[#A39E93] truncate">
+                          {b.revealed ? b.def.criteriaShort : 'Keep training to reveal'}
+                        </div>
 
-                  {b.unlocked ? (
-                    <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
-                      <span className="font-mono text-[9px] font-bold uppercase tracking-[0.04em] px-1.5 py-[1px] rounded bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/40 dark:text-[#86EFAC] shrink-0">
-                        {b.evidenceBasis === 'MULTI_ACTIVITY'
-                          ? 'Multi'
-                          : b.evidenceBasis === 'GEAR_OR_PROFILE'
-                            ? 'Log'
-                            : '1×'}
-                      </span>
-                      <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
-                        {b.evidenceSummary}
-                      </span>
-                    </div>
-                  ) : b.revealed ? (
-                    <div className="flex items-center gap-2 pt-1">
-                      <div className="h-[2px] flex-1 bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden">
-                        <div
-                          className="h-full bg-[#B83A24]"
-                          style={{ width: `${b.progressPct}%` }}
-                        />
+                        {b.unlocked ? (
+                          <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
+                            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.04em] px-1.5 py-[1px] rounded bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/40 dark:text-[#86EFAC] shrink-0">
+                              {b.evidenceBasis === 'MULTI_ACTIVITY'
+                                ? 'Multi'
+                                : b.evidenceBasis === 'GEAR_OR_PROFILE'
+                                  ? 'Log'
+                                  : '1×'}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
+                              {b.evidenceSummary}
+                            </span>
+                          </div>
+                        ) : b.revealed ? (
+                          <div className="flex items-center gap-2 pt-1">
+                            <div className="h-[2px] flex-1 bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden">
+                              <div
+                                className="h-full bg-[#B83A24]"
+                                style={{ width: `${b.progressPct}%` }}
+                              />
+                            </div>
+                            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums shrink-0">
+                              {b.progressLabel}
+                            </span>
+                          </div>
+                        ) : null}
                       </div>
-                      <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums shrink-0">
-                        {b.progressLabel}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              </button>
-            );
-          })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center text-sm text-[#57544D] dark:text-[#A39E93]">
-              No badges match this filter.
+            <div className="py-12 text-center space-y-3">
+              <p className="text-sm text-[#57544D] dark:text-[#A39E93]">
+                {filterMode === 'EARNED'
+                  ? 'No earned badges yet — log your first session to start filling your case.'
+                  : 'No badges match this filter.'}
+              </p>
+              {filterMode === 'EARNED' && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFilterMode('IN_PROGRESS')}
+                    className="min-h-[38px] px-3.5 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold cursor-pointer"
+                  >
+                    View In Progress
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterMode('ALL')}
+                    className="min-h-[38px] px-3.5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+                  >
+                    Browse All {badges.length}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

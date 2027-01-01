@@ -29,10 +29,12 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await page.getByTestId('explorer-basemap-asphalt').click();
     await expect(page.getByTestId('explorer-map-svg')).toBeVisible();
 
-    // Top-level Badges feature page (100 badges + 15 hidden, compact cards, activity provenance dossier)
+    // Top-level Badges feature page (defaults to Earned, grouped by category, 100 total + 15 hidden)
     await nav.getByTestId('nav-badges').click();
     await expect(page.getByTestId('craft-badges-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('craft-badges-wall')).toBeVisible();
+    await expect(page.getByTestId('badges-filter-earned')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('[data-testid^="badge-category-group-"]').count()).toBeGreaterThan(0);
     await expect(page.getByTestId('badges-filter-hidden')).toContainText('Hidden 15');
     await expect(page.getByTestId('badges-filter-all')).toContainText('All 100');
 
@@ -100,6 +102,28 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await expect(page.getByTestId('progress-open-badges-btn')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('progress-open-badges-btn').click();
     await expect(page.getByTestId('craft-badges-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('badges-filter-earned')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('[data-testid^="badge-category-group-"]').count()).toBeGreaterThan(0);
+
+    // Mobile Settings: all 5 nav tabs visible inside 390px, Age Verification visible, zero clipped pills
+    await page.goto('/?demo=1#settings');
+    await expect(page.getByTestId('profile-settings-page')).toBeVisible({ timeout: 15000 });
+    for (const sec of ['profile', 'gear', 'teams', 'connections', 'display']) {
+      const box = await page.getByTestId(`settings-nav-${sec}`).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    }
+    await expect(page.getByTestId('settings-age-verification-card')).toBeVisible();
+    await expect(page.getByTestId('settings-birth-month-input')).toBeVisible();
+    await expect(page.getByTestId('settings-verify-age-btn')).toBeVisible();
+
+    await page.getByTestId('settings-nav-display').click();
+    await expect(page.getByTestId('settings-display-panel')).toBeVisible();
+    const pillClipCount = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('[data-testid="settings-display-panel"] .mr-pill-btn'));
+      return btns.filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1).length;
+    });
+    expect(pillClipCount).toBe(0);
 
     const overflowPx = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth

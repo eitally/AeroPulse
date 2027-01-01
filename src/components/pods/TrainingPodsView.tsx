@@ -24,7 +24,9 @@ export interface TrainingPodsViewProps {
   athleteProfile: AthleteProfile;
   distanceUnit: DistanceUnit;
   isSampleDemoMode?: boolean;
+  verifiedBirthMonthYear?: string;
   onOpenAthleteHandle?: (handle: string) => void;
+  onOpenAgeSettings?: () => void;
 }
 
 const DEMO_POD: TrainingPodRecord = {
@@ -182,16 +184,20 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
   athleteProfile,
   distanceUnit,
   isSampleDemoMode = false,
+  verifiedBirthMonthYear,
   onOpenAthleteHandle,
+  onOpenAgeSettings,
 }) => {
+  const effectiveBirthMonthYear = verifiedBirthMonthYear || athleteProfile.birthMonthYear || '';
   const ageTier = useMemo(
     () =>
-      athleteProfile.birthMonthYear
-        ? resolveAthleteAgeTier({ birthMonthYear: athleteProfile.birthMonthYear })
+      effectiveBirthMonthYear
+        ? resolveAthleteAgeTier({ birthMonthYear: effectiveBirthMonthYear })
         : null,
-    [athleteProfile.birthMonthYear]
+    [effectiveBirthMonthYear]
   );
   const isMinorU18 = Boolean(ageTier?.isMinorU18);
+  const needsAgeVerification = !isSampleDemoMode && !effectiveBirthMonthYear;
 
   const [pods, setPods] = useState<TrainingPodRecord[]>(isSampleDemoMode ? [DEMO_POD] : []);
   const [selectedPodId, setSelectedPodId] = useState<string>(isSampleDemoMode ? DEMO_POD.podId : '');
@@ -450,7 +456,29 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
         </div>
       </header>
 
-      {statusMsg && (
+      {(needsAgeVerification || (statusMsg && /age|birth|18\+/i.test(statusMsg))) &&
+        onOpenAgeSettings && (
+          <div className="p-3.5 rounded-xl bg-[#EDE9DF] dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div className="text-xs text-[#121413] dark:text-[#F6F3EC]">
+              <strong>Age verification required:</strong>{' '}
+              <span className="text-[#57544D] dark:text-[#A39E93]">
+                {statusMsg && /age|birth|18\+/i.test(statusMsg)
+                  ? statusMsg
+                  : 'Add your birth month and year in Settings to create or join adult Training Pods (18+).'}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="pods-open-age-settings-btn"
+              onClick={onOpenAgeSettings}
+              className="self-start sm:self-auto shrink-0 min-h-[40px] px-4 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              Verify Age in Settings →
+            </button>
+          </div>
+        )}
+
+      {statusMsg && !(/age|birth|18\+/i.test(statusMsg) && onOpenAgeSettings) && (
         <p className="font-mono text-xs text-[#B83A24] dark:text-[#F07A65]">{statusMsg}</p>
       )}
 

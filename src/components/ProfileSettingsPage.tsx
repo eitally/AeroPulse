@@ -115,13 +115,14 @@ export interface ProfileSettingsPageProps {
 const SECTION_ITEMS: Array<{
   id: ProfileSettingsSectionId;
   label: string;
+  mobileLabel: string;
   subtitle: string;
 }> = [
-  { id: 'profile', label: 'Profile, Zones & PRs', subtitle: 'Thresholds, HR/pace/power & PR import' },
-  { id: 'gear', label: 'Gear Locker', subtitle: 'Shoes, spikes & cycling hardware' },
-  { id: 'teams', label: 'Teams, Clubs & Coaches', subtitle: 'Memberships, coach chat & invites' },
-  { id: 'connections', label: 'Watches & Sync', subtitle: 'Strava, Garmin, COROS, Wahoo, .FIT' },
-  { id: 'display', label: 'Themes, Display & Account', subtitle: 'Design themes, appearance, units & sign out' },
+  { id: 'profile', label: 'Profile, Zones & PRs', mobileLabel: 'Profile & Age', subtitle: 'Age, thresholds, HR/pace/power & PRs' },
+  { id: 'gear', label: 'Gear Locker', mobileLabel: 'Gear', subtitle: 'Shoes, spikes & cycling hardware' },
+  { id: 'teams', label: 'Teams, Clubs & Coaches', mobileLabel: 'Teams', subtitle: 'Memberships, coach chat & invites' },
+  { id: 'connections', label: 'Watches & Sync', mobileLabel: 'Watches & Sync', subtitle: 'Strava, Garmin, COROS, Wahoo, .FIT' },
+  { id: 'display', label: 'Themes, Display & Account', mobileLabel: 'Display & Account', subtitle: 'Design themes, appearance, units & sign out' },
 ];
 
 export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
@@ -132,6 +133,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 }) => {
   const {
     currentUser,
+    onUserUpdated,
+    isSampleDemoMode,
     intervalsConnected,
     isSyncingProfile,
     distanceUnit,
@@ -258,6 +261,37 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   );
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [birthMonthYearInput, setBirthMonthYearInput] = useState<string>(
+    () => currentUser?.birthMonthYear || effectiveAthleteProfile.birthMonthYear || ''
+  );
+  const [isSavingAge, setIsSavingAge] = useState(false);
+  const [ageFeedback, setAgeFeedback] = useState<string | null>(null);
+  const [ageError, setAgeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const incoming = currentUser?.birthMonthYear || effectiveAthleteProfile.birthMonthYear || '';
+    if (incoming) {
+      setBirthMonthYearInput((prev) => prev || incoming);
+    }
+  }, [currentUser?.birthMonthYear, effectiveAthleteProfile.birthMonthYear]);
+
+  useEffect(() => {
+    if (activeSection !== 'profile') return;
+    try {
+      if (window.sessionStorage.getItem('mr_settings_focus_anchor') === 'age') {
+        window.sessionStorage.removeItem('mr_settings_focus_anchor');
+        window.setTimeout(() => {
+          document.getElementById('settings-age-verification')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+          document.querySelector<HTMLInputElement>('[data-testid="settings-birth-month-input"]')?.focus();
+        }, 120);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeSection]);
 
   // --- Section 2: Bikes Manager State ---
   const [isBikeFormOpen, setIsBikeFormOpen] = useState(false);
@@ -275,10 +309,13 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   // --- Section 5: Text Scale State ---
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
 
+  const persistedDob = currentUser?.birthMonthYear || effectiveAthleteProfile.birthMonthYear || '';
   const ageCompliance = useMemo(
-    () => resolveAthleteAgeTier({ birthMonthYear: effectiveAthleteProfile.birthMonthYear }),
-    [effectiveAthleteProfile.birthMonthYear]
+    () => resolveAthleteAgeTier({ birthMonthYear: persistedDob || undefined }),
+    [persistedDob]
   );
+  const isPersistedMinorDobLocked = Boolean(ageCompliance.isMinorU18 && persistedDob);
+  const isAgeVerified = /^\d{4}-(0[1-9]|1[0-2])$/.test(persistedDob);
   const isMinorWeightShielded = Boolean(
     effectiveAthleteProfile.safeSportHideWeight ||
       ageCompliance.isMinorU18 ||
@@ -340,11 +377,90 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     return all;
   }, [effectiveGearItems, effectiveActivities]);
 
+  const persistBirthMonthYear = async (rawValue: string): Promise<{ ok: boolean; value?: string }> => {
+    const clean = rawValue.trim();
+    if (!clean) return { ok: true };
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(clean)) {
+      setAgeError('Please enter a valid birth month and year (YYYY-MM).');
+      return { ok: false };
+    }
+    if (isPersistedMinorDobLocked && clean !== persistedDob) {
+      setAgeError('U18 birth date is locked under MeetReady SafeSport policy.');
+      return { ok: false };
+    }
+    const candidateTier = resolveAthleteAgeTier({ birthMonthYear: clean });
+    if (candidateTier.isUnder13) {
+      setAgeError('MeetReady accounts require athletes to be 13 or older (COPPA).');
+      return { ok: false };
+    }
+    if (currentUser?.id?.startsWith('usr_') && !isSampleDemoMode) {
+      const resp = await fetch('/api/auth/birth-month', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ birthMonthYear: clean }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        user?: NonNullable<typeof currentUser>;
+      };
+      if (!resp.ok) {
+        setAgeError(data.error || 'Could not verify your birth month and year.');
+        return { ok: false };
+      }
+      if (data.user && onUserUpdated) {
+        onUserUpdated(data.user);
+      }
+    }
+    return { ok: true, value: clean };
+  };
+
+  const handleVerifyAgeOnly = async () => {
+    setAgeError(null);
+    setAgeFeedback(null);
+    if (!birthMonthYearInput.trim()) {
+      setAgeError('Select your birth month and year to verify.');
+      return;
+    }
+    setIsSavingAge(true);
+    try {
+      const res = await persistBirthMonthYear(birthMonthYearInput);
+      if (!res.ok || !res.value) return;
+      const updated = buildCompleteAthleteProfile({
+        ...effectiveAthleteProfile,
+        birthMonthYear: res.value,
+        source: 'CUSTOM_OVERRIDE',
+      });
+      await handleSaveProfileOverride(updated);
+      const tier = resolveAthleteAgeTier({ birthMonthYear: res.value });
+      setAgeFeedback(
+        tier.isMinorU18
+          ? 'Saved. U18 SafeSport protections are active.'
+          : 'Age verified (18+). Training Pods and WMA benchmarks are now unlocked.'
+      );
+      window.setTimeout(() => setAgeFeedback(null), 5000);
+    } catch (err) {
+      setAgeError(err instanceof Error ? err.message : 'Unable to save birth month and year.');
+    } finally {
+      setIsSavingAge(false);
+    }
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingProfile(true);
     setSaveFeedback(null);
+    setAgeError(null);
     try {
+      let verifiedDob: string | undefined = effectiveAthleteProfile.birthMonthYear;
+      if (birthMonthYearInput.trim() && birthMonthYearInput.trim() !== persistedDob) {
+        const ageRes = await persistBirthMonthYear(birthMonthYearInput);
+        if (!ageRes.ok) return;
+        verifiedDob = ageRes.value;
+      } else if (persistedDob) {
+        verifiedDob = persistedDob;
+      }
       const nextIndoorFtp = Math.max(
         80,
         Math.min(600, Math.round(Number(indoorFtpInput) || parsedFtp))
@@ -356,6 +472,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
       const updated = buildCompleteAthleteProfile({
         ...effectiveAthleteProfile,
         primarySport,
+        birthMonthYear: verifiedDob,
         thresholdPaceSecsPerKm: parsedLtPaceSecsKm,
         runLthr: parsedLthr,
         lthr: parsedLthr,
@@ -418,7 +535,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   return (
     <div
       data-testid="profile-settings-page"
-      className="space-y-4"
+      className="px-2.5 sm:px-0 pt-2 sm:pt-0 pb-24 md:pb-8 space-y-4"
     >
       {/* Open-Canvas Settings Header */}
       <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
@@ -462,10 +579,10 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 
       {/* Main Split: Airy Left Rail + Open Elevated Right Canvas */}
       <div className="grid grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] gap-5 items-start min-h-[620px]">
-        {/* Left Navigation Rail (Borderless on Open Canvas) */}
+        {/* Left Navigation Rail (All 5 tabs visible on mobile via wrap, vertical rail on md+) */}
         <nav
           aria-label="Profile and settings sections"
-          className="flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0"
+          className="flex flex-wrap md:flex-col gap-1.5"
         >
           {SECTION_ITEMS.map((item) => {
             const active = activeSection === item.id;
@@ -476,14 +593,15 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 data-testid={`settings-nav-${item.id}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
-                className={`shrink-0 md:w-full min-h-[44px] text-left px-4 md:px-3.5 py-2.5 rounded-full md:rounded-2xl transition-colors cursor-pointer ${
+                className={`min-h-[42px] md:min-h-[44px] md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-full md:rounded-2xl transition-colors cursor-pointer ${
                   active
                     ? 'mr-open-surface text-ap-ink dark:text-ap-chalk font-semibold'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-black/[0.03] dark:hover:bg-white/[0.04] font-medium'
                 }`}
               >
-                <div className="text-[13px] leading-tight whitespace-nowrap md:whitespace-normal">
-                  {item.label}
+                <div className="text-[12px] md:text-[13px] leading-tight whitespace-nowrap md:whitespace-normal">
+                  <span className="md:hidden">{item.mobileLabel}</span>
+                  <span className="hidden md:inline">{item.label}</span>
                 </div>
                 <div className="hidden md:block mt-0.5 text-[11px] font-normal text-ap-muted dark:text-ap-muted-dark">
                   {item.subtitle}
@@ -494,7 +612,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
         </nav>
 
         {/* Right Content Canvas (Open Borderless Surface) */}
-        <div data-tour-anchor="settings-right-canvas" className="mr-open-surface p-5 sm:p-7 space-y-6 min-w-0">
+        <div data-tour-anchor="settings-right-canvas" className="mr-open-surface p-4 sm:p-7 space-y-6 min-w-0">
           {/* ==============================================================
               SECTION 1: PROFILE, THRESHOLDS, ZONES & PRS
              ============================================================== */}
@@ -536,23 +654,106 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </div>
               </div>
 
+              {/* Age Verification & Birth Month/Year */}
+              <div
+                id="settings-age-verification"
+                data-testid="settings-age-verification-card"
+                className="p-4 rounded-2xl bg-[var(--mr-wb-inset)]/60 border border-[var(--mr-wb-hairline)] space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
+                      <Shield className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86efac] shrink-0" />
+                      <span>Age Verification (Birth Month &amp; Year)</span>
+                    </div>
+                    <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark leading-snug">
+                      Required for Private Training Pods (18+), WMA age-graded benchmarks, and U18 SafeSport protections. Month &amp; year only.
+                    </p>
+                  </div>
+                  <span
+                    className={`self-start sm:self-auto shrink-0 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                      isAgeVerified
+                        ? ageCompliance.isMinorU18
+                          ? 'border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]'
+                          : 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
+                        : 'border-[#B83A24]/40 bg-[#B83A24]/10 text-[#B83A24] dark:text-[#F07A65]'
+                    }`}
+                  >
+                    {isAgeVerified
+                      ? ageCompliance.isMinorU18
+                        ? 'U18 SafeSport Protected'
+                        : 'Verified Adult (18+)'
+                      : 'Not Verified'}
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                  <input
+                    type="month"
+                    aria-label="Birth Month and Year"
+                    data-testid="settings-birth-month-input"
+                    value={birthMonthYearInput}
+                    disabled={isPersistedMinorDobLocked}
+                    onChange={(e) => {
+                      if (isPersistedMinorDobLocked) return;
+                      setAgeError(null);
+                      setBirthMonthYearInput(e.target.value);
+                    }}
+                    className="w-full sm:w-[210px] min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold text-ap-ink dark:text-ap-chalk disabled:opacity-60 disabled:cursor-not-allowed"
+                  />
+                  <button
+                    type="button"
+                    data-testid="settings-verify-age-btn"
+                    disabled={isSavingAge || isPersistedMinorDobLocked || !birthMonthYearInput.trim()}
+                    onClick={() => void handleVerifyAgeOnly()}
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isPersistedMinorDobLocked
+                      ? 'DOB Locked (U18)'
+                      : isSavingAge
+                        ? 'Verifying…'
+                        : isAgeVerified
+                          ? 'Update Age'
+                          : 'Verify & Save Age'}
+                  </button>
+                </div>
+
+                {ageError && (
+                  <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                    {ageError}
+                  </p>
+                )}
+                {ageFeedback && (
+                  <p role="status" className="text-xs font-semibold text-[#1E4D36] dark:text-[#86efac]">
+                    {ageFeedback}
+                  </p>
+                )}
+              </div>
+
               {/* Primary Sport Selector */}
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                   Primary Sport
                 </span>
-                <div className="mr-pill-group flex-wrap">
-                  {(['Running', 'Cycling', 'Triathlon', 'Hybrid', 'Swimming'] as ProfilePrimarySport[]).map((sp) => (
-                    <button
-                      key={sp}
-                      type="button"
-                      aria-pressed={primarySport === sp}
-                      onClick={() => setPrimarySport(sp)}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3.5"
-                    >
-                      {sp}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {(['Running', 'Cycling', 'Triathlon', 'Hybrid', 'Swimming'] as ProfilePrimarySport[]).map((sp) => {
+                    const active = primarySport === sp;
+                    return (
+                      <button
+                        key={sp}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setPrimarySport(sp)}
+                        className={`min-h-[40px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-80'
+                        }`}
+                      >
+                        {sp}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -732,32 +933,34 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     Synced across Calendar sparklines, Route maps &amp; Today mix
                   </span>
                 </div>
-                <div className="border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)] text-xs font-mono tabular-nums">
-                  <div className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 font-sans text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    <span>Zone</span>
-                    <span>Heart Rate</span>
-                    <span>Run Pace</span>
-                    <span>Bike Power</span>
-                  </div>
-                  {standardizedZoneRows.map((row) => (
-                    <div
-                      key={row.zone}
-                      className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 items-center"
-                    >
-                      <span className="inline-flex items-center gap-2 font-sans font-semibold text-ap-ink dark:text-ap-chalk">
-                        <span
-                          className="w-2.5 h-2.5 rounded-xs shrink-0"
-                          style={{ backgroundColor: row.hex }}
-                        />
-                        <span>
-                          Z{row.zone} {row.label}
-                        </span>
-                      </span>
-                      <span className="text-ap-ink dark:text-ap-chalk">{row.hrRange}</span>
-                      <span className="text-ap-ink dark:text-ap-chalk">{row.paceRange}</span>
-                      <span className="text-ap-muted dark:text-ap-muted-dark">{row.powerRange}</span>
+                <div className="overflow-x-auto -mx-1 px-1">
+                  <div className="min-w-[420px] border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)] text-xs font-mono tabular-nums">
+                    <div className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 font-sans text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <span>Zone</span>
+                      <span>Heart Rate</span>
+                      <span>Run Pace</span>
+                      <span>Bike Power</span>
                     </div>
-                  ))}
+                    {standardizedZoneRows.map((row) => (
+                      <div
+                        key={row.zone}
+                        className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 items-center"
+                      >
+                        <span className="inline-flex items-center gap-2 font-sans font-semibold text-ap-ink dark:text-ap-chalk">
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: row.hex }}
+                          />
+                          <span>
+                            Z{row.zone} {row.label}
+                          </span>
+                        </span>
+                        <span className="text-ap-ink dark:text-ap-chalk">{row.hrRange}</span>
+                        <span className="text-ap-ink dark:text-ap-chalk">{row.paceRange}</span>
+                        <span className="text-ap-muted dark:text-ap-muted-dark">{row.powerRange}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -1127,7 +1330,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 
               {/* Coach Contact & Connected Roster */}
               <div className="space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <span className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
                     Coaches &amp; Connected Training Partners ({coachesAndPeers.length})
                   </span>
@@ -1138,15 +1341,15 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       setCopiedCode(true);
                       window.setTimeout(() => setCopiedCode(false), 2000);
                     }}
-                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-[11px] font-mono cursor-pointer"
+                    className="self-start sm:self-auto mr-action-quiet !min-h-[40px] sm:!min-h-[30px] !px-2.5 text-[11px] font-mono whitespace-nowrap cursor-pointer"
                   >
-                    Your Invite Code: <strong className="text-ap-ink dark:text-ap-chalk">{selfInviteCode}</strong>{' '}
+                    Invite Code: <strong className="text-ap-ink dark:text-ap-chalk">{selfInviteCode}</strong>{' '}
                     ({copiedCode ? 'Copied' : 'Copy'})
                   </button>
                 </div>
 
                 {coachesAndPeers.length > 0 && (
-                  <div className="border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)]">
+                  <div className="max-h-[340px] overflow-y-auto border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)]">
                     {coachesAndPeers.map((person) => (
                       <div
                         key={person.id}
@@ -1362,14 +1565,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
                 {/* Light / Dark / Auto Appearance */}
                 {onSelectSundownPolicy ? (
-                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
+                  <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                         Light, Dark, or Auto switching to Dark around local sunset (~{sunsetLabel12h})
                       </div>
                     </div>
-                    <div className="mr-pill-group">
+                    <div className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap">
                       {(
                         [
                           { id: 'DAYTIME_ONLY', label: 'Light' },
@@ -1499,14 +1702,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 {setDistanceUnit && (
-                  <div className="py-3.5 flex items-center justify-between gap-3">
-                    <div>
+                  <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-ap-ink dark:text-ap-chalk">Distance Units</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                         Applied across paces, splits, maps, and Gear Locker wear bars
                       </div>
                     </div>
-                    <div className="mr-pill-group">
+                    <div className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap">
                       {(['mi', 'km'] as const).map((u) => (
                         <button
                           key={u}
@@ -1530,8 +1733,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 {onToggleAthleteViewMode && (
-                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
+                  <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                         Team Athlete Workspace
                       </div>
@@ -1542,7 +1745,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     <div
                       role="group"
                       aria-label="Team athlete workspace mode"
-                      className="mr-pill-group"
+                      className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap"
                     >
                       <button
                         type="button"
@@ -1571,8 +1774,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 {onTogglePlainLanguage && (
-                  <div className="py-3.5 flex items-center justify-between gap-3">
-                    <div>
+                  <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-ap-ink dark:text-ap-chalk">Metrics Density</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                         Simple plain-English overview vs. full Pro physiological telemetry
@@ -1582,7 +1785,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       role="group"
                       aria-label="Metrics detail level"
                       data-testid="settings-density-toggle"
-                      className="mr-pill-group"
+                      className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap"
                     >
                       <button
                         type="button"
@@ -1611,14 +1814,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 {/* Environment Filter */}
-                <div className="py-3.5 flex items-center justify-between gap-3">
-                  <div>
+                <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
                     <div className="font-semibold text-ap-ink dark:text-ap-chalk">Environment Filter</div>
                     <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                       Scope charts &amp; calendar to outdoor, indoor trainer, or all workouts
                     </div>
                   </div>
-                  <div className="mr-pill-group">
+                  <div className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap">
                     {(
                       [
                         { id: 'COMBINED', label: 'All' },
@@ -1639,14 +1842,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   </div>
                 </div>
 
-                <div className="py-3.5 flex items-center justify-between gap-3">
-                  <div>
+                <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
                     <div className="font-semibold text-ap-ink dark:text-ap-chalk">Text Size</div>
                     <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                       Scale cockpit readability for trackside sun or desktop density
                     </div>
                   </div>
-                  <div className="mr-pill-group">
+                  <div className="mr-pill-group self-start sm:self-auto max-w-full flex-wrap">
                     {(
                       [
                         { id: 'standard', label: 'Standard' },
@@ -1670,14 +1873,16 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   </div>
                 </div>
 
-                <div className="py-3.5 flex items-center justify-between gap-3">
-                  <div>
+                <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
                     <div className="font-semibold text-ap-ink dark:text-ap-chalk">Install App</div>
                     <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                       Run MeetReady offline as a standalone desktop or mobile app
                     </div>
                   </div>
-                  <PWAInstallButton variant="compact" />
+                  <div className="self-start sm:self-auto">
+                    <PWAInstallButton variant="compact" />
+                  </div>
                 </div>
               </div>
 
