@@ -30,9 +30,13 @@ function makeCookieForUser(userId: string): string {
 describe('Training Pods Clean-Room API', () => {
   let server: http.Server;
   let baseUrl: string;
-  const adultCookie = makeCookieForUser('usr_pod_adult_1');
-  const friendCookie = makeCookieForUser('usr_pod_adult_2');
-  const minorCookie = makeCookieForUser('usr_pod_minor_1');
+  const runTag = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const adultUserId = `usr_pod_adult_1_${runTag}`;
+  const friendUserId = `usr_pod_adult_2_${runTag}`;
+  const minorUserId = `usr_pod_minor_1_${runTag}`;
+  const adultCookie = makeCookieForUser(adultUserId);
+  const friendCookie = makeCookieForUser(friendUserId);
+  const minorCookie = makeCookieForUser(minorUserId);
 
   beforeAll(async () => {
     const started = await makeServer();
@@ -133,7 +137,7 @@ describe('Training Pods Clean-Room API', () => {
     const propRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/props`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
-      body: JSON.stringify({ toMemberId: 'usr_pod_adult_1', label: 'Negative split' }),
+      body: JSON.stringify({ toMemberId: adultUserId, label: 'Negative split' }),
     });
     expect(propRes.status).toBe(200);
 

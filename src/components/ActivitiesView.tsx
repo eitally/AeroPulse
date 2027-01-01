@@ -1715,14 +1715,29 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       setActiveWorkspace('STUDIO');
                       onSelectActivity(act);
                     }}
-                    className="mr-mobile-divider-row w-full px-3.5 py-2.5 text-left hover:bg-[var(--mr-wb-inset)]/60 cursor-pointer"
+                    className={`mr-cv-row mr-mobile-divider-row w-full pl-3 pr-3.5 py-2.5 text-left hover:bg-[var(--mr-wb-inset)]/60 border-l-[3px] border-b border-b-[#DDD8CC] dark:border-b-[#2A2F2D] cursor-pointer ${
+                      act.quickLog?.excludeFromMetrics
+                        ? 'border-l-[#B4AEA2] dark:border-l-[#484C49] opacity-70'
+                        : act.quickLog?.isRace || act.officialRaceData || (act.trainingLoad || 0) >= 85
+                          ? 'border-l-[#B83A24] dark:border-l-[#F07A65]'
+                          : act.sportCategory === 'Running'
+                            ? 'border-l-[#1E4D36] dark:border-l-[#86EFAC]'
+                            : 'border-l-[#8A8478] dark:border-l-[#6B726E]'
+                    }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate leading-snug">
-                        {act.name}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[13.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] truncate leading-snug">
+                          {act.name}
+                        </span>
+                        {act.quickLog?.excludeFromMetrics && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#EDE9DF] dark:bg-[#262B28] font-mono text-[9px] font-bold text-[#57544D] dark:text-[#A39E93] shrink-0">
+                            EXCL
+                          </span>
+                        )}
                       </div>
-                      <div className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
-                        {act.startDateLocal.slice(0, 10)} · {sportShort}
+                      <div className="text-[11px] font-mono tabular-nums text-[#57544D] dark:text-[#A39E93] truncate mt-0.5">
+                        {act.startDateLocal.slice(5, 10)} · {sportShort}
                         {act.environment === 'INDOOR' ? ' · Indoor' : ''}
                         {act.avgHr > 0 && (isPaceSport || act.normalizedPower)
                           ? ` · ${act.avgHr} bpm`
@@ -1734,15 +1749,15 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                     </div>
 
                     <div className="shrink-0 text-right font-mono tabular-nums">
-                      <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk leading-snug">
+                      <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] leading-snug">
                         {primaryMeasure}
                       </div>
-                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
+                      <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
                         {outputSummary} · {Math.round(act.trainingLoad)} TSS
                       </div>
                     </div>
 
-                    <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                    <ChevronRight className="w-3.5 h-3.5 text-[#8A8478] dark:text-[#A39E93] shrink-0" />
                   </button>
                 );
               })}

@@ -20,6 +20,10 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
     await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 15000 });
 
     // 1. Verify Hexis-style Session Fueling Strip & JOIN-style Time-Fit scaling + IntervalCoach Rationale
+    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+    if (isMobile) {
+      await page.getByTestId('today-more-options-btn').click();
+    }
     await expect(page.getByTestId('today-fueling-strip')).toBeVisible();
     await expect(page.getByTestId('today-fueling-strip')).toContainText(/Carb/i);
 
@@ -30,7 +34,6 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
     await page.getByTestId('today-adaptation-reset-btn').click();
 
     // 2. Open Today's spatially tethered 5-step Page Guide (Account sheet on mobile)
-    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     if (isMobile) {
       await page.getByTestId('header-account-menu-trigger').click();
       await page.getByTestId('mobile-sheet-help-guides-toggle').click();

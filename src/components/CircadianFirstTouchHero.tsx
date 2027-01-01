@@ -813,6 +813,25 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </button>
                   </div>
 
+                  {timeBudget !== 'PLAN' && (
+                    <div
+                      data-testid="today-adaptation-receipt"
+                      className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[#EDE9DF] dark:bg-[#1E2220] text-[11.5px] font-medium text-[#121413] dark:text-[#F6F3EC]"
+                    >
+                      <span className="truncate tabular-nums">
+                        Adapted to <strong>{timeBudget}m window</strong> ({totalMins}m)
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="today-adaptation-reset-btn"
+                        onClick={() => handleSelectTimeBudget('PLAN')}
+                        className="rounded-full px-2.5 py-0.5 bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  )}
+
                   {rxToast && (
                     <div className="rounded-full ap-status-prime px-3 py-1 text-[11.5px] font-medium">
                       {rxToast}
@@ -830,45 +849,45 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       Latest Run{latestWhen ? ` · ${latestWhen}` : ''}
                     </div>
                     <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        aria-label={`Open ${latestActivity.name}`}
-                        onClick={() => onSelectActivity?.(latestActivity)}
-                        className="w-14 h-14 rounded-xl overflow-hidden bg-[#EDE9DF] dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] shrink-0 cursor-pointer"
-                      >
-                        <svg viewBox="0 0 56 56" className="w-full h-full block" aria-hidden="true">
-                          <path d="M0 14h56M0 28h56M0 42h56M14 0v56M28 0v56M42 0v56" stroke="#D8D2C5" strokeWidth="0.6" opacity="0.7" />
-                          <path d={miniPath} fill="none" stroke="#121413" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.22" />
-                          <path d={miniPath} fill="none" stroke="#B83A24" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSelectActivity?.(latestActivity)}
-                        className="min-w-0 flex-1 text-left cursor-pointer"
-                      >
-                        <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate leading-tight">
-                          {latestActivity.name}
-                        </div>
-                        <div className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums whitespace-nowrap mt-0.5">
-                          {formatDistance(latestActivity.distanceMeters || 0, distanceUnit, 2)}
-                          {latestActivity.avgPaceSecsPerKm
-                            ? ` · ${formatPacePerUnit(
-                                distanceUnit === 'mi'
-                                  ? latestActivity.avgPaceSecsPerKm * 1.609344
-                                  : latestActivity.avgPaceSecsPerKm,
-                                distanceUnit
-                              )}`
-                            : ''}
-                          {latestActivity.avgHr ? ` · ${Math.round(latestActivity.avgHr)} bpm` : ''}
-                        </div>
-                        {typeof latestActivity.aerobicDecouplingPct === 'number' &&
-                          Number.isFinite(latestActivity.aerobicDecouplingPct) && (
-                            <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[10px] font-bold tabular-nums">
-                              {latestActivity.aerobicDecouplingPct.toFixed(1)}% drift
-                            </span>
-                          )}
-                      </button>
+                      <div className="flex-1 min-w-0">
+                        <button
+                          type="button"
+                          aria-label={`Open ${latestActivity.name}`}
+                          onClick={() => onSelectActivity?.(latestActivity)}
+                          className="w-full flex items-center gap-3 text-left cursor-pointer"
+                        >
+                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#EDE9DF] dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] shrink-0">
+                            <svg viewBox="0 0 56 56" className="w-full h-full block" aria-hidden="true">
+                              <path d="M0 14h56M0 28h56M0 42h56M14 0v56M28 0v56M42 0v56" stroke="#D8D2C5" strokeWidth="0.6" opacity="0.7" />
+                              <path d={miniPath} fill="none" stroke="#121413" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.22" />
+                              <path d={miniPath} fill="none" stroke="#B83A24" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate leading-tight">
+                              {latestActivity.name}
+                            </div>
+                            <div className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums whitespace-nowrap mt-0.5">
+                              {formatDistance(latestActivity.distanceMeters || 0, distanceUnit, 2)}
+                              {latestActivity.avgPaceSecsPerKm
+                                ? ` · ${formatPacePerUnit(
+                                    distanceUnit === 'mi'
+                                      ? latestActivity.avgPaceSecsPerKm * 1.609344
+                                      : latestActivity.avgPaceSecsPerKm,
+                                    distanceUnit
+                                  )}`
+                                : ''}
+                              {latestActivity.avgHr ? ` · ${Math.round(latestActivity.avgHr)} bpm` : ''}
+                            </div>
+                            {typeof latestActivity.aerobicDecouplingPct === 'number' &&
+                              Number.isFinite(latestActivity.aerobicDecouplingPct) && (
+                                <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[10px] font-bold tabular-nums">
+                                  {latestActivity.aerobicDecouplingPct.toFixed(1)}% drift
+                                </span>
+                              )}
+                          </div>
+                        </button>
+                      </div>
                       {pendingLatest ? (
                         <TodayPendingCheckInCard
                           activity={latestActivity}
@@ -933,6 +952,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           <button
                             key={String(opt)}
                             type="button"
+                            data-testid={`today-time-fit-${String(opt).toLowerCase()}`}
                             aria-pressed={timeBudget === opt}
                             onClick={() => {
                               handleSelectTimeBudget(opt);
@@ -944,6 +964,23 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div
+                      data-testid="today-fueling-strip"
+                      className="rounded-xl bg-[#EDE9DF]/70 dark:bg-[#1E2220] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: fuelPlan.dotColorLight }}
+                          aria-hidden="true"
+                        />
+                        {fuelPlan.tierLabel}
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                        {fuelPlan.inSessionLine}
+                      </span>
                     </div>
 
                     <div className="space-y-1.5">
@@ -1007,6 +1044,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       )}
                       <button
                         type="button"
+                        data-testid="today-open-workbench-btn"
                         onClick={() => {
                           onToggleWorkbench();
                           setMobileMenuOpen(false);

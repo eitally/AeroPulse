@@ -330,10 +330,12 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
 
   if (sectionMode === 'READINESS_ONLY') {
     const todayKicker = new Date().toLocaleDateString('en-US', {
-      weekday: 'short',
       month: 'short',
       day: 'numeric',
     }).toUpperCase();
+    const compactRaceTag = nextRaceKicker
+      ? nextRaceKicker.toUpperCase().replace(/\bIN\s+(\d+D)\b/, '$1').replace(/^(\S+\s+\S+).*\s+(\d+D)$/, '$1 $2')
+      : null;
     const enginePct = isCalibrating ? 0 : Math.max(0, Math.min(100, Math.round(productivity.readinessScore)));
     const legsPct =
       legFreshnessPct !== null ? Math.max(0, Math.min(100, Math.round(legFreshnessPct))) : null;
@@ -352,9 +354,24 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           {/* Open Swiss Editorial Masthead */}
           <div className="flex items-center justify-between gap-3 pb-3.5">
             <div className="min-w-0 space-y-1">
-              <div className="font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] truncate">
-                {todayKicker}
-                {nextRaceKicker ? ` · ${nextRaceKicker.toUpperCase()}` : ''}
+              <div className="font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] truncate flex items-center gap-1.5">
+                <span className="truncate">
+                  {todayKicker}
+                  {compactRaceTag ? ` · ${compactRaceTag}` : ''}
+                </span>
+                <span className="opacity-50" aria-hidden="true">·</span>
+                <span
+                  data-testid="morning-readiness-state-badge"
+                  className={`font-bold shrink-0 ${
+                    isCalibrating
+                      ? 'text-[#57544D] dark:text-[#A39E93]'
+                      : isHighImpact
+                        ? 'text-[#B83A24] dark:text-[#F07A65]'
+                        : 'text-[#1E4D36] dark:text-[#86EFAC]'
+                  }`}
+                >
+                  {isCalibrating ? 'CALIBRATING' : isHighImpact ? 'HIGH IMPACT' : 'READY'}
+                </span>
               </div>
               <h1 className="font-display font-extrabold text-[29px] leading-[0.96] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
                 {isCalibrating ? (

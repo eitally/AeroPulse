@@ -3,6 +3,7 @@ import { SlidersHorizontal } from '../icons/PhosphorIcons';
 import type {
   CareerPrDepthRow,
   DistanceUnit,
+  PlannedWorkoutEvent,
   RetrospectiveHorizonMode,
   TrailingRibbonSeries,
   UnifiedActivity,
@@ -14,12 +15,15 @@ import {
 } from '../../physiology/retrospectiveEngine';
 import { formatDistance, formatPace } from '../../utils/formatters';
 import { TrailingMomentumGhostChart } from './TrailingMomentumGhostChart';
+import { WeeklyBroadsheetDigestCard } from './WeeklyBroadsheetDigestCard';
 
 export type AtlasRangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
 export interface MobileProgressAtlasViewProps {
   activities: UnifiedActivity[];
   wellnessDays: UnifiedWellnessDay[];
+  plannedEvents?: PlannedWorkoutEvent[];
+  athleteName?: string;
   distanceUnit: DistanceUnit;
   trailingSeries: TrailingRibbonSeries;
   kpis: {
@@ -72,6 +76,8 @@ function rangeDaysForKey(range: AtlasRangeKey): number {
 export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = ({
   activities,
   wellnessDays,
+  plannedEvents = [],
+  athleteName,
   distanceUnit,
   trailingSeries,
   kpis,
@@ -696,6 +702,15 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
           Full mosaic, habits &amp; segments →
         </button>
       </div>
+
+      <WeeklyBroadsheetDigestCard
+        activities={activities}
+        wellnessDays={wellnessDays}
+        plannedEvents={plannedEvents}
+        athleteName={athleteName}
+        distanceUnit={distanceUnit}
+        onSelectActivity={onSelectActivity}
+      />
     </section>
   );
 };

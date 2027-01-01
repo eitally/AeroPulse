@@ -5,13 +5,7 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../../types';
-import {
-  bulkUpsertActivitiesToDexie,
-  db,
-  getStoreMetadata,
-  hydrateUnifiedActivity,
-  saveStoreMetadata,
-} from '../../db/workoutStore';
+import { loadWorkoutStore } from '../../db/lazyWorkoutStore';
 import { getLocalDateIso } from '../dateIso';
 import { isBrowserSessionLoggedOut } from './clientSessionStorage';
 import {
@@ -113,6 +107,7 @@ export async function loadPersistedTelemetrySnapshot(opts?: {
   allowedOwnerIds?: string[];
 }): Promise<PersistedTelemetrySnapshot | null> {
   try {
+    const { db, getStoreMetadata, hydrateUnifiedActivity } = await loadWorkoutStore();
     // Deliberately omit `db.activityStreams.toArray()` on boot so 1Hz telemetry streams stay
     // lazily decoupled in IndexedDB until an individual activity is inspected.
     const [storedActivities, wellnessDays, plannedEvents, gearItems, snapshotMeta] =
@@ -262,6 +257,7 @@ export async function savePersistedTelemetrySnapshot(
       ? snapshot.activities.map(reclassifyActivityEnvironment)
       : [];
 
+    const { db, bulkUpsertActivitiesToDexie, saveStoreMetadata } = await loadWorkoutStore();
     await bulkUpsertActivitiesToDexie(normalizedActivities);
     if (isBrowserSessionLoggedOut()) return null;
 
@@ -321,6 +317,7 @@ export async function savePersistedTelemetrySnapshot(
 export async function replaceGearItemsInStore(items: AthleteGearItem[]): Promise<void> {
   try {
     if (isBrowserSessionLoggedOut()) return;
+    const { db } = await loadWorkoutStore();
     await db.transaction('rw', db.gearItems, async () => {
       await db.gearItems.clear();
       if (Array.isArray(items) && items.length > 0) {
@@ -337,6 +334,7 @@ export async function replacePlannedEventsInStore(
 ): Promise<void> {
   try {
     if (isBrowserSessionLoggedOut()) return;
+    const { db } = await loadWorkoutStore();
     await db.transaction('rw', db.plannedEvents, async () => {
       await db.plannedEvents.clear();
       if (Array.isArray(events) && events.length > 0) {
@@ -350,6 +348,7 @@ export async function replacePlannedEventsInStore(
 
 export async function clearPersistedTelemetrySnapshot(): Promise<void> {
   try {
+    const { db } = await loadWorkoutStore();
     await db.transaction(
       'rw',
       [db.activities, db.activityStreams, db.wellnessDays, db.plannedEvents, db.gearItems, db.metadata],

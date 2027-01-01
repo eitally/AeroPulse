@@ -8,7 +8,7 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../../types';
-import { getStoreMetadata, saveStoreMetadata } from '../../db/workoutStore';
+import { loadWorkoutStore } from '../../db/lazyWorkoutStore';
 import {
   areActivityTimestampsClose,
   resolveActivityStartEpochMs,
@@ -390,6 +390,7 @@ export async function runLiveTelemetrySync(
         const stravaBackfillKey = stravaAthleteKey
           ? `aeropulse_strava_backfill_v4_${stravaAthleteKey}`
           : '';
+        const { getStoreMetadata, saveStoreMetadata } = await loadWorkoutStore();
         const idbBackfillMap = await getStoreMetadata<Record<string, boolean>>(
           'strava_backfill_v4_done'
         ).catch(() => null);

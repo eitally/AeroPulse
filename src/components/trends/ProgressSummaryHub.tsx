@@ -5,6 +5,7 @@ import type {
   AnnualMileageGoal,
   CompetitiveSeasonKey,
   DistanceUnit,
+  PlannedWorkoutEvent,
   RetrospectiveHorizonMode,
   SportCategory,
   TrailingWindowDays,
@@ -31,10 +32,13 @@ import { CareerWeeklyMosaic } from './CareerWeeklyMosaic';
 import { HabitAutobiographyStrip } from './HabitAutobiographyStrip';
 import { CareerPrDepthMatrix } from './CareerPrDepthMatrix';
 import { MobileProgressAtlasView, type AtlasRangeKey } from './MobileProgressAtlasView';
+import { WeeklyBroadsheetDigestCard } from './WeeklyBroadsheetDigestCard';
 
 export interface ProgressSummaryHubProps {
   activities: UnifiedActivity[];
   wellnessDays?: UnifiedWellnessDay[];
+  plannedEvents?: PlannedWorkoutEvent[];
+  athleteName?: string;
   distanceUnit: DistanceUnit;
   annualMileageGoals?: AnnualMileageGoal[];
   schoolMode?: boolean;
@@ -50,6 +54,8 @@ type ScopeMode = 'WEEK' | 'MONTH' | 'YEAR' | 'ALL';
 export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   activities,
   wellnessDays = [],
+  plannedEvents = [],
+  athleteName,
   distanceUnit,
   annualMileageGoals = [],
   schoolMode = false,
@@ -769,6 +775,8 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         <MobileProgressAtlasView
           activities={sportFilteredAll}
           wellnessDays={wellnessDays}
+          plannedEvents={plannedEvents}
+          athleteName={athleteName}
           distanceUnit={distanceUnit}
           trailingSeries={trailingSeries}
           kpis={kpis}
@@ -902,6 +910,15 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       />
 
       {renderVolumeChart()}
+
+      <WeeklyBroadsheetDigestCard
+        activities={activities}
+        wellnessDays={wellnessDays}
+        plannedEvents={plannedEvents}
+        athleteName={athleteName}
+        distanceUnit={distanceUnit}
+        onSelectActivity={onSelectActivity}
+      />
 
       <div className="space-y-2">
         <CareerWeeklyMosaic

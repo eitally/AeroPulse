@@ -336,7 +336,9 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
 
       // Verify Status-First Today Mobile layout: Morning Readiness broadsheet leads in viewport above Today's Prescription
       const readinessPanel = page.getByTestId('today-readiness-panel');
-      const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
+      const readinessHeading = page.getByRole('heading', {
+        name: /Smart recovery|Ready to roll|Calibrating/i,
+      });
       const planCard = page.getByTestId('today-plan-card');
       await expect(readinessPanel).toBeInViewport();
       await expect(readinessHeading).toBeVisible();

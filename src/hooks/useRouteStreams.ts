@@ -1,12 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import type { ConnectionStatus, UnifiedActivity, WorkoutQuickLog } from '../types';
-import { upsampleAndAnalyzeActivityInWorker } from '../workers/activityWorkerClient';
-import {
-  db,
-  getActivityStreamFromDexie,
-  saveActivityStreamToDexie,
-  splitActivityAndStreams,
-} from '../db/workoutStore';
+import { loadWorkoutStore } from '../db/lazyWorkoutStore';
 import {
   applyStopwatchStreamFusionToActivity,
   getSavedIntervalsHeaders,
@@ -286,6 +280,9 @@ export function useRouteStreams({
       if (isSampleDemoMode) {
         if (!activity.streams || activity.streams.time.length < 60) {
           try {
+            const { upsampleAndAnalyzeActivityInWorker } = await import(
+              '../workers/activityWorkerClient'
+            );
             const { streams: workerStreams, analytics } =
               await upsampleAndAnalyzeActivityInWorker(activity);
             setSampleDemoActivities((prev) =>
@@ -342,6 +339,7 @@ export function useRouteStreams({
         );
       }
 
+      const { getActivityStreamFromDexie, saveActivityStreamToDexie } = await loadWorkoutStore();
       // 1. Check Dexie.js activityStreams table first for high-frequency 1Hz stream cache
       const cachedDexieRecord = await getActivityStreamFromDexie(activity.id);
       const cachedDexieStream = cachedDexieRecord?.streams;
@@ -479,6 +477,9 @@ export function useRouteStreams({
 
         // 2. Offline / Sandbox fallback: upsample & compute 1Hz telemetry stream on the Web Worker thread
         if (!activity.streams || activity.streams.time.length < 60) {
+          const { upsampleAndAnalyzeActivityInWorker } = await import(
+            '../workers/activityWorkerClient'
+          );
           const { streams: workerStreams, analytics } =
             await upsampleAndAnalyzeActivityInWorker(activity);
           setActivities((prev) =>
@@ -581,12 +582,14 @@ export function useRouteStreams({
           };
           setSelectedActivity((curr) => (curr && curr.id === activityId ? updated : curr));
           if (!isSampleDemoMode) {
-            try {
-              const { activityRecord } = splitActivityAndStreams(updated);
-              void db.activities.put(activityRecord).catch(() => {});
-            } catch {
-              // ignore IndexedDB unavailable errors in unit/headless contexts
-            }
+            void loadWorkoutStore()
+              .then(({ db, splitActivityAndStreams }) => {
+                const { activityRecord } = splitActivityAndStreams(updated);
+                return db.activities.put(activityRecord);
+              })
+              .catch(() => {
+                // ignore IndexedDB unavailable errors in unit/headless contexts
+              });
           }
           return updated;
         });

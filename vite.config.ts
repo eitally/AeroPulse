@@ -359,24 +359,24 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules/leaflet')) {
-              return 'vendor-leaflet';
-            }
-            if (id.includes('node_modules/uplot')) {
-              return 'vendor-uplot';
-            }
-            if (id.includes('node_modules/dexie')) {
-              return 'vendor-dexie';
-            }
-            if (id.includes('node_modules/fflate')) {
-              return 'vendor-zip';
-            }
             if (
               id.includes('node_modules/react/') ||
               id.includes('node_modules/react-dom/') ||
               id.includes('node_modules/scheduler/')
             ) {
               return 'vendor-react';
+            }
+            if (id.includes('node_modules/leaflet')) {
+              return 'vendor-leaflet';
+            }
+            if (id.includes('node_modules/uplot')) {
+              return 'vendor-uplot';
+            }
+            if (id.includes('node_modules/dexie/')) {
+              return 'vendor-dexie';
+            }
+            if (id.includes('node_modules/fflate')) {
+              return 'vendor-zip';
             }
           },
         },

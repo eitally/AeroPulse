@@ -77,6 +77,7 @@ import {
   exportWorkoutAsZwo,
 } from '../utils/workoutExportActions';
 import { emitFunnelEvent, resolveFunnelTierFromOrgType } from '../utils/funnelTelemetry';
+import { InteractiveTaperSimulatorPanel } from './plans/InteractiveTaperSimulatorPanel';
 import {
   computeAmplitudeHeightPct,
   formatHumanReadableStepLine,
@@ -1060,7 +1061,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1.5 -mx-1 px-1 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3">
                 {visibleArchetypes.map((arch) => {
                   const active = arch.id === selectedArchetypeId;
                   return (
@@ -1068,7 +1069,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       key={arch.id}
                       type="button"
                       onClick={() => handleSelectArchetype(arch)}
-                      className={`mr-card-lift text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer border ${
+                      className={`mr-card-lift min-w-[240px] max-w-[260px] shrink-0 snap-start sm:min-w-0 sm:max-w-none text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer border ${
                         active
                           ? 'border-ap-clay/45 dark:border-ap-volt/45 bg-ap-clay/[0.06] dark:bg-ap-volt/[0.08] ring-2 ring-ap-clay dark:ring-ap-volt shadow-sm'
                           : 'border-[#E6E1D6] dark:border-[#2A2F2D] bg-[var(--mr-wb-surface)] hover:shadow-md'
@@ -2080,6 +2081,16 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
           </div>
         </form>
       </section>
+
+      {/* ==========================================================================
+          INTERACTIVE RACE TAPER & VOLUME SIMULATOR
+         ========================================================================== */}
+      <InteractiveTaperSimulatorPanel
+        activities={activities}
+        wellnessDays={wellnessDays}
+        athleteProfile={athleteProfile}
+        distanceUnit={distanceUnit}
+      />
 
       {/* ==========================================================================
           OPTIONAL RACE COURSE & WEATHER PACING CALCULATOR (COLLAPSED BY DEFAULT)

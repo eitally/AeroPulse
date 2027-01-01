@@ -668,6 +668,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 <ProgressSummaryHub
                   activities={activities}
                   wellnessDays={wellnessDays}
+                  plannedEvents={plannedEvents}
+                  athleteName={athleteProfile.name}
                   distanceUnit={distanceUnit}
                   annualMileageGoals={annualMileageGoals}
                   safeSportHideWeight={Boolean(athleteProfile.safeSportHideWeight)}

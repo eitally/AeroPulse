@@ -7,7 +7,7 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../types';
-import { db, getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
+import { loadWorkoutStore } from '../db/lazyWorkoutStore';
 import { clearBootSnapshotSync, writeBootSnapshotSync } from '../utils/bootSnapshotCache';
 import { clearAllUserBrowserStorage } from '../utils/storageKeys';
 import { registerNativeAppStateListener } from '../utils/nativeMobileBridge';
@@ -31,8 +31,6 @@ import {
   type CompleteStravaAuthFn,
   type UseTelemetrySyncParams,
 } from './telemetrySync/stravaDtoMapper';
-import { runFetchServerConfigStatus } from './telemetrySync/fetchServerConfigStatusRunner';
-import { runLiveTelemetrySync } from './telemetrySync/runLiveTelemetrySync';
 
 export { hasStravaClientCredentials, type CompleteStravaAuthFn };
 
@@ -74,6 +72,7 @@ export function useTelemetrySync({
       const cleanId = incomingAthleteId ? String(incomingAthleteId).trim() : '';
       if (!cleanId) return;
       try {
+        const { db, getStoreMetadata, saveStoreMetadata } = await loadWorkoutStore();
         const [snapshotMeta, existingCount] = await Promise.all([
           getStoreMetadata<{ ownerAthleteId?: string; linkedAthleteIds?: string[] }>('snapshot_meta'),
           db.activities.count().catch(() => 0),
@@ -239,6 +238,9 @@ export function useTelemetrySync({
 
 
   const fetchServerConfigStatus = useCallback(async () => {
+    const { runFetchServerConfigStatus } = await import(
+      './telemetrySync/fetchServerConfigStatusRunner'
+    );
     return runFetchServerConfigStatus({
       activitiesRef,
       wellnessDaysRef,
@@ -269,6 +271,7 @@ export function useTelemetrySync({
         // Serialize explicit/full-history syncs behind any in-flight sync so IndexedDB writes never race
         await inFlightSyncRef.current.catch(() => undefined);
       }
+      const { runLiveTelemetrySync } = await import('./telemetrySync/runLiveTelemetrySync');
       const pending = runLiveTelemetrySync(
         {
           activitiesRef,

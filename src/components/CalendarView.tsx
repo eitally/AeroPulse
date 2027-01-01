@@ -59,6 +59,7 @@ import {
 } from '../utils/workoutScheduleUtils';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { CalendarWorkoutExportMenu } from './calendar/CalendarWorkoutExportMenu';
+import { MobileCalendarWeekStrip } from './calendar/MobileCalendarWeekStrip';
 import { PageGuideTrigger } from './ui/PageGuideTrigger';
 import { VisualWorkoutBuilder } from './VisualWorkoutBuilder';
 import {
@@ -1174,6 +1175,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               )}
             </div>
           </div>
+
+          <MobileCalendarWeekStrip
+            todayIso={todayIso}
+            activities={activities}
+            plannedEvents={plannedEvents}
+            distanceUnit={distanceUnit}
+          />
 
           <MobileBottomSheet
             isOpen={isMobileToolsOpen}
