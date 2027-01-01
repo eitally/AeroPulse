@@ -53,6 +53,7 @@ import { analyticsRouter } from './routers/analyticsRouter.ts';
 import { publicMeetRouter } from './routers/publicMeetRouter.ts';
 import { healthBiometricsRouter } from './routers/healthBiometricsRouter.ts';
 import { merchRouter } from './routers/merchRouter.ts';
+import { trainingPodsRouter } from './routers/trainingPodsRouter.ts';
 
 export const apiRouter = express.Router();
 
@@ -342,6 +343,7 @@ apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
 apiRouter.use(merchRouter);
+apiRouter.use(trainingPodsRouter);
 
 // ----------------------------------------------------------------------------
 // Backward-Compatibility Re-Exports (Test Suites & External Consumers)

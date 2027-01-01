@@ -1,0 +1,784 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Plus,
+  ShieldCheck,
+  Users,
+} from '../icons/PhosphorIcons';
+import type {
+  AthleteProfile,
+  DistanceUnit,
+  TrainingPodMemberSnapshot,
+  TrainingPodProp,
+  TrainingPodRace,
+  TrainingPodRecord,
+  UnifiedActivity,
+} from '../../types';
+import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
+import { isValidExternalHttpsUrl } from '../../physiology/racePackEngine';
+
+export interface TrainingPodsViewProps {
+  activities: UnifiedActivity[];
+  athleteProfile: AthleteProfile;
+  distanceUnit: DistanceUnit;
+  isSampleDemoMode?: boolean;
+  onOpenAthleteHandle?: (handle: string) => void;
+}
+
+const DEMO_POD: TrainingPodRecord = {
+  podId: 'demo_seattle_crew',
+  name: 'Seattle Fall Marathon Crew',
+  description: 'Adult invite-only training pod · first-party telemetry only',
+  inviteCode: 'SEA26RUN',
+  createdByUserId: 'demo',
+  createdAt: '2026-09-01T00:00:00Z',
+  sharedWorkoutTitle: 'Tue · 6×1,000m Threshold',
+  targetRaces: [
+    {
+      id: 'race_eugene',
+      title: 'Eugene Marathon',
+      dateIso: new Date(Date.now() + 47 * 86_400_000).toISOString().slice(0, 10),
+      distanceLabel: '26.2 mi',
+      registrationUrl: 'https://www.eugenemarathon.com/',
+      resultsUrl: 'https://www.eugenemarathon.com/results',
+      racerHandles: ['elliot-tally', 'maya-k', 'devon-r', 'sam-l'],
+    },
+    {
+      id: 'race_gl5k',
+      title: 'Green Lake 5K',
+      dateIso: new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10),
+      distanceLabel: '5K',
+      registrationUrl: 'https://runsignup.com/',
+      racerHandles: ['elliot-tally', 'maya-k', 'devon-r', 'sam-l', 'jordan-h', 'alex-p'],
+    },
+    {
+      id: 'race_seahalf',
+      title: 'Seattle Half Marathon',
+      dateIso: new Date(Date.now() + 88 * 86_400_000).toISOString().slice(0, 10),
+      distanceLabel: '13.1 mi',
+      registrationUrl: 'https://www.seattlemarathon.org/',
+      racerHandles: ['elliot-tally', 'maya-k', 'alex-p'],
+    },
+  ],
+  members: [
+    {
+      memberId: 'm1',
+      displayName: 'Elliot M.',
+      initials: 'EM',
+      publicHandle: 'elliot-tally',
+      weeklyMiles: 54.2,
+      zoneLowPct: 58,
+      zoneModPct: 24,
+      zoneHighPct: 18,
+      latestStamp: 'Negative split',
+      wmaBestPct: 79.8,
+      consistencyWeeks: 42,
+      durabilityDriftPct: 2.1,
+      sharedWorkoutSplitsSecs: [215, 212, 211, 210, 209, 208],
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      memberId: 'm2',
+      displayName: 'Maya K.',
+      initials: 'MK',
+      publicHandle: 'maya-k',
+      weeklyMiles: 48.6,
+      zoneLowPct: 60,
+      zoneModPct: 25,
+      zoneHighPct: 15,
+      latestStamp: 'Strong split',
+      wmaBestPct: 81.2,
+      consistencyWeeks: 36,
+      durabilityDriftPct: 1.8,
+      sharedWorkoutSplitsSecs: [211, 210, 209, 209, 208, 208],
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      memberId: 'm3',
+      displayName: 'Devon R.',
+      initials: 'DR',
+      publicHandle: 'devon-r',
+      weeklyMiles: 43.8,
+      zoneLowPct: 72,
+      zoneModPct: 28,
+      zoneHighPct: 0,
+      wmaBestPct: 75.4,
+      consistencyWeeks: 28,
+      durabilityDriftPct: 3.1,
+      sharedWorkoutSplitsSecs: [208, 208, 208, 209, 208, 209],
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      memberId: 'm4',
+      displayName: 'Sam L.',
+      initials: 'SL',
+      publicHandle: 'sam-l',
+      weeklyMiles: 41.0,
+      zoneLowPct: 62,
+      zoneModPct: 0,
+      zoneHighPct: 38,
+      latestStamp: 'Track PR',
+      wmaBestPct: 73.9,
+      consistencyWeeks: 19,
+      durabilityDriftPct: 3.6,
+      sharedWorkoutSplitsSecs: [206, 207, 207, 208, 208, 209],
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      memberId: 'm5',
+      displayName: 'Jordan H.',
+      initials: 'JH',
+      weeklyMiles: 36.4,
+      zoneLowPct: 100,
+      zoneModPct: 0,
+      zoneHighPct: 0,
+      wmaBestPct: 70.1,
+      consistencyWeeks: 15,
+      durabilityDriftPct: 4.0,
+      sharedWorkoutSplitsSecs: [203, 205, 206, 207, 208, 208],
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      memberId: 'm6',
+      displayName: 'Alex P.',
+      initials: 'AP',
+      publicHandle: 'alex-p',
+      weeklyMiles: 32.1,
+      zoneLowPct: 100,
+      zoneModPct: 0,
+      zoneHighPct: 0,
+      wmaBestPct: 68.5,
+      consistencyWeeks: 12,
+      durabilityDriftPct: 4.4,
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  props: [],
+};
+
+const STAMP_OPTIONS: TrainingPodProp['label'][] = [
+  'Negative split',
+  'Strong split',
+  'Track PR',
+  'Solid build',
+];
+
+const SPLIT_COLORS = ['#0D9488', '#D97706', '#B83A24', '#1E4D36', '#121413'];
+
+function fmtSplitSecs(secs: number): string {
+  const m = Math.floor(secs / 60);
+  const s = Math.round(secs % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function daysUntil(dateIso: string): number {
+  const ms = Date.parse(`${dateIso}T12:00:00Z`) - Date.now();
+  return Math.max(0, Math.round(ms / 86_400_000));
+}
+
+export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
+  athleteProfile,
+  distanceUnit,
+  isSampleDemoMode = false,
+  onOpenAthleteHandle,
+}) => {
+  const ageTier = useMemo(
+    () =>
+      athleteProfile.birthMonthYear
+        ? resolveAthleteAgeTier({ birthMonthYear: athleteProfile.birthMonthYear })
+        : null,
+    [athleteProfile.birthMonthYear]
+  );
+  const isMinorU18 = Boolean(ageTier?.isMinorU18);
+
+  const [pods, setPods] = useState<TrainingPodRecord[]>(isSampleDemoMode ? [DEMO_POD] : []);
+  const [selectedPodId, setSelectedPodId] = useState<string>(isSampleDemoMode ? DEMO_POD.podId : '');
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [showAddRace, setShowAddRace] = useState(false);
+  const [showCreatePod, setShowCreatePod] = useState(false);
+  const [showJoinPod, setShowJoinPod] = useState(false);
+  const [newPodName, setNewPodName] = useState('');
+  const [joinCode, setJoinCode] = useState('');
+  const [raceForm, setRaceForm] = useState({
+    title: '',
+    dateIso: '',
+    distanceLabel: '5K',
+    registrationUrl: '',
+    resultsUrl: '',
+  });
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [stampPickerFor, setStampPickerFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isSampleDemoMode || isMinorU18) return;
+    let cancelled = false;
+    fetch('/api/pods', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.pods) return;
+        setPods(data.pods);
+        if (data.pods.length > 0) setSelectedPodId(data.pods[0].podId);
+      })
+      .catch(() => {
+        // Offline / preview fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSampleDemoMode, isMinorU18]);
+
+  const activePod = pods.find((p) => p.podId === selectedPodId) || pods[0] || null;
+  const maxWeekly = Math.max(1, ...(activePod?.members.map((m) => m.weeklyMiles) || [1]));
+
+  const handleCopyInvite = async () => {
+    if (!activePod) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Join my MeetReady Training Pod "${activePod.name}" with code: ${activePod.inviteCode}`
+      );
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 1800);
+    } catch {
+      setStatusMsg(`Invite code: ${activePod.inviteCode}`);
+    }
+  };
+
+  const handleApplyStamp = async (member: TrainingPodMemberSnapshot, label: TrainingPodProp['label']) => {
+    if (!activePod) return;
+    setStampPickerFor(null);
+    if (isSampleDemoMode) {
+      setPods((prev) =>
+        prev.map((p) =>
+          p.podId !== activePod.podId
+            ? p
+            : {
+                ...p,
+                members: p.members.map((m) =>
+                  m.memberId === member.memberId ? { ...m, latestStamp: label } : m
+                ),
+              }
+        )
+      );
+      return;
+    }
+    const resp = await fetch(`/api/pods/${encodeURIComponent(activePod.podId)}/props`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ toMemberId: member.memberId, label }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.pod) {
+      setPods((prev) => prev.map((p) => (p.podId === data.pod.podId ? data.pod : p)));
+    } else {
+      setStatusMsg(data.error || 'Could not send stamp.');
+    }
+  };
+
+  const handleAddRace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePod) return;
+    if (raceForm.registrationUrl && !isValidExternalHttpsUrl(raceForm.registrationUrl)) {
+      setStatusMsg('Registration link must start with https://');
+      return;
+    }
+    if (raceForm.resultsUrl && !isValidExternalHttpsUrl(raceForm.resultsUrl)) {
+      setStatusMsg('Results link must start with https://');
+      return;
+    }
+    const nextRace: TrainingPodRace = {
+      id: `race_${Date.now()}`,
+      title: raceForm.title.trim(),
+      dateIso: raceForm.dateIso,
+      distanceLabel: raceForm.distanceLabel.trim() || '5K',
+      registrationUrl: raceForm.registrationUrl.trim() || undefined,
+      resultsUrl: raceForm.resultsUrl.trim() || undefined,
+      racerHandles: [],
+    };
+    if (isSampleDemoMode) {
+      setPods((prev) =>
+        prev.map((p) =>
+          p.podId === activePod.podId
+            ? { ...p, targetRaces: [...p.targetRaces, nextRace] }
+            : p
+        )
+      );
+      setShowAddRace(false);
+      setRaceForm({ title: '', dateIso: '', distanceLabel: '5K', registrationUrl: '', resultsUrl: '' });
+      return;
+    }
+    const resp = await fetch(`/api/pods/${encodeURIComponent(activePod.podId)}/races`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextRace),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.pod) {
+      setPods((prev) => prev.map((p) => (p.podId === data.pod.podId ? data.pod : p)));
+      setShowAddRace(false);
+      setRaceForm({ title: '', dateIso: '', distanceLabel: '5K', registrationUrl: '', resultsUrl: '' });
+    } else {
+      setStatusMsg(data.error || 'Could not add target race.');
+    }
+  };
+
+  const handleCreatePod = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPodName.trim()) return;
+    const resp = await fetch('/api/pods', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newPodName.trim() }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.pod) {
+      setPods((prev) => [...prev, data.pod]);
+      setSelectedPodId(data.pod.podId);
+      setNewPodName('');
+      setShowCreatePod(false);
+    } else {
+      setStatusMsg(data.error || 'Verify your 18+ DOB in Settings to create a pod.');
+    }
+  };
+
+  const handleJoinPod = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joinCode.trim()) return;
+    const resp = await fetch('/api/pods/join', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inviteCode: joinCode.trim().toUpperCase() }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.pod) {
+      setPods((prev) => [...prev.filter((p) => p.podId !== data.pod.podId), data.pod]);
+      setSelectedPodId(data.pod.podId);
+      setJoinCode('');
+      setShowJoinPod(false);
+    } else {
+      setStatusMsg(data.error || 'Could not join pod.');
+    }
+  };
+
+  const splitMembers = (activePod?.members || []).filter(
+    (m) => Array.isArray(m.sharedWorkoutSplitsSecs) && m.sharedWorkoutSplitsSecs.length >= 2
+  );
+  const splitVals = splitMembers.flatMap((m) => m.sharedWorkoutSplitsSecs || []);
+  const minSplit = splitVals.length > 0 ? Math.min(...splitVals) - 2 : 200;
+  const maxSplit = splitVals.length > 0 ? Math.max(...splitVals) + 2 : 220;
+  const maxReps = splitMembers.reduce(
+    (mx, m) => Math.max(mx, m.sharedWorkoutSplitsSecs?.length || 0),
+    6
+  );
+
+  if (isMinorU18) {
+    return (
+      <section className="py-12 px-4 text-center space-y-3 border-t border-[#CFC9BC] dark:border-[#2C312E]">
+        <ShieldCheck className="w-7 h-7 mx-auto text-[#B83A24]" />
+        <h1 className="text-xl font-extrabold">Training Pods are for 18+ athletes</h1>
+        <p className="text-xs text-[#57544D] dark:text-[#A39E93] max-w-md mx-auto">
+          Under MeetReady SafeSport policy, invite-only adult Training Pods are disabled on U18
+          accounts. Use your school team hub to connect safely with coaches and teammates.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-testid="training-pods-view"
+      className="space-y-8 py-2 text-[#121413] dark:text-[#F6F3EC]"
+    >
+      {/* Open Atelier Header */}
+      <header className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#CFC9BC] dark:border-[#2C312E]">
+        <div className="space-y-1">
+          <h1 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            {activePod ? activePod.name : 'Training Pods'}
+          </h1>
+          <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+            {activePod
+              ? `${activePod.members.length} athletes${
+                  activePod.targetRaces[0]
+                    ? ` · ${activePod.targetRaces[0].title} in ${daysUntil(activePod.targetRaces[0].dateIso)} days`
+                    : ''
+                } · First-party telemetry`
+              : 'Private invite-only training crews (4–20 adult athletes) · zero noisy feed'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isSampleDemoMode && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowJoinPod((s) => !s);
+                  setShowCreatePod(false);
+                }}
+                className="min-h-[44px] px-4 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold cursor-pointer"
+              >
+                Join Pod
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreatePod((s) => !s);
+                  setShowJoinPod(false);
+                }}
+                className="min-h-[44px] px-4 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold cursor-pointer"
+              >
+                New Pod
+              </button>
+            </>
+          )}
+          {activePod && (
+            <button
+              type="button"
+              data-testid="pods-invite-btn"
+              onClick={handleCopyInvite}
+              className="min-h-[44px] px-4 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedInvite ? 'Invite Copied' : 'Invite Friend'}</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {statusMsg && (
+        <p className="font-mono text-xs text-[#B83A24] dark:text-[#F07A65]">{statusMsg}</p>
+      )}
+
+      {showCreatePod && (
+        <form onSubmit={handleCreatePod} className="flex flex-wrap gap-2 pb-4 border-b border-[#CFC9BC] dark:border-[#2C312E]">
+          <input
+            type="text"
+            required
+            placeholder="Pod name (e.g., Tuesday Track Crew)"
+            value={newPodName}
+            onChange={(e) => setNewPodName(e.target.value)}
+            className="flex-1 min-w-[220px] min-h-[44px] px-3 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-sm"
+          />
+          <button
+            type="submit"
+            className="min-h-[44px] px-5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+          >
+            Create Pod
+          </button>
+        </form>
+      )}
+
+      {showJoinPod && (
+        <form onSubmit={handleJoinPod} className="flex flex-wrap gap-2 pb-4 border-b border-[#CFC9BC] dark:border-[#2C312E]">
+          <input
+            type="text"
+            required
+            placeholder="8-character invite code"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            className="flex-1 min-w-[200px] min-h-[44px] px-3 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-sm font-mono uppercase"
+          />
+          <button
+            type="submit"
+            className="min-h-[44px] px-5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+          >
+            Join
+          </button>
+        </form>
+      )}
+
+      {!activePod ? (
+        <div className="py-12 text-center space-y-2">
+          <Users className="w-7 h-7 mx-auto text-[#57544D]" />
+          <p className="text-sm font-bold">No Training Pods yet</p>
+          <p className="text-xs text-[#57544D] dark:text-[#A39E93]">
+            Create a private crew or paste an invite code from a friend to share workouts and race countdowns.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Upper Band: This Week Proportional Effort Ribbons */}
+          <div className="space-y-3">
+            <h2 className="text-sm font-extrabold">This week</h2>
+            <div className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E] border-t border-b border-[#CFC9BC] dark:border-[#2C312E]">
+              {activePod.members.map((m) => {
+                const barWidthPct = Math.max(8, (m.weeklyMiles / maxWeekly) * 100);
+                const distDisp =
+                  distanceUnit === 'km'
+                    ? `${(m.weeklyMiles * 1.60934).toFixed(1)} km`
+                    : `${m.weeklyMiles.toFixed(1)} mi`;
+                return (
+                  <div
+                    key={m.memberId}
+                    className="py-3 grid grid-cols-12 items-center gap-3"
+                  >
+                    <div className="col-span-5 sm:col-span-3 flex items-center gap-2.5 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                        {m.initials}
+                      </span>
+                      {m.publicHandle ? (
+                        <a
+                          href={`/athlete/${m.publicHandle}`}
+                          data-testid={`pod-friend-link-${m.publicHandle}`}
+                          onClick={(e) => {
+                            if (onOpenAthleteHandle) {
+                              e.preventDefault();
+                              onOpenAthleteHandle(m.publicHandle!);
+                            }
+                          }}
+                          className="text-sm font-semibold truncate hover:underline decoration-[#B83A24] underline-offset-2"
+                        >
+                          {m.displayName}
+                        </a>
+                      ) : (
+                        <span className="text-sm font-semibold truncate">{m.displayName}</span>
+                      )}
+                    </div>
+
+                    <div className="hidden sm:block sm:col-span-5">
+                      <div
+                        className="h-3 rounded-full overflow-hidden flex"
+                        style={{ width: `${barWidthPct}%` }}
+                      >
+                        <div className="h-full bg-[#0D9488]" style={{ width: `${m.zoneLowPct}%` }} />
+                        <div className="h-full bg-[#D97706]" style={{ width: `${m.zoneModPct}%` }} />
+                        <div className="h-full bg-[#B83A24]" style={{ width: `${m.zoneHighPct}%` }} />
+                      </div>
+                    </div>
+
+                    <div className="col-span-3 sm:col-span-2 text-right font-mono text-xs font-bold tabular-nums">
+                      {distDisp}
+                    </div>
+
+                    <div className="col-span-4 sm:col-span-2 text-right relative">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStampPickerFor((cur) => (cur === m.memberId ? null : m.memberId))
+                        }
+                        className="min-h-[36px] text-xs font-mono text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
+                      >
+                        {m.latestStamp || '+ Stamp'}
+                      </button>
+                      {stampPickerFor === m.memberId && (
+                        <div className="absolute right-0 top-9 z-20 p-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] shadow-lg flex flex-col min-w-[140px]">
+                          {STAMP_OPTIONS.map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => void handleApplyStamp(m, st)}
+                              className="min-h-[36px] px-2.5 text-left text-xs font-semibold rounded hover:bg-[#EDE9DF] dark:hover:bg-[#242826] cursor-pointer"
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Lower 2-Column Open Hairline Split: Convergence Dot Plot | Shared Target Races */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-2">
+            {/* Left: Split Convergence Dot Plot */}
+            <div className="lg:col-span-7 space-y-3">
+              <h2 className="text-sm font-extrabold">
+                {activePod.sharedWorkoutTitle || 'Shared workout splits'}
+              </h2>
+              {splitMembers.length > 0 ? (
+                <svg
+                  data-testid="pods-split-convergence-svg"
+                  viewBox="0 0 560 220"
+                  className="w-full h-auto"
+                  role="img"
+                  aria-label="Split convergence plot across reps"
+                >
+                  {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+                    const y = 18 + t * 168;
+                    const paceVal = maxSplit - t * (maxSplit - minSplit);
+                    return (
+                      <g key={t}>
+                        <line
+                          x1={46}
+                          x2={540}
+                          y1={y}
+                          y2={y}
+                          className="stroke-[#E2DDD1] dark:stroke-[#2C312E]"
+                        />
+                        <text
+                          x={38}
+                          y={y + 4}
+                          textAnchor="end"
+                          fontSize="10"
+                          fontFamily="JetBrains Mono, monospace"
+                          className="fill-[#57544D] dark:fill-[#A39E93]"
+                        >
+                          {fmtSplitSecs(paceVal)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {Array.from({ length: maxReps }, (_, r) => {
+                    const x = 66 + (r / Math.max(1, maxReps - 1)) * 454;
+                    return (
+                      <text
+                        key={r}
+                        x={x}
+                        y={208}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fontFamily="JetBrains Mono, monospace"
+                        className="fill-[#57544D] dark:fill-[#A39E93]"
+                      >
+                        {r + 1}
+                      </text>
+                    );
+                  })}
+                  {splitMembers.slice(0, 5).map((m, mi) => {
+                    const color = SPLIT_COLORS[mi % SPLIT_COLORS.length];
+                    const splits = m.sharedWorkoutSplitsSecs || [];
+                    const pts = splits.map((s, ri) => ({
+                      x: 66 + (ri / Math.max(1, maxReps - 1)) * 454,
+                      y: 18 + ((maxSplit - s) / Math.max(1, maxSplit - minSplit)) * 168,
+                    }));
+                    const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+                    return (
+                      <g key={m.memberId}>
+                        <path d={d} fill="none" stroke={color} strokeWidth="2" opacity="0.82" />
+                        {pts.map((p, pi) => (
+                          <circle key={pi} cx={p.x} cy={p.y} r="4.5" fill={color}>
+                            <title>
+                              {m.displayName} · Rep {pi + 1}: {fmtSplitSecs(splits[pi])}
+                            </title>
+                          </circle>
+                        ))}
+                      </g>
+                    );
+                  })}
+                </svg>
+              ) : (
+                <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93]">
+                  Sync a shared workout to compare rep splits visually.
+                </p>
+              )}
+            </div>
+
+            {/* Right: Shared Target Races w/ External Registration & Results Links */}
+            <div className="lg:col-span-5 lg:border-l lg:border-[#CFC9BC] lg:dark:border-[#2C312E] lg:pl-8 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold">Shared target races</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowAddRace((s) => !s)}
+                  className="min-h-[36px] inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#D8FF2A] cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Race</span>
+                </button>
+              </div>
+
+              {showAddRace && (
+                <form
+                  onSubmit={handleAddRace}
+                  className="space-y-2 pb-3 border-b border-[#CFC9BC] dark:border-[#2C312E]"
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="Race name"
+                    value={raceForm.title}
+                    onChange={(e) => setRaceForm((f) => ({ ...f, title: e.target.value }))}
+                    className="w-full min-h-[40px] px-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      required
+                      value={raceForm.dateIso}
+                      onChange={(e) => setRaceForm((f) => ({ ...f, dateIso: e.target.value }))}
+                      className="min-h-[40px] px-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono"
+                    />
+                    <input
+                      type="text"
+                      placeholder="5K / 26.2 mi"
+                      value={raceForm.distanceLabel}
+                      onChange={(e) => setRaceForm((f) => ({ ...f, distanceLabel: e.target.value }))}
+                      className="min-h-[40px] px-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono"
+                    />
+                  </div>
+                  <input
+                    type="url"
+                    placeholder="Registration URL (https://...)"
+                    value={raceForm.registrationUrl}
+                    onChange={(e) => setRaceForm((f) => ({ ...f, registrationUrl: e.target.value }))}
+                    className="w-full min-h-[40px] px-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
+                  />
+                  <input
+                    type="url"
+                    placeholder="Results URL (https://...)"
+                    value={raceForm.resultsUrl}
+                    onChange={(e) => setRaceForm((f) => ({ ...f, resultsUrl: e.target.value }))}
+                    className="w-full min-h-[40px] px-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[40px] px-4 rounded-lg bg-[#B83A24] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Save Race
+                  </button>
+                </form>
+              )}
+
+              <div className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E] border-t border-b border-[#CFC9BC] dark:border-[#2C312E]">
+                {activePod.targetRaces.map((r) => (
+                  <div key={r.id} className="py-3 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold">{r.title}</span>
+                      <span className="font-mono text-xs tabular-nums text-[#57544D] dark:text-[#A39E93] shrink-0">
+                        {daysUntil(r.dateIso)}d · {r.racerHandles.length} racing
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+                      <span className="text-[#57544D] dark:text-[#A39E93]">{r.distanceLabel}</span>
+                      {r.registrationUrl && isValidExternalHttpsUrl(r.registrationUrl) && (
+                        <a
+                          href={r.registrationUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`pod-race-register-${r.id}`}
+                          className="inline-flex items-center gap-1 font-bold text-[#B83A24] dark:text-[#D8FF2A] hover:underline"
+                        >
+                          <span>Register</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      {r.resultsUrl && isValidExternalHttpsUrl(r.resultsUrl) && (
+                        <a
+                          href={r.resultsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold text-[#1E4D36] dark:text-[#86EFAC] hover:underline"
+                        >
+                          <span>Results</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};

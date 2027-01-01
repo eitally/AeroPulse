@@ -30,6 +30,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ClipboardText,
+  Compass,
   Sliders,
   Timer,
   TrendingUp,
@@ -658,29 +659,77 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     href: '#plan-builder',
                     match: ['totals'],
                   },
+                  {
+                    id: 'explorer',
+                    label: 'Explorer',
+                    icon: Compass,
+                    href: '#explorer',
+                    match: ['explorer'],
+                  },
+                  {
+                    id: 'pods',
+                    label: 'Pods',
+                    icon: Users,
+                    href: '#pods',
+                    match: ['pods'],
+                  },
                 ] as const
               ).map((item) => {
                 const NavIcon = item.icon;
                 const isActive = (item.match as readonly string[]).includes(activeTab);
+                const latestActIso = effectiveActivities[0]?.startDateLocal?.slice(0, 10) || '';
+                let showDot = false;
+                if (typeof window !== 'undefined' && !isActive) {
+                  try {
+                    if (item.id === 'explorer' && latestActIso) {
+                      showDot = latestActIso > (window.localStorage.getItem('thresh_nav_seen_explorer_iso') || '');
+                    } else if (item.id === 'pods' && isSampleDemoMode) {
+                      showDot = !window.localStorage.getItem('thresh_nav_seen_pods_iso');
+                    } else if (item.id === 'trends' && effectiveActivities.length > 0) {
+                      showDot = !window.localStorage.getItem('thresh_nav_seen_badges_count');
+                    }
+                  } catch {
+                    showDot = false;
+                  }
+                }
                 return (
                   <a
                     key={item.id}
                     href={item.href}
+                    data-testid={`nav-${item.id}`}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
+                      try {
+                        if (item.id === 'explorer') {
+                          window.localStorage.setItem('thresh_nav_seen_explorer_iso', latestActIso || new Date().toISOString().slice(0, 10));
+                        } else if (item.id === 'pods') {
+                          window.localStorage.setItem('thresh_nav_seen_pods_iso', new Date().toISOString().slice(0, 10));
+                        } else if (item.id === 'trends') {
+                          window.localStorage.setItem('thresh_nav_seen_badges_count', '1');
+                        }
+                      } catch {
+                        // ignore
+                      }
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-2.5 py-1 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
-                    <span className="ap-track-tab-inner">
+                    <span className="ap-track-tab-inner relative">
                       <NavIcon
                         className="w-4 h-4 shrink-0"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
+                      {showDot && (
+                        <span
+                          data-testid={`nav-dot-${item.id}`}
+                          aria-label="New activity"
+                          className="w-1.5 h-1.5 rounded-full bg-[#B83A24] dark:bg-[#D8FF2A] shrink-0"
+                        />
+                      )}
                     </span>
                   </a>
                 );

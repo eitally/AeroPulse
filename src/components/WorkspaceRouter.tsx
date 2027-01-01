@@ -63,6 +63,20 @@ const ProfileSettingsPage = lazyWithRetry(
     })),
   { chunkKey: 'ProfileSettingsPage', restoreTab: 'settings' }
 );
+const StreetExplorerView = lazyWithRetry(
+  () =>
+    import('./explorer/StreetExplorerView').then((m) => ({
+      default: m.StreetExplorerView,
+    })),
+  { chunkKey: 'StreetExplorerView', restoreTab: 'explorer' }
+);
+const TrainingPodsView = lazyWithRetry(
+  () =>
+    import('./pods/TrainingPodsView').then((m) => ({
+      default: m.TrainingPodsView,
+    })),
+  { chunkKey: 'TrainingPodsView', restoreTab: 'pods' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -360,6 +374,36 @@ export const WorkspaceRouter: React.FC = () => {
           onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
           onOpenDataSources={onOpenDataSources}
           onOpenSettings={handleOpenProfileModal}
+          onUpdateActivityQuickLog={handleUpdateActivityQuickLog}
+          onOpenExplorer={() => setActiveTab('explorer')}
+        />
+      )}
+
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'explorer' && (
+        <StreetExplorerView
+          activities={effectiveActivities}
+          distanceUnit={distanceUnit}
+          onSelectActivity={handleSelectActivityAndOpenTab}
+          onOpenShareStudio={() => {
+            try {
+              window.sessionStorage.setItem('thresh_share_studio_initial_tab', 'ROUTE_WEB');
+            } catch {
+              // ignore
+            }
+            setActiveTab('trends');
+          }}
+        />
+      )}
+
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'pods' && (
+        <TrainingPodsView
+          activities={effectiveActivities}
+          athleteProfile={effectiveAthleteProfile}
+          distanceUnit={distanceUnit}
+          isSampleDemoMode={isSampleDemoMode}
+          onOpenAthleteHandle={(handle) => {
+            window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
+          }}
         />
       )}
 

@@ -28,6 +28,22 @@ import {
   exportWorkoutAsFit,
   exportWorkoutAsZwo,
 } from '../utils/workoutExportActions';
+import {
+  CANONICAL_WORKOUT_RECIPES,
+  recordSharedWorkoutEvent,
+  resolveWorkoutRecipeBySlug,
+  scaleRecipeFor5kTime,
+} from '../utils/workoutRecipeCatalog';
+import {
+  downloadBlob,
+  exportCanvasAsPngBlob,
+  MEETREADY_INSTAGRAM_HANDLE,
+  shareCanvasForInstagram,
+} from '../utils/shareStudioCurator';
+import {
+  ensureShareStudioFontsReady,
+  renderWorkoutRecipeCard,
+} from '../utils/shareStudioCanvasEngine';
 
 export interface ShareWorkoutPageProps {
   sharedWorkout: SharedWorkoutPayload | null;
@@ -153,6 +169,43 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
     }
   };
 
+  const activeRecipe = useMemo(() => {
+    if (typeof window === 'undefined' || !window.location?.pathname) {
+      return CANONICAL_WORKOUT_RECIPES[0];
+    }
+    const m = window.location.pathname.match(/^\/w\/([a-z0-9-]+)$/i);
+    return m ? resolveWorkoutRecipeBySlug(m[1]) : CANONICAL_WORKOUT_RECIPES[0];
+  }, []);
+  const recipeCardRef = React.useRef<HTMLCanvasElement | null>(null);
+  const [showRecipeCard, setShowRecipeCard] = useState(false);
+
+  const scaledRecipe = useMemo(
+    () =>
+      activeRecipe
+        ? scaleRecipeFor5kTime(activeRecipe, thresholdPaceSecsPerKm * 4.53, unit)
+        : null,
+    [activeRecipe, thresholdPaceSecsPerKm, unit]
+  );
+
+  React.useEffect(() => {
+    if (!showRecipeCard || !activeRecipe || !scaledRecipe) return;
+    let live = true;
+    void ensureShareStudioFontsReady().then(() => {
+      if (live && recipeCardRef.current) {
+        renderWorkoutRecipeCard(
+          recipeCardRef.current,
+          activeRecipe,
+          scaledRecipe,
+          shareUrl || `https://meetready.app/w/${activeRecipe.slug}`,
+          { includeIgTag: true }
+        );
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [showRecipeCard, activeRecipe, scaledRecipe, shareUrl]);
+
   const handleCopyLink = async () => {
     if (!shareUrl) return;
     try {
@@ -167,8 +220,9 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
+    recordSharedWorkoutEvent('SHARED', activeRecipe?.slug || 'custom');
     setCopiedLink(true);
-    setStatusNotice('Share link copied to clipboard.');
+    setStatusNotice('Share link copied · counts toward Recipe Author badge.');
     window.setTimeout(() => setCopiedLink(false), 2400);
   };
 
@@ -693,6 +747,62 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                         <span>.ERG</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      data-testid="share-recipe-card-toggle"
+                      onClick={() => setShowRecipeCard((v) => !v)}
+                      className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-lg bg-[#121413] dark:bg-[#D8FF2A] text-[#F6F3EC] dark:text-[#121413] text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ShareNetwork className="w-3.5 h-3.5" />
+                      <span>9:16 QR Card</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {showRecipeCard && activeRecipe && scaledRecipe && (
+                <div
+                  data-testid="recipe-qr-card-preview"
+                  className="mt-4 p-4 rounded-xl bg-[#EDE9DF] dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] flex flex-col sm:flex-row items-center gap-4"
+                >
+                  <canvas
+                    ref={recipeCardRef}
+                    className="w-[160px] aspect-[9/16] rounded shadow-xl shrink-0"
+                  />
+                  <div className="space-y-2 text-center sm:text-left">
+                    <div className="text-sm font-extrabold">{activeRecipe.title}</div>
+                    <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                      ON {scaledRecipe.onPaceLabel}{scaledRecipe.unitLabel} · FLOAT {scaledRecipe.floatPaceLabel}{scaledRecipe.unitLabel}
+                    </p>
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!recipeCardRef.current) return;
+                          const blob = await exportCanvasAsPngBlob(recipeCardRef.current);
+                          downloadBlob(blob, `meetready-${activeRecipe.slug}.png`);
+                          recordSharedWorkoutEvent('SHARED', activeRecipe.slug);
+                        }}
+                        className="min-h-[40px] px-3.5 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold cursor-pointer"
+                      >
+                        Download PNG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!recipeCardRef.current) return;
+                          recordSharedWorkoutEvent('SHARED', activeRecipe.slug);
+                          await shareCanvasForInstagram(recipeCardRef.current, {
+                            filename: `meetready-${activeRecipe.slug}.png`,
+                            caption: `${activeRecipe.title} — scale to your pace on ${MEETREADY_INSTAGRAM_HANDLE} #MeetReady`,
+                            preferWebShare: true,
+                          });
+                        }}
+                        className="min-h-[40px] px-3.5 rounded-lg bg-[#B83A24] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Share to IG
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

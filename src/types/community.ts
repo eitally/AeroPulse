@@ -1,0 +1,209 @@
+export type CraftBadgeCategory =
+  | 'FIRST_STEPS'
+  | 'CONSISTENCY'
+  | 'TIME_OF_DAY'
+  | 'PACING_CRAFT'
+  | 'WEATHER_SEASONS'
+  | 'EXPLORATION'
+  | 'TRACK_FIELD'
+  | 'VERTICAL_TRAIL'
+  | 'CROSS_TRAINING'
+  | 'MILESTONES_COMMUNITY';
+
+export type CraftBadgeEmblemKind =
+  | 'SUN_RISE'
+  | 'CHEVRON_DOWN'
+  | 'BARS_ASCEND'
+  | 'RAIN_HATCH'
+  | 'OVAL_RING'
+  | 'COMEBACK_LINE'
+  | 'FOUR_QUAD'
+  | 'COMPASS_GRID'
+  | 'SPLIT_DOTS'
+  | 'MOUNTAIN_PEAK'
+  | 'CLOCK_DIAL'
+  | 'STAR_MARK'
+  | 'SHOES_STEP'
+  | 'WAVE_POOL'
+  | 'IRON_BAR';
+
+export interface CraftBadgeDefinition {
+  num: number; // 1..100
+  id: string;
+  name: string;
+  criteriaShort: string;
+  category: CraftBadgeCategory;
+  levelVibe: string;
+  hidden?: boolean;
+  emblemKind: CraftBadgeEmblemKind;
+  accentHex: string;
+}
+
+export interface CraftBadgeEvaluation {
+  def: CraftBadgeDefinition;
+  unlocked: boolean;
+  unlockedAtIso: string | null;
+  progressPct: number; // 0..100
+  progressLabel: string;
+  revealed: boolean; // false when hidden && !unlocked
+}
+
+export interface RecipeGamificationState {
+  createdCount: number;
+  sharedCount: number;
+  scaledCount: number;
+  completedCount: number;
+  completedSlugs: string[];
+  updatedAt: string;
+}
+
+export interface TrainingPodRace {
+  id: string;
+  title: string;
+  dateIso: string;
+  distanceLabel: string;
+  registrationUrl?: string;
+  resultsUrl?: string;
+  racerHandles: string[];
+}
+
+export interface TrainingPodProp {
+  id: string;
+  fromName: string;
+  toMemberId: string;
+  label: 'Negative split' | 'Strong split' | 'Track PR' | 'Solid build';
+  createdAt: string;
+}
+
+export interface TrainingPodRecentRace {
+  eventKey: string;
+  eventName: string;
+  dateIso: string;
+  distanceMeters: number;
+  timeSecs: number;
+  displayTime: string;
+  mileSplitsSecs?: number[];
+  isOfficialFat?: boolean;
+}
+
+export interface TrainingPodMemberSnapshot {
+  memberId: string;
+  displayName: string;
+  initials: string;
+  publicHandle?: string;
+  weeklyMiles: number;
+  zoneLowPct: number;
+  zoneModPct: number;
+  zoneHighPct: number;
+  latestStamp?: string;
+  wmaBestPct?: number;
+  consistencyWeeks?: number;
+  durabilityDriftPct?: number;
+  sharedWorkoutSplitsSecs?: number[];
+  recentRaces?: TrainingPodRecentRace[];
+  updatedAt: string;
+}
+
+export interface TrainingPodRecord {
+  podId: string;
+  name: string;
+  description?: string;
+  inviteCode: string;
+  createdByUserId: string;
+  createdAt: string;
+  targetRaces: TrainingPodRace[];
+  members: TrainingPodMemberSnapshot[];
+  props: TrainingPodProp[];
+  sharedWorkoutTitle?: string;
+}
+
+export interface WorkoutRecipeBlock {
+  label: string;
+  secs: number;
+  zone: 1 | 2 | 3 | 4 | 5 | 6;
+  isWork: boolean;
+}
+
+export interface WorkoutRecipePreset {
+  slug: string;
+  title: string;
+  subtitle: string;
+  authorHandle: string;
+  workoutSyntax: string;
+  plannedDurationSecs: number;
+  blocks: WorkoutRecipeBlock[];
+  repLine: string;
+  onPaceFactorVs5k: number; // e.g., 0.97 means slightly faster than 5K pace
+  floatPaceFactorVs5k: number; // e.g., 1.16 means steady float recovery
+}
+
+export type StreetExplorerBaseMap = 'ASPHALT' | 'CHALK' | 'DARK_TILES' | 'LIGHT_TILES';
+export type StreetExplorerColorMode = 'BY_SPORT' | 'NEW_THIS_MONTH' | 'SINGLE_COLOR';
+
+export interface ShoeIntelligenceRow {
+  gearId: string;
+  name: string;
+  distanceMeters: number;
+  maxRecommendedMeters: number;
+  wearPct: number;
+  runCount: number;
+  efficiencyDeltaSecsPerUnit: number | null;
+  efficiencyNote: string;
+  driftDeltaPct: number | null;
+  retireSoon: boolean;
+  isRetired: boolean;
+  isFastestPair: boolean;
+  isTrail: boolean;
+}
+
+export interface WmaMarkResult {
+  bracketKey: string;
+  label: string;
+  distanceMeters: number;
+  timeSecs: number;
+  displayTime: string;
+  pct: number; // e.g., 79.8
+  classLabel: 'World' | 'National' | 'Regional' | 'Local' | 'Active';
+  openStandardSecs: number;
+  ageGradedSecs: number;
+  isOfficialFat: boolean;
+}
+
+export interface PeerStandingEntry {
+  memberId: string;
+  displayName: string;
+  initials: string;
+  publicHandle?: string;
+  isSelf: boolean;
+  wmaBestPct: number | null;
+  consistencyWeeks: number;
+  durabilityDriftPct: number | null;
+  weeklyMiles: number;
+  rank: number;
+}
+
+export interface RacePackEntry {
+  id: string;
+  displayName: string;
+  isSelf: boolean;
+  publicHandle?: string;
+  timeSecs: number;
+  displayTime: string;
+  closeSplitLabel: string;
+  isOfficialFat: boolean;
+  cumulativeDeltaSecs: number[]; // vs even pace at each mile/checkpoint
+  colorHex: string;
+}
+
+export interface RaceBuildBeam {
+  id: string;
+  label: string;
+  youValue: number;
+  youLabel: string;
+  medianValue: number;
+  medianLabel: string;
+  p25Value: number;
+  p75Value: number;
+  minScale: number;
+  maxScale: number;
+}

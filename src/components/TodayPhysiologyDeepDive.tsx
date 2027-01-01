@@ -98,6 +98,27 @@ const MonographShareModal = lazyWithRetry(
     })),
   { chunkKey: 'MonographShareModal', restoreTab: 'trends' }
 );
+const WmaAndPeerStandingPanel = lazyWithRetry(
+  () =>
+    import('./trends/WmaAndPeerStandingPanel').then((m) => ({
+      default: m.WmaAndPeerStandingPanel,
+    })),
+  { chunkKey: 'WmaAndPeerStandingPanel', restoreTab: 'trends' }
+);
+const SameRacePackPanel = lazyWithRetry(
+  () =>
+    import('./trends/SameRacePackPanel').then((m) => ({
+      default: m.SameRacePackPanel,
+    })),
+  { chunkKey: 'SameRacePackPanel', restoreTab: 'trends' }
+);
+const ShoeRotationPanel = lazyWithRetry(
+  () =>
+    import('./trends/ShoeRotationPanel').then((m) => ({
+      default: m.ShoeRotationPanel,
+    })),
+  { chunkKey: 'ShoeRotationPanel', restoreTab: 'trends' }
+);
 
 export type DeepDiveSectionId = 'SUMMARY' | 'TRENDS' | 'COHORTS' | 'CURVES';
 
@@ -130,6 +151,12 @@ export interface TodayPhysiologyDeepDiveProps {
   onOpenOfficialRaceModal?: () => void;
   onOpenDataSources?: () => void;
   onOpenSettings?: () => void;
+  onUpdateActivityQuickLog?: (
+    activityId: string,
+    quickLog: import('../types').WorkoutQuickLog,
+    opts?: { syncGear?: boolean }
+  ) => void;
+  onOpenExplorer?: () => void;
 }
 
 const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
@@ -157,6 +184,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   onOpenOfficialRaceModal,
   onOpenDataSources,
   onOpenSettings,
+  onUpdateActivityQuickLog,
+  onOpenExplorer,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(() => {
     if (initialOpen) return true;
@@ -169,6 +198,20 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   const [blueprintActivityId, setBlueprintActivityId] = useState<string | null>(null);
   const [isHallmarksOpen, setIsHallmarksOpen] = useState(false);
   const [isShareMonographOpen, setIsShareMonographOpen] = useState(false);
+  const [shareInitialTab, setShareInitialTab] = useState<import('../types').ShareStudioTabId | undefined>(undefined);
+
+  useEffect(() => {
+    try {
+      const pendingTab = window.sessionStorage.getItem('thresh_share_studio_initial_tab');
+      if (pendingTab === 'ROUTE_WEB') {
+        window.sessionStorage.removeItem('thresh_share_studio_initial_tab');
+        setShareInitialTab('ROUTE_WEB');
+        setIsShareMonographOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const resolveHashSection = (): DeepDiveSectionId | null => {
     if (typeof window === 'undefined') return null;
@@ -456,8 +499,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
             >
               <Award className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#D8FF2A]" />
-              <span>Hallmarks</span>
+              <span>Badges</span>
             </button>
+            {onOpenExplorer && (
+              <button
+                type="button"
+                onClick={onOpenExplorer}
+                className="sm:hidden min-h-[44px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Explorer</span>
+              </button>
+            )}
             <button
               type="button"
               data-testid="open-monograph-share-btn"
@@ -750,6 +802,32 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       distanceUnit={distanceUnit}
                     />
                   </div>
+                  <ShoeRotationPanel
+                    activities={activities}
+                    gearItems={gearItems}
+                    athleteName={athleteProfile.name || 'Athlete'}
+                    distanceUnit={distanceUnit}
+                  />
+                  <SameRacePackPanel
+                    activities={activities}
+                    distanceUnit={distanceUnit}
+                    onUpdateActivityQuickLog={onUpdateActivityQuickLog}
+                  />
+                  <WmaAndPeerStandingPanel
+                    activities={activities}
+                    athleteProfile={athleteProfile}
+                    prRows={computeCareerPrDepthMatrix(
+                      activities.filter((a) => a.sportCategory === 'Running'),
+                      { distanceUnit }
+                    )}
+                    onOpenShareStudio={() => {
+                      setShareInitialTab('STORY_DECK');
+                      setIsShareMonographOpen(true);
+                    }}
+                    onOpenAthleteHandle={(handle) => {
+                      window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
+                    }}
+                  />
                 </div>
               </Suspense>
 
@@ -849,6 +927,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             onClose={() => setIsHallmarksOpen(false)}
             activities={activities}
             distanceUnit={distanceUnit}
+            gearItems={gearItems}
+            athleteProfile={athleteProfile}
           />
         </Suspense>
       )}
@@ -857,7 +937,11 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         <Suspense fallback={null}>
           <MonographShareModal
             isOpen={isShareMonographOpen}
-            onClose={() => setIsShareMonographOpen(false)}
+            onClose={() => {
+              setIsShareMonographOpen(false);
+              setShareInitialTab(undefined);
+            }}
+            initialTab={shareInitialTab}
             activities={activities}
             scopedActivities={syncedOverviewActivities || undefined}
             scopeLabel={syncedOverviewLabel || undefined}

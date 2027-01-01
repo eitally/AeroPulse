@@ -50,6 +50,7 @@ import { ShareStudioPublicLinkPanel } from './ShareStudioPublicLinkPanel';
 export interface MonographShareModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: ShareStudioTabId;
   activities: UnifiedActivity[];
   scopedActivities?: UnifiedActivity[];
   scopeLabel?: string;
@@ -166,6 +167,7 @@ const InstagramIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-
 
 const MonographShareModalInner: React.FC<Omit<MonographShareModalProps, 'isOpen'>> = ({
   onClose,
+  initialTab,
   activities,
   scopedActivities,
   scopeLabel,
@@ -181,7 +183,7 @@ const MonographShareModalInner: React.FC<Omit<MonographShareModalProps, 'isOpen'
 
   useDialogFocusTrap(true, panelRef, onClose);
 
-  const [activeTab, setActiveTab] = useState<ShareStudioTabId>('STORY_DECK');
+  const [activeTab, setActiveTab] = useState<ShareStudioTabId>(initialTab || 'STORY_DECK');
   const [periodPreset, setPeriodPreset] = useState<ShareStudioPeriodPreset>(
     scopedActivities && scopedActivities.length > 0 ? 'CURRENT_SCOPE' : 'YTD'
   );

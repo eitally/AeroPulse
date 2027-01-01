@@ -253,7 +253,11 @@ export function buildShareWorkoutUrl(payload: SharedWorkoutPayload, origin?: str
 
 export function isShareWorkoutLocation(pathname: string): boolean {
   const clean = pathname.toLowerCase();
-  return clean === '/share/workout' || clean.startsWith('/share/workout/');
+  return (
+    clean === '/share/workout' ||
+    clean.startsWith('/share/workout/') ||
+    /^\/w\/[a-z0-9-]+$/i.test(clean)
+  );
 }
 
 export function formatMmSs(totalSecs: number): string {

@@ -138,13 +138,16 @@ export const MobileDock: React.FC<MobileDockProps> = ({
         { id: 'fitness' as const, label: 'Today', icon: HeartPulse, match: ['fitness'] },
         { id: 'activities' as const, label: 'Runs', icon: Activity, match: ['activities'] },
         { id: 'calendar' as const, label: 'Calendar', icon: Calendar, match: ['calendar'] },
-        { id: 'trends' as const, label: 'Progress', icon: TrendingUp, match: ['trends', 'curves', 'charts'] },
+        { id: 'trends' as const, label: 'Progress', icon: TrendingUp, match: ['trends', 'curves', 'charts', 'explorer'] },
+        { id: 'pods' as const, label: 'Pods', icon: Users, match: ['pods'] },
       ] as const);
 
   return (
     <nav
       aria-label="Mobile primary workspaces"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 px-1.5 items-center min-h-[56px] ap-mobile-dock"
+      className={`md:hidden fixed bottom-0 inset-x-0 z-40 ${
+        tabs.length === 5 ? 'grid grid-cols-5' : 'grid grid-cols-4'
+      } px-1 items-center min-h-[56px] ap-mobile-dock`}
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;

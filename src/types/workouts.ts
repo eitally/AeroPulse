@@ -178,6 +178,14 @@ export interface WorkoutQuickLog {
   dismissedReviewAt?: string;
   notes?: string;
   loggedAt: string;
+  // Manual race tagging & optional linked official results alongside watch telemetry
+  isRace?: boolean;
+  raceEventName?: string;
+  officialResultUrl?: string;
+  officialTimeSecs?: number;
+  officialDisplayTime?: string;
+  officialPlaceFinish?: string;
+  sharedRecipeSlug?: string;
 }
 
 export interface PlannedWorkoutCompliance {
@@ -345,6 +353,8 @@ export type ActiveTab =
   | 'activities'
   | 'curves'
   | 'totals'
+  | 'explorer'
+  | 'pods'
   | 'stopwatch'
   | 'coach'
   | 'school_workouts'

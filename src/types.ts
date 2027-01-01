@@ -6,3 +6,4 @@ export type * from './types/commsAndEvents.ts';
 export type * from './types/team.ts';
 export type * from './types/publicMeet.ts';
 export type * from './types/retrospective.ts';
+export type * from './types/community.ts';

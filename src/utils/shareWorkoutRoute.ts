@@ -6,6 +6,7 @@ import {
   sanitizeSharedWorkoutPayload,
   type SharedWorkoutPayload,
 } from './shareWorkoutCodec.ts';
+import { resolveWorkoutRecipeBySlug } from './workoutRecipeCatalog.ts';
 
 export * from './shareWorkoutCodec.ts';
 
@@ -16,6 +17,24 @@ export function readSharedWorkoutFromLocation(): SharedWorkoutPayload | null {
   if (typeof window === 'undefined') return null;
   if (!isShareWorkoutLocation(window.location.pathname)) return null;
   try {
+    const slugMatch = window.location.pathname.match(/^\/w\/([a-z0-9-]+)$/i);
+    if (slugMatch) {
+      const recipe = resolveWorkoutRecipeBySlug(slugMatch[1]);
+      if (recipe) {
+        return {
+          kind: 'WORKOUT',
+          version: 1,
+          title: recipe.title,
+          sport: 'Running',
+          date: new Date().toISOString().slice(0, 10),
+          workoutSyntax: recipe.workoutSyntax,
+          plannedDurationSecs: recipe.plannedDurationSecs,
+          description: `${recipe.subtitle} · Shared by ${recipe.authorHandle}`,
+          defaultUnit: 'mi',
+          referenceThresholdPaceSecsPerKm: 235,
+        };
+      }
+    }
     const params = new URLSearchParams(window.location.search);
     const encoded = params.get('w');
     if (encoded) {

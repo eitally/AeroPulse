@@ -1,11 +1,15 @@
 import type {
+  CraftBadgeEvaluation,
   CuratedShareSummary,
   FeedCardStyleId,
   PhotoOverlayStyleId,
   RouteWebStyleId,
   RouteWebTransformConfig,
+  ShoeIntelligenceRow,
   StoryDeckCardId,
+  WorkoutRecipePreset,
 } from '../types';
+import { generateQrMatrix } from './qrCodeSvg';
 import {
   VELOCITY_CHEVRON_M_LEFT_PATH,
   VELOCITY_CHEVRON_M_RIGHT_PATH,
@@ -1405,4 +1409,306 @@ export function renderFeedSummaryCard(
       : `SHARE STUDIO · ${summary.periodShortTag}`
   );
   drawMicroGrain(ctx, W, H, 0.022);
+}
+
+// ── 5. 9:16 YEAR IN SHOES CARD (1080×1920) ──────────────────────────────────
+
+export function renderShoeRotationCard(
+  canvas: HTMLCanvasElement,
+  shoes: ShoeIntelligenceRow[],
+  summary: CuratedShareSummary,
+  opts: { includeIgTag: boolean }
+): void {
+  const W = 1080;
+  const H = 1920;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#121413';
+  ctx.fillRect(0, 0, W, H);
+
+  drawVelocityChevronMark(ctx, 76, 86, 56, '#F6F3EC', '#D8FF2A');
+  ctx.fillStyle = '#F6F3EC';
+  ctx.font = `800 38px ${SANS_FONT}`;
+  ctx.fillText('MeetReady', 148, 128);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#A39E93';
+  ctx.font = `600 30px ${MONO_FONT}`;
+  ctx.fillText(summary.periodShortTag, W - 76, 126);
+  ctx.textAlign = 'left';
+
+  const unitFactor = summary.distanceUnit === 'km' ? 1000 : 1609.344;
+  const totalShoeM = shoes.reduce((s, r) => s + r.distanceMeters, 0);
+  const totalDisp = Math.round((totalShoeM > 0 ? totalShoeM : summary.totalDistanceMeters) / unitFactor).toLocaleString();
+
+  drawFittedText(
+    ctx,
+    `${shoes.length} ${shoes.length === 1 ? 'PAIR' : 'PAIRS'}`,
+    76,
+    400,
+    W - 152,
+    { weight: 800, sizePx: 148, minSizePx: 88, family: DISPLAY_FONT, color: '#FFFFFF' }
+  );
+  drawFittedText(
+    ctx,
+    `${totalDisp} ${summary.unitUpper}`,
+    76,
+    540,
+    W - 152,
+    { weight: 800, sizePx: 148, minSizePx: 88, family: DISPLAY_FONT, color: '#D8FF2A' }
+  );
+
+  const barColors = ['#F6F3EC', '#B83A24', '#D8FF2A', '#1E4D36', '#0D9488'];
+  const shown = shoes.slice(0, 5);
+  const maxD = Math.max(1, ...shown.map((s) => s.distanceMeters));
+  const barTop = 690;
+  const maxBarW = W - 152;
+  shown.forEach((shoe, idx) => {
+    const y = barTop + idx * 172;
+    const miStr = Math.round(shoe.distanceMeters / unitFactor).toLocaleString();
+    drawFittedText(
+      ctx,
+      `${shoe.name.toUpperCase()} · ${miStr} ${summary.unitUpper}`,
+      76,
+      y,
+      W - 152,
+      { weight: 600, sizePx: 30, minSizePx: 20, family: MONO_FONT, color: '#D6D1C7' }
+    );
+    const barW = Math.max(48, (shoe.distanceMeters / maxD) * maxBarW);
+    ctx.fillStyle = barColors[idx % barColors.length];
+    drawRoundRectPath(ctx, 76, y + 26, barW, 82, 8);
+    ctx.fill();
+  });
+
+  const fastest = shoes.find((s) => s.isFastestPair);
+  if (fastest) {
+    drawFittedText(
+      ctx,
+      `FASTEST PAIR: ${fastest.name.toUpperCase()} (${fastest.efficiencyNote.split(' at')[0].toUpperCase()})`,
+      76,
+      1742,
+      W - 152,
+      { weight: 600, sizePx: 26, minSizePx: 18, family: MONO_FONT, color: '#D8FF2A' }
+    );
+  }
+  drawBrandFooterLockup(ctx, 76, 1850, W - 152, 'DARK', opts.includeIgTag);
+  drawMicroGrain(ctx, W, H, 0.03);
+}
+
+// ── 6. 9:16 BADGE UNLOCKED CARD (1080×1920) ──────────────────────────────────
+
+export function renderBadgeUnlockedCard(
+  canvas: HTMLCanvasElement,
+  badge: CraftBadgeEvaluation,
+  summary: CuratedShareSummary,
+  opts: { includeIgTag: boolean }
+): void {
+  const W = 1080;
+  const H = 1920;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#F6F3EC';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = badge.def.accentHex || '#B83A24';
+  ctx.fillRect(0, 0, W, 18);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#57544D';
+  ctx.font = `700 28px ${MONO_FONT}`;
+  ctx.fillText(
+    badge.def.hidden ? 'HIDDEN BADGE UNLOCKED' : `BADGE #${String(badge.def.num).padStart(2, '0')} · UNLOCKED`,
+    W / 2,
+    240
+  );
+
+  // Sculptural geometric enamel emblem
+  const cx = W / 2;
+  const cy = 700;
+  ctx.fillStyle = badge.def.accentHex || '#B83A24';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#121413';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.strokeStyle = '#F6F3EC';
+  ctx.lineWidth = 10;
+  if (badge.def.emblemKind === 'BARS_ASCEND') {
+    ctx.fillStyle = '#F6F3EC';
+    ctx.fillRect(cx - 110, cy + 40, 50, 90);
+    ctx.fillRect(cx - 25, cy - 20, 50, 150);
+    ctx.fillRect(cx + 60, cy - 90, 50, 220);
+  } else if (badge.def.emblemKind === 'OVAL_RING') {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 130, 80, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 90, 50, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (badge.def.emblemKind === 'CHEVRON_DOWN') {
+    ctx.beginPath();
+    ctx.moveTo(cx - 100, cy - 60);
+    ctx.lineTo(cx, cy + 10);
+    ctx.lineTo(cx + 100, cy - 60);
+    ctx.moveTo(cx - 100, cy + 20);
+    ctx.lineTo(cx, cy + 90);
+    ctx.lineTo(cx + 100, cy + 20);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 110, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 130, cy + 40);
+    ctx.lineTo(cx + 130, cy + 40);
+    ctx.moveTo(cx - 90, cy + 80);
+    ctx.lineTo(cx + 90, cy + 80);
+    ctx.stroke();
+  }
+
+  drawFittedText(ctx, badge.def.name.toUpperCase(), W / 2, 1150, W - 120, {
+    weight: 800,
+    sizePx: 128,
+    minSizePx: 64,
+    family: DISPLAY_FONT,
+    color: '#121413',
+    align: 'center',
+  });
+  drawFittedText(ctx, badge.def.criteriaShort, W / 2, 1236, W - 140, {
+    weight: 600,
+    sizePx: 34,
+    minSizePx: 22,
+    family: MONO_FONT,
+    color: '#57544D',
+    align: 'center',
+  });
+  if (badge.unlockedAtIso) {
+    ctx.fillStyle = '#1E4D36';
+    ctx.font = `700 28px ${MONO_FONT}`;
+    ctx.fillText(`${summary.athleteName.toUpperCase()} · ${badge.unlockedAtIso}`, W / 2, 1340);
+  }
+  ctx.textAlign = 'left';
+
+  ctx.strokeStyle = '#CFC9BC';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(88, 1740);
+  ctx.lineTo(W - 88, 1740);
+  ctx.stroke();
+  drawBrandFooterLockup(ctx, 88, 1852, W - 176, 'LIGHT', opts.includeIgTag);
+  drawMicroGrain(ctx, W, H, 0.022);
+}
+
+// ── 7. 9:16 WORKOUT RECIPE CARD WITH SCANNABLE QR (1080×1920) ────────────────
+
+export function renderWorkoutRecipeCard(
+  canvas: HTMLCanvasElement,
+  recipe: WorkoutRecipePreset,
+  scaled: { onPaceLabel: string; floatPaceLabel: string; unitLabel: string },
+  shareUrl: string,
+  opts: { includeIgTag: boolean }
+): void {
+  const W = 1080;
+  const H = 1920;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#121413';
+  ctx.fillRect(0, 0, W, H);
+
+  drawVelocityChevronMark(ctx, 76, 86, 56, '#F6F3EC', '#D8FF2A');
+  ctx.fillStyle = '#F6F3EC';
+  ctx.font = `800 38px ${SANS_FONT}`;
+  ctx.fillText('MeetReady', 148, 128);
+
+  const titleWords = recipe.title.split('·')[0].trim().toUpperCase().split(/\s+/);
+  drawFittedText(ctx, titleWords.slice(0, 2).join(' '), 76, 480, W - 152, {
+    weight: 800,
+    sizePx: 148,
+    minSizePx: 78,
+    family: DISPLAY_FONT,
+    color: '#FFFFFF',
+  });
+  if (titleWords.length > 2) {
+    drawFittedText(ctx, titleWords.slice(2).join(' '), 76, 610, W - 152, {
+      weight: 800,
+      sizePx: 120,
+      minSizePx: 68,
+      family: DISPLAY_FONT,
+      color: '#D8FF2A',
+    });
+  }
+
+  // Stepped zone silhouette
+  const chartTop = 760;
+  const chartH = 380;
+  const chartW = W - 152;
+  const totSecs = Math.max(1, recipe.blocks.reduce((s, b) => s + b.secs, 0));
+  let bx = 76;
+  recipe.blocks.forEach((b) => {
+    const bw = Math.max(8, (b.secs / totSecs) * chartW - 5);
+    const bh = b.isWork ? chartH * (b.zone >= 5 ? 0.96 : 0.78) : chartH * 0.34;
+    ctx.fillStyle = b.isWork ? '#D8FF2A' : '#B83A24';
+    drawRoundRectPath(ctx, bx, chartTop + chartH - bh, bw, bh, 5);
+    ctx.fill();
+    bx += bw + 5;
+  });
+
+  drawFittedText(ctx, recipe.repLine, 76, 1246, W - 152, {
+    weight: 700,
+    sizePx: 40,
+    minSizePx: 24,
+    family: MONO_FONT,
+    color: '#F6F3EC',
+  });
+  ctx.fillStyle = '#A39E93';
+  ctx.font = `600 32px ${MONO_FONT}`;
+  ctx.fillText(
+    `ON ${scaled.onPaceLabel}${scaled.unitLabel} · FLOAT ${scaled.floatPaceLabel}${scaled.unitLabel}`,
+    76,
+    1320
+  );
+
+  // Scannable QR Code bottom-right
+  const qrTarget = shareUrl.length <= 106 ? shareUrl : `https://meetready.app/w/${recipe.slug}`;
+  const matrix = generateQrMatrix(qrTarget);
+  if (matrix.length > 0) {
+    const qrPx = 220;
+    const mod = qrPx / matrix.length;
+    const qx = W - 76 - qrPx - 20;
+    const qy = 1560;
+    ctx.fillStyle = '#FFFFFF';
+    drawRoundRectPath(ctx, qx - 16, qy - 16, qrPx + 32, qrPx + 32, 12);
+    ctx.fill();
+    ctx.fillStyle = '#121413';
+    for (let r = 0; r < matrix.length; r++) {
+      for (let c = 0; c < matrix[r].length; c++) {
+        if (matrix[r][c]) {
+          ctx.fillRect(qx + c * mod, qy + r * mod, Math.ceil(mod), Math.ceil(mod));
+        }
+      }
+    }
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#D6D1C7';
+    ctx.font = `600 26px ${MONO_FONT}`;
+    ctx.fillText('Scan to scale', qx - 36, qy + 88);
+    ctx.fillText('to your pace', qx - 36, qy + 126);
+    ctx.textAlign = 'left';
+  }
+
+  if (opts.includeIgTag) {
+    ctx.fillStyle = '#A39E93';
+    ctx.font = `600 26px ${MONO_FONT}`;
+    ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, 76, 1790);
+  }
+  drawMicroGrain(ctx, W, H, 0.03);
 }

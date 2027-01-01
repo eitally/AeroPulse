@@ -642,6 +642,29 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
 
               <button
                 type="button"
+                data-testid="review-studio-tag-race-btn"
+                onClick={() => {
+                  const prev = activity.quickLog || {
+                    rpe,
+                    feelRating: legFeel === 'FRESH' ? ('STRONG' as const) : ('NORMAL' as const),
+                    loggedAt: new Date().toISOString(),
+                  };
+                  onUpdateActivityQuickLog?.(activity.id, {
+                    ...prev,
+                    isRace: !prev.isRace,
+                    raceEventName: prev.raceEventName || activity.name,
+                    loggedAt: new Date().toISOString(),
+                  });
+                }}
+                className={`mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center gap-1 cursor-pointer ${
+                  activity.quickLog?.isRace ? '!bg-[#1E4D36] !text-white' : ''
+                }`}
+              >
+                <span>{activity.quickLog?.isRace ? 'Race ✓' : 'Tag Race'}</span>
+              </button>
+
+              <button
+                type="button"
                 data-testid="post-session-share-card-btn"
                 onClick={() => onOpenShareModal?.(activity, rpe)}
                 className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center gap-1 cursor-pointer"
