@@ -46,13 +46,15 @@ function mkRun(overrides: Partial<UnifiedActivity> & { id: string; startDateLoca
   };
 }
 
-describe('Craft Badges (100 total, 15 hidden), WMA, Race Pack, Recipes & Shoe Intelligence', () => {
-  it('defines exactly 100 unique Craft Badges with 15 hidden surprises and zero weight/calorie badges', () => {
-    expect(CRAFT_BADGES_CATALOG.length).toBe(100);
+describe('Craft Badges (112 total, 15 hidden, 12 Breakthroughs & PRs), WMA, Race Pack, Recipes & Shoe Intelligence', () => {
+  it('defines exactly 112 unique Craft Badges with 15 hidden surprises and zero weight/calorie badges', () => {
+    expect(CRAFT_BADGES_CATALOG.length).toBe(112);
     const ids = new Set(CRAFT_BADGES_CATALOG.map((b) => b.id));
-    expect(ids.size).toBe(100);
+    expect(ids.size).toBe(112);
     const hidden = CRAFT_BADGES_CATALOG.filter((b) => b.hidden);
     expect(hidden.length).toBe(15);
+    const prBadges = CRAFT_BADGES_CATALOG.filter((b) => b.category === 'BREAKTHROUGHS_PRS');
+    expect(prBadges.length).toBe(12);
     for (const b of CRAFT_BADGES_CATALOG) {
       expect(b.name).not.toMatch(/\b(weight|calorie|kcal|bmi|lbs)\b/i);
       expect(b.criteriaShort).not.toMatch(/\b(weight|calorie|kcal|bmi|lbs)\b/i);

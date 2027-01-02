@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Copy } from '../../icons/PhosphorIcons';
 import { MobileBottomSheet } from '../../MobileBottomSheet';
+import { readPinnedQuestBadgeIds } from '../../../utils/badgeShowcaseStorage';
 import type {
   OneRunAwayBadgeData,
   RaceMissionControlData,
@@ -33,7 +34,13 @@ export const TodayDailyMissionsTile: React.FC<{
   onPlanTuneUp,
   onOpenExplorer,
   onOpenBadges,
-}) => (
+}) => {
+  const [pinnedQuestCount, setPinnedQuestCount] = useState(0);
+  useEffect(() => {
+    setPinnedQuestCount(readPinnedQuestBadgeIds().length);
+  }, []);
+
+  return (
   <article
     data-testid="today-daily-missions-tile"
     className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-3.5 space-y-2.5 min-w-0"
@@ -125,7 +132,9 @@ export const TodayDailyMissionsTile: React.FC<{
           />
         </div>
         <div className="text-[10.5px] text-[#57544D] dark:text-[#A39E93] truncate">
-          {oneRunAwayBadge.nudgeLine}
+          {pinnedQuestCount > 0
+            ? `${pinnedQuestCount} active quest${pinnedQuestCount === 1 ? '' : 's'} pinned · ${oneRunAwayBadge.nudgeLine}`
+            : oneRunAwayBadge.nudgeLine}
         </div>
       </div>
       {onOpenBadges && (
@@ -139,7 +148,8 @@ export const TodayDailyMissionsTile: React.FC<{
       )}
     </div>
   </article>
-);
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* #8 Race-Week Mission Control Strip (<= 21 days to gun) + Split Band Sheet  */

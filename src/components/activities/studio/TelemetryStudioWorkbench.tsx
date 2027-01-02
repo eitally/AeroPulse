@@ -11,12 +11,14 @@ import type {
   AthleteGearItem,
   AthleteProfile,
   ConnectedAthleteRecord,
+  CraftBadgeEvaluation,
   DistanceUnit,
   PlannedWorkoutEvent,
   SessionCheckInRecord,
   TeamSummaryWithRole,
   UnifiedActivity,
 } from '../../../types';
+import { CraftBadgeEmblem } from '../../trends/CraftBadgeEmblem';
 import type { SafetySwapEventInput } from '../../../physiology/sessionCheckInAndDigestEngine';
 import { formatCyclingSpeed, formatDistance, formatDuration, formatPace, formatStopwatch } from '../../../utils/formatters';
 import { getLocalDateIso } from '../../../physiology/stravaLoadCalibration';
@@ -355,6 +357,35 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
+
+  const [activityEarnedBadges, setActivityEarnedBadges] = useState<CraftBadgeEvaluation[]>([]);
+  useEffect(() => {
+    if (!activeActivity?.id || isNonOwnerView || activities.length === 0) {
+      setActivityEarnedBadges([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void import('../../../physiology/craftBadgesEngine').then(
+        ({ evaluateAllCraftBadges, getBadgesEarnedOnActivity }) => {
+          if (cancelled) return;
+          const evals = evaluateAllCraftBadges({
+            activities,
+            plannedEvents,
+            gearItems,
+            sessionCheckIns,
+            athleteProfile: athleteProfile ?? undefined,
+            distanceUnit,
+          });
+          setActivityEarnedBadges(getBadgesEarnedOnActivity(activeActivity.id, evals).slice(0, 6));
+        }
+      );
+    }, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeActivity?.id, isNonOwnerView, activities, plannedEvents, gearItems, sessionCheckIns, athleteProfile, distanceUnit]);
 
   const handleSaveQuickCheckIn = async (triggerSwap = false) => {
     if (!activeActivity || !onRecordSessionCheckIn) return;
@@ -1147,6 +1178,40 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                   )}
                 </div>
               </div>
+
+              {/* Activity Earned Badge Stamps strip (shows PRs & badges unlocked on this workout) */}
+              {!isNonOwnerView && activityEarnedBadges.length > 0 && (
+                <div
+                  data-testid="activity-earned-badges-strip"
+                  className="flex flex-wrap items-center gap-1.5 px-3.5 py-1.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/60 shrink-0"
+                >
+                  <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93] mr-1">
+                    Earned here
+                  </span>
+                  {activityEarnedBadges.map((ev) => (
+                    <span
+                      key={ev.def.id}
+                      title={`${ev.def.name} · ${ev.tierLabel || 'Mark'}${ev.metricHighlight ? ` (${ev.metricHighlight})` : ''}`}
+                      className="inline-flex items-center gap-1 pr-2 pl-0.5 py-0.5 rounded-full bg-white/90 dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[10.5px] font-semibold text-[#121413] dark:text-[#F6F3EC]"
+                    >
+                      <CraftBadgeEmblem
+                        kind={ev.def.emblemKind}
+                        accentHex={ev.def.accentHex}
+                        unlocked={true}
+                        tier={ev.tier}
+                        earnedCurrentYear={ev.earnedCurrentYear}
+                        size={20}
+                      />
+                      <span className="truncate max-w-[130px]">{ev.def.name}</span>
+                      {ev.metricHighlight && (
+                        <span className="font-mono text-[9.5px] text-[#B83A24] dark:text-[#D8FF2A] tabular-nums">
+                          {ev.metricHighlight}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* Mobile More Sheet Strip (<768px): keeps Sessions, Compare, Exclude tucked calmly */}
               {mobileMoreOpen && (

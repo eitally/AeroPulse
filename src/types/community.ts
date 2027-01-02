@@ -1,4 +1,5 @@
 export type CraftBadgeCategory =
+  | 'BREAKTHROUGHS_PRS'
   | 'FIRST_STEPS'
   | 'CONSISTENCY'
   | 'TIME_OF_DAY'
@@ -25,10 +26,16 @@ export type CraftBadgeEmblemKind =
   | 'STAR_MARK'
   | 'SHOES_STEP'
   | 'WAVE_POOL'
-  | 'IRON_BAR';
+  | 'IRON_BAR'
+  | 'TROPHY_PR'
+  | 'BOLT_PEAK';
+
+export type CraftBadgeTier = 0 | 1 | 2 | 3 | 4;
+
+export type CraftBadgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'SIGNATURE';
 
 export interface CraftBadgeDefinition {
-  num: number; // 1..100
+  num: number; // 1..112
   id: string;
   name: string;
   criteriaShort: string;
@@ -37,6 +44,10 @@ export interface CraftBadgeDefinition {
   hidden?: boolean;
   emblemKind: CraftBadgeEmblemKind;
   accentHex: string;
+  tierThresholds?: [number, number, number, number];
+  tierUnit?: string;
+  repeatable?: boolean;
+  rarity?: CraftBadgeRarity;
 }
 
 export type CraftBadgeEvidenceBasis =
@@ -71,6 +82,15 @@ export interface CraftBadgeEvaluation {
   qualifyingActivities: CraftBadgeActivityRef[];
   qualifyingActivityCount: number;
   dateSpanLabel?: string;
+  tier?: CraftBadgeTier;
+  tierLabel?: string;
+  nextTierTarget?: number | null;
+  nextTierProgressPct?: number;
+  nextTierLabel?: string;
+  repeatCount?: number;
+  earnedCurrentYear?: boolean;
+  currentYearLabel?: string;
+  metricHighlight?: string;
 }
 
 export interface RecipeGamificationState {

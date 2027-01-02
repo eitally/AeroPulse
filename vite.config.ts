@@ -190,6 +190,7 @@ export default defineConfig(() => {
             '**/assets/TrainingPodsView-*',
             '**/assets/CraftBadgesView-*',
             '**/assets/BadgeDetailDossier-*',
+            '**/assets/BadgeUnlockFireworksOverlay-*',
             '**/assets/CraftBadgeEmblem-*',
             '**/assets/SameRacePackPanel-*',
             '**/assets/WmaAndPeerStandingPanel-*',

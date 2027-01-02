@@ -9,6 +9,7 @@ import {
 } from '../icons/PhosphorIcons';
 import type {
   AthleteProfile,
+  CraftBadgeEvaluation,
   DistanceUnit,
   TrainingPodMemberSnapshot,
   TrainingPodProp,
@@ -16,6 +17,7 @@ import type {
   TrainingPodRecord,
   UnifiedActivity,
 } from '../../types';
+import { CraftBadgeEmblem } from '../trends/CraftBadgeEmblem';
 import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
 import { isValidExternalHttpsUrl } from '../../physiology/racePackEngine';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
@@ -182,6 +184,7 @@ function daysUntil(dateIso: string): number {
 }
 
 export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
+  activities,
   athleteProfile,
   distanceUnit,
   isSampleDemoMode = false,
@@ -384,6 +387,50 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
     6
   );
 
+  const [signatureBadges, setSignatureBadges] = useState<CraftBadgeEvaluation[]>([]);
+  useEffect(() => {
+    if (isMinorU18 || activities.length === 0) {
+      setSignatureBadges([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        import('../../physiology/craftBadgesEngine'),
+        import('../../utils/badgeShowcaseStorage'),
+      ]).then(([{ evaluateAllCraftBadges }, { readSignatureBadgeIds }]) => {
+        if (cancelled) return;
+        const evals = evaluateAllCraftBadges({
+          activities,
+          athleteProfile,
+          distanceUnit,
+        });
+        const pinnedIds = readSignatureBadgeIds();
+        const pinned = pinnedIds
+          .map((id) => evals.find((e) => e.def.id === id && e.unlocked))
+          .filter((e): e is CraftBadgeEvaluation => Boolean(e));
+        const fallback = evals
+          .filter((e) => e.unlocked && e.revealed)
+          .sort((a, b) => {
+            const aPr = a.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+            const bPr = b.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+            if (aPr !== bPr) return bPr - aPr;
+            return (b.tier || 1) - (a.tier || 1);
+          });
+        const combined = [...pinned];
+        for (const f of fallback) {
+          if (combined.length >= 4) break;
+          if (!combined.some((c) => c.def.id === f.def.id)) combined.push(f);
+        }
+        setSignatureBadges(combined.slice(0, 4));
+      });
+    }, 150);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isMinorU18, activities, athleteProfile, distanceUnit]);
+
   if (isMinorU18) {
     return (
       <section className="py-12 px-4 text-center space-y-3 border-t border-[#CFC9BC] dark:border-[#2C312E]">
@@ -404,19 +451,50 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
     >
       {/* Open Atelier Header */}
       <header className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#CFC9BC] dark:border-[#2C312E]">
-        <div className="space-y-1">
-          <h1 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-            {activePod ? activePod.name : 'Training Pods'}
-          </h1>
-          <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
-            {activePod
-              ? `${activePod.members.length} athletes${
-                  activePod.targetRaces[0]
-                    ? ` · ${activePod.targetRaces[0].title} in ${daysUntil(activePod.targetRaces[0].dateIso)} days`
-                    : ''
-                }`
-              : 'Private invite-only training crews (4–20 adult athletes)'}
-          </p>
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <h1 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              {activePod ? activePod.name : 'Training Pods'}
+            </h1>
+            <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+              {activePod
+                ? `${activePod.members.length} athletes${
+                    activePod.targetRaces[0]
+                      ? ` · ${activePod.targetRaces[0].title} in ${daysUntil(activePod.targetRaces[0].dateIso)} days`
+                      : ''
+                  }`
+                : 'Private invite-only training crews (4–20 adult athletes)'}
+            </p>
+          </div>
+          {signatureBadges.length > 0 && (
+            <div
+              data-testid="pods-signature-badges-strip"
+              className="flex items-center gap-2 pt-0.5"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+                Your Trophy Case
+              </span>
+              <div className="flex items-center gap-1.5">
+                {signatureBadges.map((ev) => (
+                  <span
+                    key={ev.def.id}
+                    title={`${ev.def.name} · ${ev.tierLabel || 'Mark'}${ev.metricHighlight ? ` (${ev.metricHighlight})` : ''}`}
+                    className="inline-flex items-center"
+                  >
+                    <CraftBadgeEmblem
+                      kind={ev.def.emblemKind}
+                      accentHex={ev.def.accentHex}
+                      unlocked={true}
+                      tier={ev.tier}
+                      earnedCurrentYear={ev.earnedCurrentYear}
+                      showTierPip={true}
+                      size={28}
+                    />
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

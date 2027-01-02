@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { MagnifyingGlass, X } from '../icons/PhosphorIcons';
 import type {
   AthleteGearItem,
@@ -12,11 +12,28 @@ import type {
 } from '../../types';
 import {
   CRAFT_BADGE_CATEGORY_LABELS,
+  CRAFT_BADGE_TIER_LABELS,
   evaluateAllCraftBadges,
 } from '../../physiology/craftBadgesEngine';
+import {
+  readPinnedQuestBadgeIds,
+  readSignatureBadgeIds,
+  togglePinnedQuestBadgeId,
+  toggleSignatureBadgeId,
+  type BadgeUnlockCelebrationItem,
+} from '../../utils/badgeShowcaseStorage';
 import { readRecipeGamificationState } from '../../utils/workoutRecipeCatalog';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { CraftBadgeEmblem } from '../trends/CraftBadgeEmblem';
 import { BadgeDetailDossier } from './BadgeDetailDossier';
+
+const BadgeUnlockFireworksOverlay = lazyWithRetry(
+  () =>
+    import('./BadgeUnlockFireworksOverlay').then((m) => ({
+      default: m.BadgeUnlockFireworksOverlay,
+    })),
+  { chunkKey: 'BadgeUnlockFireworksOverlay', restoreTab: 'badges' }
+);
 
 export interface CraftBadgesViewProps {
   activities: UnifiedActivity[];
@@ -28,7 +45,7 @@ export interface CraftBadgesViewProps {
   onSelectActivity: (act: UnifiedActivity) => void;
 }
 
-type FilterMode = 'ALL' | 'EARNED' | 'IN_PROGRESS' | 'HIDDEN' | 'LOCKED';
+type FilterMode = 'ALL' | 'EARNED' | 'UPGRADEABLE' | 'IN_PROGRESS' | 'HIDDEN' | 'LOCKED';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -53,6 +70,9 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null);
   const [mobileDossierOpen, setMobileDossierOpen] = useState(false);
   const [mobileCatsOpen, setMobileCatsOpen] = useState(false);
+  const [signatureIds, setSignatureIds] = useState<string[]>(() => readSignatureBadgeIds());
+  const [questIds, setQuestIds] = useState<string[]>(() => readPinnedQuestBadgeIds());
+  const [celebrationItems, setCelebrationItems] = useState<BadgeUnlockCelebrationItem[] | null>(null);
 
   const badges = useMemo(
     () =>
@@ -75,6 +95,46 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
     () => badges.filter((b) => !b.unlocked && b.revealed && b.progressPct > 0),
     [badges]
   );
+  const upgradeableBadges = useMemo(
+    () =>
+      badges
+        .filter((b) => b.unlocked && (b.tier || 1) < 4)
+        .sort((a, b) => (b.nextTierProgressPct || 0) - (a.nextTierProgressPct || 0)),
+    [badges]
+  );
+  const signatureBadges = useMemo(() => {
+    const picked = signatureIds
+      .map((id) => badges.find((b) => b.def.id === id && b.unlocked))
+      .filter((x): x is CraftBadgeEvaluation => Boolean(x));
+    if (picked.length > 0) return picked;
+    // Smart default showcase: highest-tier Breakthroughs & PRs / unlocked badges
+    return [...earnedBadges]
+      .sort((a, b) => {
+        const aPr = a.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+        const bPr = b.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+        if (aPr !== bPr) return bPr - aPr;
+        return (b.tier || 1) - (a.tier || 1);
+      })
+      .slice(0, 4);
+  }, [signatureIds, badges, earnedBadges]);
+
+  const handleToggleSignature = (id: string) => {
+    setSignatureIds(toggleSignatureBadgeId(id));
+  };
+  const handleToggleQuest = (id: string) => {
+    setQuestIds(togglePinnedQuestBadgeId(id));
+  };
+  const handleReplayCelebration = (badge: CraftBadgeEvaluation) => {
+    const curTier = badge.tier || 1;
+    setCelebrationItems([
+      {
+        badge,
+        kind: curTier >= 2 ? 'TIER_UP' : 'NEW_BADGE',
+        previousTier: curTier >= 2 ? ((curTier - 1) as 1 | 2 | 3) : 0,
+        newTier: curTier,
+      },
+    ]);
+  };
 
   const categoryCounts = useMemo(() => {
     const categories = Object.keys(CRAFT_BADGE_CATEGORY_LABELS) as CraftBadgeCategory[];
@@ -98,6 +158,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
     return badges.filter((b) => {
       if (categoryFilter !== 'ALL' && b.def.category !== categoryFilter) return false;
       if (filterMode === 'EARNED' && !b.unlocked) return false;
+      if (filterMode === 'UPGRADEABLE' && !(b.unlocked && (b.tier || 1) < 4)) return false;
       if (filterMode === 'IN_PROGRESS' && !(!b.unlocked && b.revealed && b.progressPct > 0)) return false;
       if (filterMode === 'HIDDEN' && !b.def.hidden) return false;
       if (filterMode === 'LOCKED' && b.unlocked) return false;
@@ -214,7 +275,68 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
         </div>
       </div>
 
-      {/* 10-Category Craft Breakdown Strip (collapsible on mobile) */}
+      {/* Signature 4 Trophy Case Showcase */}
+      {signatureBadges.length > 0 && (
+        <div
+          data-testid="signature-trophy-case"
+          className="rounded-xl border border-[#CFC9BC] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] p-3 sm:p-4 space-y-2.5"
+        >
+          <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#57544D] dark:text-[#A39E93]">
+              Signature Trophy Case · {signatureBadges.length}/4
+            </span>
+            <span className="hidden sm:inline font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+              Shown on your Profile &amp; Pod
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+            {signatureBadges.map((b) => (
+              <button
+                key={`sig-${b.def.id}`}
+                type="button"
+                onClick={() => handleSelectCard(b.def.id)}
+                className="flex items-center gap-2 sm:gap-2.5 p-2 rounded-lg border border-[#E2DDD1] dark:border-[#2A2F2D] bg-[#F6F3EC] dark:bg-[#131614] hover:border-[#1E4D36] dark:hover:border-[#D8FF2A] text-left cursor-pointer min-w-0 transition-colors"
+              >
+                <span className="sm:hidden shrink-0">
+                  <CraftBadgeEmblem
+                    kind={b.def.emblemKind}
+                    accentHex={b.def.accentHex}
+                    unlocked
+                    tier={b.tier}
+                    earnedCurrentYear={b.earnedCurrentYear}
+                    showTierPip
+                    size={36}
+                  />
+                </span>
+                <span className="hidden sm:inline-flex shrink-0">
+                  <CraftBadgeEmblem
+                    kind={b.def.emblemKind}
+                    accentHex={b.def.accentHex}
+                    unlocked
+                    tier={b.tier}
+                    earnedCurrentYear={b.earnedCurrentYear}
+                    showTierPip
+                    size={44}
+                  />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11.5px] sm:text-xs font-extrabold text-[#121413] dark:text-[#F6F3EC] truncate">
+                    {b.def.name}
+                  </div>
+                  <div className="font-mono text-[10px] text-[#1E4D36] dark:text-[#D8FF2A] truncate tabular-nums">
+                    <span className="sm:hidden">{CRAFT_BADGE_TIER_LABELS[b.tier || 1]}</span>
+                    <span className="hidden sm:inline">
+                      Tier {b.tier || 1} · {CRAFT_BADGE_TIER_LABELS[b.tier || 1]}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 11-Category Craft Breakdown Strip (collapsible on mobile) */}
       <div
         role="group"
         aria-label="Filter by badge category"
@@ -303,6 +425,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
           {(
             [
               { id: 'EARNED', label: `Earned ${earnedBadges.length}`, mobileLabel: `Earned ${earnedBadges.length}` },
+              { id: 'UPGRADEABLE', label: `Upgradeable ${upgradeableBadges.length}`, mobileLabel: `Upgrade ${upgradeableBadges.length}` },
               { id: 'ALL', label: `All ${badges.length}`, mobileLabel: `All ${badges.length}` },
               { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}`, mobileLabel: `In progress ${inProgressBadges.length}` },
               { id: 'HIDDEN', label: `Hidden ${hiddenTotal}`, mobileLabel: `Hidden ${hiddenTotal}` },
@@ -375,7 +498,10 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                         accentHex={b.def.accentHex}
                         unlocked={b.unlocked}
                         hiddenLocked={!b.revealed}
-                        size={42}
+                        tier={b.tier}
+                        earnedCurrentYear={b.earnedCurrentYear}
+                        showTierPip={b.unlocked}
+                        size={44}
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-baseline justify-between gap-1.5">
@@ -383,14 +509,14 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                             {b.revealed ? b.def.name : 'Hidden Badge'}
                           </span>
                           <span
-                            className={`font-mono text-[11px] shrink-0 tabular-nums ${
+                            className={`font-mono text-[10.5px] shrink-0 tabular-nums whitespace-nowrap ${
                               b.unlocked
                                 ? 'font-bold text-[#1E4D36] dark:text-[#86EFAC]'
                                 : 'text-[#57544D] dark:text-[#A39E93]'
                             }`}
                           >
                             {b.unlocked
-                              ? formatTinyDate(b.unlockedAtIso) || 'Earned'
+                              ? `${b.repeatCount && b.repeatCount > 1 ? `×${b.repeatCount} · ` : ''}${CRAFT_BADGE_TIER_LABELS[b.tier || 1]}`
                               : b.revealed
                                 ? `${b.progressPct}%`
                                 : '?'}
@@ -403,10 +529,25 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                         </div>
 
                         {b.unlocked ? (
-                          <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
-                            <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
-                              {b.evidenceSummary || (b.unlockedAtIso ? `Earned ${formatTinyDate(b.unlockedAtIso)}` : 'Verified')}
-                            </span>
+                          <div className="space-y-1 pt-0.5 min-w-0">
+                            <div className="flex items-center justify-between gap-1.5 min-w-0">
+                              <span className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
+                                {b.evidenceSummary || (b.unlockedAtIso ? `Earned ${formatTinyDate(b.unlockedAtIso)}` : 'Verified')}
+                              </span>
+                              {b.earnedCurrentYear && b.currentYearLabel && (
+                                <span className="shrink-0 px-1.5 py-0 rounded bg-[#D8FF2A] text-[#121413] font-mono text-[9px] font-extrabold leading-tight">
+                                  ’{b.currentYearLabel.slice(2)}
+                                </span>
+                              )}
+                            </div>
+                            {(b.tier || 1) < 4 && (
+                              <div className="h-[2px] w-full bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden">
+                                <div
+                                  className="h-full bg-[#1E4D36] dark:bg-[#D8FF2A]"
+                                  style={{ width: `${Math.max(4, b.nextTierProgressPct || 0)}%` }}
+                                />
+                              </div>
+                            )}
                           </div>
                         ) : b.revealed ? (
                           <div className="flex items-center gap-2 pt-1">
@@ -466,6 +607,11 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
             athleteName={athleteName}
             distanceUnit={distanceUnit}
             onSelectActivity={onSelectActivity}
+            isSignaturePinned={activeBadge ? signatureIds.includes(activeBadge.def.id) : false}
+            isQuestPinned={activeBadge ? questIds.includes(activeBadge.def.id) : false}
+            onToggleSignature={handleToggleSignature}
+            onToggleQuest={handleToggleQuest}
+            onReplayCelebration={handleReplayCelebration}
           />
         </div>
       </div>
@@ -490,9 +636,27 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
               distanceUnit={distanceUnit}
               onSelectActivity={onSelectActivity}
               onClose={() => setMobileDossierOpen(false)}
+              isSignaturePinned={signatureIds.includes(activeBadge.def.id)}
+              isQuestPinned={questIds.includes(activeBadge.def.id)}
+              onToggleSignature={handleToggleSignature}
+              onToggleQuest={handleToggleQuest}
+              onReplayCelebration={handleReplayCelebration}
             />
           </div>
         </div>
+      )}
+
+      {/* Full-Screen Fireworks Unlock / Replay Celebration */}
+      {celebrationItems && celebrationItems.length > 0 && (
+        <Suspense fallback={null}>
+          <BadgeUnlockFireworksOverlay
+            items={celebrationItems}
+            activities={activities}
+            athleteName={athleteName}
+            distanceUnit={distanceUnit}
+            onClose={() => setCelebrationItems(null)}
+          />
+        </Suspense>
       )}
     </section>
   );

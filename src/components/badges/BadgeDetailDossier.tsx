@@ -6,7 +6,7 @@ import type {
   DistanceUnit,
   UnifiedActivity,
 } from '../../types';
-import { CRAFT_BADGE_CATEGORY_LABELS } from '../../physiology/craftBadgesEngine';
+import { CRAFT_BADGE_CATEGORY_LABELS, CRAFT_BADGE_TIER_LABELS } from '../../physiology/craftBadgesEngine';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import {
   buildCuratedShareSummary,
@@ -29,6 +29,11 @@ export interface BadgeDetailDossierProps {
   distanceUnit: DistanceUnit;
   onSelectActivity: (act: UnifiedActivity) => void;
   onClose?: () => void;
+  isSignaturePinned?: boolean;
+  isQuestPinned?: boolean;
+  onToggleSignature?: (badgeId: string) => void;
+  onToggleQuest?: (badgeId: string) => void;
+  onReplayCelebration?: (badge: CraftBadgeEvaluation) => void;
 }
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -46,6 +51,11 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
   distanceUnit,
   onSelectActivity,
   onClose,
+  isSignaturePinned = false,
+  isQuestPinned = false,
+  onToggleSignature,
+  onToggleQuest,
+  onReplayCelebration,
 }) => {
   const [showShareCard, setShowShareCard] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -160,13 +170,24 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
             accentHex={badge.def.accentHex}
             unlocked={badge.unlocked}
             hiddenLocked={!badge.revealed}
-            size={64}
+            tier={badge.tier}
+            earnedCurrentYear={badge.earnedCurrentYear}
+            showTierPip
+            size={68}
           />
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-              <span>#{String(badge.def.num).padStart(2, '0')} / 100</span>
+              <span>#{String(badge.def.num).padStart(2, '0')} / 112</span>
               <span>·</span>
               <span>{CRAFT_BADGE_CATEGORY_LABELS[badge.def.category]}</span>
+              {badge.unlocked && badge.tierLabel && (
+                <>
+                  <span>·</span>
+                  <span className="font-bold text-[#1E4D36] dark:text-[#D8FF2A]">
+                    Tier {badge.tier || 1} ({badge.tierLabel})
+                  </span>
+                </>
+              )}
               {badge.def.hidden && badge.revealed && (
                 <>
                   <span>·</span>
@@ -347,6 +368,103 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {badge.revealed && (
+        <div
+          data-testid="badge-evolution-strip"
+          className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#131614] p-2.5 space-y-2"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+              4-Stage Evolution
+            </span>
+            {badge.nextTierLabel && (
+              <span className="font-mono text-[10px] text-[#B83A24] dark:text-[#D8FF2A] tabular-nums truncate">
+                {badge.nextTierLabel}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 text-center">
+            {([1, 2, 3, 4] as const).map((stage) => {
+              const reached = badge.unlocked && (badge.tier || 1) >= stage;
+              const isCurrent = badge.unlocked && (badge.tier || 1) === stage;
+              return (
+                <div
+                  key={stage}
+                  className={`flex flex-col items-center gap-1 py-1.5 px-1 rounded-md border ${
+                    isCurrent
+                      ? 'border-[#1E4D36] dark:border-[#D8FF2A] bg-[#E4EFE9]/60 dark:bg-[#1E4D36]/25'
+                      : 'border-transparent'
+                  }`}
+                >
+                  <CraftBadgeEmblem
+                    kind={badge.def.emblemKind}
+                    accentHex={badge.def.accentHex}
+                    unlocked={reached}
+                    tier={stage}
+                    size={40}
+                  />
+                  <span
+                    className={`font-mono text-[9.5px] leading-none font-bold ${
+                      reached
+                        ? 'text-[#121413] dark:text-[#F6F3EC]'
+                        : 'text-[#78736A] dark:text-[#6E6A61]'
+                    }`}
+                  >
+                    {CRAFT_BADGE_TIER_LABELS[stage]}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Trophy Case Pin, Active Quest Pin & Replay Fireworks */}
+      {badge.revealed && (onToggleSignature || onToggleQuest || (badge.unlocked && onReplayCelebration)) && (
+        <div className="flex flex-wrap gap-2">
+          {badge.unlocked && onToggleSignature && (
+            <button
+              type="button"
+              data-testid="badge-pin-signature-btn"
+              aria-pressed={isSignaturePinned}
+              onClick={() => onToggleSignature(badge.def.id)}
+              className={`min-h-[36px] flex-1 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                isSignaturePinned
+                  ? 'border-[#121413] bg-[#121413] text-[#D8FF2A] dark:border-[#D8FF2A] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                  : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#222624]'
+              }`}
+            >
+              {isSignaturePinned ? 'In Trophy Case ★' : 'Pin to Trophy Case'}
+            </button>
+          )}
+          {onToggleQuest && (
+            <button
+              type="button"
+              data-testid="badge-pin-quest-btn"
+              aria-pressed={isQuestPinned}
+              onClick={() => onToggleQuest(badge.def.id)}
+              className={`min-h-[36px] flex-1 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                isQuestPinned
+                  ? 'border-[#1E4D36] bg-[#1E4D36] text-white'
+                  : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#222624]'
+              }`}
+            >
+              {isQuestPinned ? 'Chasing on Today ✓' : 'Chase on Today'}
+            </button>
+          )}
+          {badge.unlocked && onReplayCelebration && (
+            <button
+              type="button"
+              data-testid="badge-replay-fireworks-btn"
+              onClick={() => onReplayCelebration(badge)}
+              className="min-h-[36px] w-full px-3 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors"
+            >
+              Replay Fireworks Celebration
+            </button>
+          )}
         </div>
       )}
 

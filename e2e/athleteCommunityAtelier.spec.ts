@@ -29,24 +29,27 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await page.getByTestId('explorer-basemap-asphalt').click();
     await expect(page.getByTestId('explorer-map-svg')).toBeVisible();
 
-    // Top-level Badges feature page (defaults to Earned, grouped by category, 100 total + 15 hidden)
+    // Top-level Badges feature page (defaults to Earned, grouped by category, 112 total + 15 hidden)
     await nav.getByTestId('nav-badges').click();
     await expect(page.getByTestId('craft-badges-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('craft-badges-wall')).toBeVisible();
     await expect(page.getByTestId('badges-filter-earned')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.locator('[data-testid^="badge-category-group-"]').count()).toBeGreaterThan(0);
     await expect(page.getByTestId('badges-filter-hidden')).toContainText('Hidden 15');
-    await expect(page.getByTestId('badges-filter-all')).toContainText('All 100');
+    await expect(page.getByTestId('badges-filter-all')).toContainText('All 112');
+    await expect(page.getByTestId('badges-filter-upgradeable')).toBeVisible();
+    await expect(page.getByTestId('signature-trophy-case')).toBeVisible();
 
     // Verify compact horizontal badge cards (not oversized square tiles)
     const firstCardBox = await page.locator('[data-testid^="craft-badge-"]').first().boundingBox();
     expect(firstCardBox).not.toBeNull();
     expect(firstCardBox!.height).toBeLessThanOrEqual(135);
 
-    // Inspect earned badge provenance in sticky detail dossier & jump into activity
+    // Inspect earned badge provenance in sticky detail dossier & evolution strip
     await page.getByTestId('badges-filter-hidden').click();
     await page.getByTestId('badges-filter-earned').click();
     await expect(page.getByTestId('badge-detail-dossier')).toBeVisible();
+    await expect(page.getByTestId('badge-evolution-strip')).toBeVisible();
     await expect(page.getByTestId('badge-dossier-explanation')).not.toBeEmpty();
     const openActBtn = page.getByTestId('badge-dossier-open-activity');
     if ((await openActBtn.count()) > 0 && (await openActBtn.isVisible())) {

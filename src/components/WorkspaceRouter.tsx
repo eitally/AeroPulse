@@ -84,6 +84,13 @@ const CraftBadgesView = lazyWithRetry(
     })),
   { chunkKey: 'CraftBadgesView', restoreTab: 'badges' }
 );
+const BadgeUnlockFireworksOverlay = lazyWithRetry(
+  () =>
+    import('./badges/BadgeUnlockFireworksOverlay').then((m) => ({
+      default: m.BadgeUnlockFireworksOverlay,
+    })),
+  { chunkKey: 'BadgeUnlockFireworksOverlay', restoreTab: 'badges' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -94,6 +101,13 @@ export const ViewLoadingSkeleton: React.FC = () => (
 export const WorkspaceRouter: React.FC = () => {
   const [activeDelegatedAssignment, setActiveDelegatedAssignment] =
     useState<DelegatedTimingSessionRecord | null>(null);
+  const [pendingBadgeUnlocks, setPendingBadgeUnlocks] = useState<
+    import('../utils/badgeShowcaseStorage').BadgeUnlockCelebrationItem[]
+  >([]);
+  const [latestBadgeEvals, setLatestBadgeEvals] = useState<
+    import('../types').CraftBadgeEvaluation[] | null
+  >(null);
+  const badgeCheckRanRef = useRef(false);
   const {
     currentUser,
     distanceUnit,
@@ -217,6 +231,48 @@ export const WorkspaceRouter: React.FC = () => {
     }, 900);
     return () => window.clearTimeout(timer);
   }, [isStaffRole]);
+
+  // Deferred check for genuine new badge unlocks / tier evolutions (never auto-fires in demo mode)
+  useEffect(() => {
+    if (isSampleDemoMode || isParentRole || badgeCheckRanRef.current) return;
+    if (effectiveActivities.length === 0) return;
+    const timer = window.setTimeout(() => {
+      badgeCheckRanRef.current = true;
+      void (async () => {
+        try {
+          const [{ evaluateAllCraftBadges }, { detectNewBadgeUnlocks }] = await Promise.all([
+            import('../physiology/craftBadgesEngine'),
+            import('../utils/badgeShowcaseStorage'),
+          ]);
+          const evals = evaluateAllCraftBadges({
+            activities: effectiveActivities,
+            plannedEvents: effectivePlannedEvents,
+            gearItems: effectiveGearItems,
+            sessionCheckIns: effectiveSessionCheckIns,
+            athleteProfile: effectiveAthleteProfile,
+            distanceUnit,
+          });
+          setLatestBadgeEvals(evals);
+          const fresh = detectNewBadgeUnlocks(evals);
+          if (fresh.length > 0) {
+            setPendingBadgeUnlocks(fresh);
+          }
+        } catch {
+          // Non-fatal; never disrupt workspace startup
+        }
+      })();
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [
+    isSampleDemoMode,
+    isParentRole,
+    effectiveActivities,
+    effectivePlannedEvents,
+    effectiveGearItems,
+    effectiveSessionCheckIns,
+    effectiveAthleteProfile,
+    distanceUnit,
+  ]);
 
   return (
     <WorkspaceErrorBoundary
@@ -580,6 +636,31 @@ export const WorkspaceRouter: React.FC = () => {
       )}
 
       {/* Legacy in-place ActivityInspectorModal retired — all activity selections route directly to Full-Width Session Studio */}
+      {pendingBadgeUnlocks.length > 0 && (
+        <BadgeUnlockFireworksOverlay
+          items={pendingBadgeUnlocks}
+          activities={effectiveActivities}
+          athleteName={primaryAthleteDisplayName}
+          distanceUnit={distanceUnit}
+          onViewBadges={() => {
+            if (latestBadgeEvals) {
+              void import('../utils/badgeShowcaseStorage').then(({ markBadgeTiersSeen }) => {
+                markBadgeTiersSeen(latestBadgeEvals);
+              });
+            }
+            setPendingBadgeUnlocks([]);
+            setActiveTab('badges');
+          }}
+          onClose={() => {
+            if (latestBadgeEvals) {
+              void import('../utils/badgeShowcaseStorage').then(({ markBadgeTiersSeen }) => {
+                markBadgeTiersSeen(latestBadgeEvals);
+              });
+            }
+            setPendingBadgeUnlocks([]);
+          }}
+        />
+      )}
       {activeDelegatedAssignment && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-ap-chalk dark:bg-ap-obsidian">
           <DelegatedTimingPadPage

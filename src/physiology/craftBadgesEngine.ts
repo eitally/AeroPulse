@@ -8,6 +8,7 @@ import type {
   CraftBadgeEmblemKind,
   CraftBadgeEvaluation,
   CraftBadgeEvidenceBasis,
+  CraftBadgeTier,
   DistanceUnit,
   PlannedWorkoutEvent,
   RecipeGamificationState,
@@ -32,6 +33,7 @@ const MAX_QUALIFYING_REFS = 12;
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const CRAFT_BADGE_CATEGORY_LABELS: Record<CraftBadgeCategory, string> = {
+  BREAKTHROUGHS_PRS: 'Breakthroughs & PRs',
   FIRST_STEPS: 'First Steps',
   CONSISTENCY: 'Consistency',
   TIME_OF_DAY: 'Time & Lifestyle',
@@ -182,7 +184,101 @@ export const CRAFT_BADGES_CATALOG: ReadonlyArray<CraftBadgeDefinition> = [
   def(98, 'recipe_author', 'Recipe Author', 'Share or scale a workout recipe', 'MILESTONES_COMMUNITY', 'Community', 'SPLIT_DOTS', '#B83A24'),
   def(99, 'pack_member', 'Pack Member', 'Join a Pod or tag a shared race', 'MILESTONES_COMMUNITY', 'Social', 'FOUR_QUAD', '#1E4D36'),
   def(100, 'age_graded_peak', 'Age-Graded Peak', 'Record a personal WMA age-grade', 'MILESTONES_COMMUNITY', 'Evergreen', 'STAR_MARK', '#1E4D36'),
+
+  // 11. Breakthroughs & PRs (101–112) — living performance & physiological evolutions
+  def(101, 'pr_mile', 'Mile Best', 'Set & evolve your fastest Mile', 'BREAKTHROUGHS_PRS', 'Speed PR', 'TROPHY_PR', '#B83A24'),
+  def(102, 'pr_5k', '5K Best', 'Set & evolve your fastest 5K', 'BREAKTHROUGHS_PRS', 'Signature PR', 'TROPHY_PR', '#B83A24'),
+  def(103, 'pr_10k', '10K Best', 'Set & evolve your fastest 10K', 'BREAKTHROUGHS_PRS', 'Endurance PR', 'TROPHY_PR', '#1E4D36'),
+  def(104, 'pr_half', 'Half Marathon Best', 'Set & evolve your fastest 13.1 mi', 'BREAKTHROUGHS_PRS', 'Road PR', 'TROPHY_PR', '#121413'),
+  def(105, 'pr_marathon', 'Marathon Best', 'Set & evolve your fastest 26.2 mi', 'BREAKTHROUGHS_PRS', 'Classic PR', 'TROPHY_PR', '#B83A24'),
+  def(106, 'pr_ultra', 'Ultra Distance Best', 'Complete 50K, 50mi, 100K, or 100mi', 'BREAKTHROUGHS_PRS', 'Ultra PR', 'MOUNTAIN_PEAK', '#121413'),
+  def(107, 'pr_speed_track', 'Track Speed Best', 'Set a 400m or 800m speed PR', 'BREAKTHROUGHS_PRS', 'Track PR', 'BOLT_PEAK', '#B83A24'),
+  def(108, 'pr_lt2_climber', 'Threshold Climber', 'Push your LT2 threshold pace', 'BREAKTHROUGHS_PRS', 'Engine PR', 'BOLT_PEAK', '#0D9488'),
+  def(109, 'pr_eftp_ceiling', 'Wattage Ceiling', 'Lift your cycling eFTP / 20m power', 'BREAKTHROUGHS_PRS', 'Power PR', 'BOLT_PEAK', '#D97706'),
+  def(110, 'pr_ef_peak', 'Efficiency Peak', 'Hit a new steady-run GAP EF high', 'BREAKTHROUGHS_PRS', 'Physio PR', 'BOLT_PEAK', '#1E4D36'),
+  def(111, 'pr_durability_iron', 'Iron Durability', 'Lowest Pa:HR drift on 60m+ steady run', 'BREAKTHROUGHS_PRS', 'Durability PR', 'CHEVRON_DOWN', '#0D9488'),
+  def(112, 'pr_comeback_best', 'Fitness Crest', 'Multi-distance PR collection crest', 'BREAKTHROUGHS_PRS', 'Career PR', 'STAR_MARK', '#1E4D36'),
 ];
+
+export const CRAFT_BADGE_TIER_LABELS: Record<CraftBadgeTier, string> = {
+  0: 'Locked',
+  1: 'Mark',
+  2: 'Craft',
+  3: 'Mastery',
+  4: 'Apex',
+};
+
+const REPEATABLE_TIER_THRESHOLDS: Record<string, { t: [number, number, number, number]; unit: string }> = {
+  dawn_patrol: { t: [10, 35, 100, 250], unit: 'runs' },
+  noon_escape: { t: [10, 30, 80, 200], unit: 'runs' },
+  golden_hour: { t: [5, 20, 60, 150], unit: 'runs' },
+  night_shift: { t: [10, 30, 75, 150], unit: 'runs' },
+  negative_split: { t: [1, 10, 30, 75], unit: 'runs' },
+  easy_means_easy: { t: [10, 40, 100, 250], unit: 'runs' },
+  dialed_reps: { t: [1, 10, 30, 75], unit: 'sessions' },
+  rain_city: { t: [5, 15, 40, 100], unit: 'sessions' },
+  frost_line: { t: [1, 5, 15, 40], unit: 'runs' },
+  track_centurion: { t: [100, 250, 500, 1000], unit: 'laps' },
+  dirt_regular: { t: [25, 60, 125, 250], unit: 'sessions' },
+  hill_repeater: { t: [1, 10, 30, 75], unit: 'runs' },
+  long_view: { t: [1, 10, 25, 60], unit: 'outings' },
+  iron_habit: { t: [10, 30, 75, 150], unit: 'sessions' },
+  two_wheels: { t: [5, 25, 75, 200], unit: 'rides' },
+  water_time: { t: [5, 20, 60, 150], unit: 'swims' },
+  walk_counts: { t: [10, 30, 75, 150], unit: 'walks' },
+  mobility_first: { t: [10, 30, 75, 150], unit: 'sessions' },
+  quarter_keeper: { t: [12, 26, 52, 104], unit: 'wks' },
+  seven_straight: { t: [7, 21, 50, 100], unit: 'days' },
+  milestone_500: { t: [500, 1500, 3000, 5000], unit: 'mi' },
+  club_1000: { t: [1000, 2500, 5000, 10000], unit: 'mi' },
+  new_ground: { t: [10, 50, 150, 300], unit: 'mi' },
+  official_record: { t: [3, 10, 25, 50], unit: 'meets' },
+  notebook_habit: { t: [5, 25, 75, 200], unit: 'notes' },
+  first_5k: { t: [1, 10, 50, 150], unit: 'runs' },
+  first_10k: { t: [1, 10, 35, 100], unit: 'runs' },
+  first_half: { t: [1, 3, 10, 25], unit: 'runs' },
+  marathon_26_2: { t: [1, 2, 5, 10], unit: 'runs' },
+  pr_comeback_best: { t: [1, 3, 6, 10], unit: 'PRs' },
+};
+
+function computeTierFromThresholds(
+  value: number,
+  thresholds: [number, number, number, number],
+  unit: string
+): { tier: CraftBadgeTier; nextTarget: number | null; nextPct: number; nextLabel: string } {
+  const [t1, t2, t3, t4] = thresholds;
+  if (value >= t4) return { tier: 4, nextTarget: null, nextPct: 100, nextLabel: `Apex · ${Math.round(value)} ${unit}` };
+  if (value >= t3) {
+    return {
+      tier: 3,
+      nextTarget: t4,
+      nextPct: Math.min(99, Math.round(((value - t3) / Math.max(1, t4 - t3)) * 100)),
+      nextLabel: `${Math.round(value)} / ${t4} ${unit} → IV`,
+    };
+  }
+  if (value >= t2) {
+    return {
+      tier: 2,
+      nextTarget: t3,
+      nextPct: Math.min(99, Math.round(((value - t2) / Math.max(1, t3 - t2)) * 100)),
+      nextLabel: `${Math.round(value)} / ${t3} ${unit} → III`,
+    };
+  }
+  if (value >= t1) {
+    return {
+      tier: 1,
+      nextTarget: t2,
+      nextPct: Math.min(99, Math.round(((value - t1) / Math.max(1, t2 - t1)) * 100)),
+      nextLabel: `${Math.round(value)} / ${t2} ${unit} → II`,
+    };
+  }
+  return {
+    tier: 0,
+    nextTarget: t1,
+    nextPct: Math.min(99, Math.round((value / Math.max(1, t1)) * 100)),
+    nextLabel: `${Math.round(value)} / ${t1} ${unit}`,
+  };
+}
 
 function evalProgress(current: number, target: number, unit = ''): { unlocked: boolean; pct: number; label: string } {
   const safeCur = Math.max(0, current);
@@ -1702,6 +1798,177 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
           qualifyingActivityCount: mark ? 1 : 0,
         };
       }
+      case 'pr_mile':
+      case 'pr_5k':
+      case 'pr_10k':
+      case 'pr_half':
+      case 'pr_marathon': {
+        const mapKey =
+          d.id === 'pr_mile'
+            ? '1mi'
+            : d.id === 'pr_5k'
+              ? '5k'
+              : d.id === 'pr_10k'
+                ? '10k'
+                : d.id === 'pr_half'
+                  ? 'hm'
+                  : 'mar';
+        const row = prRows.find((r) => r.bracketKey === mapKey);
+        const best = row?.allTimeBest;
+        const wmaRow = wma.completedDistanceRows.find((r) => r.bracketKey === mapKey);
+        const act = best ? actById.get(best.activityId) : undefined;
+        return {
+          ...evalProgress(best ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: best
+            ? `${best.displayTime}${wmaRow ? ` · ${wmaRow.allTime.pct.toFixed(1)}% WMA` : ''}`
+            : `Run ${d.name.replace(' Best', '')} to unlock`,
+          evidenceExplanation: best
+            ? `All-Time ${row!.label} best: ${best.displayTime} (${best.sourceLabel}${best.isOfficial ? ' · Verified FAT' : ''})${wmaRow?.ytd ? `. Current YTD best: ${wmaRow.ytd.displayTime} (${wmaRow.ytd.pct.toFixed(1)}% WMA).` : '.'}`
+            : `Complete a ${d.name.replace(' Best', '')} distance or import an official mark to unlock this evolving PR medal.`,
+          unlockedAtIso: best?.date || null,
+          unlockingActivity: act && best ? toActivityRef(act, `${best.displayTime} ${row!.label} PR`) : undefined,
+          qualifyingActivities: act && best ? [toActivityRef(act, `${best.displayTime} ${row!.label} PR`)] : [],
+          qualifyingActivityCount: row?.lifetimeRunsAtOrAboveDistance || 0,
+        };
+      }
+      case 'pr_ultra': {
+        const ultraKeys = ['50k', '50mi', '100k', '100mi'];
+        const bestUltra = prRows
+          .filter((r) => ultraKeys.includes(r.bracketKey) && r.allTimeBest)
+          .sort((a, b) => b.targetMeters - a.targetMeters)[0];
+        const best = bestUltra?.allTimeBest;
+        const act = best ? actById.get(best.activityId) : undefined;
+        return {
+          ...evalProgress(best ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: best ? `${bestUltra!.label} · ${best.displayTime}` : 'Complete 50K+ to unlock',
+          evidenceExplanation: best
+            ? `Furthest completed ultra PR: ${bestUltra!.label} in ${best.displayTime}.`
+            : 'Complete a 50K, 50-mile, 100K, or 100-mile outing to unlock this medal.',
+          unlockedAtIso: best?.date || null,
+          unlockingActivity: act && best ? toActivityRef(act, `${bestUltra!.label} · ${best.displayTime}`) : undefined,
+          qualifyingActivities: act && best ? [toActivityRef(act, `${bestUltra!.label} · ${best.displayTime}`)] : [],
+          qualifyingActivityCount: best ? 1 : 0,
+        };
+      }
+      case 'pr_speed_track': {
+        const speedRow = prRows
+          .filter((r) => (r.bracketKey === '400m' || r.bracketKey === '800m') && r.allTimeBest)
+          .sort((a, b) => b.effectiveVdot - a.effectiveVdot)[0];
+        const best = speedRow?.allTimeBest;
+        const act = best ? actById.get(best.activityId) : undefined;
+        return {
+          ...evalProgress(best ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: best ? `${speedRow!.label} · ${best.displayTime}` : 'Run 400m or 800m',
+          evidenceExplanation: best
+            ? `Top track speed PR: ${speedRow!.label} in ${best.displayTime} (${best.sourceLabel}).`
+            : 'Log a 400m or 800m race/effort to unlock this speed medal.',
+          unlockedAtIso: best?.date || null,
+          unlockingActivity: act && best ? toActivityRef(act, `${speedRow!.label} · ${best.displayTime}`) : undefined,
+          qualifyingActivities: act && best ? [toActivityRef(act, `${speedRow!.label} · ${best.displayTime}`)] : [],
+          qualifyingActivityCount: best ? 1 : 0,
+        };
+      }
+      case 'pr_lt2_climber': {
+        const ltPace = params.athleteProfile?.thresholdPaceSecsPerKm || 0;
+        const hasLt = ltPace >= 140 && ltPace <= 480;
+        const paceLabel = hasLt
+          ? unit === 'km'
+            ? `${Math.floor(ltPace / 60)}:${String(Math.round(ltPace % 60)).padStart(2, '0')}/km`
+            : `${Math.floor((ltPace * 1.609344) / 60)}:${String(Math.round((ltPace * 1.609344) % 60)).padStart(2, '0')}/mi`
+          : '';
+        return {
+          ...evalProgress(hasLt ? 1 : 0, 1),
+          evidenceBasis: 'GEAR_OR_PROFILE',
+          evidenceSummary: hasLt ? `LT2 ${paceLabel}` : 'Calibrate threshold pace',
+          evidenceExplanation: hasLt
+            ? `Current calibrated lactate threshold pace is ${paceLabel}. Faster LT2 benchmarks evolve this emblem through Mastery and Apex tiers.`
+            : 'Log steady threshold runs or set LT2 in Profile to calibrate this engine badge.',
+          unlockedAtIso: hasLt ? latestIso : null,
+          qualifyingActivities: [],
+          qualifyingActivityCount: hasLt ? 1 : 0,
+        };
+      }
+      case 'pr_eftp_ceiling': {
+        const bestRide = [...bikeActs]
+          .filter((a) => (a.normalizedPower || a.avgPower || 0) > 0)
+          .sort((a, b) => (b.normalizedPower || b.avgPower || 0) - (a.normalizedPower || a.avgPower || 0))[0];
+        const peakW = Math.max(
+          Number(params.athleteProfile?.eFtp || 0),
+          Number(params.athleteProfile?.ftp || 0),
+          Math.round(bestRide?.normalizedPower || bestRide?.avgPower || 0)
+        );
+        return {
+          ...evalProgress(peakW >= 100 ? 1 : 0, 1),
+          evidenceBasis: bestRide ? 'SINGLE_ACTIVITY' : 'GEAR_OR_PROFILE',
+          evidenceSummary: peakW >= 100 ? `${peakW}W peak` : 'Log power ride',
+          evidenceExplanation:
+            peakW >= 100
+              ? `Peak cycling power ceiling: ${peakW}W. Higher wattage tiers (220W / 280W / 340W) unlock evolved bezels.`
+              : 'Connect a power meter or set cycling FTP to unlock Wattage Ceiling.',
+          unlockedAtIso: bestRide ? resolveActivityIsoDate(bestRide) : peakW >= 100 ? latestIso : null,
+          unlockingActivity: bestRide ? toActivityRef(bestRide, `${peakW}W peak`) : undefined,
+          qualifyingActivities: bestRide ? [toActivityRef(bestRide, `${peakW}W peak`)] : [],
+          qualifyingActivityCount: peakW >= 100 ? 1 : 0,
+        };
+      }
+      case 'pr_ef_peak': {
+        const steadyEfRuns = chronoRuns
+          .filter((a) => resolveActivityDurationSecs(a) >= 1800 && a.avgHr > 60 && a.efficiencyFactor > 0.5 && a.efficiencyFactor < 3.0)
+          .sort((a, b) => b.efficiencyFactor - a.efficiencyFactor);
+        const topEf = steadyEfRuns[0];
+        return {
+          ...evalProgress(topEf ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: topEf ? `EF ${topEf.efficiencyFactor.toFixed(2)}` : 'Log ≥30m HR run',
+          evidenceExplanation: topEf
+            ? `Peak steady-run Aerobic Efficiency (EF): ${topEf.efficiencyFactor.toFixed(2)} on "${topEf.name}" (${resolveActivityIsoDate(topEf)}).`
+            : 'Complete a ≥30 min run with heart-rate telemetry to track your Efficiency Peak.',
+          unlockedAtIso: topEf ? resolveActivityIsoDate(topEf) : null,
+          unlockingActivity: topEf ? toActivityRef(topEf, `EF ${topEf.efficiencyFactor.toFixed(2)}`) : undefined,
+          qualifyingActivities: pickQualifyingRefs(steadyEfRuns.slice(0, 6), topEf, (a) => `EF ${a.efficiencyFactor.toFixed(2)}`),
+          qualifyingActivityCount: steadyEfRuns.length,
+        };
+      }
+      case 'pr_durability_iron': {
+        const longLowDrift = chronoRuns
+          .filter(
+            (a) =>
+              resolveActivityDurationSecs(a) >= 3600 &&
+              a.avgHr > 60 &&
+              Number.isFinite(a.aerobicDecouplingPct) &&
+              a.aerobicDecouplingPct >= -3 &&
+              a.aerobicDecouplingPct < 6
+          )
+          .sort((a, b) => Math.abs(a.aerobicDecouplingPct) - Math.abs(b.aerobicDecouplingPct));
+        const bestDur = longLowDrift[0];
+        return {
+          ...evalProgress(bestDur ? 1 : 0, 1),
+          evidenceBasis: 'SINGLE_ACTIVITY',
+          evidenceSummary: bestDur ? `${bestDur.aerobicDecouplingPct.toFixed(1)}% drift` : '60m+ run <6% drift',
+          evidenceExplanation: bestDur
+            ? `Strongest long-run aerobic durability: just ${bestDur.aerobicDecouplingPct.toFixed(1)}% Pa:HR decoupling on "${bestDur.name}".`
+            : 'Finish a 60+ minute steady run with <6% cardiac drift to earn Iron Durability.',
+          unlockedAtIso: bestDur ? resolveActivityIsoDate(bestDur) : null,
+          unlockingActivity: bestDur ? toActivityRef(bestDur, `${bestDur.aerobicDecouplingPct.toFixed(1)}% drift`) : undefined,
+          qualifyingActivities: pickQualifyingRefs(longLowDrift.slice(0, 6), bestDur, (a) => `${a.aerobicDecouplingPct.toFixed(1)}% drift`),
+          qualifyingActivityCount: longLowDrift.length,
+        };
+      }
+      case 'pr_comeback_best': {
+        const completedPrCount = prRows.filter((r) => Boolean(r.allTimeBest)).length;
+        return {
+          ...evalProgress(completedPrCount, 1, 'PRs'),
+          evidenceBasis: 'MULTI_ACTIVITY',
+          evidenceSummary: `${completedPrCount} PR distances`,
+          evidenceExplanation: `Career PR collection crest: you hold marks across ${completedPrCount} canonical distance brackets (evolves at 1 / 3 / 6 / 10 distances).`,
+          unlockedAtIso: latestIso,
+          qualifyingActivities: [],
+          qualifyingActivityCount: completedPrCount,
+        };
+      }
       default:
         return {
           unlocked: false,
@@ -1716,6 +1983,8 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
         };
     }
   };
+
+  const currentYearLabel = (latestIso || new Date().toISOString().slice(0, 10)).slice(0, 4);
 
   return CRAFT_BADGES_CATALOG.map((d) => {
     const p = buildProvenance(d);
@@ -1734,8 +2003,136 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
           'Keep training across different times of day, seasons, surfaces, and workouts to discover this hidden badge.',
         qualifyingActivities: [],
         qualifyingActivityCount: 0,
+        tier: 0,
+        tierLabel: CRAFT_BADGE_TIER_LABELS[0],
+        nextTierTarget: null,
+        nextTierProgressPct: 0,
+        nextTierLabel: undefined,
+        repeatCount: 0,
+        earnedCurrentYear: false,
+        currentYearLabel,
       };
     }
+
+    const earnedCurrentYear = Boolean(
+      p.unlocked &&
+        ((p.unlockedAtIso && p.unlockedAtIso.startsWith(currentYearLabel)) ||
+          p.qualifyingActivities.some((q) => q.dateIso.startsWith(currentYearLabel)))
+    );
+
+    // Compute evolving Pokémon-style Tier (I..IV) & next-tier progress
+    let tier: CraftBadgeTier = p.unlocked ? 1 : 0;
+    let nextTierTarget: number | null = null;
+    let nextTierProgressPct = p.pct;
+    let nextTierLabel: string | undefined;
+    const repeatCount = p.qualifyingActivityCount || (p.unlocked ? 1 : 0);
+    let metricHighlight: string | undefined;
+
+    const repSpec = REPEATABLE_TIER_THRESHOLDS[d.id];
+    if (d.id === 'milestone_500' || d.id === 'club_1000') {
+      const tr = computeTierFromThresholds(lifetimeMiles, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (d.id === 'track_centurion') {
+      const tr = computeTierFromThresholds(hl.trackLaps.lifetimeLaps400m || p.qualifyingActivityCount, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (d.id === 'new_ground') {
+      const tr = computeTierFromThresholds(hl.hometownStreets.uniqueStreetMiles, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (d.id === 'quarter_keeper') {
+      const tr = computeTierFromThresholds(totalWeekStreak, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (d.id === 'seven_straight') {
+      const tr = computeTierFromThresholds(totalDayStreak, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (repSpec) {
+      const tr = computeTierFromThresholds(repeatCount, repSpec.t, repSpec.unit);
+      tier = p.unlocked ? Math.max(1, tr.tier) as CraftBadgeTier : 0;
+      nextTierTarget = tr.nextTarget;
+      nextTierProgressPct = tr.nextPct;
+      nextTierLabel = tr.nextLabel;
+    } else if (d.category === 'BREAKTHROUGHS_PRS' && p.unlocked) {
+      metricHighlight = p.evidenceSummary;
+      if (d.id === 'pr_lt2_climber') {
+        const ltPace = params.athleteProfile?.thresholdPaceSecsPerKm || 300;
+        tier = ltPace <= 214 ? 4 : ltPace <= 242 ? 3 : ltPace <= 280 ? 2 : 1;
+        nextTierProgressPct = tier === 4 ? 100 : 60;
+        nextTierLabel = tier < 4 ? `Faster LT2 → Tier ${tier + 1}` : 'Apex LT2';
+      } else if (d.id === 'pr_eftp_ceiling') {
+        const peakW = Math.max(Number(params.athleteProfile?.eFtp || 0), Number(params.athleteProfile?.ftp || 0));
+        const tr = computeTierFromThresholds(peakW, [150, 220, 280, 340], 'W');
+        tier = Math.max(1, tr.tier) as CraftBadgeTier;
+        nextTierProgressPct = tr.nextPct;
+        nextTierLabel = tr.nextLabel;
+      } else if (d.id === 'pr_ef_peak') {
+        const topEf = Number((p.evidenceSummary.match(/[\d.]+/) || ['0'])[0]);
+        tier = topEf >= 1.7 ? 4 : topEf >= 1.55 ? 3 : topEf >= 1.4 ? 2 : 1;
+        nextTierProgressPct = tier === 4 ? 100 : Math.min(95, Math.round(((topEf - 1.2) / 0.5) * 100));
+        nextTierLabel = tier < 4 ? `Higher EF → Tier ${tier + 1}` : 'Apex EF';
+      } else if (d.id === 'pr_durability_iron') {
+        const drift = Math.abs(Number((p.evidenceSummary.match(/[\d.]+/) || ['6'])[0]));
+        tier = drift <= 1.5 ? 4 : drift <= 2.5 ? 3 : drift <= 4.0 ? 2 : 1;
+        nextTierProgressPct = tier === 4 ? 100 : Math.min(95, Math.round(((6 - drift) / 4.5) * 100));
+        nextTierLabel = tier < 4 ? `Lower drift → Tier ${tier + 1}` : 'Apex durability';
+      } else {
+        // Distance PRs: scale by WMA age-grade + Official FAT + YTD freshness
+        const mapKey =
+          d.id === 'pr_mile'
+            ? '1mi'
+            : d.id === 'pr_5k'
+              ? '5k'
+              : d.id === 'pr_10k'
+                ? '10k'
+                : d.id === 'pr_half'
+                  ? 'hm'
+                  : d.id === 'pr_marathon'
+                    ? 'mar'
+                    : null;
+        const wmaRow = mapKey ? wma.completedDistanceRows.find((r) => r.bracketKey === mapKey) : null;
+        const wmaPct = wmaRow?.allTime.pct || 0;
+        const isFat = Boolean(wmaRow?.allTime.isOfficialFat);
+        tier =
+          wmaPct >= 80 || (wmaPct >= 75 && isFat)
+            ? 4
+            : wmaPct >= 70 || isFat
+              ? 3
+              : wmaPct >= 60 || Boolean(wmaRow?.ytd)
+                ? 2
+                : 1;
+        nextTierProgressPct = tier === 4 ? 100 : wmaPct > 0 ? Math.min(95, Math.round((wmaPct / 80) * 100)) : 45;
+        nextTierLabel =
+          tier < 4
+            ? wmaPct > 0
+              ? `${wmaPct.toFixed(1)}% WMA → Tier ${tier + 1}`
+              : `YTD / Official FAT → Tier ${tier + 1}`
+            : 'Apex PR';
+      }
+    } else if (p.unlocked) {
+      // Single-milestone badge: Tier I base, Tier II if earned this year, Tier III if hidden/official rare
+      tier = d.hidden && earnedCurrentYear ? 3 : earnedCurrentYear ? 2 : 1;
+      nextTierProgressPct = tier === 3 ? 75 : tier === 2 ? 50 : 25;
+      nextTierLabel =
+        tier === 1
+          ? `Earn again in ${currentYearLabel} → II`
+          : tier === 2
+            ? 'Official / Rare Seal → III'
+            : undefined;
+    }
+
     return {
       def: d,
       unlocked: p.unlocked,
@@ -1750,6 +2147,36 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
       qualifyingActivities: p.qualifyingActivities,
       qualifyingActivityCount: p.qualifyingActivityCount,
       ...(p.dateSpanLabel ? { dateSpanLabel: p.dateSpanLabel } : {}),
+      tier,
+      tierLabel: CRAFT_BADGE_TIER_LABELS[tier],
+      nextTierTarget,
+      nextTierProgressPct,
+      ...(nextTierLabel ? { nextTierLabel } : {}),
+      repeatCount,
+      earnedCurrentYear,
+      currentYearLabel,
+      ...(metricHighlight ? { metricHighlight } : {}),
     };
   });
+}
+
+/** Returns badges unlocked on (or PRs set by) a specific activity ID for Activity Studio stamps. */
+export function getBadgesEarnedOnActivity(
+  activityId: string,
+  evaluations: CraftBadgeEvaluation[]
+): CraftBadgeEvaluation[] {
+  if (!activityId) return [];
+  return evaluations
+    .filter(
+      (ev) =>
+        ev.unlocked &&
+        ev.revealed &&
+        ev.unlockingActivity?.activityId === activityId
+    )
+    .sort((a, b) => {
+      const aPr = a.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+      const bPr = b.def.category === 'BREAKTHROUGHS_PRS' ? 1 : 0;
+      if (aPr !== bPr) return bPr - aPr;
+      return (b.tier || 1) - (a.tier || 1);
+    });
 }
