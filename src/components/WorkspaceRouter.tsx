@@ -454,6 +454,14 @@ export const WorkspaceRouter: React.FC = () => {
           athleteProfile={effectiveAthleteProfile}
           distanceUnit={distanceUnit}
           onSelectActivity={handleSelectActivityAndOpenTab}
+          onCelebrateInPod={(badge) => {
+            try {
+              window.sessionStorage.setItem('mr_pod_share_badge_id', badge.def.id);
+            } catch {
+              // ignore storage failures
+            }
+            setActiveTab('pods');
+          }}
         />
       )}
 
@@ -480,6 +488,7 @@ export const WorkspaceRouter: React.FC = () => {
           distanceUnit={distanceUnit}
           isSampleDemoMode={isSampleDemoMode}
           verifiedBirthMonthYear={currentUser?.birthMonthYear}
+          currentUserId={currentUser?.id}
           onOpenAthleteHandle={(handle) => {
             window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
           }}

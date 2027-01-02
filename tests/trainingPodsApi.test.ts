@@ -141,6 +141,194 @@ describe('Training Pods Clean-Room API', () => {
     });
     expect(propRes.status).toBe(200);
 
+    // Celebrations & Crew Chat lifecycle
+    const minorCelRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/celebrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: minorCookie },
+      body: JSON.stringify({ kind: 'PR_MARK', badgeName: '5K PR' }),
+    });
+    expect(minorCelRes.status).toBe(403);
+
+    const outsiderUserId = `usr_pod_outsider_${runTag}`;
+    const outsiderCookie = makeCookieForUser(outsiderUserId);
+    await fetch(`${baseUrl}/api/athlete-state`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: outsiderCookie },
+      body: JSON.stringify({ athleteProfile: { name: 'Outsider', birthMonthYear: '1992-01' } }),
+    });
+    const outsiderCelRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/celebrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: outsiderCookie },
+      body: JSON.stringify({ kind: 'PR_MARK', badgeName: '5K PR' }),
+    });
+    expect(outsiderCelRes.status).toBe(404);
+
+    // Create celebration (201), then idempotent re-post (200)
+    const celRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/celebrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
+      body: JSON.stringify({
+        kind: 'PR_MARK',
+        badgeId: 'pr_5k_breakthrough',
+        badgeName: '5K Breakthrough',
+        emblemKind: 'TROPHY_PR',
+        accentHex: '#F2D078',
+        tier: 3,
+        tierLabel: 'Gold III',
+        metricHighlight: '17:58',
+        note: 'Closed last 400 in 69s',
+      }),
+    });
+    expect(celRes.status).toBe(201);
+    const { celebration } = await celRes.json();
+    expect(celebration.badgeName).toBe('5K Breakthrough');
+
+    const celDupRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/celebrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
+      body: JSON.stringify({
+        kind: 'PR_MARK',
+        badgeId: 'pr_5k_breakthrough',
+        badgeName: '5K Breakthrough',
+        tier: 3,
+        note: 'Updated note',
+      }),
+    });
+    expect(celDupRes.status).toBe(200);
+    const celDupJson = await celDupRes.json();
+    expect(celDupJson.pod.celebrations.length).toBe(1);
+    expect(celDupJson.celebration.note).toBe('Updated note');
+
+    // Cheer toggle: KUDOS -> FIRE -> remove FIRE
+    const cheer1 = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/cheer`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
+        body: JSON.stringify({ kind: 'KUDOS' }),
+      }
+    );
+    expect(cheer1.status).toBe(200);
+    expect((await cheer1.json()).celebration.cheers[0].kind).toBe('KUDOS');
+
+    const cheer2 = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/cheer`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
+        body: JSON.stringify({ kind: 'FIRE' }),
+      }
+    );
+    expect(cheer2.status).toBe(200);
+    expect((await cheer2.json()).celebration.cheers[0].kind).toBe('FIRE');
+
+    const cheer3 = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/cheer`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
+        body: JSON.stringify({ kind: 'FIRE' }),
+      }
+    );
+    expect(cheer3.status).toBe(200);
+    expect((await cheer3.json()).celebration.cheers.length).toBe(0);
+
+    // Celebration comment: POST, non-author/non-creator 403 DELETE, author 200 DELETE
+    const cmtRes = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/comments`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
+        body: JSON.stringify({ text: 'Huge PR!' }),
+      }
+    );
+    expect(cmtRes.status).toBe(201);
+    const { comment } = await cmtRes.json();
+
+    const thirdUserId = `usr_pod_adult_3_${runTag}`;
+    const thirdCookie = makeCookieForUser(thirdUserId);
+    await fetch(`${baseUrl}/api/athlete-state`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: thirdCookie },
+      body: JSON.stringify({ athleteProfile: { name: 'Devon', birthMonthYear: '1991-06' } }),
+    });
+    await fetch(`${baseUrl}/api/pods/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: thirdCookie },
+      body: JSON.stringify({ inviteCode: pod.inviteCode }),
+    });
+
+    const badDelCmt = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/comments/${comment.id}`,
+      { method: 'DELETE', headers: { Cookie: thirdCookie } }
+    );
+    expect(badDelCmt.status).toBe(403);
+
+    const okDelCmt = await fetch(
+      `${baseUrl}/api/pods/${pod.podId}/celebrations/${celebration.id}/comments/${comment.id}`,
+      { method: 'DELETE', headers: { Cookie: friendCookie } }
+    );
+    expect(okDelCmt.status).toBe(200);
+
+    // Pod Crew Chat: POST, reply + celebrationRefId, react toggle, non-author 403 DELETE, author 200 DELETE
+    const msg1Res = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adultCookie },
+      body: JSON.stringify({ text: 'Track Tuesday at 6:15 AM?' }),
+    });
+    expect(msg1Res.status).toBe(201);
+    const { message: msg1 } = await msg1Res.json();
+
+    const msg2Res = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: friendCookie },
+      body: JSON.stringify({
+        text: 'Count me in! Congrats on the 5K too!',
+        replyToId: msg1.id,
+        celebrationRefId: celebration.id,
+      }),
+    });
+    expect(msg2Res.status).toBe(201);
+    const { message: msg2 } = await msg2Res.json();
+    expect(msg2.replyToAuthor).toBe('Elliot');
+    expect(msg2.celebrationRefId).toBe(celebration.id);
+
+    const rxOn = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat/${msg2.id}/react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: thirdCookie },
+      body: JSON.stringify({ kind: 'TROPHY' }),
+    });
+    expect(rxOn.status).toBe(200);
+    expect((await rxOn.json()).message.reactions.TROPHY).toContain(thirdUserId);
+
+    const rxOff = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat/${msg2.id}/react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: thirdCookie },
+      body: JSON.stringify({ kind: 'TROPHY' }),
+    });
+    expect(rxOff.status).toBe(200);
+    expect((await rxOff.json()).message.reactions.TROPHY).toBeUndefined();
+
+    const getChat = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat`, {
+      headers: { Cookie: friendCookie },
+    });
+    expect(getChat.status).toBe(200);
+    const chatJson = await getChat.json();
+    expect(chatJson.messages.length).toBe(2);
+    expect(chatJson.celebrations.length).toBe(1);
+
+    const badDelMsg = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat/${msg2.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: thirdCookie },
+    });
+    expect(badDelMsg.status).toBe(403);
+
+    const okDelMsg = await fetch(`${baseUrl}/api/pods/${pod.podId}/chat/${msg2.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: friendCookie },
+    });
+    expect(okDelMsg.status).toBe(200);
+
     const leaveRes = await fetch(`${baseUrl}/api/pods/${pod.podId}/leave`, {
       method: 'DELETE',
       headers: { Cookie: friendCookie },

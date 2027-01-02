@@ -134,6 +134,77 @@ export interface TrainingPodRecentRace {
   isOfficialFat?: boolean;
 }
 
+export type TrainingPodCelebrationKind =
+  | 'BADGE_UNLOCK'
+  | 'BADGE_TIER_UP'
+  | 'PR_MARK'
+  | 'MILESTONE';
+
+export type TrainingPodCheerKind = 'KUDOS' | 'FIRE' | 'CLAP' | 'TROPHY';
+
+export interface TrainingPodCheer {
+  memberId: string;
+  displayName: string;
+  kind: TrainingPodCheerKind;
+  createdAt: string;
+}
+
+export interface TrainingPodCelebrationComment {
+  id: string;
+  authorMemberId: string;
+  authorName: string;
+  authorInitials: string;
+  authorHandle?: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface TrainingPodCelebration {
+  id: string;
+  memberId: string;
+  memberName: string;
+  memberInitials: string;
+  memberHandle?: string;
+  kind: TrainingPodCelebrationKind;
+  badgeId?: string;
+  badgeName: string;
+  emblemKind?: CraftBadgeEmblemKind;
+  accentHex?: string;
+  tier?: CraftBadgeTier;
+  tierLabel?: string;
+  metricHighlight?: string;
+  note?: string;
+  createdAt: string;
+  cheers: TrainingPodCheer[];
+  comments: TrainingPodCelebrationComment[];
+}
+
+export interface TrainingPodChatMessage {
+  id: string;
+  authorMemberId: string;
+  authorName: string;
+  authorInitials: string;
+  authorHandle?: string;
+  text: string;
+  replyToId?: string;
+  replyToAuthor?: string;
+  replyToExcerpt?: string;
+  celebrationRefId?: string;
+  reactions?: Record<string, string[]>;
+  createdAt: string;
+}
+
+export interface TrainingPodRecentBadgeHighlight {
+  badgeId: string;
+  badgeName: string;
+  emblemKind: CraftBadgeEmblemKind;
+  accentHex: string;
+  tier?: CraftBadgeTier;
+  tierLabel?: string;
+  metricHighlight?: string;
+  unlockedAtIso?: string;
+}
+
 export interface TrainingPodMemberSnapshot {
   memberId: string;
   displayName: string;
@@ -149,6 +220,7 @@ export interface TrainingPodMemberSnapshot {
   durabilityDriftPct?: number;
   sharedWorkoutSplitsSecs?: number[];
   recentRaces?: TrainingPodRecentRace[];
+  recentBadgeHighlight?: TrainingPodRecentBadgeHighlight;
   updatedAt: string;
 }
 
@@ -162,6 +234,8 @@ export interface TrainingPodRecord {
   targetRaces: TrainingPodRace[];
   members: TrainingPodMemberSnapshot[];
   props: TrainingPodProp[];
+  celebrations?: TrainingPodCelebration[];
+  messages?: TrainingPodChatMessage[];
   pulseReactions?: Record<string, string>;
   sharedWorkoutTitle?: string;
 }

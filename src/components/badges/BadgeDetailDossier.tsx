@@ -29,6 +29,7 @@ export interface BadgeDetailDossierProps {
   athleteName: string;
   distanceUnit: DistanceUnit;
   onSelectActivity: (act: UnifiedActivity) => void;
+  onCelebrateInPod?: (badge: CraftBadgeEvaluation) => void;
   onClose?: () => void;
   isSignaturePinned?: boolean;
   isQuestPinned?: boolean;
@@ -51,6 +52,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
   athleteName,
   distanceUnit,
   onSelectActivity,
+  onCelebrateInPod,
   onClose,
   isSignaturePinned = false,
   isQuestPinned = false,
@@ -462,6 +464,16 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       {/* Customizable 9:16 Share Card Studio */}
       {badge.unlocked && (
         <div className="space-y-2.5">
+          {onCelebrateInPod && (
+            <button
+              type="button"
+              data-testid="badge-dossier-celebrate-pod-btn"
+              onClick={() => onCelebrateInPod(badge)}
+              className="min-h-[36px] w-full px-3 rounded-lg bg-[#1E4D36] hover:bg-[#163B29] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <span>Celebrate in Pod</span>
+            </button>
+          )}
           {!showShareCard ? (
             <button
               type="button"

@@ -47357,12 +47357,49 @@ var MAX_PODS_PER_USER = 10;
 var MAX_MEMBERS_PER_POD = 20;
 var MAX_RACES_PER_POD = 24;
 var MAX_PROPS_PER_POD = 80;
+var MAX_CELEBRATIONS_PER_POD = 60;
+var MAX_COMMENTS_PER_CELEBRATION = 50;
+var MAX_CHAT_MESSAGES_PER_POD = 120;
 var ALLOWED_PROP_LABELS = /* @__PURE__ */ new Set([
   "Negative split",
   "Strong split",
   "Track PR",
   "Solid build"
 ]);
+var ALLOWED_CELEBRATION_KINDS = /* @__PURE__ */ new Set([
+  "BADGE_UNLOCK",
+  "BADGE_TIER_UP",
+  "PR_MARK",
+  "MILESTONE"
+]);
+var ALLOWED_CHEER_KINDS = /* @__PURE__ */ new Set([
+  "KUDOS",
+  "FIRE",
+  "CLAP",
+  "TROPHY"
+]);
+var ALLOWED_EMBLEM_KINDS = /* @__PURE__ */ new Set([
+  "SUN_RISE",
+  "CHEVRON_DOWN",
+  "BARS_ASCEND",
+  "RAIN_HATCH",
+  "OVAL_RING",
+  "COMEBACK_LINE",
+  "FOUR_QUAD",
+  "COMPASS_GRID",
+  "SPLIT_DOTS",
+  "MOUNTAIN_PEAK",
+  "CLOCK_DIAL",
+  "STAR_MARK",
+  "SHOES_STEP",
+  "WAVE_POOL",
+  "IRON_BAR",
+  "TROPHY_PR",
+  "BOLT_PEAK"
+]);
+function sanitizeSocialText(raw, maxLen) {
+  return String(raw ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, maxLen);
+}
 function sha256Short(raw) {
   return crypto35.createHash("sha256").update(raw).digest("hex").slice(0, 28);
 }
@@ -47576,7 +47613,9 @@ trainingPodsRouter.post("/api/pods", async (req, res) => {
     createdAt: nowIso,
     targetRaces,
     members: [creatorMember],
-    props: []
+    props: [],
+    celebrations: [],
+    messages: []
   };
   await saveTenantVaultAsync(podVaultKey(podId), record);
   await saveTenantVaultAsync(inviteVaultKey(inviteCode), { podId });
@@ -47972,6 +48011,460 @@ trainingPodsRouter.post("/api/today/on-the-line", async (req, res) => {
     totalCount
   });
 });
+trainingPodsRouter.post("/api/pods/:podId/celebrations", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_celebrate:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many celebrations posted." });
+    return;
+  }
+  const elig = await resolvePodAdultEligibility(req);
+  if (!elig.allowed) {
+    res.status(elig.status).json({ error: elig.error });
+    return;
+  }
+  const pod = await loadTenantVaultAsync(podVaultKey(req.params.podId), null);
+  if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+    res.status(404).json({ error: "Training Pod not found." });
+    return;
+  }
+  const member = pod.members.find((m) => m.memberId === ownerKey);
+  const body = req.body || {};
+  const kindRaw = String(body.kind || "BADGE_UNLOCK");
+  if (!ALLOWED_CELEBRATION_KINDS.has(kindRaw)) {
+    res.status(400).json({ error: "Unsupported celebration kind." });
+    return;
+  }
+  const badgeName = sanitizeSocialText(body.badgeName, 80);
+  if (badgeName.length < 2) {
+    res.status(400).json({ error: "Badge or milestone name must be at least 2 characters." });
+    return;
+  }
+  const badgeId = sanitizeSocialText(body.badgeId, 64) || void 0;
+  const emblemRaw = typeof body.emblemKind === "string" ? body.emblemKind.trim() : "";
+  const emblemKind = emblemRaw && ALLOWED_EMBLEM_KINDS.has(emblemRaw) ? emblemRaw : void 0;
+  const accentRaw = typeof body.accentHex === "string" ? body.accentHex.trim() : "";
+  const accentHex = /^#[0-9a-fA-F]{6}$/.test(accentRaw) ? accentRaw : void 0;
+  const tier = typeof body.tier === "number" && Number.isFinite(body.tier) ? Math.max(0, Math.min(5, Math.round(body.tier))) : void 0;
+  const tierLabel = sanitizeSocialText(body.tierLabel, 32) || void 0;
+  const metricHighlight = sanitizeSocialText(body.metricHighlight, 64) || void 0;
+  const note = sanitizeSocialText(body.note, 240) || void 0;
+  const currentList = Array.isArray(pod.celebrations) ? pod.celebrations : [];
+  const existingIdx = badgeId ? currentList.findIndex(
+    (c) => c.memberId === ownerKey && c.badgeId === badgeId && c.tier === tier
+  ) : -1;
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  let celebration;
+  let statusCode = 201;
+  if (existingIdx >= 0) {
+    celebration = {
+      ...currentList[existingIdx],
+      ...note !== void 0 ? { note } : {},
+      ...metricHighlight !== void 0 ? { metricHighlight } : {},
+      ...tierLabel !== void 0 ? { tierLabel } : {}
+    };
+    currentList[existingIdx] = celebration;
+    pod.celebrations = currentList;
+    statusCode = 200;
+  } else {
+    celebration = {
+      id: `cel_${crypto35.randomBytes(6).toString("hex")}`,
+      memberId: ownerKey,
+      memberName: member.displayName || elig.userName,
+      memberInitials: member.initials || initialsOf(elig.userName),
+      ...member.publicHandle ? { memberHandle: member.publicHandle } : {},
+      kind: kindRaw,
+      ...badgeId ? { badgeId } : {},
+      badgeName,
+      ...emblemKind ? { emblemKind } : {},
+      ...accentHex ? { accentHex } : {},
+      ...tier !== void 0 ? { tier } : {},
+      ...tierLabel ? { tierLabel } : {},
+      ...metricHighlight ? { metricHighlight } : {},
+      ...note ? { note } : {},
+      createdAt: nowIso,
+      cheers: [],
+      comments: []
+    };
+    pod.celebrations = [celebration, ...currentList].slice(0, MAX_CELEBRATIONS_PER_POD);
+  }
+  if (emblemKind && accentHex) {
+    member.recentBadgeHighlight = {
+      badgeId: badgeId || celebration.id,
+      badgeName,
+      emblemKind,
+      accentHex,
+      ...tier !== void 0 ? { tier } : {},
+      ...tierLabel ? { tierLabel } : {},
+      ...metricHighlight ? { metricHighlight } : {},
+      unlockedAtIso: nowIso
+    };
+  }
+  member.latestStamp = kindRaw === "PR_MARK" ? "Track PR" : badgeName.slice(0, 24);
+  member.updatedAt = nowIso;
+  await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+  res.status(statusCode).json({ ok: true, celebration, pod });
+});
+trainingPodsRouter.post(
+  "/api/pods/:podId/celebrations/:celebrationId/cheer",
+  async (req, res) => {
+    const ownerKey = resolveAuthenticatedPodOwner(req);
+    if (!ownerKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`pods_cheer:${ownerKey}`, 60, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ error: "Too many reactions sent." });
+      return;
+    }
+    const elig = await resolvePodAdultEligibility(req);
+    if (!elig.allowed) {
+      res.status(elig.status).json({ error: elig.error });
+      return;
+    }
+    const pod = await loadTenantVaultAsync(
+      podVaultKey(req.params.podId),
+      null
+    );
+    if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+      res.status(404).json({ error: "Training Pod not found." });
+      return;
+    }
+    const member = pod.members.find((m) => m.memberId === ownerKey);
+    const celebrations = Array.isArray(pod.celebrations) ? pod.celebrations : [];
+    const celebration = celebrations.find((c) => c.id === req.params.celebrationId);
+    if (!celebration) {
+      res.status(404).json({ error: "Celebration not found." });
+      return;
+    }
+    const body = req.body || {};
+    const kind = String(body.kind || "KUDOS").toUpperCase();
+    if (!ALLOWED_CHEER_KINDS.has(kind)) {
+      res.status(400).json({ error: "Unsupported cheer kind." });
+      return;
+    }
+    const cheers = Array.isArray(celebration.cheers) ? [...celebration.cheers] : [];
+    const existingIdx = cheers.findIndex((ch) => ch.memberId === ownerKey);
+    if (existingIdx >= 0 && cheers[existingIdx].kind === kind) {
+      cheers.splice(existingIdx, 1);
+    } else if (existingIdx >= 0) {
+      cheers[existingIdx] = {
+        memberId: ownerKey,
+        displayName: member.displayName || elig.userName,
+        kind,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    } else {
+      cheers.push({
+        memberId: ownerKey,
+        displayName: member.displayName || elig.userName,
+        kind,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    }
+    celebration.cheers = cheers;
+    pod.celebrations = celebrations;
+    await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+    res.json({ ok: true, celebration, pod });
+  }
+);
+trainingPodsRouter.post(
+  "/api/pods/:podId/celebrations/:celebrationId/comments",
+  async (req, res) => {
+    const ownerKey = resolveAuthenticatedPodOwner(req);
+    if (!ownerKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`pods_cel_comment:${ownerKey}`, 40, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ error: "Too many comments sent." });
+      return;
+    }
+    const elig = await resolvePodAdultEligibility(req);
+    if (!elig.allowed) {
+      res.status(elig.status).json({ error: elig.error });
+      return;
+    }
+    const pod = await loadTenantVaultAsync(
+      podVaultKey(req.params.podId),
+      null
+    );
+    if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+      res.status(404).json({ error: "Training Pod not found." });
+      return;
+    }
+    const member = pod.members.find((m) => m.memberId === ownerKey);
+    const celebrations = Array.isArray(pod.celebrations) ? pod.celebrations : [];
+    const celebration = celebrations.find((c) => c.id === req.params.celebrationId);
+    if (!celebration) {
+      res.status(404).json({ error: "Celebration not found." });
+      return;
+    }
+    const body = req.body || {};
+    const text = sanitizeSocialText(body.text, 300);
+    if (text.length < 1) {
+      res.status(400).json({ error: "Comment cannot be empty." });
+      return;
+    }
+    const comment = {
+      id: `cmt_${crypto35.randomBytes(6).toString("hex")}`,
+      authorMemberId: ownerKey,
+      authorName: member.displayName || elig.userName,
+      authorInitials: member.initials || initialsOf(elig.userName),
+      ...member.publicHandle ? { authorHandle: member.publicHandle } : {},
+      text,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const nextComments = [...celebration.comments || [], comment].slice(
+      -MAX_COMMENTS_PER_CELEBRATION
+    );
+    celebration.comments = nextComments;
+    pod.celebrations = celebrations;
+    await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+    res.status(201).json({ ok: true, comment, pod });
+  }
+);
+trainingPodsRouter.delete(
+  "/api/pods/:podId/celebrations/:celebrationId/comments/:commentId",
+  async (req, res) => {
+    const ownerKey = resolveAuthenticatedPodOwner(req);
+    if (!ownerKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`pods_cel_cmt_del:${ownerKey}`, 30, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ error: "Too many requests." });
+      return;
+    }
+    const elig = await resolvePodAdultEligibility(req);
+    if (!elig.allowed) {
+      res.status(elig.status).json({ error: elig.error });
+      return;
+    }
+    const pod = await loadTenantVaultAsync(
+      podVaultKey(req.params.podId),
+      null
+    );
+    if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+      res.status(404).json({ error: "Training Pod not found." });
+      return;
+    }
+    const celebrations = Array.isArray(pod.celebrations) ? pod.celebrations : [];
+    const celebration = celebrations.find((c) => c.id === req.params.celebrationId);
+    if (!celebration) {
+      res.status(404).json({ error: "Celebration not found." });
+      return;
+    }
+    const comments = Array.isArray(celebration.comments) ? celebration.comments : [];
+    const target = comments.find((c) => c.id === req.params.commentId);
+    if (!target) {
+      res.status(404).json({ error: "Comment not found." });
+      return;
+    }
+    if (target.authorMemberId !== ownerKey && pod.createdByUserId !== ownerKey) {
+      res.status(403).json({ error: "Only the comment author or pod creator can delete this comment." });
+      return;
+    }
+    celebration.comments = comments.filter((c) => c.id !== req.params.commentId);
+    pod.celebrations = celebrations;
+    await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+    res.json({ ok: true, pod });
+  }
+);
+trainingPodsRouter.get("/api/pods/:podId/chat", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_chat_read:${ownerKey}`, 90, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many requests." });
+    return;
+  }
+  const elig = await resolvePodAdultEligibility(req);
+  if (!elig.allowed) {
+    res.status(elig.status).json({ error: elig.error });
+    return;
+  }
+  const pod = await loadTenantVaultAsync(
+    podVaultKey(req.params.podId),
+    null
+  );
+  if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+    res.status(404).json({ error: "Training Pod not found." });
+    return;
+  }
+  res.json({
+    ok: true,
+    messages: Array.isArray(pod.messages) ? pod.messages : [],
+    celebrations: Array.isArray(pod.celebrations) ? pod.celebrations : []
+  });
+});
+trainingPodsRouter.post("/api/pods/:podId/chat", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_chat_send:${ownerKey}`, 45, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many messages sent." });
+    return;
+  }
+  const elig = await resolvePodAdultEligibility(req);
+  if (!elig.allowed) {
+    res.status(elig.status).json({ error: elig.error });
+    return;
+  }
+  const pod = await loadTenantVaultAsync(
+    podVaultKey(req.params.podId),
+    null
+  );
+  if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+    res.status(404).json({ error: "Training Pod not found." });
+    return;
+  }
+  const member = pod.members.find((m) => m.memberId === ownerKey);
+  const body = req.body || {};
+  const text = sanitizeSocialText(body.text, 500);
+  if (text.length < 1) {
+    res.status(400).json({ error: "Message cannot be empty." });
+    return;
+  }
+  const currentMessages = Array.isArray(pod.messages) ? pod.messages : [];
+  const currentCelebrations = Array.isArray(pod.celebrations) ? pod.celebrations : [];
+  let replyToId;
+  let replyToAuthor;
+  let replyToExcerpt;
+  const rawReplyId = sanitizeSocialText(body.replyToId, 48);
+  if (rawReplyId) {
+    const parent = currentMessages.find((m) => m.id === rawReplyId);
+    if (parent) {
+      replyToId = parent.id;
+      replyToAuthor = parent.authorName;
+      replyToExcerpt = parent.text.slice(0, 80);
+    }
+  }
+  let celebrationRefId;
+  const rawCelId = sanitizeSocialText(body.celebrationRefId, 48);
+  if (rawCelId && currentCelebrations.some((c) => c.id === rawCelId)) {
+    celebrationRefId = rawCelId;
+  }
+  const message = {
+    id: `msg_${crypto35.randomBytes(6).toString("hex")}`,
+    authorMemberId: ownerKey,
+    authorName: member.displayName || elig.userName,
+    authorInitials: member.initials || initialsOf(elig.userName),
+    ...member.publicHandle ? { authorHandle: member.publicHandle } : {},
+    text,
+    ...replyToId ? { replyToId, replyToAuthor, replyToExcerpt } : {},
+    ...celebrationRefId ? { celebrationRefId } : {},
+    reactions: {},
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  pod.messages = [...currentMessages, message].slice(-MAX_CHAT_MESSAGES_PER_POD);
+  await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+  res.status(201).json({ ok: true, message, pod });
+});
+trainingPodsRouter.post(
+  "/api/pods/:podId/chat/:messageId/react",
+  async (req, res) => {
+    const ownerKey = resolveAuthenticatedPodOwner(req);
+    if (!ownerKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`pods_chat_rx:${ownerKey}`, 60, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ error: "Too many reactions." });
+      return;
+    }
+    const elig = await resolvePodAdultEligibility(req);
+    if (!elig.allowed) {
+      res.status(elig.status).json({ error: elig.error });
+      return;
+    }
+    const pod = await loadTenantVaultAsync(
+      podVaultKey(req.params.podId),
+      null
+    );
+    if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+      res.status(404).json({ error: "Training Pod not found." });
+      return;
+    }
+    const messages = Array.isArray(pod.messages) ? pod.messages : [];
+    const message = messages.find((m) => m.id === req.params.messageId);
+    if (!message) {
+      res.status(404).json({ error: "Message not found." });
+      return;
+    }
+    const body = req.body || {};
+    const kind = String(body.kind || "KUDOS").toUpperCase();
+    if (!ALLOWED_CHEER_KINDS.has(kind)) {
+      res.status(400).json({ error: "Unsupported reaction kind." });
+      return;
+    }
+    const reactions = { ...message.reactions || {} };
+    const existing = new Set(Array.isArray(reactions[kind]) ? reactions[kind] : []);
+    if (existing.has(ownerKey)) existing.delete(ownerKey);
+    else existing.add(ownerKey);
+    if (existing.size > 0) reactions[kind] = [...existing];
+    else delete reactions[kind];
+    message.reactions = reactions;
+    pod.messages = messages;
+    await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+    res.json({ ok: true, message, pod });
+  }
+);
+trainingPodsRouter.delete(
+  "/api/pods/:podId/chat/:messageId",
+  async (req, res) => {
+    const ownerKey = resolveAuthenticatedPodOwner(req);
+    if (!ownerKey) {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    const rl = await checkDistributedRateLimitAsync(`pods_chat_del:${ownerKey}`, 30, 6e4);
+    if (!rl.allowed) {
+      res.status(429).json({ error: "Too many requests." });
+      return;
+    }
+    const elig = await resolvePodAdultEligibility(req);
+    if (!elig.allowed) {
+      res.status(elig.status).json({ error: elig.error });
+      return;
+    }
+    const pod = await loadTenantVaultAsync(
+      podVaultKey(req.params.podId),
+      null
+    );
+    if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+      res.status(404).json({ error: "Training Pod not found." });
+      return;
+    }
+    const messages = Array.isArray(pod.messages) ? pod.messages : [];
+    const target = messages.find((m) => m.id === req.params.messageId);
+    if (!target) {
+      res.status(404).json({ error: "Message not found." });
+      return;
+    }
+    if (target.authorMemberId !== ownerKey && pod.createdByUserId !== ownerKey) {
+      res.status(403).json({ error: "Only the message author or pod creator can delete this message." });
+      return;
+    }
+    pod.messages = messages.filter((m) => m.id !== req.params.messageId);
+    await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+    res.json({ ok: true, pod });
+  }
+);
 
 // server/routers/weatherRouter.ts
 import express28 from "express";
@@ -48294,7 +48787,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2027-01-02T17:28:54Z" ? "2027-01-02T17:28:54Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2027-01-02T19:11:00Z" ? "2027-01-02T19:11:00Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

@@ -18,6 +18,7 @@ import type {
   UnifiedActivity,
 } from '../../types';
 import { CraftBadgeEmblem } from '../trends/CraftBadgeEmblem';
+import { PodCelebrationsAndChatPanel } from './PodCelebrationsAndChatPanel';
 import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
 import { isValidExternalHttpsUrl } from '../../physiology/racePackEngine';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
@@ -28,6 +29,7 @@ export interface TrainingPodsViewProps {
   distanceUnit: DistanceUnit;
   isSampleDemoMode?: boolean;
   verifiedBirthMonthYear?: string;
+  currentUserId?: string;
   onOpenAthleteHandle?: (handle: string) => void;
   onOpenAgeSettings?: () => void;
 }
@@ -82,6 +84,15 @@ const DEMO_POD: TrainingPodRecord = {
       consistencyWeeks: 42,
       durabilityDriftPct: 2.1,
       sharedWorkoutSplitsSecs: [215, 212, 211, 210, 209, 208],
+      recentBadgeHighlight: {
+        badgeId: 'streak_42w',
+        badgeName: '42-Week Streak',
+        emblemKind: 'BOLT_PEAK',
+        accentHex: '#D8FF2A',
+        tier: 4,
+        tierLabel: 'Platinum IV',
+        metricHighlight: '42 wks',
+      },
       updatedAt: new Date().toISOString(),
     },
     {
@@ -98,6 +109,15 @@ const DEMO_POD: TrainingPodRecord = {
       consistencyWeeks: 36,
       durabilityDriftPct: 1.8,
       sharedWorkoutSplitsSecs: [211, 210, 209, 209, 208, 208],
+      recentBadgeHighlight: {
+        badgeId: 'pr_5k_breakthrough',
+        badgeName: '5K Breakthrough',
+        emblemKind: 'TROPHY_PR',
+        accentHex: '#F2D078',
+        tier: 3,
+        tierLabel: 'Gold III',
+        metricHighlight: '18:42 · -11s',
+      },
       updatedAt: new Date().toISOString(),
     },
     {
@@ -129,6 +149,15 @@ const DEMO_POD: TrainingPodRecord = {
       consistencyWeeks: 19,
       durabilityDriftPct: 3.6,
       sharedWorkoutSplitsSecs: [206, 207, 207, 208, 208, 209],
+      recentBadgeHighlight: {
+        badgeId: 'track_oval_regular',
+        badgeName: 'Track Oval Regular',
+        emblemKind: 'OVAL_RING',
+        accentHex: '#34D399',
+        tier: 2,
+        tierLabel: 'Silver II',
+        metricHighlight: '40 laps this mo',
+      },
       updatedAt: new Date().toISOString(),
     },
     {
@@ -161,6 +190,148 @@ const DEMO_POD: TrainingPodRecord = {
     },
   ],
   props: [],
+  celebrations: [
+    {
+      id: 'cel_demo_maya_5k',
+      memberId: 'm2',
+      memberName: 'Maya K.',
+      memberInitials: 'MK',
+      memberHandle: 'maya-k',
+      kind: 'PR_MARK',
+      badgeId: 'pr_5k_breakthrough',
+      badgeName: '5K Breakthrough',
+      emblemKind: 'TROPHY_PR',
+      accentHex: '#F2D078',
+      tier: 3,
+      tierLabel: 'Gold III',
+      metricHighlight: '18:42 · -11s',
+      note: 'Negative-split the last mile on Green Lake loop in the rain.',
+      createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      cheers: [
+        { memberId: 'm3', displayName: 'Devon R.', kind: 'KUDOS', createdAt: new Date(Date.now() - 95 * 60_000).toISOString() },
+        { memberId: 'm4', displayName: 'Sam L.', kind: 'FIRE', createdAt: new Date(Date.now() - 70 * 60_000).toISOString() },
+      ],
+      comments: [
+        {
+          id: 'cmt_demo_1',
+          authorMemberId: 'm3',
+          authorName: 'Devon R.',
+          authorInitials: 'DR',
+          authorHandle: 'devon-r',
+          text: 'Closed like a freight train! Sub-18:30 is right there in Eugene.',
+          createdAt: new Date(Date.now() - 80 * 60_000).toISOString(),
+        },
+        {
+          id: 'cmt_demo_2',
+          authorMemberId: 'm4',
+          authorName: 'Sam L.',
+          authorInitials: 'SL',
+          authorHandle: 'sam-l',
+          text: 'Gold III looks great on you.',
+          createdAt: new Date(Date.now() - 55 * 60_000).toISOString(),
+        },
+      ],
+    },
+    {
+      id: 'cel_demo_sam_oval',
+      memberId: 'm4',
+      memberName: 'Sam L.',
+      memberInitials: 'SL',
+      memberHandle: 'sam-l',
+      kind: 'BADGE_TIER_UP',
+      badgeId: 'track_oval_regular',
+      badgeName: 'Track Oval Regular',
+      emblemKind: 'OVAL_RING',
+      accentHex: '#34D399',
+      tier: 2,
+      tierLabel: 'Silver II',
+      metricHighlight: '40 laps this month',
+      note: 'All Tuesday 1k reps clicked right on 3:28.',
+      createdAt: new Date(Date.now() - 18 * 3_600_000).toISOString(),
+      cheers: [
+        { memberId: 'm2', displayName: 'Maya K.', kind: 'KUDOS', createdAt: new Date(Date.now() - 15 * 3_600_000).toISOString() },
+      ],
+      comments: [],
+    },
+    {
+      id: 'cel_demo_elliot_streak',
+      memberId: 'm1',
+      memberName: 'Elliot M.',
+      memberInitials: 'EM',
+      memberHandle: 'elliot-tally',
+      kind: 'BADGE_TIER_UP',
+      badgeId: 'streak_42w',
+      badgeName: '42-Week Streak',
+      emblemKind: 'BOLT_PEAK',
+      accentHex: '#D8FF2A',
+      tier: 4,
+      tierLabel: 'Platinum IV',
+      metricHighlight: '42 consecutive weeks',
+      note: 'Easy recovery miles kept it alive through travel week.',
+      createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      cheers: [
+        { memberId: 'm2', displayName: 'Maya K.', kind: 'TROPHY', createdAt: new Date(Date.now() - 36 * 3_600_000).toISOString() },
+        { memberId: 'm5', displayName: 'Jordan H.', kind: 'KUDOS', createdAt: new Date(Date.now() - 30 * 3_600_000).toISOString() },
+      ],
+      comments: [
+        {
+          id: 'cmt_demo_3',
+          authorMemberId: 'm5',
+          authorName: 'Jordan H.',
+          authorInitials: 'JH',
+          authorHandle: 'jordan-h',
+          text: 'Unreal consistency. Obsidian V next!',
+          createdAt: new Date(Date.now() - 28 * 3_600_000).toISOString(),
+        },
+      ],
+    },
+  ],
+  messages: [
+    {
+      id: 'msg_demo_1',
+      authorMemberId: 'm2',
+      authorName: 'Maya K.',
+      authorInitials: 'MK',
+      authorHandle: 'maya-k',
+      text: 'Anyone meeting at the Roosevelt track at 6:15 AM Tuesday for 6x1000m?',
+      reactions: { KUDOS: ['m1', 'm3'] },
+      createdAt: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+    },
+    {
+      id: 'msg_demo_2',
+      authorMemberId: 'm3',
+      authorName: 'Devon R.',
+      authorInitials: 'DR',
+      authorHandle: 'devon-r',
+      text: 'I am in for the first 4 reps, then jogging home easy.',
+      replyToId: 'msg_demo_1',
+      replyToAuthor: 'Maya K.',
+      replyToExcerpt: 'Anyone meeting at the Roosevelt track at 6:15 AM Tuesday for 6x1000m?',
+      reactions: { FIRE: ['m2'] },
+      createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    },
+    {
+      id: 'msg_demo_3',
+      authorMemberId: 'm4',
+      authorName: 'Sam L.',
+      authorInitials: 'SL',
+      authorHandle: 'sam-l',
+      text: 'Still hyped on that 18:42 Maya — pacing Green Lake 5K together next weekend?',
+      celebrationRefId: 'cel_demo_maya_5k',
+      reactions: { TROPHY: ['m2', 'm1'] },
+      createdAt: new Date(Date.now() - 50 * 60_000).toISOString(),
+    },
+    {
+      id: 'msg_demo_4',
+      authorMemberId: 'm1',
+      authorName: 'Elliot M.',
+      authorInitials: 'EM',
+      authorHandle: 'elliot-tally',
+      text: 'See everyone Tuesday! I will bring splits on the watch.',
+      reactions: { CLAP: ['m2', 'm4'] },
+      createdAt: new Date(Date.now() - 25 * 60_000).toISOString(),
+    },
+  ],
 };
 
 const STAMP_OPTIONS: TrainingPodProp['label'][] = [
@@ -189,6 +360,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
   distanceUnit,
   isSampleDemoMode = false,
   verifiedBirthMonthYear,
+  currentUserId,
   onOpenAthleteHandle,
   onOpenAgeSettings,
 }) => {
@@ -388,9 +560,18 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
   );
 
   const [signatureBadges, setSignatureBadges] = useState<CraftBadgeEvaluation[]>([]);
+  const [earnedBadges, setEarnedBadges] = useState<CraftBadgeEvaluation[]>([]);
+  const [initialShareBadgeId, setInitialShareBadgeId] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem('mr_pod_share_badge_id');
+    } catch {
+      return null;
+    }
+  });
   useEffect(() => {
     if (isMinorU18 || activities.length === 0) {
       setSignatureBadges([]);
+      setEarnedBadges([]);
       return;
     }
     let cancelled = false;
@@ -417,6 +598,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
             if (aPr !== bPr) return bPr - aPr;
             return (b.tier || 1) - (a.tier || 1);
           });
+        setEarnedBadges(fallback.slice(0, 12));
         const combined = [...pinned];
         for (const f of fallback) {
           if (combined.length >= 4) break;
@@ -430,6 +612,31 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
       window.clearTimeout(timer);
     };
   }, [isMinorU18, activities, athleteProfile, distanceUnit]);
+
+  const currentMemberId = isSampleDemoMode
+    ? 'm1'
+    : currentUserId && activePod?.members.some((m) => m.memberId === currentUserId)
+      ? currentUserId
+      : activePod?.members.find((m) => m.displayName === athleteProfile.name)?.memberId ||
+        currentUserId ||
+        activePod?.members[0]?.memberId ||
+        '';
+  const currentMember = activePod?.members.find((m) => m.memberId === currentMemberId);
+  const currentMemberName = currentMember?.displayName || athleteProfile.name || 'Athlete';
+  const currentMemberHandle = currentMember?.publicHandle;
+
+  const handleConsumeInitialShareBadge = () => {
+    setInitialShareBadgeId(null);
+    try {
+      window.sessionStorage.removeItem('mr_pod_share_badge_id');
+    } catch {
+      // ignore storage failures
+    }
+  };
+
+  const handlePodUpdated = (nextPod: TrainingPodRecord) => {
+    setPods((prev) => prev.map((p) => (p.podId === nextPod.podId ? nextPod : p)));
+  };
 
   if (isMinorU18) {
     return (
@@ -658,6 +865,25 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                       ) : (
                         <span className="text-sm font-semibold truncate">{m.displayName}</span>
                       )}
+                      {m.recentBadgeHighlight && (
+                        <span
+                          title={`${m.recentBadgeHighlight.badgeName}${
+                            m.recentBadgeHighlight.metricHighlight
+                              ? ` · ${m.recentBadgeHighlight.metricHighlight}`
+                              : ''
+                          }`}
+                          className="inline-flex items-center shrink-0"
+                        >
+                          <CraftBadgeEmblem
+                            kind={m.recentBadgeHighlight.emblemKind}
+                            accentHex={m.recentBadgeHighlight.accentHex}
+                            unlocked={true}
+                            tier={m.recentBadgeHighlight.tier}
+                            showTierPip={false}
+                            size={20}
+                          />
+                        </span>
+                      )}
                     </div>
 
                     <div className="hidden sm:block sm:col-span-5">
@@ -705,6 +931,21 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
               })}
             </div>
           </div>
+
+          {/* Middle Band: Badge & PR Celebrations + Pod Crew Chat */}
+          <PodCelebrationsAndChatPanel
+            pod={activePod}
+            currentMemberId={currentMemberId}
+            currentMemberName={currentMemberName}
+            currentMemberHandle={currentMemberHandle}
+            earnedBadges={earnedBadges}
+            isSampleDemoMode={isSampleDemoMode}
+            initialShareBadgeId={initialShareBadgeId}
+            onConsumeInitialShareBadge={handleConsumeInitialShareBadge}
+            onPodUpdated={handlePodUpdated}
+            onOpenAthleteHandle={onOpenAthleteHandle}
+            onStatusMessage={setStatusMsg}
+          />
 
           {/* Lower 2-Column Open Hairline Split: Convergence Dot Plot | Shared Target Races */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-2">

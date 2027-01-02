@@ -44,6 +44,7 @@ export interface CraftBadgesViewProps {
   athleteProfile?: AthleteProfile | null;
   distanceUnit: DistanceUnit;
   onSelectActivity: (act: UnifiedActivity) => void;
+  onCelebrateInPod?: (badge: CraftBadgeEvaluation) => void;
 }
 
 type FilterMode = 'ALL' | 'EARNED' | 'UPGRADEABLE' | 'IN_PROGRESS' | 'HIDDEN' | 'LOCKED';
@@ -64,6 +65,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
   athleteProfile,
   distanceUnit,
   onSelectActivity,
+  onCelebrateInPod,
 }) => {
   const isCompactViewport = useIsMobileViewport(1024);
   const [filterMode, setFilterMode] = useState<FilterMode>('EARNED');
@@ -566,6 +568,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                 athleteName={athleteName}
                 distanceUnit={distanceUnit}
                 onSelectActivity={onSelectActivity}
+                onCelebrateInPod={onCelebrateInPod}
                 onClose={() => setDesktopDossierOpen(false)}
                 isSignaturePinned={signatureIds.includes(activeBadge.def.id)}
                 isQuestPinned={questIds.includes(activeBadge.def.id)}
@@ -720,6 +723,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
               athleteName={athleteName}
               distanceUnit={distanceUnit}
               onSelectActivity={onSelectActivity}
+              onCelebrateInPod={onCelebrateInPod}
               onClose={() => setMobileDossierOpen(false)}
               isSignaturePinned={signatureIds.includes(activeBadge.def.id)}
               isQuestPinned={questIds.includes(activeBadge.def.id)}

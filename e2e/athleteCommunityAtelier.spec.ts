@@ -57,7 +57,8 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
       await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 15000 });
     }
 
-    // Training Pods: clickable friend profile link, external race link, split convergence SVG
+    // Training Pods: clickable friend profile link, external race link, split convergence SVG,
+    // Badge & PR Celebrations (kudos, comments, share) and Crew Chat
     await nav.getByTestId('nav-pods').click();
     await expect(page.getByTestId('training-pods-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('pod-friend-link-elliot-tally')).toHaveAttribute(
@@ -69,6 +70,34 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
       'https://www.eugenemarathon.com/'
     );
     await expect(page.getByTestId('pods-split-convergence-svg')).toBeVisible();
+    await expect(page.getByTestId('pod-celebrations-feed')).toBeVisible();
+    await expect(page.getByTestId('pod-crew-chat')).toBeVisible();
+
+    const mayaKudosBtn = page.getByTestId('pod-celebration-kudos-cel_demo_maya_5k');
+    await expect(mayaKudosBtn).toContainText('1');
+    await mayaKudosBtn.click();
+    await expect(mayaKudosBtn).toContainText('2');
+
+    await page
+      .getByTestId('pod-celebration-comment-input-cel_demo_maya_5k')
+      .fill('Way to close strong!');
+    await page.getByTestId('pod-celebration-comment-submit-cel_demo_maya_5k').click();
+    await expect(page.getByText('Way to close strong!')).toBeVisible();
+
+    await page.getByTestId('pod-share-celebration-btn').click();
+    await expect(page.getByTestId('pod-share-celebration-form')).toBeVisible();
+    await page.getByTestId('pod-share-celebration-note').fill('Felt smooth off the turn!');
+    await page.getByTestId('pod-share-celebration-submit').click();
+    await expect(page.getByText('Felt smooth off the turn!')).toBeVisible();
+
+    await page.getByTestId('pod-chat-input').fill('Count me in for Saturday long run!');
+    await page.getByTestId('pod-chat-send-btn').click();
+    await expect(page.getByText('Count me in for Saturday long run!')).toBeVisible();
+
+    const overflowOnPods = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflowOnPods).toBeLessThanOrEqual(2);
 
     // Progress > Pace & Fitness: WMA & Peer Standing, Same-Race Pack (Tag as Race)
     await nav.getByTestId('nav-trends').click();
@@ -100,6 +129,17 @@ test.describe('Trackside Atelier Athlete & Community Suite', () => {
     await expect(mobileDock.getByRole('button', { name: 'Pods' })).toBeVisible({ timeout: 15000 });
     await mobileDock.getByRole('button', { name: 'Pods' }).click();
     await expect(page.getByTestId('training-pods-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('pod-mobile-tab-celebrations')).toBeVisible();
+    await expect(page.getByTestId('pod-mobile-tab-chat')).toBeVisible();
+    await page.getByTestId('pod-mobile-tab-chat').click();
+    await expect(page.getByTestId('pod-crew-chat')).toBeVisible();
+    await page.getByTestId('pod-chat-input').fill('Mobile check-in from the track!');
+    await page.getByTestId('pod-chat-send-btn').click();
+    await expect(page.getByText('Mobile check-in from the track!')).toBeVisible();
+    const mobilePodsOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(mobilePodsOverflow).toBeLessThanOrEqual(2);
 
     await mobileDock.getByRole('button', { name: 'Progress' }).click();
     await expect(page.getByTestId('progress-open-badges-btn')).toBeVisible({ timeout: 15000 });
