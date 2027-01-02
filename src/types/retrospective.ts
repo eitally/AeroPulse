@@ -1,4 +1,5 @@
 import type { DistanceUnit, OfficialRacePlatform, SportCategory } from './telemetry.ts';
+import type { CraftBadgeEmblemKind } from './community.ts';
 
 export type RetrospectiveLensId = 'SUMMARY' | 'TRENDS' | 'COHORTS' | 'CURVES';
 
@@ -537,6 +538,16 @@ export interface PublicMonographConfig {
   updatedAt: string;
 }
 
+export interface PublicShowcaseBadge {
+  id: string;
+  title: string;
+  tier: 1 | 2 | 3 | 4 | 5;
+  tierLabel: string;
+  emblem: CraftBadgeEmblemKind;
+  accentHex: string;
+  evidenceSummary: string;
+}
+
 export interface PublicMonographSnapshot {
   config: PublicMonographConfig;
   cleanRoomVerified: true;
@@ -565,6 +576,7 @@ export interface PublicMonographSnapshot {
   highlights: Omit<RetrospectiveHighlightsSummary, 'localStravaSegments'> & {
     localStravaSegments: null;
   };
+  featuredBadges?: PublicShowcaseBadge[];
   availableYears: number[];
   yearlySummaries: Array<{
     year: number;

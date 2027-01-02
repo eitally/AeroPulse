@@ -154,12 +154,12 @@ export const PublicStandaloneRoutes: React.FC<PublicStandaloneRoutesProps> = (pr
       <IconContext.Provider value={{ weight: 'duotone' }}>
         <WorkspaceErrorBoundary
           resetKey={`public-athlete-${props.publicAthleteHandle}`}
-          fallbackTitle="Athlete Monograph Needs Recovery"
+          fallbackTitle="Athlete Profile Needs Recovery"
         >
           <React.Suspense
             fallback={
               <div className="min-h-screen bg-[#F6F3EC] text-[#121413] flex items-center justify-center text-xs font-mono">
-                Loading MeetReady Athlete Monograph…
+                Loading MeetReady Athlete Profile…
               </div>
             }
           >

@@ -7342,6 +7342,51 @@ var PR_BRACKETS = [
   { key: "half", label: "Half Marathon", meters: 21097.5 },
   { key: "marathon", label: "Marathon", meters: 42195 }
 ];
+var ALLOWED_BADGE_EMBLEMS = /* @__PURE__ */ new Set([
+  "SUN_RISE",
+  "CHEVRON_DOWN",
+  "BARS_ASCEND",
+  "RAIN_HATCH",
+  "OVAL_RING",
+  "COMEBACK_LINE",
+  "FOUR_QUAD",
+  "COMPASS_GRID",
+  "SPLIT_DOTS",
+  "MOUNTAIN_PEAK",
+  "CLOCK_DIAL",
+  "STAR_MARK",
+  "SHOES_STEP",
+  "WAVE_POOL",
+  "IRON_BAR",
+  "TROPHY_PR",
+  "BOLT_PEAK"
+]);
+function sanitizePublicShowcaseBadges(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item;
+    const id = String(obj.id || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+    if (!id || seen.has(id)) continue;
+    const title = String(obj.title || "").replace(/[\r\n]+/g, " ").trim().slice(0, 48);
+    if (!title) continue;
+    const rawTier = Number(obj.tier);
+    const tierNum = Number.isFinite(rawTier) ? Math.min(5, Math.max(1, Math.round(rawTier))) : 1;
+    const tier = tierNum;
+    const tierLabel = String(obj.tierLabel || "").replace(/[\r\n]+/g, " ").trim().slice(0, 20) || "Base";
+    const emblemRaw = String(obj.emblem || "").trim().toUpperCase();
+    const emblem = ALLOWED_BADGE_EMBLEMS.has(emblemRaw) ? emblemRaw : "STAR_MARK";
+    const accentRaw = String(obj.accentHex || "").trim();
+    const accentHex = /^#[0-9a-fA-F]{6}$/.test(accentRaw) ? accentRaw : "#B83A24";
+    const evidenceSummary = String(obj.evidenceSummary || "").replace(/[\r\n]+/g, " ").trim().slice(0, 80);
+    seen.add(id);
+    out.push({ id, title, tier, tierLabel, emblem, accentHex, evidenceSummary });
+    if (out.length >= 4) break;
+  }
+  return out;
+}
 function buildCleanRoomPublicMonographSnapshot(params) {
   const safeInput = (Array.isArray(params.rawActivities) ? params.rawActivities : []).slice(0, MAX_PUBLIC_MONOGRAPH_ACTIVITIES).map((item) => {
     if (!item || typeof item !== "object") return item;
@@ -7679,6 +7724,7 @@ function buildCleanRoomPublicMonographSnapshot(params) {
       everestPct: Math.min(999, Math.round(annualElev / EVEREST_ELEV_M * 100))
     }
   };
+  const featuredBadges = sanitizePublicShowcaseBadges(params.featuredBadges);
   return {
     config: {
       ...params.config,
@@ -7695,6 +7741,7 @@ function buildCleanRoomPublicMonographSnapshot(params) {
     mosaicYears,
     prMatrix,
     highlights,
+    ...featuredBadges.length > 0 ? { featuredBadges } : {},
     availableYears,
     yearlySummaries,
     sportCategory: "Running"
@@ -8851,6 +8898,7 @@ athleteStateRouter.put("/api/athlete/public-monograph", async (req, res) => {
       plannedEvents,
       config,
       geoAggregate: body.geoAggregate || null,
+      featuredBadges: body.featuredBadges,
       nowIso,
       cleanRoomProvenance: "CLIENT_FILTERED_FIRST_PARTY"
     });
@@ -48246,7 +48294,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2027-01-02T06:39:54Z" ? "2027-01-02T06:39:54Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2027-01-02T17:28:54Z" ? "2027-01-02T17:28:54Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

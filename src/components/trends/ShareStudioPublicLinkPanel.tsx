@@ -13,9 +13,15 @@ import type {
   MonographModuleId,
   PlannedWorkoutEvent,
   PublicMonographConfig,
+  PublicShowcaseBadge,
   UnifiedActivity,
 } from '../../types';
 import { computeRetrospectiveHighlights } from '../../physiology/retrospectiveHighlightsEngine';
+import {
+  CRAFT_BADGE_TIER_LABELS,
+  evaluateAllCraftBadges,
+} from '../../physiology/craftBadgesEngine';
+import { readSignatureBadgeIds } from '../../utils/badgeShowcaseStorage';
 import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
 
 export interface ShareStudioPublicLinkPanelProps {
@@ -186,6 +192,34 @@ export const ShareStudioPublicLinkPanel: React.FC<ShareStudioPublicLinkPanelProp
         newRoadPct: cleanRoomGeoHighlights.hometownStreets.newRoadPct,
         hometownLabel: cleanRoomGeoHighlights.hometownStreets.hometownLabel,
       };
+      const badgeEvals = evaluateAllCraftBadges({
+        activities: localFirstPartyActs,
+        plannedEvents,
+        athleteProfile: null,
+        distanceUnit: publicUnit,
+      });
+      const unlockedBadges = badgeEvals.filter((b) => b.unlocked);
+      const pinnedIds = readSignatureBadgeIds();
+      const pinnedBadges = pinnedIds
+        .map((id) => unlockedBadges.find((b) => b.def.id === id))
+        .filter((b): b is NonNullable<typeof b> => Boolean(b));
+      const fallbackBadges = unlockedBadges
+        .filter((b) => !pinnedIds.includes(b.def.id))
+        .sort((a, b) => (b.tier || 1) - (a.tier || 1));
+      const featuredBadges: PublicShowcaseBadge[] = [...pinnedBadges, ...fallbackBadges]
+        .slice(0, 4)
+        .map((b) => {
+          const tier = (b.tier && b.tier >= 1 && b.tier <= 5 ? b.tier : 1) as 1 | 2 | 3 | 4 | 5;
+          return {
+            id: b.def.id,
+            title: b.def.name,
+            tier,
+            tierLabel: b.tierLabel || CRAFT_BADGE_TIER_LABELS[tier] || 'Base',
+            emblem: b.def.emblemKind,
+            accentHex: b.def.accentHex || '#B83A24',
+            evidenceSummary: (b.evidenceSummary || b.def.criteriaShort || '').slice(0, 80),
+          };
+        });
       const resp = await fetch('/api/athlete/public-monograph', {
         method: 'PUT',
         credentials: 'include',
@@ -199,6 +233,7 @@ export const ShareStudioPublicLinkPanel: React.FC<ShareStudioPublicLinkPanelProp
           activities: compactActivities,
           plannedEvents: plannedEvents.slice(0, 450),
           geoAggregate,
+          featuredBadges,
         }),
       });
       const data = await resp.json().catch(() => ({}));

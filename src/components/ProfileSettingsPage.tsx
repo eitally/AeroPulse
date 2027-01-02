@@ -446,7 +446,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
       setAgeFeedback(
         tier.isMinorU18
           ? 'Saved. U18 SafeSport protections are active.'
-          : 'Age verified (18+). Training Pods and WMA benchmarks are unlocked.'
+          : 'Age verified (18+). Training Pods and age-graded benchmarks are unlocked.'
       );
       window.setTimeout(() => setAgeFeedback(null), 5000);
     } catch (err) {
@@ -628,7 +628,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   <span>Age Verification (Birth Month &amp; Year)</span>
                 </div>
                 <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark leading-snug">
-                  Required for Training Pods (18+), WMA age-grading, and U18 SafeSport protections. Month &amp; year only.
+                  Required for Training Pods (18+), age-graded benchmarks, and U18 SafeSport protections. Month &amp; year only.
                 </p>
               </div>
               <span

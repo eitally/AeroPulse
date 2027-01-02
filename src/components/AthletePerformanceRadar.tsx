@@ -1027,7 +1027,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
           <div className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-4 flex flex-col justify-between space-y-3">
             {renderRadarSvg(
               wmaRunningAxes,
-              `03 // WMA RUNNING SCALE (${ageBracketA} vs ${ageBracketB})`,
+              `03 // AGE-GRADED RUNNING SCALE (${ageBracketA} vs ${ageBracketB})`,
               'BY RACE DISTANCE'
             )}
 
@@ -1070,7 +1070,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
             {athleteA.name} scores <strong className="text-sky-600 dark:text-[#38BDF8]">{avgFiveDimA}/100</strong> on the 5-Axis Performance Radar, grading at{' '}
             <strong className="text-sky-600 dark:text-[#38BDF8]">{avgCogganA}% ({cogganTierA.cat})</strong> on the Coggan Cycling Time Scale and{' '}
-            <strong className="text-sky-600 dark:text-[#38BDF8]">{avgWmaRunA}%</strong> on the WMA Running Distance Scale.{' '}
+            <strong className="text-sky-600 dark:text-[#38BDF8]">{avgWmaRunA}%</strong> on the Age-Graded Running Distance Scale.{' '}
             {athleteB.name} scores <strong className="text-orange-600 dark:text-[#F97316]">{avgFiveDimB}/100</strong> overall, grading at{' '}
             <strong className="text-orange-600 dark:text-[#F97316]">{avgCogganB}% ({cogganTierB.cat})</strong> for cycling and{' '}
             <strong className="text-orange-600 dark:text-[#F97316]">{avgWmaRunB}%</strong> for running.

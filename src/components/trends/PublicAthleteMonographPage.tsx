@@ -31,6 +31,7 @@ import {
   SculpturalTrackOvalGraphic,
   TerritoryTileMapGraphic,
 } from './PublicTerritoryAndOvalGraphics';
+import { CraftBadgeEmblem } from './CraftBadgeEmblem';
 
 export interface PublicAthleteMonographPageProps {
   handle: string;
@@ -676,6 +677,58 @@ export const PublicAthleteMonographPage: React.FC<PublicAthleteMonographPageProp
 
       {/* Lower Stadium Chalk Editorial Canvas */}
       <main className="max-w-[1200px] mx-auto px-4 sm:px-8 py-10 space-y-6">
+        {snapshot.featuredBadges && snapshot.featuredBadges.length > 0 && (
+          <section
+            data-testid="public-signature-trophy-case"
+            className="bg-white/80 dark:bg-[#171A18] border border-[#CFC9BC] dark:border-[#2C312E] rounded-xl p-5 space-y-4"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#57544D] dark:text-[#A39E93]">
+                Signature Trophy Case
+              </h2>
+              <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                {snapshot.featuredBadges.length} featured
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {snapshot.featuredBadges.map((b) => (
+                <div
+                  key={b.id}
+                  className="rounded-xl border border-[#CFC9BC]/80 dark:border-[#2C312E] bg-[#F6F3EC]/70 dark:bg-[#121413] p-3.5 flex items-center gap-3 min-w-0"
+                >
+                  <div className="shrink-0">
+                    <CraftBadgeEmblem
+                      kind={b.emblem}
+                      accentHex={b.accentHex}
+                      unlocked
+                      tier={b.tier}
+                      size={52}
+                      showTierPip={b.tier > 1}
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="text-sm font-extrabold tracking-tight truncate">
+                        {b.title}
+                      </span>
+                      {b.tier > 1 && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#121413] text-[#D8FF2A] dark:bg-[#D8FF2A] dark:text-[#121413] font-mono text-[10px] font-bold uppercase leading-none shrink-0">
+                          {b.tierLabel}
+                        </span>
+                      )}
+                    </div>
+                    {b.evidenceSummary && (
+                      <p className="text-[11px] font-mono text-[#57544D] dark:text-[#A39E93] truncate">
+                        {b.evidenceSummary}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Module 1: 52-Week Consistency Heatmap */}
           {activeMosaicRow && (

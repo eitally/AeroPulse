@@ -90,7 +90,9 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
           </h2>
           <span className="font-mono text-[12px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
             <span className="md:hidden">{result.sex} {result.age} · Age-graded</span>
-            <span className="hidden md:inline">{result.sex} {result.age} · WMA 2023</span>
+            <span className="hidden md:inline" title="World Masters Athletics 2023 age-graded standard">
+              {result.sex} {result.age} · Age-Graded (2023)
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -316,7 +318,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
                   )}
                 </div>
                 <div className="col-span-3 sm:col-span-3 text-right font-mono font-bold">
-                  {f.wmaBestPct !== null ? `${f.wmaBestPct.toFixed(1)}% WMA` : '—'}
+                  {f.wmaBestPct !== null ? `${f.wmaBestPct.toFixed(1)}% AG` : '—'}
                 </div>
                 <div className="col-span-4 sm:col-span-3 text-right font-mono text-[#57544D] dark:text-[#A39E93]">
                   {f.consistencyWeeks}w streak

@@ -1205,16 +1205,16 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
         </div>
       ) : (
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-xs border-collapse">
+        <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-[var(--mr-wb-inset)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
             <tr>
-              <th className="py-2.5 px-4">Member</th>
-              <th className="py-2.5 px-3">Event Group &amp; Squad</th>
-              <th className="py-2.5 px-3">Status</th>
-              <th className="py-2.5 px-3">
+              <th className="py-2.5 px-3">Member</th>
+              <th className="py-2.5 px-2.5">Event Group &amp; Squad</th>
+              <th className="py-2.5 px-2.5">Status</th>
+              <th className="py-2.5 px-2.5">
                 {complexityTier === 'PRO' ? 'Readiness / Seed' : 'Seed / Mark'}
               </th>
-              <th className="py-2.5 px-4 text-right">Actions</th>
+              <th className="py-2.5 px-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
@@ -1256,7 +1256,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         : 'hover:bg-[var(--mr-wb-inset)]/50'
                     }`}
                   >
-                  <td className="py-2 px-4">
+                  <td className="py-2 px-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
@@ -1284,21 +1284,11 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         </span>
                       )}
                     </div>
-                    {(m.invitedEmail || m.parentGuardianEmail) && (
-                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5 space-y-0.5 leading-snug">
-                        {m.invitedEmail && <div className="break-all">{m.invitedEmail}</div>}
-                        {m.parentGuardianEmail && (
-                          <div className="text-[#524E46] dark:text-[#D4CFC4] break-all">
-                            Parent CC: {m.parentGuardianEmail}
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </td>
 
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
+                      <span className="px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
                         {eventGroupLabel}
                       </span>
                       {isActiveTeamCoach && m.role === "ATHLETE" ? (
@@ -1315,7 +1305,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                               }
                               void handleQuickPodChange(m, e.target.value);
                             }}
-                            className="min-h-[44px] md:min-h-[34px] max-w-[160px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-0.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                            className="min-h-[44px] md:min-h-[34px] max-w-[136px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-0.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                           >
                             {podChoices.map((pod) => (
                               <option key={pod} value={pod}>
@@ -1333,7 +1323,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     </div>
                   </td>
 
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-2.5 whitespace-nowrap">
                     {m.status === "ACTIVE" ? (
                       <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Active
@@ -1361,7 +1351,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     )}
                   </td>
 
-                  <td className="py-2 px-3 font-mono text-2xs">
+                  <td className="py-2 px-2.5 font-mono text-2xs whitespace-nowrap">
                     {complexityTier === "PRO" && m.liveSnapshot ? (
                       <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums">
                         {m.liveSnapshot.verdictLabel}
@@ -1378,7 +1368,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     )}
                   </td>
 
-                  <td className="py-2 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-2 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                     {isActiveTeamCoach && (
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <ActionTooltip tip="Edit event group, training pod, status, photo permission, and parent/emergency contacts.">

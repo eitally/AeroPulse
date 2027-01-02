@@ -1,9 +1,11 @@
 import { sanitizeTelemetryForCleanRoom } from '../cleanRoomFirewall.ts';
 import type {
+  CraftBadgeEmblemKind,
   MonographModuleId,
   PlannedWorkoutEvent,
   PublicMonographConfig,
   PublicMonographSnapshot,
+  PublicShowcaseBadge,
   RetrospectiveHighlightsSummary,
   UnifiedActivity,
 } from '../../src/types.ts';
@@ -161,11 +163,64 @@ export interface PublicMonographStoredRecord {
  * - Projects ONLY enabled modules into the persisted & served snapshot (zero disabled-module JSON leakage).
  * - Omits internal `activityId` and free-form `act.name` fallbacks from public placement rows.
  */
+const ALLOWED_BADGE_EMBLEMS: ReadonlySet<string> = new Set([
+  'SUN_RISE',
+  'CHEVRON_DOWN',
+  'BARS_ASCEND',
+  'RAIN_HATCH',
+  'OVAL_RING',
+  'COMEBACK_LINE',
+  'FOUR_QUAD',
+  'COMPASS_GRID',
+  'SPLIT_DOTS',
+  'MOUNTAIN_PEAK',
+  'CLOCK_DIAL',
+  'STAR_MARK',
+  'SHOES_STEP',
+  'WAVE_POOL',
+  'IRON_BAR',
+  'TROPHY_PR',
+  'BOLT_PEAK',
+]);
+
+export function sanitizePublicShowcaseBadges(raw: unknown): PublicShowcaseBadge[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PublicShowcaseBadge[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const id = String(obj.id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+    if (!id || seen.has(id)) continue;
+    const title = String(obj.title || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 48);
+    if (!title) continue;
+    const rawTier = Number(obj.tier);
+    const tierNum = Number.isFinite(rawTier) ? Math.min(5, Math.max(1, Math.round(rawTier))) : 1;
+    const tier = tierNum as 1 | 2 | 3 | 4 | 5;
+    const tierLabel = String(obj.tierLabel || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 20) || 'Base';
+    const emblemRaw = String(obj.emblem || '').trim().toUpperCase();
+    const emblem: CraftBadgeEmblemKind = ALLOWED_BADGE_EMBLEMS.has(emblemRaw)
+      ? (emblemRaw as CraftBadgeEmblemKind)
+      : 'STAR_MARK';
+    const accentRaw = String(obj.accentHex || '').trim();
+    const accentHex = /^#[0-9a-fA-F]{6}$/.test(accentRaw) ? accentRaw : '#B83A24';
+    const evidenceSummary = String(obj.evidenceSummary || '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    seen.add(id);
+    out.push({ id, title, tier, tierLabel, emblem, accentHex, evidenceSummary });
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
 export function buildCleanRoomPublicMonographSnapshot(params: {
   rawActivities: unknown[];
   plannedEvents: PlannedWorkoutEvent[];
   config: PublicMonographConfig;
   geoAggregate?: ClientGeoAggregateInput | null;
+  featuredBadges?: unknown;
   nowIso?: string;
   cleanRoomProvenance?: 'CLIENT_FILTERED_FIRST_PARTY' | 'SERVER_VERIFIED_FIRST_PARTY';
 }): PublicMonographSnapshot {
@@ -580,6 +635,8 @@ export function buildCleanRoomPublicMonographSnapshot(params: {
     },
   };
 
+  const featuredBadges = sanitizePublicShowcaseBadges(params.featuredBadges);
+
   return {
     config: {
       ...params.config,
@@ -599,6 +656,7 @@ export function buildCleanRoomPublicMonographSnapshot(params: {
     mosaicYears,
     prMatrix,
     highlights,
+    ...(featuredBadges.length > 0 ? { featuredBadges } : {}),
     availableYears,
     yearlySummaries,
     sportCategory: 'Running',

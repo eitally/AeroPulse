@@ -610,7 +610,8 @@ describe('Launch Readiness · UI/UX, Accessibility, Print & Static Pages Remedia
     );
     expect(rosterSectionSrc).toContain('data-testid="roster-export-csv-btn"');
     expect(rosterSectionSrc).toContain('Export Roster CSV');
-    expect(rosterHtml).toContain('min-w-[680px]');
+    expect(rosterHtml).not.toContain('min-w-[680px]');
+    expect(rosterHtml).toContain('<table class="w-full text-left text-xs border-collapse"');
     expect(rosterHtml).not.toContain('py-0.2');
     expect(rosterHtml).not.toContain('<option value="INVITED"');
   });

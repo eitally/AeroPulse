@@ -678,6 +678,7 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
       activities?: unknown;
       plannedEvents?: unknown;
       geoAggregate?: ClientGeoAggregateInput | null;
+      featuredBadges?: unknown;
     };
 
     const cleanHandle = sanitizePublicMonographHandle(body.handle);
@@ -750,6 +751,7 @@ athleteStateRouter.put('/api/athlete/public-monograph', async (req: Request, res
       plannedEvents,
       config,
       geoAggregate: body.geoAggregate || null,
+      featuredBadges: body.featuredBadges,
       nowIso,
       cleanRoomProvenance: 'CLIENT_FILTERED_FIRST_PARTY',
     });

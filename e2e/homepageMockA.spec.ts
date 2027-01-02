@@ -94,7 +94,8 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(matrix).not.toContainText('two-adult');
     await expect(matrix).toContainText('Hy-Tek, Athletic.net & FinishLynx Sync');
     await expect(matrix).toContainText('For Individual Athletes');
-    await expect(matrix).toContainText('Dual-Engine Cardio + Orthopedic Load');
+    await expect(matrix).toContainText('Fitness, Freshness & Impact Guardrails');
+    await expect(matrix).toContainText('112 Craft & PR Badges + Share Studio');
     await expect(matrix).toContainText('For School & Team Athletes');
     await expect(matrix).toContainText('Built for Athletic Directors & District Safety');
     await expect(matrix).toContainText('For Parents & Fans');

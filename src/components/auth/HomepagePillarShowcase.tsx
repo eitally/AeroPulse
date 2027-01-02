@@ -3,6 +3,7 @@ import {
   type HomepageSeasonEdition,
   getHomepageSeasonEdition,
 } from './homepageSeasonalThemes';
+import { CraftBadgeEmblem } from '../trends/CraftBadgeEmblem';
 
 export interface HomepagePillarShowcaseProps {
   edition?: HomepageSeasonEdition;
@@ -15,7 +16,7 @@ export interface HomepagePillarShowcaseProps {
 }
 
 type CoachPane = 'sw' | 'plan' | 'chat' | 'inj' | 'sync';
-type SoloPane = 'pmc' | 'asr' | 'dur' | 'morph';
+type SoloPane = 'pmc' | 'badges' | 'explorer' | 'pods';
 type SchoolPane = 'wo' | 'meet' | 'bus' | 'ad';
 type ParentPane = 'meet' | 'fan' | 'chat';
 
@@ -50,23 +51,23 @@ const COACH_ITEMS: ReadonlyArray<{ id: CoachPane; title: string; desc: string }>
 const SOLO_ITEMS: ReadonlyArray<{ id: SoloPane; title: string; desc: string }> = [
   {
     id: 'pmc',
-    title: 'Dual-Engine Cardio + Orthopedic Load',
-    desc: 'Catches shin and tendon overload spikes even when HRV and cardio feel fresh.',
+    title: 'Fitness, Freshness & Impact Guardrails',
+    desc: 'Track cardio fitness (CTL), freshness (Form), and bone impact spikes in one fast cockpit.',
   },
   {
-    id: 'asr',
-    title: 'Speed Reserve, Heat & Oval GPS Fusion',
-    desc: '400m to Marathon pacing adjusted for dewpoint and snapped back to exact lanes.',
+    id: 'badges',
+    title: '112 Craft & PR Badges + Share Studio',
+    desc: 'Evolve 5-tier metallic medals across mileage, consistency, and PRs, then export 9:16 share cards.',
   },
   {
-    id: 'dur',
-    title: 'Fatigue-Sliced Durability & Kalman Trends',
-    desc: 'Measure power and pace retention after 1,500 kJ with automatic outlier quarantine.',
+    id: 'explorer',
+    title: 'Street Explorer & Career Retrospective',
+    desc: 'Map every hometown street you cover, track 52-week mosaics, and compare All-Time vs. YTD age-graded PRs.',
   },
   {
-    id: 'morph',
-    title: 'Automatic Morning Workout Morph',
-    desc: 'Adapts your daily session and syncs with Strava, Garmin, Wahoo, Polar, and COROS.',
+    id: 'pods',
+    title: 'Private Training Pods & Workout Recipes',
+    desc: 'Train with 4 to 20 friends, share auto-scaled workout links, and sync Strava, Garmin, Wahoo, Polar, and COROS.',
   },
 ];
 
@@ -296,7 +297,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
-                    <span>Splits and field marks save straight to each athlete&apos;s record offline.</span>
+                    <span>Splits and marks sync to 3-Zone Athlete Dossiers and FERPA-safe 9:16 Team Meet Recap Cards.</span>
                     <span className="font-mono text-2xs font-bold text-[#1E4D36] dark:text-[#86EFAC]">
                       23 MARKS QUEUED · AUTO-SYNC
                     </span>
@@ -549,7 +550,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                 For Individual Athletes
               </h2>
               <p className="text-sm sm:text-base text-[#D4CFC5] max-w-[62ch]">
-                Cardio fitness, orthopedic bone and tendon impact, durability, and race physics in one fast cockpit. Always free, zero ads.
+                Fitness &amp; freshness trends, 112 craft &amp; PR badges, street explorer, share cards, and private training pods. Always free, zero ads.
               </p>
             </div>
             {onEnterSampleDemo && (
@@ -634,164 +635,201 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                 </>
               )}
 
-              {soloPane === 'asr' && (
+              {soloPane === 'badges' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-2xs font-bold uppercase tracking-wider text-[#D8FF2A]">
-                      Speed Reserve &amp; Hadley Heat Physics
+                      112 Craft &amp; PR Badges · 5-Tier Metallic Medals
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#34D399]/15 text-[#34D399]">
-                      VDOT 63.4
-                    </span>
-                  </div>
-
-                  <div className="rounded-md bg-[#111312] border border-white/10 p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between font-mono text-2xs text-[#A8A398]">
-                      <span>ANAEROBIC SPEED RESERVE SPECTRUM</span>
-                      <span className="text-[#D8FF2A] font-bold">1.54x CEILING</span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2 font-mono text-2xs tabular-nums">
-                      <div className="rounded bg-[#0D9488]/25 border border-[#0D9488]/50 p-2.5">
-                        <div className="text-[#5EEAD4]">LT2</div>
-                        <div className="font-bold text-[#F6F3EC] text-xs mt-0.5">5:31/mi</div>
-                      </div>
-                      <div className="rounded bg-[#D97706]/25 border border-[#D97706]/50 p-2.5">
-                        <div className="text-[#FCD34D]">CV</div>
-                        <div className="font-bold text-[#F6F3EC] text-xs mt-0.5">5:18/mi</div>
-                      </div>
-                      <div className="rounded bg-[#EA580C]/25 border border-[#EA580C]/50 p-2.5">
-                        <div className="text-[#FDBA74]">VO2</div>
-                        <div className="font-bold text-[#F6F3EC] text-xs mt-0.5">4:54/mi</div>
-                      </div>
-                      <div className="rounded bg-[#B83A24]/35 border border-[#F07A65]/60 p-2.5">
-                        <div className="text-[#FCA5A5]">400M MAX</div>
-                        <div className="font-bold text-[#D8FF2A] text-xs mt-0.5">:52.4</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 flex flex-col justify-between gap-2 text-xs">
-                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-2">
-                      <span>Critical Velocity (74°F / 68°F Dewpoint)</span>
-                      <span className="font-mono font-bold text-[#D8FF2A] tabular-nums">5:18 → 5:26/mi</span>
-                    </div>
-                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-2">
-                      <span>Lactate Threshold (LT2 Heat-Adjusted)</span>
-                      <span className="font-mono font-bold tabular-nums">5:31 → 5:39/mi</span>
-                    </div>
-                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-2">
-                      <span>400m Oval GPS Fusion Snap</span>
-                      <span className="font-mono font-bold text-[#34D399] tabular-nums">413m raw → 400.0m Lane 1</span>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {soloPane === 'dur' && (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-2xs font-bold uppercase tracking-wider text-[#D8FF2A]">
-                      Fatigue-Sliced Durability &amp; Kalman Filter
-                    </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#34D399]/15 text-[#34D399]">
-                      97.6% RETENTION
+                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#D8FF2A]/15 text-[#D8FF2A]">
+                      SHARE STUDIO 9:16
                     </span>
                   </div>
 
-                  <div className="flex-1 rounded-md bg-[#111312] border border-white/10 p-3.5 flex flex-col justify-between gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-2xs text-[#A8A398]">
-                      <span>MEAN MAXIMAL POWER · FRESH VS. POST-1,500 kJ</span>
-                      <span className="text-[#D8FF2A]">-2.4% DRIFT</span>
+                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+                    <div className="sm:col-span-7 grid grid-cols-3 gap-2">
+                      {[
+                        { kind: 'TROPHY_PR' as const, accent: '#D8FF2A', tier: 5 as const, label: '5K PR', sub: 'Obsidian V' },
+                        { kind: 'OVAL_RING' as const, accent: '#34D399', tier: 3 as const, label: 'Track Oval', sub: 'Gold III' },
+                        { kind: 'SUN_RISE' as const, accent: '#F07A65', tier: 2 as const, label: 'Dawn Crew', sub: 'Silver II' },
+                      ].map((m) => (
+                        <div
+                          key={m.label}
+                          className="rounded-md bg-[#111312] border border-white/10 p-3 flex flex-col items-center justify-center gap-2 text-center"
+                        >
+                          <CraftBadgeEmblem
+                            kind={m.kind}
+                            accentHex={m.accent}
+                            unlocked
+                            tier={m.tier}
+                            size={54}
+                            showTierPip
+                          />
+                          <div>
+                            <div className="text-xs font-extrabold text-[#F6F3EC] leading-tight">
+                              {m.label}
+                            </div>
+                            <div className="font-mono text-2xs text-[#A8A398] mt-0.5">
+                              {m.sub}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <svg viewBox="0 0 560 162" fill="none" className="w-full h-auto" aria-hidden="true">
-                      <g stroke="rgba(246,243,236,0.1)">
-                        <line x1="34" y1="24" x2="548" y2="24" />
-                        <line x1="34" y1="68" x2="548" y2="68" />
-                        <line x1="34" y1="112" x2="548" y2="112" />
-                      </g>
-                      <path
-                        d="M 38 28 C 150 40, 300 72, 544 106 L 544 122 C 300 88, 150 54, 38 40 Z"
-                        fill="#D8FF2A"
-                        fillOpacity="0.12"
-                      />
-                      <path d="M 38 28 C 150 40, 300 72, 544 106" stroke="#F6F3EC" strokeWidth="2.5" />
-                      <path d="M 38 40 C 150 54, 300 88, 544 122" stroke="#D8FF2A" strokeWidth="2.5" strokeDasharray="5 3" />
-                      <g fill="#A8A398" fontFamily="monospace" fontSize="9.5">
-                        <text x="0" y="28">450W</text>
-                        <text x="0" y="72">350W</text>
-                        <text x="0" y="116">250W</text>
-                        <text x="38" y="150">1m</text>
-                        <text x="196" y="150">5m</text>
-                        <text x="366" y="150">20m</text>
-                        <text x="518" y="150">60m</text>
-                      </g>
-                      <circle cx="378" cy="84" r="4.5" fill="#F6F3EC" />
-                      <circle cx="378" cy="99" r="4.5" fill="#D8FF2A" />
-                    </svg>
+
+                    <div className="sm:col-span-5 rounded-md bg-gradient-to-br from-[#B83A24] via-[#8E2A18] to-[#121413] border border-white/15 p-3.5 flex flex-col justify-between text-center">
+                      <div className="font-mono text-2xs font-bold uppercase tracking-wider text-[#F6F3EC]/85">
+                        9:16 PR Share Card
+                      </div>
+                      <div className="py-2">
+                        <div className="font-display text-4xl font-extrabold leading-none text-[#D8FF2A] tabular-nums">
+                          17:58
+                        </div>
+                        <div className="font-mono text-2xs font-bold uppercase text-white mt-1">
+                          5K · New Personal Record
+                        </div>
+                        <div className="font-mono text-2xs text-[#F6F3EC]/80 mt-0.5">
+                          Age-Graded 78.4% · QR Verified
+                        </div>
+                      </div>
+                      <div className="font-mono text-2xs text-[#F6F3EC]/75">
+                        MeetReady · @meetready.app
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 font-mono">
                     <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
-                      <div className="text-2xs text-[#A8A398]">FRESH 20M</div>
-                      <div className="text-sm sm:text-base font-bold text-[#F6F3EC] tabular-nums">312 W</div>
+                      <div className="text-2xs text-[#A8A398]">CATALOG</div>
+                      <div className="text-sm sm:text-base font-bold text-[#F6F3EC] tabular-nums">112 Medals</div>
                     </div>
                     <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
-                      <div className="text-2xs text-[#A8A398]">POST 1,500 kJ</div>
-                      <div className="text-sm sm:text-base font-bold text-[#D8FF2A] tabular-nums">304 W</div>
+                      <div className="text-2xs text-[#A8A398]">EVOLUTION</div>
+                      <div className="text-sm sm:text-base font-bold text-[#D8FF2A] tabular-nums">5 Metal Tiers</div>
                     </div>
                     <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
-                      <div className="text-2xs text-[#A8A398]">KALMAN CLEAN</div>
-                      <div className="text-sm sm:text-base font-bold text-[#34D399] tabular-nums">1 SPIKE QUAR.</div>
+                      <div className="text-2xs text-[#A8A398]">SHOWCASE</div>
+                      <div className="text-sm sm:text-base font-bold text-[#34D399] tabular-nums">Signature 4</div>
                     </div>
                   </div>
                 </>
               )}
 
-              {soloPane === 'morph' && (
+              {soloPane === 'explorer' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-2xs font-bold uppercase tracking-wider text-[#D8FF2A]">
-                      Automatic Morning Readiness Morph
+                      Street Explorer &amp; 52-Week Career Mosaic
                     </span>
                     <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#34D399]/15 text-[#34D399]">
-                      READY 91/100
+                      142.8 NEW MI
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 font-mono text-2xs">
-                    <div className="rounded-md bg-[#111312] border border-white/10 p-2.5">
-                      <div className="text-[#A8A398]">7D HRV</div>
-                      <div className="text-sm font-bold text-[#34D399] tabular-nums">71 ms (+4%)</div>
+                  <div className="flex-1 rounded-md bg-[#111312] border border-white/10 p-3.5 flex flex-col justify-between gap-3">
+                    <svg viewBox="0 0 560 112" fill="none" className="w-full h-auto" aria-hidden="true">
+                      <g stroke="rgba(246,243,236,0.08)" strokeWidth="1">
+                        <path d="M0 24 H560 M0 56 H560 M0 88 H560 M70 0 V112 M175 0 V112 M280 0 V112 M385 0 V112 M490 0 V112" />
+                      </g>
+                      <path d="M24 88 C92 78, 120 34, 210 38 C286 41, 318 82, 412 68 C470 59, 504 28, 540 24" stroke="#34D399" strokeWidth="3" strokeLinecap="round" />
+                      <path d="M40 32 L160 32 L210 76 L340 76 L385 40 L520 40" stroke="#D8FF2A" strokeWidth="2" strokeLinecap="round" strokeDasharray="6 4" />
+                      <path d="M120 100 C180 60, 260 60, 320 20 C390 24, 420 92, 512 84" stroke="#F07A65" strokeWidth="2.2" strokeLinecap="round" />
+                      <circle cx="210" cy="38" r="5" fill="#D8FF2A" />
+                      <circle cx="412" cy="68" r="4.5" fill="#34D399" />
+                    </svg>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between font-mono text-2xs text-[#A8A398]">
+                        <span>52-WEEK CONSISTENCY MOSAIC</span>
+                        <span className="text-[#34D399] font-bold">18 WK STREAK</span>
+                      </div>
+                      <div className="grid grid-cols-13 gap-1" aria-hidden="true">
+                        {[
+                          1,2,3,2,4,3,2,1,3,4,4,2,3,
+                          2,3,4,4,3,2,2,3,4,3,4,4,2,
+                        ].map((tier, idx) => (
+                          <span
+                            key={idx}
+                            className={`h-2.5 rounded-[2px] ${
+                              tier === 4
+                                ? 'bg-[#34D399]'
+                                : tier === 3
+                                  ? 'bg-[#10B981]'
+                                  : tier === 2
+                                    ? 'bg-[#059669]'
+                                    : 'bg-[#064E3B]'
+                            }`}
+                          />
+                        ))}
+                      </div>
                     </div>
-                    <div className="rounded-md bg-[#111312] border border-white/10 p-2.5">
-                      <div className="text-[#A8A398]">SLEEP</div>
-                      <div className="text-sm font-bold text-[#F6F3EC] tabular-nums">7h 48m</div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5 font-mono">
+                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
+                      <div className="text-2xs text-[#A8A398]">STREETS</div>
+                      <div className="text-sm sm:text-base font-bold text-[#34D399] tabular-nums">64.2% Mapped</div>
                     </div>
-                    <div className="rounded-md bg-[#111312] border border-white/10 p-2.5">
-                      <div className="text-[#A8A398]">TIBIAL LOAD</div>
-                      <div className="text-sm font-bold text-[#FCA5A5] tabular-nums">1.92x HIGH</div>
+                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
+                      <div className="text-2xs text-[#A8A398]">AGE-GRADED PR</div>
+                      <div className="text-sm sm:text-base font-bold text-[#D8FF2A] tabular-nums">78.4% AG</div>
                     </div>
+                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-2.5">
+                      <div className="text-2xs text-[#A8A398]">SHOE ROTATION</div>
+                      <div className="text-sm sm:text-base font-bold text-[#F6F3EC] tabular-nums">304 / 450 mi</div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {soloPane === 'pods' && (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-2xs font-bold uppercase tracking-wider text-[#D8FF2A]">
+                      Private Training Pods · Auto-Scaled Recipes
+                    </span>
+                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#34D399]/15 text-[#34D399]">
+                      INVITE ONLY · 18+
+                    </span>
                   </div>
 
                   <div className="flex-1 flex flex-col justify-between gap-2.5 text-xs">
-                    <div className="rounded-md bg-white/[0.04] border border-white/10 p-3 space-y-1">
-                      <div className="font-mono text-2xs text-[#A8A398]">ORIGINAL PLANNED SESSION</div>
-                      <div className="font-bold text-sm text-[#F6F3EC]">6 x 1000m @ CV (90s jog) on Track</div>
+                    <div className="rounded-md bg-[#111312] border border-white/10 p-3 space-y-2">
+                      <div className="flex items-center justify-between font-mono text-2xs">
+                        <span className="text-[#D8FF2A] font-bold">SEATTLE FALL MARATHON CREW (8)</span>
+                        <span className="text-[#A8A398]">NEXT RACE: OCT 18</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 font-mono text-2xs tabular-nums">
+                        <div className="rounded bg-white/[0.04] p-2">
+                          <div className="text-[#F6F3EC] font-bold">Elliot T.</div>
+                          <div className="text-[#34D399]">78.4% AG · 18w</div>
+                        </div>
+                        <div className="rounded bg-white/[0.04] p-2">
+                          <div className="text-[#F6F3EC] font-bold">Claire M.</div>
+                          <div className="text-[#34D399]">76.1% AG · 14w</div>
+                        </div>
+                        <div className="rounded bg-white/[0.04] p-2">
+                          <div className="text-[#F6F3EC] font-bold">Devon R.</div>
+                          <div className="text-[#D8FF2A]">74.8% AG · 11w</div>
+                        </div>
+                      </div>
                     </div>
+
                     <div className="rounded-md bg-[#D8FF2A]/10 border border-[#D8FF2A]/35 p-3 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 font-mono text-2xs font-bold">
-                        <span className="text-[#D8FF2A]">MORPHED FOR IMPACT GUARDRAIL</span>
-                        <span className="text-[#34D399]">-38% IMPACT · 94% STIMULUS</span>
+                        <span className="text-[#D8FF2A]">SHARED RECIPE · MONA FARTLEK</span>
+                        <span className="text-[#34D399]">meetready.app/w/mona-fartlek</span>
                       </div>
-                      <div className="font-bold text-sm text-[#F6F3EC]">4 x 1000m on Grass + 20m Easy Spin</div>
+                      <div className="font-bold text-sm text-[#F6F3EC]">
+                        2x90s, 4x60s, 4x30s, 4x15s (equal float)
+                      </div>
                       <div className="text-[#D4CFC5]">
-                        Preserves threshold time-in-zone while shielding your shins ahead of Saturday&apos;s race.
+                        Every friend sees their own auto-scaled pace splits with one click.
                       </div>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-2xs text-[#A8A398]">
-                    <span>PUSH DIRECTLY TO WATCH</span>
+                    <span>SYNC YOUR DEVICES</span>
                     <span className="text-[#F6F3EC]">STRAVA · GARMIN · WAHOO · POLAR · COROS</span>
                   </div>
                 </>
@@ -986,18 +1024,25 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                           5:50 PM
                         </span>
                       </div>
-                      <div className="rounded-md bg-[#121413] text-[#F6F3EC] p-3 border border-white/10 grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
-                        <div>
-                          <div className="text-2xs text-[#A39E93]">800M PR</div>
-                          <div className="text-sm font-bold">2:01.4</div>
+                      <div className="rounded-md bg-[#121413] text-[#F6F3EC] p-3 border border-white/10 space-y-2.5">
+                        <div className="grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
+                          <div>
+                            <div className="text-2xs text-[#A39E93]">800M PR</div>
+                            <div className="text-sm font-bold">2:01.4</div>
+                          </div>
+                          <div>
+                            <div className="text-2xs text-[#D8FF2A]">1600M PR</div>
+                            <div className="text-sm font-bold text-[#D8FF2A]">4:34.8</div>
+                          </div>
+                          <div>
+                            <div className="text-2xs text-[#A39E93]">3200M PR</div>
+                            <div className="text-sm font-bold">9:58.2</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-2xs text-[#D8FF2A]">1600M PR</div>
-                          <div className="text-sm font-bold text-[#D8FF2A]">4:34.8</div>
-                        </div>
-                        <div>
-                          <div className="text-2xs text-[#A39E93]">3200M PR</div>
-                          <div className="text-sm font-bold">9:58.2</div>
+                        <div className="flex items-center justify-center">
+                          <span className="px-2.5 py-1 rounded-full bg-[#D8FF2A]/15 border border-[#D8FF2A]/40 font-mono text-2xs font-bold text-[#D8FF2A]">
+                            Milestone Unlocked · Varsity Sub-4:35
+                          </span>
                         </div>
                       </div>
                     </div>

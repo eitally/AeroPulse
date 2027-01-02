@@ -279,4 +279,41 @@ describe('Public Athlete Monograph Clean-Room API & Poster SVG Editions', () => 
       expect(svg).toContain('</svg>');
     }
   });
+
+  it('sanitizes featuredBadges (caps at 4, clamps tier 1..5, normalizes hex, drops unknown fields)', () => {
+    const rawBadges = [
+      { id: 'pr_5k', title: '5K Breakthrough', tier: 9, tierLabel: 'Obsidian', emblem: 'TROPHY_PR', accentHex: '#D8FF2A', evidenceSummary: '17:58 · Valley Classic', extra: 'nope' },
+      { id: 'streak_12', title: '12-Week Rhythm', tier: 0, tierLabel: 'Base', emblem: 'INVALID_KIND', accentHex: 'not-hex', evidenceSummary: '12 consecutive weeks' },
+      { id: 'track_100', title: 'Oval Century', tier: 2, tierLabel: 'Silver', emblem: 'OVAL_RING', accentHex: '#1E4D36', evidenceSummary: '100 laps' },
+      { id: 'early_bird', title: 'Dawn Patrol', tier: 3, tierLabel: 'Gold', emblem: 'SUN_RISE', accentHex: '#B83A24', evidenceSummary: '25 runs before 6am' },
+      { id: 'fifth_ignored', title: 'Should Be Dropped', tier: 5, tierLabel: 'Obsidian', emblem: 'STAR_MARK', accentHex: '#121413', evidenceSummary: 'overflow' },
+    ];
+    const snap = buildCleanRoomPublicMonographSnapshot({
+      rawActivities: [sampleFirstPartyRun],
+      plannedEvents: [],
+      config: {
+        handle: 'badge-runner',
+        displayName: 'Badge Runner',
+        enabledModules: ['pr_chronometer'],
+        defaultUnit: 'mi',
+        publishedAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      },
+      featuredBadges: rawBadges,
+    });
+    expect(snap.featuredBadges).toHaveLength(4);
+    expect(snap.featuredBadges?.[0]).toEqual({
+      id: 'pr_5k',
+      title: '5K Breakthrough',
+      tier: 5,
+      tierLabel: 'Obsidian',
+      emblem: 'TROPHY_PR',
+      accentHex: '#D8FF2A',
+      evidenceSummary: '17:58 · Valley Classic',
+    });
+    expect(snap.featuredBadges?.[1].tier).toBe(1);
+    expect(snap.featuredBadges?.[1].emblem).toBe('STAR_MARK');
+    expect(snap.featuredBadges?.[1].accentHex).toBe('#B83A24');
+    expect(snap.featuredBadges?.some((b) => b.id === 'fifth_ignored')).toBe(false);
+  });
 });
