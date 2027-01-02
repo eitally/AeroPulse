@@ -15,10 +15,20 @@ import {
   TodayBentoWeeklyEffortTile,
   TodayBentoZonesTile,
 } from './TodayBentoMicroTiles';
+import {
+  TodayPodPulseStrip,
+  TodaySessionScorecardTile,
+} from './TodayStickyPulseAndScorecard';
+import {
+  TodayDailyMissionsTile,
+  TodayRaceMissionControlTile,
+  TodayWeekReviewModal,
+} from './TodayStickyMissionsAndRace';
 import type {
   BentoSportFilter,
   TodayBentoSnapshot,
 } from '../../../physiology/todayBentoEngine';
+import type { TodayStickyLoopsSnapshot } from '../../../physiology/todayStickyLoopsEngine';
 import type {
   DistanceUnit,
   OrthopedicLoadSummary,
@@ -78,6 +88,15 @@ export interface TodayMobileBentoViewProps {
   onOpenProfile?: () => void;
   onOpenProgress?: () => void;
   onOpenCalendar?: () => void;
+  stickySnapshot?: TodayStickyLoopsSnapshot | null;
+  liveReadinessDelta?: number;
+  committedToday?: boolean;
+  onToggleCommittedToday?: () => void;
+  onLoadPodWorkout?: (title: string, syntax: string) => void;
+  onOpenExplorer?: () => void;
+  onOpenBadges?: () => void;
+  onOpenPods?: () => void;
+  onOpenDebrief?: () => void;
 }
 
 export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
@@ -127,10 +146,23 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
   onOpenProfile,
   onOpenProgress,
   onOpenCalendar,
+  stickySnapshot = null,
+  liveReadinessDelta = 0,
+  committedToday = false,
+  onToggleCommittedToday,
+  onLoadPodWorkout,
+  onOpenExplorer,
+  onOpenBadges,
+  onOpenPods,
+  onOpenDebrief,
 }) => {
   const [readinessSheetOpen, setReadinessSheetOpen] = useState(false);
+  const [weekCardOpen, setWeekCardOpen] = useState(false);
 
   const isCalibrating = productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0;
+  const effectiveReadiness = isCalibrating
+    ? 0
+    : Math.max(1, Math.min(100, Math.round(productivity.readinessScore + liveReadinessDelta)));
   const isBoneStressStop = studentGuardrail?.status === 'BONE_STRESS_STOP';
   const impactAcwr = orthopedicSummary?.impactAcwr ?? 0;
   const legFreshnessPct = computeLegFreshnessPct(impactAcwr);
@@ -177,6 +209,24 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
         {topCheckInControl}
       </div>
 
+      {/* #2 Pod Pulse Quiet Crew Strip */}
+      {stickySnapshot && stickySnapshot.podPulse.length > 0 && (
+        <TodayPodPulseStrip
+          members={stickySnapshot.podPulse}
+          onLoadPodWorkout={onLoadPodWorkout}
+          onOpenPods={onOpenPods}
+        />
+      )}
+
+      {/* #1 Dismissible Post-Run Session Scorecard */}
+      {stickySnapshot?.sessionScorecard && (
+        <TodaySessionScorecardTile
+          scorecard={stickySnapshot.sessionScorecard}
+          onOpenActivityById={onSelectActivityById}
+          onOpenDebrief={onOpenDebrief}
+        />
+      )}
+
       {/* Tile 1: Full-Width Hero — This Week + Past 12 Weeks */}
       <TodayBentoThisWeekTile
         thisWeek={bentoSnapshot.thisWeek}
@@ -211,7 +261,7 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <DomusReadinessDial
               compact
-              readinessScore={productivity.readinessScore}
+              readinessScore={effectiveReadiness}
               legFreshnessPct={legFreshnessPct}
               impactAcwr={impactAcwr > 0 ? impactAcwr : null}
               isCalibrating={isCalibrating}
@@ -311,7 +361,16 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
         onOpenOptions={onOpenOptions}
         onResetTimeBudget={onResetTimeBudget}
         rxToast={rxToast}
+        onTheLine={stickySnapshot?.onTheLine}
+        smartWindow={stickySnapshot?.smartWindow}
+        committedToday={committedToday}
+        onToggleCommittedToday={onToggleCommittedToday}
       />
+
+      {/* #8 Race-Week Mission Control Strip (<= 21 days) */}
+      {stickySnapshot?.raceMissionControl && (
+        <TodayRaceMissionControlTile data={stickySnapshot.raceMissionControl} />
+      )}
 
       {/* Tile 4: Luminous Fitness & Freshness Glance Card (Tap -> Full Intervals.icu Sheet) */}
       <TodayBentoFitnessTile
@@ -325,11 +384,25 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
         plainLanguageMode={plainLanguageMode}
       />
 
-      {/* Tile 5: Weekly Effort Corridor */}
+      {/* Tile 5: Weekly Effort Corridor + #7 Week Card Trigger */}
       <TodayBentoWeeklyEffortTile
         weeklyEffort={bentoSnapshot.weeklyEffort}
+        weekCorridorLoop={stickySnapshot?.weekCorridorLoop}
+        onOpenWeekCard={() => setWeekCardOpen(true)}
         onOpenProgress={onOpenProgress}
       />
+
+      {/* #3 Ripe PR Radar + #4 Street Conquest + #5 One Run Away Craft Badge */}
+      {stickySnapshot && (
+        <TodayDailyMissionsTile
+          ripePrRadar={stickySnapshot.ripePrRadar}
+          streetConquest={stickySnapshot.streetConquest}
+          oneRunAwayBadge={stickySnapshot.oneRunAwayBadge}
+          onPlanTuneUp={onLoadPodWorkout}
+          onOpenExplorer={onOpenExplorer}
+          onOpenBadges={onOpenBadges}
+        />
+      )}
 
       {/* Tile 6: 2-up 50/50 — Race Outlook + Consistency */}
       <div className="grid grid-cols-2 gap-2.5">
@@ -461,6 +534,18 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
           </div>
         </div>
       </MobileBottomSheet>
+
+      {stickySnapshot && (
+        <TodayWeekReviewModal
+          isOpen={weekCardOpen}
+          onClose={() => setWeekCardOpen(false)}
+          loop={stickySnapshot.weekCorridorLoop}
+          distanceLabel={bentoSnapshot.thisWeek.distanceLabel}
+          timeLabel={bentoSnapshot.thisWeek.timeLabel}
+          loadTss={bentoSnapshot.thisWeek.loadTss}
+          streakWeeks={bentoSnapshot.consistency.streakWeeks}
+        />
+      )}
     </div>
   );
 };

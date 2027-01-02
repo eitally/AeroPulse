@@ -19,6 +19,16 @@ import {
   TodayBentoZonesTile,
 } from './bento/TodayBentoMicroTiles';
 import type { BentoSportFilter, TodayBentoSnapshot } from '../../physiology/todayBentoEngine';
+import type { TodayStickyLoopsSnapshot } from '../../physiology/todayStickyLoopsEngine';
+import {
+  TodayPodPulseStrip,
+  TodaySessionScorecardTile,
+} from './bento/TodayStickyPulseAndScorecard';
+import {
+  TodayDailyMissionsTile,
+  TodayRaceMissionControlTile,
+  TodayWeekReviewModal,
+} from './bento/TodayStickyMissionsAndRace';
 import {
   computeLargestRemainderZoneMix,
   formatCanonicalPmcSnapshot,
@@ -60,6 +70,13 @@ export interface TodayStatusBroadsheetProps {
   onOpenProfile?: () => void;
   onOpenProgress?: () => void;
   onOpenCalendar?: () => void;
+  stickySnapshot?: TodayStickyLoopsSnapshot | null;
+  liveReadinessDelta?: number;
+  onLoadPodWorkout?: (title: string, syntax: string) => void;
+  onOpenExplorer?: () => void;
+  onOpenBadges?: () => void;
+  onOpenPods?: () => void;
+  onOpenDebrief?: () => void;
 }
 
 /**
@@ -91,8 +108,16 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   onOpenProfile,
   onOpenProgress,
   onOpenCalendar,
+  stickySnapshot = null,
+  liveReadinessDelta = 0,
+  onLoadPodWorkout,
+  onOpenExplorer,
+  onOpenBadges,
+  onOpenPods,
+  onOpenDebrief,
 }) => {
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState<boolean>(false);
+  const [weekCardOpen, setWeekCardOpen] = useState<boolean>(false);
 
   const isCalibrating = productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0;
   const isBoneStressStop = studentGuardrail?.status === 'BONE_STRESS_STOP';
@@ -621,11 +646,20 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       data-testid="today-readiness-panel"
       className="space-y-3 text-[#121413] dark:text-[#F6F3EC]"
     >
+      {/* #2 Pod Pulse Quiet Crew Strip */}
+      {stickySnapshot && stickySnapshot.podPulse.length > 0 && (
+        <TodayPodPulseStrip
+          members={stickySnapshot.podPulse}
+          onLoadPodWorkout={onLoadPodWorkout}
+          onOpenPods={onOpenPods}
+        />
+      )}
+
       {/* Desktop 3-Column Asymmetric Bento Command Center (~42% | 31% | 27%) */}
       <div className="grid grid-cols-1 xl:grid-cols-[1.52fr_1.12fr_1fr] gap-3 items-start">
-        {/* Column 1 (Left ~42%): Full Interactive Fitness & Freshness + 2-up Volume & Effort Corridor */}
+        {/* Column 1 (Left ~42%): Full Interactive Fitness & Freshness + Race Control + 2-up Volume & Effort + Race Outlook + Daily Missions */}
         <div className="min-w-0 space-y-3">
-          <div className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-4">
+          <div className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-4 space-y-3">
             <TodayFitnessFreshnessBand
               wellnessDays={wellnessDays}
               activities={activities}
@@ -638,6 +672,9 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
               plainLanguageMode={plainLanguageMode}
               onOpenProgress={onOpenProgress}
             />
+            {stickySnapshot?.raceMissionControl && (
+              <TodayRaceMissionControlTile data={stickySnapshot.raceMissionControl} />
+            )}
           </div>
 
           {bentoSnapshot && (
@@ -654,6 +691,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
               <TodayBentoWeeklyEffortTile
                 weeklyEffort={bentoSnapshot.weeklyEffort}
                 compact
+                weekCorridorLoop={stickySnapshot?.weekCorridorLoop}
+                onOpenWeekCard={() => setWeekCardOpen(true)}
                 onOpenProgress={onOpenProgress}
               />
             </div>
@@ -663,6 +702,17 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             <TodayBentoRaceOutlookTile
               raceOutlook={bentoSnapshot.raceOutlook}
               onOpenProgress={onOpenProgress}
+            />
+          )}
+
+          {stickySnapshot && (
+            <TodayDailyMissionsTile
+              ripePrRadar={stickySnapshot.ripePrRadar}
+              streetConquest={stickySnapshot.streetConquest}
+              oneRunAwayBadge={stickySnapshot.oneRunAwayBadge}
+              onPlanTuneUp={onLoadPodWorkout}
+              onOpenExplorer={onOpenExplorer}
+              onOpenBadges={onOpenBadges}
             />
           )}
         </div>
@@ -705,7 +755,11 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             <div className="flex items-center gap-3.5">
               <DomusReadinessDial
                 compact
-                readinessScore={productivity.readinessScore}
+                readinessScore={
+                  isCalibrating
+                    ? 0
+                    : Math.max(1, Math.min(100, Math.round(productivity.readinessScore + liveReadinessDelta)))
+                }
                 legFreshnessPct={legFreshnessPct}
                 impactAcwr={impactAcwr > 0 ? impactAcwr : null}
                 isCalibrating={isCalibrating}
@@ -717,16 +771,26 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 rhrLatestBpm={productivity.rhrLatestBpm}
                 sizePx={56}
               />
-              <p
-                data-testid="readiness-guardrail-reconciliation"
-                className="min-w-0 flex-1 text-[12px] leading-snug text-[#524E46] dark:text-[#C8C2B6] line-clamp-3"
-              >
-                {isCalibrating
-                  ? 'Calibrating baseline — keep today light.'
-                  : isHighImpact
-                    ? 'Strong engine, heavy legs — favor an easy spin.'
-                    : productivity.headlineWhy || 'Recovery and load are aligned.'}
-              </p>
+              <div className="min-w-0 flex-1 space-y-1">
+                {liveReadinessDelta !== 0 && !isCalibrating && (
+                  <span
+                    data-testid="today-live-recalibration-pill"
+                    className="inline-flex px-2 py-0.5 rounded-full bg-[#1E4D36]/12 dark:bg-[#34D399]/18 text-[#1E4D36] dark:text-[#86EFAC] text-[10px] font-bold font-mono tabular-nums"
+                  >
+                    Recalibrated {liveReadinessDelta > 0 ? `+${liveReadinessDelta}` : liveReadinessDelta}
+                  </span>
+                )}
+                <p
+                  data-testid="readiness-guardrail-reconciliation"
+                  className="text-[12px] leading-snug text-[#524E46] dark:text-[#C8C2B6] line-clamp-3"
+                >
+                  {isCalibrating
+                    ? 'Calibrating baseline — keep today light.'
+                    : isHighImpact
+                      ? 'Strong engine, heavy legs — favor an easy spin.'
+                      : productivity.headlineWhy || 'Recovery and load are aligned.'}
+                </p>
+              </div>
             </div>
 
             {hasWearableBiometrics ? (
@@ -871,8 +935,15 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           </article>
         </div>
 
-        {/* Column 3 (Right ~27%): Today's Session, Recent Sessions, Best Efforts & Shoes */}
+        {/* Column 3 (Right ~27%): Session Scorecard, Today's Session, Recent Sessions, Best Efforts & Shoes */}
         <div className="min-w-0 space-y-3">
+          {stickySnapshot?.sessionScorecard && (
+            <TodaySessionScorecardTile
+              scorecard={stickySnapshot.sessionScorecard}
+              onOpenActivityById={onSelectActivityById}
+              onOpenDebrief={onOpenDebrief}
+            />
+          )}
           {desktopRightColumn}
           {bentoSnapshot && (
             <TodayBentoBestEffortsShoeTile
@@ -884,6 +955,18 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           )}
         </div>
       </div>
+
+      {stickySnapshot && bentoSnapshot && (
+        <TodayWeekReviewModal
+          isOpen={weekCardOpen}
+          onClose={() => setWeekCardOpen(false)}
+          loop={stickySnapshot.weekCorridorLoop}
+          distanceLabel={bentoSnapshot.thisWeek.distanceLabel}
+          timeLabel={bentoSnapshot.thisWeek.timeLabel}
+          loadTss={bentoSnapshot.thisWeek.loadTss}
+          streakWeeks={bentoSnapshot.consistency.streakWeeks}
+        />
+      )}
     </section>
   );
 };

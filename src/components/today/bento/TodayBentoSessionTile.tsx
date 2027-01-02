@@ -9,6 +9,10 @@ import {
   WORKOUT_BLOCK_TYPES,
   parseSyntaxToEditableBlocks,
 } from '../TodayWorkoutBlockEditor';
+import type {
+  OnTheLineAccountability,
+  SmartWindowConcierge,
+} from '../../../physiology/todayStickyLoopsEngine';
 
 export interface TodayBentoSessionTileProps {
   baseTitle: string;
@@ -37,6 +41,10 @@ export interface TodayBentoSessionTileProps {
   onOpenOptions: () => void;
   onResetTimeBudget: () => void;
   rxToast: string | null;
+  onTheLine?: OnTheLineAccountability;
+  smartWindow?: SmartWindowConcierge;
+  committedToday?: boolean;
+  onToggleCommittedToday?: () => void;
 }
 
 export const TodayBentoSessionTile: React.FC<TodayBentoSessionTileProps> = ({
@@ -66,6 +74,10 @@ export const TodayBentoSessionTile: React.FC<TodayBentoSessionTileProps> = ({
   onOpenOptions,
   onResetTimeBudget,
   rxToast,
+  onTheLine,
+  smartWindow,
+  committedToday = false,
+  onToggleCommittedToday,
 }) => {
   const primarySplitUnit = formatPacePerUnit(
     primaryWorkPaceKm * (distanceUnit === 'mi' ? 1.609344 : 1),
@@ -180,6 +192,62 @@ export const TodayBentoSessionTile: React.FC<TodayBentoSessionTileProps> = ({
           className="rounded-xl bg-[#B83A24]/[0.08] dark:bg-[#F07A65]/[0.12] px-3 py-1.5 text-[11.5px] text-[#8F2414] dark:text-[#F07A65]"
         >
           <strong>Heavy legs:</strong> swap to easy bike or send as planned.
+        </div>
+      )}
+
+      {/* #10 Smart Window Concierge & #9 On the Line Today */}
+      {(smartWindow || onTheLine) && (
+        <div className="space-y-1.5 pt-0.5">
+          {smartWindow && (
+            <div
+              data-testid="today-smart-window-line"
+              className="flex items-center justify-between gap-2 text-[11px] text-[#57544D] dark:text-[#A39E93]"
+            >
+              <span className="truncate">
+                <strong className="text-[#121413] dark:text-[#F6F3EC]">{smartWindow.headline}</strong>
+              </span>
+              <span className="font-mono text-[10px] shrink-0 whitespace-nowrap">
+                {smartWindow.mode === 'RECOVERY_SWAP' ? 'Streak safe' : 'Optimal'}
+              </span>
+            </div>
+          )}
+          {onTheLine && (
+            <div
+              data-testid="today-on-the-line-strip"
+              className="flex items-center justify-between gap-2 rounded-full bg-[#F6F3EC] dark:bg-[#141715] border border-[#E6E1D6] dark:border-[#262B28] pl-1.5 pr-1 py-1"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex -space-x-1.5 shrink-0" aria-hidden="true">
+                  {onTheLine.memberInitials.slice(0, 3).map((ini) => (
+                    <span
+                      key={ini}
+                      className="w-5.5 h-5.5 rounded-full bg-[#1E4D36] dark:bg-[#34D399] text-[#F6F3EC] dark:text-[#121413] text-[8px] font-bold inline-flex items-center justify-center ring-1 ring-[#F6F3EC] dark:ring-[#141715]"
+                    >
+                      {ini}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[10.5px] font-medium text-[#121413] dark:text-[#F6F3EC] truncate tabular-nums">
+                  {onTheLine.completedCount + (committedToday ? 1 : 0)} of {onTheLine.totalCount} on the line
+                </span>
+              </div>
+              {onToggleCommittedToday && (
+                <button
+                  type="button"
+                  data-testid="today-im-in-btn"
+                  aria-pressed={committedToday}
+                  onClick={onToggleCommittedToday}
+                  className={`min-h-[26px] px-2.5 rounded-full text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0 ${
+                    committedToday
+                      ? 'bg-[#1E4D36] text-[#F6F3EC] dark:bg-[#34D399] dark:text-[#121413]'
+                      : 'bg-[#EDE9DF] dark:bg-[#262B28] text-[#121413] dark:text-[#F6F3EC]'
+                  }`}
+                >
+                  {committedToday ? "✓ I'm In" : "I'm In"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 

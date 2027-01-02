@@ -18,11 +18,15 @@ import {
   WORKOUT_BLOCK_TYPES,
 } from './today/TodayWorkoutBlockEditor';
 import { TodayStatusBroadsheet } from './today/TodayStatusBroadsheet';
+import { computeLegFreshnessPct } from './today/ReadinessDualArcDial';
 import { TodayMobileBentoView } from './today/bento/TodayMobileBentoView';
 import {
   buildTodayBentoSnapshot,
   type BentoSportFilter,
 } from '../physiology/todayBentoEngine';
+import {
+  buildTodayStickyLoopsSnapshot,
+} from '../physiology/todayStickyLoopsEngine';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { isActivityPendingRecentDebrief } from './today/TodayPendingCheckInCard';
@@ -139,6 +143,36 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const [dismissedCheckInIds, setDismissedCheckInIds] = useState<Set<string>>(() => new Set());
   const [sportFilter, setSportFilter] = useState<BentoSportFilter>('ALL');
   const todayIso = useMemo(() => getLocalDateIso(), []);
+  const [liveCheckInOverride, setLiveCheckInOverride] = useState<{
+    legFeel: 'FRESH' | 'NORMAL' | 'HEAVY';
+    sleepQuality: 'GREAT' | 'OK' | 'ROUGH';
+    painFlag?: boolean;
+  } | null>(() => {
+    try {
+      const raw = localStorage.getItem(`thresh_morning_live_${getLocalDateIso()}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [committedToday, setCommittedToday] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`thresh_im_in_${getLocalDateIso()}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleCommittedToday = () => {
+    setCommittedToday((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(`thresh_im_in_${todayIso}`, next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const bentoSnapshot = useMemo(
     () =>
@@ -158,6 +192,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const handleSelectActivityById = (activityId: string) => {
     const found = activities.find((a) => a.id === activityId);
     if (found) onSelectActivity?.(found);
+  };
+
+  const handleLoadPodWorkout = (title: string, syntax: string) => {
+    setBlocks(parseSyntaxToEditableBlocks(syntax));
+    setIsCustomizing(false);
+    setRxToast(`Loaded "${title}" (auto-scaled to your paces).`);
+    window.setTimeout(() => setRxToast(null), 4000);
   };
 
   const sortedRecentActivities = useMemo(() => {
@@ -555,6 +596,44 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     return dt.toLocaleDateString('en-US', { weekday: 'short' });
   };
 
+  const stickySnapshot = useMemo(
+    () =>
+      buildTodayStickyLoopsSnapshot({
+        activities,
+        wellnessDays,
+        plannedEvents,
+        athleteProfile,
+        sessionCheckIns,
+        bentoSnapshot,
+        distanceUnit,
+        todayIso,
+        nextRaceCountdown,
+        isHighImpact:
+          orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
+          studentGuardrail?.status === 'BONE_STRESS_STOP',
+        legFreshnessPct: orthopedicSummary?.impactAcwr
+          ? computeLegFreshnessPct(orthopedicSummary.impactAcwr)
+          : null,
+        isSampleDemoMode,
+        localCheckInOverride: liveCheckInOverride,
+      }),
+    [
+      activities,
+      wellnessDays,
+      plannedEvents,
+      athleteProfile,
+      sessionCheckIns,
+      bentoSnapshot,
+      distanceUnit,
+      todayIso,
+      nextRaceCountdown,
+      orthopedicSummary,
+      studentGuardrail,
+      isSampleDemoMode,
+      liveCheckInOverride,
+    ]
+  );
+
   const topCheckInControl = (
     <TodayTopCheckInButton
       todayIso={todayIso}
@@ -563,7 +642,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         latestActivity &&
           isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds)
       )}
-      checkedInToday={sessionCheckIns.some((c) => (c.date || '').slice(0, 10) === todayIso)}
+      checkedInToday={stickySnapshot.morningCheckIn.checkedInToday}
+      checkInRhythmDays={stickySnapshot.morningCheckIn.rhythmDays}
       injuryPromptLabel={recentInjuryMemory?.pretty || null}
       distanceUnit={distanceUnit}
       gearItems={gearItems}
@@ -585,6 +665,20 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           next.add(activity.id);
           return next;
         });
+      }}
+      onLiveMorningCheckIn={(payload) => {
+        setLiveCheckInOverride(payload);
+        try {
+          localStorage.setItem(`thresh_morning_live_${todayIso}`, JSON.stringify(payload));
+        } catch {
+          // ignore
+        }
+        if (payload.legFeel === 'HEAVY' && shouldOfferBikeAlternative) {
+          setRxToast('Legs noted as heavy — consider swapping to easy bike.');
+        } else {
+          setRxToast('Readiness updated live from your check-in.');
+        }
+        window.setTimeout(() => setRxToast(null), 3500);
       }}
       onSaveMorningCheckIn={async (input) => {
         await onRecordSessionCheckIn?.(input);
@@ -871,6 +965,27 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       ))}
                     </div>
                   )}
+                  {/* #10 Smart Window Concierge & #9 On the Line Today */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      <span className="truncate font-medium text-ap-ink dark:text-ap-chalk">{stickySnapshot.smartWindow.headline}</span>
+                      <span className="font-mono text-[10px] shrink-0">{stickySnapshot.smartWindow.mode === 'RECOVERY_SWAP' ? 'Streak safe' : 'Optimal'}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-full bg-[var(--mr-wb-inset)] pl-2 pr-1 py-1">
+                      <span className="text-[11px] font-medium text-ap-ink dark:text-ap-chalk truncate tabular-nums">
+                        {stickySnapshot.onTheLine.completedCount + (committedToday ? 1 : 0)} of {stickySnapshot.onTheLine.totalCount} on the line · &ldquo;{stickySnapshot.onTheLine.coachNote}&rdquo;
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="today-desktop-im-in-btn"
+                        aria-pressed={committedToday}
+                        onClick={toggleCommittedToday}
+                        className={`min-h-[26px] px-2.5 rounded-full text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0 ${committedToday ? 'bg-[#1E4D36] text-[#F6F3EC] dark:bg-[#34D399] dark:text-[#121413]' : 'bg-[#EDE9DF] dark:bg-[#262B28] text-[#121413] dark:text-[#F6F3EC]'}`}
+                      >
+                        {committedToday ? "✓ I'm In" : "I'm In"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Clean Action Footer: Direct Send to Watch + Customize + Log + More */}
@@ -1273,6 +1388,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             topCheckInControl={topCheckInControl}
             desktopRightColumn={desktopRightColumn}
             bentoSnapshot={bentoSnapshot}
+            stickySnapshot={stickySnapshot}
+            liveReadinessDelta={stickySnapshot.morningCheckIn.liveReadinessDelta}
+            onLoadPodWorkout={handleLoadPodWorkout}
             sportFilter={sportFilter}
             onChangeSportFilter={setSportFilter}
             onSelectActivityById={handleSelectActivityById}
@@ -1289,6 +1407,18 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             onOpenCalendar={() => {
               window.location.hash = 'calendar';
             }}
+            onOpenExplorer={() => {
+              window.location.hash = 'explorer';
+            }}
+            onOpenBadges={() => {
+              window.location.hash = 'badges';
+            }}
+            onOpenPods={() => {
+              window.location.hash = 'pods';
+            }}
+            onOpenDebrief={() => {
+              if (latestActivity) onSelectActivity?.(latestActivity);
+            }}
           />
         ) : (
           <>
@@ -1297,6 +1427,23 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               nextRaceCountdown={nextRaceCountdown}
               topCheckInControl={topCheckInControl}
               bentoSnapshot={bentoSnapshot}
+              stickySnapshot={stickySnapshot}
+              liveReadinessDelta={stickySnapshot.morningCheckIn.liveReadinessDelta}
+              committedToday={committedToday}
+              onToggleCommittedToday={toggleCommittedToday}
+              onLoadPodWorkout={handleLoadPodWorkout}
+              onOpenExplorer={() => {
+                window.location.hash = 'explorer';
+              }}
+              onOpenBadges={() => {
+                window.location.hash = 'badges';
+              }}
+              onOpenPods={() => {
+                window.location.hash = 'pods';
+              }}
+              onOpenDebrief={() => {
+                if (latestActivity) onSelectActivity?.(latestActivity);
+              }}
               sportFilter={sportFilter}
               onChangeSportFilter={setSportFilter}
               productivity={productivity}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { TodayBentoSnapshot } from '../../../physiology/todayBentoEngine';
+import type { WeekCorridorLoopData } from '../../../physiology/todayStickyLoopsEngine';
 
 const TONE_DOT_CLASS = {
   none: 'bg-[#D8D2C5] dark:bg-[#2F3532]',
@@ -154,8 +155,10 @@ export const TodayBentoTrainingLogTile: React.FC<{
 export const TodayBentoWeeklyEffortTile: React.FC<{
   weeklyEffort: TodayBentoSnapshot['weeklyEffort'];
   compact?: boolean;
+  weekCorridorLoop?: WeekCorridorLoopData;
+  onOpenWeekCard?: () => void;
   onOpenProgress?: () => void;
-}> = ({ weeklyEffort, compact = false, onOpenProgress }) => {
+}> = ({ weeklyEffort, compact = false, weekCorridorLoop, onOpenWeekCard, onOpenProgress }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const maxY = Math.max(
@@ -223,16 +226,32 @@ export const TodayBentoWeeklyEffortTile: React.FC<{
         <h3 className="font-sans text-[13px] font-semibold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap">
           {compact ? 'Weekly Effort Corridor' : 'Weekly Effort'}
         </h3>
-        {onOpenProgress && (
-          <button
-            type="button"
-            onClick={onOpenProgress}
-            aria-label="Open effort details"
-            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer text-sm leading-none shrink-0"
-          >
-            ›
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {weekCorridorLoop && onOpenWeekCard && (
+            <button
+              type="button"
+              data-testid="bento-open-week-card-btn"
+              onClick={onOpenWeekCard}
+              className={`min-h-[24px] px-2 rounded-full text-[10px] font-semibold whitespace-nowrap cursor-pointer ${
+                weekCorridorLoop.isWeekClosed
+                  ? 'bg-[#1E4D36]/14 dark:bg-[#34D399]/18 text-[#1E4D36] dark:text-[#86EFAC]'
+                  : 'bg-[#EDE9DF] dark:bg-[#262B28] text-[#524E46] dark:text-[#C8C2B6]'
+              }`}
+            >
+              {weekCorridorLoop.closedCount}/3 · Card ›
+            </button>
+          )}
+          {onOpenProgress && (
+            <button
+              type="button"
+              onClick={onOpenProgress}
+              aria-label="Open effort details"
+              className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer text-sm leading-none shrink-0"
+            >
+              ›
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={compact ? 'space-y-1.5' : 'grid grid-cols-[100px_1fr] items-center gap-2'}>

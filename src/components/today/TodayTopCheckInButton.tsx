@@ -26,6 +26,7 @@ export interface TodayTopCheckInButtonProps {
   pendingDebrief: boolean;
   checkedInToday: boolean;
   injuryPromptLabel?: string | null;
+  checkInRhythmDays?: number;
   distanceUnit: DistanceUnit;
   gearItems: AthleteGearItem[];
   onSaveActivityCheckIn: (
@@ -44,6 +45,11 @@ export interface TodayTopCheckInButtonProps {
   onSaveMorningCheckIn: (
     input: Omit<SessionCheckInRecord, 'id' | 'createdAt'>
   ) => Promise<void> | void;
+  onLiveMorningCheckIn?: (payload: {
+    legFeel: 'FRESH' | 'NORMAL' | 'HEAVY';
+    sleepQuality: 'GREAT' | 'OK' | 'ROUGH';
+    painFlag: boolean;
+  }) => void;
   onDismissActivity: (activityId: string) => void;
   onOpenStudio: (activity: UnifiedActivity) => void;
 }
@@ -61,15 +67,18 @@ export const TodayTopCheckInButton: React.FC<TodayTopCheckInButtonProps> = ({
   pendingDebrief,
   checkedInToday,
   injuryPromptLabel,
+  checkInRhythmDays = 0,
   distanceUnit,
   gearItems,
   onSaveActivityCheckIn,
   onSaveMorningCheckIn,
+  onLiveMorningCheckIn,
   onDismissActivity,
   onOpenStudio,
 }) => {
   const [morningSheetOpen, setMorningSheetOpen] = useState(false);
   const [legFeel, setLegFeel] = useState<'FRESH' | 'NORMAL' | 'HEAVY'>('NORMAL');
+  const [sleepQuality, setSleepQuality] = useState<'GREAT' | 'OK' | 'ROUGH'>('OK');
   const [soreness, setSoreness] = useState<SessionCheckInRecord['painArea'] | undefined>(undefined);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -78,19 +87,29 @@ export const TodayTopCheckInButton: React.FC<TodayTopCheckInButtonProps> = ({
   const label = injuryPromptLabel
     ? `${injuryPromptLabel} check`
     : checkedInToday && !pendingDebrief
-      ? 'Checked in'
+      ? checkInRhythmDays > 1
+        ? `Checked in · ${checkInRhythmDays}d`
+        : 'Checked in'
       : 'Check in';
 
   const handleSaveMorning = async () => {
     setSaving(true);
     try {
+      onLiveMorningCheckIn?.({
+        legFeel,
+        sleepQuality,
+        painFlag: Boolean(soreness),
+      });
       await onSaveMorningCheckIn({
         date: todayIso,
         rpe: 0,
         legFeel,
         painFlag: Boolean(soreness),
         painArea: soreness,
-        sorenessNote: note.trim() || undefined,
+        sorenessNote: [
+          `Sleep: ${sleepQuality.toLowerCase()}`,
+          note.trim(),
+        ].filter(Boolean).join(' · '),
         ritualSlot: 'MORNING',
       });
       setMorningSheetOpen(false);
@@ -179,7 +198,33 @@ export const TodayTopCheckInButton: React.FC<TodayTopCheckInButtonProps> = ({
                           : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC]'
                       }`}
                     >
-                      {val === 'FRESH' ? 'Fresh' : val === 'NORMAL' ? 'Normal' : 'Heavy'}
+                      {val === 'FRESH' ? 'Springy' : val === 'NORMAL' ? 'Normal' : 'Heavy'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+                How was sleep?
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(['GREAT', 'OK', 'ROUGH'] as const).map((val) => {
+                  const active = sleepQuality === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSleepQuality(val)}
+                      className={`min-h-[44px] rounded-full border text-xs font-semibold cursor-pointer ${
+                        active
+                          ? 'bg-[#1E4D36] text-[#F6F3EC] border-[#1E4D36] dark:bg-[#34D399] dark:text-[#121413]'
+                          : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC]'
+                      }`}
+                    >
+                      {val === 'GREAT' ? 'Great' : val === 'OK' ? 'OK' : 'Rough'}
                     </button>
                   );
                 })}
