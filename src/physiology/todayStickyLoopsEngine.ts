@@ -9,8 +9,8 @@ import type {
 import type { TodayBentoSnapshot } from './todayBentoEngine.ts';
 import { shiftIsoDate } from './stravaLoadCalibration.ts';
 import { evaluateActivityExecution } from './workoutExecutionEngine.ts';
-import { computeAthleteRacePredictions } from './athleteRacePredictorEngine.ts';
-import { buildTodayFitnessProjectionSeries } from './todayFitnessProjectionEngine.ts';
+import { computeAthleteRacePredictions, type AthleteRacePredictionsReport } from './athleteRacePredictorEngine.ts';
+import { buildTodayFitnessProjectionSeries, type RaceDayForecast } from './todayFitnessProjectionEngine.ts';
 
 export interface PodPulseMember {
   memberId: string;
@@ -161,6 +161,9 @@ export interface TodayStickyLoopsInput {
     painFlag?: boolean;
   } | null;
   podMembersOverride?: PodPulseMember[];
+  liveWeatherOverride?: { headline: string; detail: string } | null;
+  precomputedRaceReport?: AthleteRacePredictionsReport;
+  precomputedRaceDayForecast?: RaceDayForecast | null;
 }
 
 const MILE_M = 1609.344;
@@ -389,6 +392,9 @@ export function buildTodayStickyLoopsSnapshot(
     isSampleDemoMode = false,
     localCheckInOverride = null,
     podMembersOverride,
+    liveWeatherOverride = null,
+    precomputedRaceReport,
+    precomputedRaceDayForecast,
   } = input;
 
   // #2 Pod Pulse
@@ -498,12 +504,14 @@ export function buildTodayStickyLoopsSnapshot(
       : 'Check in',
   };
 
-  // #3 Ripe PR & Peak-Window Radar
-  const raceReport = computeAthleteRacePredictions({
-    activities,
-    athleteProfile,
-    wellnessDays,
-  });
+  // #3 Ripe PR & Peak-Window Radar (reuses precomputed report when provided to eliminate duplicate CPU work)
+  const raceReport =
+    precomputedRaceReport ||
+    computeAthleteRacePredictions({
+      activities,
+      athleteProfile,
+      wellnessDays,
+    });
   let ripePrRadar: RipePrRadarData | null = null;
   const best5k = bentoSnapshot.bestEfforts.find((b) => b.label === '5K' && b.activityId);
   const pred5k = raceReport.predictions.find((p) => p.id === '5k');
@@ -637,17 +645,19 @@ export function buildTodayStickyLoopsSnapshot(
   let raceMissionControl: RaceMissionControlData | null = null;
   if (nextRaceCountdown && nextRaceCountdown.days <= 21) {
     const latestW = wellnessDays[wellnessDays.length - 1];
-    const projSeries = buildTodayFitnessProjectionSeries({
-      wellnessDays,
-      activities,
-      plannedEvents,
-      rangeDays: 42,
-      forecastDays: 14,
-      nextRace: nextRaceCountdown,
-      anchorCtl: latestW?.ctl,
-      anchorAtl: latestW?.atl,
-    });
-    const rf = projSeries.raceDayForecast;
+    const rf =
+      precomputedRaceDayForecast !== undefined
+        ? precomputedRaceDayForecast
+        : buildTodayFitnessProjectionSeries({
+            wellnessDays,
+            activities,
+            plannedEvents,
+            rangeDays: 42,
+            forecastDays: 14,
+            nextRace: nextRaceCountdown,
+            anchorCtl: latestW?.ctl,
+            anchorAtl: latestW?.atl,
+          }).raceDayForecast;
     const baseTsb = Number((latestW?.tsb ?? ((latestW?.ctl || 40) - (latestW?.atl || 36))).toFixed(1));
     const projectedTsb = rf
       ? Number(rf.projectedTsb.toFixed(1))
@@ -715,13 +725,21 @@ export function buildTodayStickyLoopsSnapshot(
         actionLabel: 'Swap to Bike',
         canQuickSwapBike: true,
       }
-    : {
-        mode: 'WEATHER_WINDOW',
-        headline: 'Best window: 7–9am · 54°F dry',
-        detail: 'Calm wind before late afternoon showers.',
-        actionLabel: 'Use optimal',
-        canQuickSwapBike: false,
-      };
+    : liveWeatherOverride
+      ? {
+          mode: 'WEATHER_WINDOW',
+          headline: liveWeatherOverride.headline,
+          detail: liveWeatherOverride.detail,
+          actionLabel: 'Use optimal',
+          canQuickSwapBike: false,
+        }
+      : {
+          mode: 'WEATHER_WINDOW',
+          headline: 'Best window: 7–9am · 54°F dry',
+          detail: 'Calm wind before late afternoon showers.',
+          actionLabel: 'Use optimal',
+          canQuickSwapBike: false,
+        };
 
   return {
     podPulse,

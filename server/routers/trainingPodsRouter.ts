@@ -11,6 +11,7 @@ import {
   saveTenantVaultAsync,
 } from '../sessionContext.ts';
 import { resolveAthleteAgeTier } from '../../src/physiology/ageAndComplianceEngine.ts';
+import { isSafePublicHttpsUrl } from '../../src/utils/liveTimingUrl.ts';
 import { loadAthleteCloudState } from './athleteStateRouter.ts';
 import type {
   TrainingPodMemberSnapshot,
@@ -66,6 +67,25 @@ function clampNum(raw: unknown, min: number, max: number, fallback = 0): number 
   return Math.max(min, Math.min(max, n));
 }
 
+const ALLOWED_PULSE_REACTIONS: ReadonlySet<string> = new Set([
+  'Smooth splits',
+  'Tough grind',
+  'Big PR',
+  '',
+]);
+const MAX_PULSE_REACTIONS_PER_POD = 200;
+const MAX_OTL_ENTRIES_PER_DAY = 120;
+
+function onTheLineVaultKey(scope: string, dateIso: string): string {
+  return `otl_day_${sha256Short(scope)}_${dateIso}`;
+}
+
+function sanitizeDateIso(raw: unknown): string {
+  const s = String(raw ?? '').trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return new Date().toISOString().slice(0, 10);
+}
+
 export function validateHttpsUrlStrict(raw: unknown): { ok: true; url?: string } | { ok: false; error: string } {
   const str = String(raw ?? '').trim();
   if (!str) return { ok: true, url: undefined };
@@ -73,12 +93,11 @@ export function validateHttpsUrlStrict(raw: unknown): { ok: true; url?: string }
   if (!/^https:\/\//i.test(str)) {
     return { ok: false, error: 'External links must start with https://.' };
   }
+  if (!isSafePublicHttpsUrl(str)) {
+    return { ok: false, error: 'External links must be public https:// URLs without private hosts or credentials.' };
+  }
   try {
-    const parsed = new URL(str);
-    if (parsed.protocol !== 'https:') {
-      return { ok: false, error: 'External links must use https://.' };
-    }
-    return { ok: true, url: parsed.toString() };
+    return { ok: true, url: new URL(str).toString() };
   } catch {
     return { ok: false, error: 'Invalid external URL.' };
   }
@@ -189,13 +208,14 @@ trainingPodsRouter.get('/api/pods', async (req: Request, res: Response) => {
     return;
   }
   const ids = (await loadTenantVaultAsync<string[]>(userPodsVaultKey(ownerKey), [])) || [];
-  const pods: TrainingPodRecord[] = [];
-  for (const id of ids.slice(0, MAX_PODS_PER_USER)) {
-    const rec = await loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(id), null);
-    if (rec && rec.members.some((m) => m.memberId === ownerKey)) {
-      pods.push(rec);
-    }
-  }
+  const loaded = await Promise.all(
+    ids.slice(0, MAX_PODS_PER_USER).map((id) =>
+      loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(id), null)
+    )
+  );
+  const pods = loaded.filter(
+    (rec): rec is TrainingPodRecord => Boolean(rec && rec.members.some((m) => m.memberId === ownerKey))
+  );
   res.json({ ok: true, pods });
 });
 
@@ -276,6 +296,12 @@ trainingPodsRouter.post('/api/pods/join', async (req: Request, res: Response) =>
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_join:${ownerKey}`, 10, 600_000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSecs));
+    res.status(429).json({ error: 'Too many join attempts. Please wait a few minutes.' });
+    return;
+  }
   const elig = await resolvePodAdultEligibility(req);
   if (!elig.allowed) {
     res.status(elig.status).json({ error: elig.error });
@@ -326,6 +352,11 @@ trainingPodsRouter.post('/api/pods/:podId/races', async (req: Request, res: Resp
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_races:${ownerKey}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many race updates.' });
+    return;
+  }
   const elig = await resolvePodAdultEligibility(req);
   if (!elig.allowed) {
     res.status(elig.status).json({ error: elig.error });
@@ -352,6 +383,11 @@ trainingPodsRouter.post('/api/pods/:podId/props', async (req: Request, res: Resp
   const ownerKey = resolveAuthenticatedPodOwner(req);
   if (!ownerKey) {
     res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_props:${ownerKey}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many reactions sent.' });
     return;
   }
   const elig = await resolvePodAdultEligibility(req);
@@ -393,6 +429,11 @@ trainingPodsRouter.post('/api/pods/:podId/sync-snapshot', async (req: Request, r
   const ownerKey = resolveAuthenticatedPodOwner(req);
   if (!ownerKey) {
     res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_sync:${ownerKey}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many sync updates.' });
     return;
   }
   const elig = await resolvePodAdultEligibility(req);
@@ -465,6 +506,11 @@ trainingPodsRouter.delete('/api/pods/:podId/leave', async (req: Request, res: Re
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_leave:${ownerKey}`, 20, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many requests.' });
+    return;
+  }
   const pod = await loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(req.params.podId), null);
   if (pod) {
     pod.members = pod.members.filter((m) => m.memberId !== ownerKey);
@@ -476,4 +522,203 @@ trainingPodsRouter.delete('/api/pods/:podId/leave', async (req: Request, res: Re
     ids.filter((id) => id !== req.params.podId)
   );
   res.json({ ok: true });
+});
+
+/**
+ * Live Today Social Pulse & On-the-Line read endpoint.
+ * Strictly SafeSport-safe: U18 / unverified accounts never receive adult pod member lists,
+ * and zero Strava telemetry or GPS coords are returned.
+ */
+trainingPodsRouter.get('/api/today/social-pulse', async (req: Request, res: Response) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: 'Authentication required.' });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`today_pulse_read:${ownerKey}`, 60, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: 'Too many requests.' });
+    return;
+  }
+  const dateIso = sanitizeDateIso(req.query.date);
+  const ownerHash = sha256Short(ownerKey);
+  const elig = await resolvePodAdultEligibility(req);
+
+  let primaryPod: TrainingPodRecord | null = null;
+  if (elig.allowed) {
+    const ids = (await loadTenantVaultAsync<string[]>(userPodsVaultKey(ownerKey), [])) || [];
+    const loaded = await Promise.all(
+      ids.slice(0, MAX_PODS_PER_USER).map((id) =>
+        loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(id), null)
+      )
+    );
+    primaryPod =
+      loaded.find((p) => p && p.members.some((m) => m.memberId === ownerKey)) || null;
+  }
+
+  const otlScope = primaryPod ? `pod:${primaryPod.podId}` : `user:${ownerKey}`;
+  const otlHashes =
+    (await loadTenantVaultAsync<string[]>(onTheLineVaultKey(otlScope, dateIso), [])) || [];
+  const committed = otlHashes.includes(ownerHash);
+  const totalCount = primaryPod ? Math.max(primaryPod.members.length, otlHashes.length) : 1;
+
+  if (!primaryPod) {
+    res.json({
+      ok: true,
+      isAdultPodEligible: elig.allowed,
+      podId: null,
+      pulseMembers: [],
+      myReactions: {},
+      onTheLine: { committed, completedCount: otlHashes.length, totalCount },
+    });
+    return;
+  }
+
+  const myReactions: Record<string, string> = {};
+  const prefix = `${ownerKey}:`;
+  for (const [k, v] of Object.entries(primaryPod.pulseReactions || {})) {
+    if (k.startsWith(prefix) && typeof v === 'string' && v) {
+      myReactions[k.slice(prefix.length)] = v;
+    }
+  }
+
+  const pulseMembers = primaryPod.members
+    .filter((m) => m.memberId !== ownerKey)
+    .slice(0, 12)
+    .map((m) => {
+      const tone: 'easy' | 'hard' | 'bike' | 'race' =
+        m.latestStamp === 'Track PR'
+          ? 'race'
+          : m.latestStamp === 'Negative split' || m.latestStamp === 'Strong split'
+            ? 'hard'
+            : 'easy';
+      return {
+        memberId: m.memberId,
+        displayName: m.displayName,
+        initials: m.initials,
+        tone,
+        stamp: m.latestStamp || 'Active this week',
+        summaryLine: `${m.weeklyMiles.toFixed(1)} mi this week · ${m.zoneLowPct}% easy`,
+        workoutTitle: primaryPod?.sharedWorkoutTitle || 'Easy Aerobic Loop + Strides',
+        workoutSyntax:
+          'Warmup\n- 10m 70% pace\n\nMain Set\n- 30m 78% pace\n- 4x 20s 118% pace\n- 4x 40s 65% pace\n\nCooldown\n- 8m 68% pace',
+        splitsSummary:
+          Array.isArray(m.sharedWorkoutSplitsSecs) && m.sharedWorkoutSplitsSecs.length > 0
+            ? m.sharedWorkoutSplitsSecs.map((s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`).join(' · ')
+            : `${m.zoneLowPct}% Z1–Z2 · ${m.zoneHighPct}% hard`,
+        timeAgo: 'Today',
+        hasUnread: Boolean(m.latestStamp),
+      };
+    });
+
+  res.json({
+    ok: true,
+    isAdultPodEligible: true,
+    podId: primaryPod.podId,
+    pulseMembers,
+    myReactions,
+    onTheLine: { committed, completedCount: otlHashes.length, totalCount },
+  });
+});
+
+trainingPodsRouter.post('/api/pods/:podId/pulse-reaction', async (req: Request, res: Response) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: 'Authentication required.' });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_pulse_rx:${ownerKey}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: 'Too many reactions.' });
+    return;
+  }
+  const elig = await resolvePodAdultEligibility(req);
+  if (!elig.allowed) {
+    res.status(elig.status).json({ ok: false, error: elig.error });
+    return;
+  }
+  const pod = await loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(req.params.podId), null);
+  if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+    res.status(404).json({ ok: false, error: 'Training Pod not found.' });
+    return;
+  }
+  const body = (req.body || {}) as Record<string, unknown>;
+  const targetMemberId = clampStr(body.targetMemberId, 64);
+  const reaction = String(body.reaction ?? '').trim();
+  if (!ALLOWED_PULSE_REACTIONS.has(reaction)) {
+    res.status(400).json({ ok: false, error: 'Unsupported trackside reaction.' });
+    return;
+  }
+  const target = pod.members.find((m) => m.memberId === targetMemberId);
+  if (!target) {
+    res.status(404).json({ ok: false, error: 'Recipient not in this pod.' });
+    return;
+  }
+
+  const nextMap: Record<string, string> = { ...(pod.pulseReactions || {}) };
+  const mapKey = `${ownerKey}:${targetMemberId}`;
+  if (!reaction) {
+    delete nextMap[mapKey];
+  } else {
+    nextMap[mapKey] = reaction;
+    target.latestStamp = reaction;
+  }
+  const keys = Object.keys(nextMap);
+  if (keys.length > MAX_PULSE_REACTIONS_PER_POD) {
+    for (const drop of keys.slice(0, keys.length - MAX_PULSE_REACTIONS_PER_POD)) {
+      delete nextMap[drop];
+    }
+  }
+  pod.pulseReactions = nextMap;
+  await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+  res.json({ ok: true, targetMemberId, reaction });
+});
+
+trainingPodsRouter.post('/api/today/on-the-line', async (req: Request, res: Response) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: 'Authentication required.' });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`today_otl:${ownerKey}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: 'Too many check-in toggles.' });
+    return;
+  }
+  const body = (req.body || {}) as Record<string, unknown>;
+  const dateIso = sanitizeDateIso(body.date);
+  const committed = Boolean(body.committed);
+  const ownerHash = sha256Short(ownerKey);
+
+  // Scope to adult primary pod if eligible & member; otherwise private personal check-in
+  const elig = await resolvePodAdultEligibility(req);
+  let primaryPod: TrainingPodRecord | null = null;
+  if (elig.allowed) {
+    const ids = (await loadTenantVaultAsync<string[]>(userPodsVaultKey(ownerKey), [])) || [];
+    const loaded = await Promise.all(
+      ids.slice(0, MAX_PODS_PER_USER).map((id) =>
+        loadTenantVaultAsync<TrainingPodRecord | null>(podVaultKey(id), null)
+      )
+    );
+    primaryPod =
+      loaded.find((p) => p && p.members.some((m) => m.memberId === ownerKey)) || null;
+  }
+
+  const scope = primaryPod ? `pod:${primaryPod.podId}` : `user:${ownerKey}`;
+  const key = onTheLineVaultKey(scope, dateIso);
+  const current = (await loadTenantVaultAsync<string[]>(key, [])) || [];
+  const nextSet = new Set(current.filter((h) => typeof h === 'string' && h.length > 0));
+  if (committed) nextSet.add(ownerHash);
+  else nextSet.delete(ownerHash);
+  const nextList = [...nextSet].slice(-MAX_OTL_ENTRIES_PER_DAY);
+  await saveTenantVaultAsync(key, nextList);
+
+  const totalCount = primaryPod ? Math.max(primaryPod.members.length, nextList.length) : 1;
+  res.json({
+    ok: true,
+    date: dateIso,
+    committed,
+    completedCount: nextList.length,
+    totalCount,
+  });
 });

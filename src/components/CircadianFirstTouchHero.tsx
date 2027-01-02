@@ -27,6 +27,9 @@ import {
 import {
   buildTodayStickyLoopsSnapshot,
 } from '../physiology/todayStickyLoopsEngine';
+import { computeAthleteRacePredictions } from '../physiology/athleteRacePredictorEngine';
+import { buildTodayFitnessProjectionSeries } from '../physiology/todayFitnessProjectionEngine';
+import { useTodayStickyLiveSync } from '../hooks/useTodayStickyLiveSync';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { isActivityPendingRecentDebrief } from './today/TodayPendingCheckInCard';
@@ -155,24 +158,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
       return null;
     }
   });
-  const [committedToday, setCommittedToday] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(`thresh_im_in_${getLocalDateIso()}`) === '1';
-    } catch {
-      return false;
-    }
+  const liveSync = useTodayStickyLiveSync({
+    todayIso,
+    distanceUnit,
+    activities,
+    isSampleDemoMode,
   });
-  const toggleCommittedToday = () => {
-    setCommittedToday((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(`thresh_im_in_${todayIso}`, next ? '1' : '0');
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  const { committedToday, toggleCommittedToday } = liveSync;
 
   const bentoSnapshot = useMemo(
     () =>
@@ -596,43 +588,26 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     return dt.toLocaleDateString('en-US', { weekday: 'short' });
   };
 
-  const stickySnapshot = useMemo(
-    () =>
-      buildTodayStickyLoopsSnapshot({
-        activities,
-        wellnessDays,
-        plannedEvents,
-        athleteProfile,
-        sessionCheckIns,
-        bentoSnapshot,
-        distanceUnit,
-        todayIso,
-        nextRaceCountdown,
-        isHighImpact:
-          orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
-          studentGuardrail?.status === 'BONE_STRESS_STOP',
-        legFreshnessPct: orthopedicSummary?.impactAcwr
-          ? computeLegFreshnessPct(orthopedicSummary.impactAcwr)
-          : null,
-        isSampleDemoMode,
-        localCheckInOverride: liveCheckInOverride,
-      }),
-    [
-      activities,
-      wellnessDays,
-      plannedEvents,
-      athleteProfile,
-      sessionCheckIns,
-      bentoSnapshot,
-      distanceUnit,
-      todayIso,
-      nextRaceCountdown,
-      orthopedicSummary,
-      studentGuardrail,
-      isSampleDemoMode,
-      liveCheckInOverride,
-    ]
-  );
+  const precomputedRaceReport = useMemo(() => computeAthleteRacePredictions({ activities, athleteProfile, wellnessDays }), [activities, athleteProfile, wellnessDays]);
+  const precomputedRaceDayForecast = useMemo(() => {
+    if (!nextRaceCountdown || nextRaceCountdown.days > 21) return null;
+    const latestW = wellnessDays[wellnessDays.length - 1];
+    return buildTodayFitnessProjectionSeries({
+      wellnessDays, activities, plannedEvents, rangeDays: 42, forecastDays: 14,
+      nextRace: nextRaceCountdown, anchorCtl: latestW?.ctl, anchorAtl: latestW?.atl,
+    }).raceDayForecast;
+  }, [wellnessDays, activities, plannedEvents, nextRaceCountdown]);
+
+  // 15 lines trimmed: pass liveSync state cleanly into stickySnapshot
+  const stickySnapshot = useMemo(() => buildTodayStickyLoopsSnapshot({
+    activities, wellnessDays, plannedEvents, athleteProfile, sessionCheckIns,
+    bentoSnapshot, distanceUnit, todayIso, nextRaceCountdown,
+    isHighImpact: orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' || studentGuardrail?.status === 'BONE_STRESS_STOP',
+    legFreshnessPct: orthopedicSummary?.impactAcwr ? computeLegFreshnessPct(orthopedicSummary.impactAcwr) : null,
+    isSampleDemoMode, localCheckInOverride: liveCheckInOverride,
+    podMembersOverride: liveSync.livePodMembers, liveWeatherOverride: liveSync.liveWeather,
+    precomputedRaceReport, precomputedRaceDayForecast,
+  }), [activities, wellnessDays, plannedEvents, athleteProfile, sessionCheckIns, bentoSnapshot, distanceUnit, todayIso, nextRaceCountdown, orthopedicSummary, studentGuardrail, isSampleDemoMode, liveCheckInOverride, liveSync.livePodMembers, liveSync.liveWeather, precomputedRaceReport, precomputedRaceDayForecast]);
 
   const topCheckInControl = (
     <TodayTopCheckInButton
@@ -1390,6 +1365,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             bentoSnapshot={bentoSnapshot}
             stickySnapshot={stickySnapshot}
             liveReadinessDelta={stickySnapshot.morningCheckIn.liveReadinessDelta}
+            liveReactions={liveSync.liveReactions}
+            onPersistReaction={liveSync.persistPodReaction}
             onLoadPodWorkout={handleLoadPodWorkout}
             sportFilter={sportFilter}
             onChangeSportFilter={setSportFilter}
@@ -1429,6 +1406,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               bentoSnapshot={bentoSnapshot}
               stickySnapshot={stickySnapshot}
               liveReadinessDelta={stickySnapshot.morningCheckIn.liveReadinessDelta}
+              liveReactions={liveSync.liveReactions}
+              onPersistReaction={liveSync.persistPodReaction}
               committedToday={committedToday}
               onToggleCommittedToday={toggleCommittedToday}
               onLoadPodWorkout={handleLoadPodWorkout}

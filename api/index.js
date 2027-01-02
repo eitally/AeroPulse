@@ -1,9 +1,9 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express31 from "express";
+import express32 from "express";
 
 // server/apiRouter.ts
-import express28 from "express";
+import express29 from "express";
 
 // server/securityUtils.ts
 import crypto from "crypto";
@@ -47342,6 +47342,22 @@ function clampNum2(raw, min, max, fallback = 0) {
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
 }
+var ALLOWED_PULSE_REACTIONS = /* @__PURE__ */ new Set([
+  "Smooth splits",
+  "Tough grind",
+  "Big PR",
+  ""
+]);
+var MAX_PULSE_REACTIONS_PER_POD = 200;
+var MAX_OTL_ENTRIES_PER_DAY = 120;
+function onTheLineVaultKey(scope, dateIso) {
+  return `otl_day_${sha256Short(scope)}_${dateIso}`;
+}
+function sanitizeDateIso(raw) {
+  const s = String(raw ?? "").trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+}
 function validateHttpsUrlStrict(raw) {
   const str = String(raw ?? "").trim();
   if (!str) return { ok: true, url: void 0 };
@@ -47349,12 +47365,11 @@ function validateHttpsUrlStrict(raw) {
   if (!/^https:\/\//i.test(str)) {
     return { ok: false, error: "External links must start with https://." };
   }
+  if (!isSafePublicHttpsUrl(str)) {
+    return { ok: false, error: "External links must be public https:// URLs without private hosts or credentials." };
+  }
   try {
-    const parsed = new URL(str);
-    if (parsed.protocol !== "https:") {
-      return { ok: false, error: "External links must use https://." };
-    }
-    return { ok: true, url: parsed.toString() };
+    return { ok: true, url: new URL(str).toString() };
   } catch {
     return { ok: false, error: "Invalid external URL." };
   }
@@ -47443,13 +47458,14 @@ trainingPodsRouter.get("/api/pods", async (req, res) => {
     return;
   }
   const ids = await loadTenantVaultAsync(userPodsVaultKey(ownerKey), []) || [];
-  const pods = [];
-  for (const id of ids.slice(0, MAX_PODS_PER_USER)) {
-    const rec = await loadTenantVaultAsync(podVaultKey(id), null);
-    if (rec && rec.members.some((m) => m.memberId === ownerKey)) {
-      pods.push(rec);
-    }
-  }
+  const loaded = await Promise.all(
+    ids.slice(0, MAX_PODS_PER_USER).map(
+      (id) => loadTenantVaultAsync(podVaultKey(id), null)
+    )
+  );
+  const pods = loaded.filter(
+    (rec) => Boolean(rec && rec.members.some((m) => m.memberId === ownerKey))
+  );
   res.json({ ok: true, pods });
 });
 trainingPodsRouter.post("/api/pods", async (req, res) => {
@@ -47525,6 +47541,12 @@ trainingPodsRouter.post("/api/pods/join", async (req, res) => {
     res.status(401).json({ error: "Authentication required." });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_join:${ownerKey}`, 10, 6e5);
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSecs));
+    res.status(429).json({ error: "Too many join attempts. Please wait a few minutes." });
+    return;
+  }
   const elig = await resolvePodAdultEligibility(req);
   if (!elig.allowed) {
     res.status(elig.status).json({ error: elig.error });
@@ -47574,6 +47596,11 @@ trainingPodsRouter.post("/api/pods/:podId/races", async (req, res) => {
     res.status(401).json({ error: "Authentication required." });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_races:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many race updates." });
+    return;
+  }
   const elig = await resolvePodAdultEligibility(req);
   if (!elig.allowed) {
     res.status(elig.status).json({ error: elig.error });
@@ -47599,6 +47626,11 @@ trainingPodsRouter.post("/api/pods/:podId/props", async (req, res) => {
   const ownerKey = resolveAuthenticatedPodOwner(req);
   if (!ownerKey) {
     res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_props:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many reactions sent." });
     return;
   }
   const elig = await resolvePodAdultEligibility(req);
@@ -47639,6 +47671,11 @@ trainingPodsRouter.post("/api/pods/:podId/sync-snapshot", async (req, res) => {
   const ownerKey = resolveAuthenticatedPodOwner(req);
   if (!ownerKey) {
     res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_sync:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many sync updates." });
     return;
   }
   const elig = await resolvePodAdultEligibility(req);
@@ -47705,6 +47742,11 @@ trainingPodsRouter.delete("/api/pods/:podId/leave", async (req, res) => {
     res.status(401).json({ error: "Authentication required." });
     return;
   }
+  const rl = await checkDistributedRateLimitAsync(`pods_leave:${ownerKey}`, 20, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ error: "Too many requests." });
+    return;
+  }
   const pod = await loadTenantVaultAsync(podVaultKey(req.params.podId), null);
   if (pod) {
     pod.members = pod.members.filter((m) => m.memberId !== ownerKey);
@@ -47717,10 +47759,353 @@ trainingPodsRouter.delete("/api/pods/:podId/leave", async (req, res) => {
   );
   res.json({ ok: true });
 });
+trainingPodsRouter.get("/api/today/social-pulse", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`today_pulse_read:${ownerKey}`, 60, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: "Too many requests." });
+    return;
+  }
+  const dateIso = sanitizeDateIso(req.query.date);
+  const ownerHash = sha256Short(ownerKey);
+  const elig = await resolvePodAdultEligibility(req);
+  let primaryPod = null;
+  if (elig.allowed) {
+    const ids = await loadTenantVaultAsync(userPodsVaultKey(ownerKey), []) || [];
+    const loaded = await Promise.all(
+      ids.slice(0, MAX_PODS_PER_USER).map(
+        (id) => loadTenantVaultAsync(podVaultKey(id), null)
+      )
+    );
+    primaryPod = loaded.find((p) => p && p.members.some((m) => m.memberId === ownerKey)) || null;
+  }
+  const otlScope = primaryPod ? `pod:${primaryPod.podId}` : `user:${ownerKey}`;
+  const otlHashes = await loadTenantVaultAsync(onTheLineVaultKey(otlScope, dateIso), []) || [];
+  const committed = otlHashes.includes(ownerHash);
+  const totalCount = primaryPod ? Math.max(primaryPod.members.length, otlHashes.length) : 1;
+  if (!primaryPod) {
+    res.json({
+      ok: true,
+      isAdultPodEligible: elig.allowed,
+      podId: null,
+      pulseMembers: [],
+      myReactions: {},
+      onTheLine: { committed, completedCount: otlHashes.length, totalCount }
+    });
+    return;
+  }
+  const myReactions = {};
+  const prefix = `${ownerKey}:`;
+  for (const [k, v] of Object.entries(primaryPod.pulseReactions || {})) {
+    if (k.startsWith(prefix) && typeof v === "string" && v) {
+      myReactions[k.slice(prefix.length)] = v;
+    }
+  }
+  const pulseMembers = primaryPod.members.filter((m) => m.memberId !== ownerKey).slice(0, 12).map((m) => {
+    const tone = m.latestStamp === "Track PR" ? "race" : m.latestStamp === "Negative split" || m.latestStamp === "Strong split" ? "hard" : "easy";
+    return {
+      memberId: m.memberId,
+      displayName: m.displayName,
+      initials: m.initials,
+      tone,
+      stamp: m.latestStamp || "Active this week",
+      summaryLine: `${m.weeklyMiles.toFixed(1)} mi this week \xB7 ${m.zoneLowPct}% easy`,
+      workoutTitle: primaryPod?.sharedWorkoutTitle || "Easy Aerobic Loop + Strides",
+      workoutSyntax: "Warmup\n- 10m 70% pace\n\nMain Set\n- 30m 78% pace\n- 4x 20s 118% pace\n- 4x 40s 65% pace\n\nCooldown\n- 8m 68% pace",
+      splitsSummary: Array.isArray(m.sharedWorkoutSplitsSecs) && m.sharedWorkoutSplitsSecs.length > 0 ? m.sharedWorkoutSplitsSecs.map((s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`).join(" \xB7 ") : `${m.zoneLowPct}% Z1\u2013Z2 \xB7 ${m.zoneHighPct}% hard`,
+      timeAgo: "Today",
+      hasUnread: Boolean(m.latestStamp)
+    };
+  });
+  res.json({
+    ok: true,
+    isAdultPodEligible: true,
+    podId: primaryPod.podId,
+    pulseMembers,
+    myReactions,
+    onTheLine: { committed, completedCount: otlHashes.length, totalCount }
+  });
+});
+trainingPodsRouter.post("/api/pods/:podId/pulse-reaction", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`pods_pulse_rx:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: "Too many reactions." });
+    return;
+  }
+  const elig = await resolvePodAdultEligibility(req);
+  if (!elig.allowed) {
+    res.status(elig.status).json({ ok: false, error: elig.error });
+    return;
+  }
+  const pod = await loadTenantVaultAsync(podVaultKey(req.params.podId), null);
+  if (!pod || !pod.members.some((m) => m.memberId === ownerKey)) {
+    res.status(404).json({ ok: false, error: "Training Pod not found." });
+    return;
+  }
+  const body = req.body || {};
+  const targetMemberId = clampStr2(body.targetMemberId, 64);
+  const reaction = String(body.reaction ?? "").trim();
+  if (!ALLOWED_PULSE_REACTIONS.has(reaction)) {
+    res.status(400).json({ ok: false, error: "Unsupported trackside reaction." });
+    return;
+  }
+  const target = pod.members.find((m) => m.memberId === targetMemberId);
+  if (!target) {
+    res.status(404).json({ ok: false, error: "Recipient not in this pod." });
+    return;
+  }
+  const nextMap = { ...pod.pulseReactions || {} };
+  const mapKey = `${ownerKey}:${targetMemberId}`;
+  if (!reaction) {
+    delete nextMap[mapKey];
+  } else {
+    nextMap[mapKey] = reaction;
+    target.latestStamp = reaction;
+  }
+  const keys = Object.keys(nextMap);
+  if (keys.length > MAX_PULSE_REACTIONS_PER_POD) {
+    for (const drop of keys.slice(0, keys.length - MAX_PULSE_REACTIONS_PER_POD)) {
+      delete nextMap[drop];
+    }
+  }
+  pod.pulseReactions = nextMap;
+  await saveTenantVaultAsync(podVaultKey(pod.podId), pod);
+  res.json({ ok: true, targetMemberId, reaction });
+});
+trainingPodsRouter.post("/api/today/on-the-line", async (req, res) => {
+  const ownerKey = resolveAuthenticatedPodOwner(req);
+  if (!ownerKey) {
+    res.status(401).json({ ok: false, error: "Authentication required." });
+    return;
+  }
+  const rl = await checkDistributedRateLimitAsync(`today_otl:${ownerKey}`, 30, 6e4);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, error: "Too many check-in toggles." });
+    return;
+  }
+  const body = req.body || {};
+  const dateIso = sanitizeDateIso(body.date);
+  const committed = Boolean(body.committed);
+  const ownerHash = sha256Short(ownerKey);
+  const elig = await resolvePodAdultEligibility(req);
+  let primaryPod = null;
+  if (elig.allowed) {
+    const ids = await loadTenantVaultAsync(userPodsVaultKey(ownerKey), []) || [];
+    const loaded = await Promise.all(
+      ids.slice(0, MAX_PODS_PER_USER).map(
+        (id) => loadTenantVaultAsync(podVaultKey(id), null)
+      )
+    );
+    primaryPod = loaded.find((p) => p && p.members.some((m) => m.memberId === ownerKey)) || null;
+  }
+  const scope = primaryPod ? `pod:${primaryPod.podId}` : `user:${ownerKey}`;
+  const key = onTheLineVaultKey(scope, dateIso);
+  const current = await loadTenantVaultAsync(key, []) || [];
+  const nextSet = new Set(current.filter((h) => typeof h === "string" && h.length > 0));
+  if (committed) nextSet.add(ownerHash);
+  else nextSet.delete(ownerHash);
+  const nextList = [...nextSet].slice(-MAX_OTL_ENTRIES_PER_DAY);
+  await saveTenantVaultAsync(key, nextList);
+  const totalCount = primaryPod ? Math.max(primaryPod.members.length, nextList.length) : 1;
+  res.json({
+    ok: true,
+    date: dateIso,
+    committed,
+    completedCount: nextList.length,
+    totalCount
+  });
+});
+
+// server/routers/weatherRouter.ts
+import express28 from "express";
+var weatherRouter = express28.Router();
+var CACHE_TTL_MS = 15 * 60 * 1e3;
+var MAX_CACHE_ENTRIES = 256;
+var UPSTREAM_TIMEOUT_MS = 4e3;
+var OPEN_METEO_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
+var weatherCache = /* @__PURE__ */ new Map();
+function coarsenCoordinate(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(n * 100) / 100;
+}
+function formatHourShort(hour24) {
+  const h = (hour24 % 24 + 24) % 24;
+  if (h === 0) return "12am";
+  if (h === 12) return "12pm";
+  return h < 12 ? `${h}am` : `${h - 12}pm`;
+}
+function formatHourRange(startHour, endHour) {
+  const sPeriod = startHour < 12 ? "am" : "pm";
+  const ePeriod = endHour % 24 < 12 ? "am" : "pm";
+  const sNum = startHour % 12 === 0 ? 12 : startHour % 12;
+  const eNum = endHour % 12 === 0 ? 12 : endHour % 12;
+  if (sPeriod === ePeriod) return `${sNum}\u2013${eNum}${ePeriod}`;
+  return `${formatHourShort(startHour)}\u2013${formatHourShort(endHour)}`;
+}
+function computeOptimalRunWindowFromHourly(hourly, unit, nowHour = 6) {
+  const times = Array.isArray(hourly.time) ? hourly.time : [];
+  const temps = Array.isArray(hourly.temperature_2m) ? hourly.temperature_2m : [];
+  const precips = Array.isArray(hourly.precipitation_probability) ? hourly.precipitation_probability : [];
+  const winds = Array.isArray(hourly.wind_speed_10m) ? hourly.wind_speed_10m : [];
+  const n = Math.min(times.length, temps.length, 24);
+  if (n < 2) return null;
+  const idealTemp = unit === "mi" ? 56 : 13;
+  const highWind = unit === "mi" ? 14 : 22;
+  let bestScore = -Infinity;
+  let bestIdx = -1;
+  for (let i = 0; i < n - 1; i++) {
+    const tStr = String(times[i] || "");
+    const hourMatch = tStr.match(/T(\d{2}):/);
+    const hr = hourMatch ? Number(hourMatch[1]) : i;
+    if (hr < 5 || hr > 19) continue;
+    const pastPenalty = hr + 1 < nowHour ? 35 : 0;
+    const avgTemp2 = ((Number(temps[i]) || idealTemp) + (Number(temps[i + 1]) || idealTemp)) / 2;
+    const maxPrecip = Math.max(Number(precips[i]) || 0, Number(precips[i + 1]) || 0);
+    const maxWind2 = Math.max(Number(winds[i]) || 0, Number(winds[i + 1]) || 0);
+    const tempPenalty = Math.abs(avgTemp2 - idealTemp) * (unit === "mi" ? 0.9 : 1.6);
+    const rainPenalty = maxPrecip >= 40 ? maxPrecip * 1.15 : maxPrecip * 0.4;
+    const windPenalty = maxWind2 > highWind ? (maxWind2 - highWind) * 2.1 : maxWind2 * 0.25;
+    const score = 100 - tempPenalty - rainPenalty - windPenalty - pastPenalty;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  if (bestIdx < 0) bestIdx = Math.min(Math.max(0, nowHour), n - 2);
+  const startMatch = String(times[bestIdx] || "").match(/T(\d{2}):/);
+  const startHour = startMatch ? Number(startMatch[1]) : bestIdx;
+  const endHour = startHour + 2;
+  const avgTemp = Math.round(
+    ((Number(temps[bestIdx]) || idealTemp) + (Number(temps[bestIdx + 1]) || idealTemp)) / 2
+  );
+  const maxPrecipPct = Math.round(
+    Math.max(Number(precips[bestIdx]) || 0, Number(precips[bestIdx + 1]) || 0)
+  );
+  const maxWind = Math.round(
+    Math.max(Number(winds[bestIdx]) || 0, Number(winds[bestIdx + 1]) || 0)
+  );
+  const tempUnit = unit === "mi" ? "\xB0F" : "\xB0C";
+  const windUnit = unit === "mi" ? "mph" : "km/h";
+  const tempDisplay = `${avgTemp}${tempUnit}`;
+  const windDisplay = `${maxWind} ${windUnit}`;
+  const conditionTag = maxPrecipPct >= 50 ? `${maxPrecipPct}% rain chance` : maxPrecipPct >= 25 ? "isolated showers" : "dry";
+  let laterRainHour = null;
+  for (let j = bestIdx + 2; j < n; j++) {
+    if ((Number(precips[j]) || 0) >= 50) {
+      const m = String(times[j] || "").match(/T(\d{2}):/);
+      laterRainHour = m ? Number(m[1]) : j;
+      break;
+    }
+  }
+  const windowStr = formatHourRange(startHour, endHour);
+  const headline = `Best window: ${windowStr} \xB7 ${tempDisplay}, ${conditionTag}`;
+  const detail = laterRainHour !== null ? `${windDisplay} wind \xB7 rain expected around ${formatHourShort(laterRainHour)}.` : `${windDisplay} wind \xB7 live local forecast.`;
+  return {
+    headline,
+    detail,
+    bestStartHour: startHour,
+    bestEndHour: endHour,
+    tempDisplay,
+    maxPrecipPct,
+    windDisplay
+  };
+}
+function getCachedWeather(key) {
+  const entry = weatherCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    weatherCache.delete(key);
+    return null;
+  }
+  weatherCache.delete(key);
+  weatherCache.set(key, entry);
+  return entry.value;
+}
+function setCachedWeather(key, value) {
+  if (weatherCache.has(key)) weatherCache.delete(key);
+  else if (weatherCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = weatherCache.keys().next().value;
+    if (oldest) weatherCache.delete(oldest);
+  }
+  weatherCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+}
+weatherRouter.get("/api/weather/smart-window", async (req, res) => {
+  const claims = getVerifiedSessionClaims(req);
+  const rlKey = claims?.sub ? `weather_usr:${claims.sub}` : `weather_ip:${getClientRateLimitIp(req)}`;
+  const rl = await checkDistributedRateLimitAsync(rlKey, 30, 6e4);
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSecs));
+    res.status(429).json({ ok: false, error: "Too many weather requests." });
+    return;
+  }
+  const lat = coarsenCoordinate(req.query.lat);
+  const lon = coarsenCoordinate(req.query.lon);
+  if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    res.status(400).json({ ok: false, error: "Valid lat (-90..90) and lon (-180..180) are required." });
+    return;
+  }
+  const unit = req.query.unit === "km" ? "km" : "mi";
+  const cacheKey = `${lat.toFixed(2)}:${lon.toFixed(2)}:${unit}`;
+  const cached = getCachedWeather(cacheKey);
+  if (cached) {
+    res.setHeader("Cache-Control", "private, max-age=900");
+    res.setHeader("X-Cache", "HIT");
+    res.json({ ok: true, live: true, cached: true, window: cached });
+    return;
+  }
+  const params = new URLSearchParams({
+    latitude: lat.toFixed(2),
+    longitude: lon.toFixed(2),
+    hourly: "temperature_2m,precipitation_probability,wind_speed_10m",
+    forecast_days: "1",
+    timezone: "auto",
+    temperature_unit: unit === "mi" ? "fahrenheit" : "celsius",
+    wind_speed_unit: unit === "mi" ? "mph" : "kmh"
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  try {
+    const upstream = await fetch(`${OPEN_METEO_ENDPOINT}?${params.toString()}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" }
+    });
+    if (!upstream.ok) {
+      res.setHeader("Cache-Control", "private, max-age=120");
+      res.json({ ok: true, live: false, fallback: true });
+      return;
+    }
+    const data = await upstream.json();
+    const nowHour = (/* @__PURE__ */ new Date()).getHours();
+    const computed = data?.hourly ? computeOptimalRunWindowFromHourly(data.hourly, unit, nowHour) : null;
+    if (!computed) {
+      res.json({ ok: true, live: false, fallback: true });
+      return;
+    }
+    setCachedWeather(cacheKey, computed);
+    res.setHeader("Cache-Control", "private, max-age=900");
+    res.setHeader("X-Cache", "MISS");
+    res.json({ ok: true, live: true, cached: false, window: computed });
+  } catch {
+    res.setHeader("Cache-Control", "private, max-age=60");
+    res.json({ ok: true, live: false, fallback: true });
+  } finally {
+    clearTimeout(timer);
+  }
+});
 
 // server/apiRouter.ts
 var SERVER_BOOT_ISO = (/* @__PURE__ */ new Date()).toISOString();
-var apiRouter = express28.Router();
+var apiRouter = express29.Router();
 var SAFE_CSRF_METHODS = /* @__PURE__ */ new Set(["GET", "HEAD", "OPTIONS"]);
 function isOriginAllowedForCsrf(req, rawOrigin) {
   const safeOrigin = resolveSafeOrigin(rawOrigin);
@@ -47788,7 +48173,7 @@ apiRouter.use((req, res, next) => {
   securityHeadersMiddleware(req, res, next);
 });
 apiRouter.use(csrfOriginCheckMiddleware);
-apiRouter.use(express28.urlencoded({ extended: false }));
+apiRouter.use(express29.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
@@ -47861,7 +48246,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(5e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : !isProductionDeployment();
   const env = process.env;
-  const buildTimestamp = "2027-01-01T01:08:19Z" ? "2027-01-01T01:08:19Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2027-01-02T06:39:54Z" ? "2027-01-02T06:39:54Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -47940,13 +48325,14 @@ apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
 apiRouter.use(merchRouter);
 apiRouter.use(trainingPodsRouter);
+apiRouter.use(weatherRouter);
 
 // server/routers/founderGtmRouter.ts
 import crypto36 from "node:crypto";
 import fs10 from "node:fs";
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
-import express29 from "express";
+import express30 from "express";
 var FOUNDER_COOKIE_NAME = "mr_founder_gtm_session";
 var FOUNDER_STATE_VAULT_KEY = "founder_gtm_state_v1";
 var FOUNDER_SESSION_TTL_SECS = 60 * 60 * 24 * 30;
@@ -48092,8 +48478,8 @@ function renderFounderAccessGateHtml(errorMsg) {
 </html>`;
 }
 function createFounderGtmRouter() {
-  const router = express29.Router();
-  router.use("/founder/gtm/unlock", express29.urlencoded({ extended: false, limit: "16kb" }));
+  const router = express30.Router();
+  router.use("/founder/gtm/unlock", express30.urlencoded({ extended: false, limit: "16kb" }));
   router.post("/founder/gtm/unlock", async (req, res) => {
     setPrivateNoIndexHeaders(res);
     const clientIp = getClientRateLimitIp(req);
@@ -48235,7 +48621,7 @@ var founderGtmRouter = createFounderGtmRouter();
 import fs11 from "node:fs";
 import path5 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-import express30 from "express";
+import express31 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -48585,7 +48971,7 @@ function buildFieldPassOgMetadata(passCode, pass) {
   };
 }
 function createOgPreviewRouter(options = {}) {
-  const router = express30.Router();
+  const router = express31.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -48703,7 +49089,7 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express31();
+var app = express32();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(requestObservabilityMiddleware);
@@ -48713,7 +49099,7 @@ app.use((req, res, next) => {
 });
 app.use(csrfOriginCheckMiddleware);
 app.use(
-  express31.json({
+  express32.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {

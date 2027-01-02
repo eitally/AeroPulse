@@ -139,6 +139,7 @@ export interface TrainingPodRecord {
   targetRaces: TrainingPodRace[];
   members: TrainingPodMemberSnapshot[];
   props: TrainingPodProp[];
+  pulseReactions?: Record<string, string>;
   sharedWorkoutTitle?: string;
 }
 

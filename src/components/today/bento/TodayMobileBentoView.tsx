@@ -92,6 +92,8 @@ export interface TodayMobileBentoViewProps {
   liveReadinessDelta?: number;
   committedToday?: boolean;
   onToggleCommittedToday?: () => void;
+  liveReactions?: Record<string, string>;
+  onPersistReaction?: (memberId: string, reaction: string) => void;
   onLoadPodWorkout?: (title: string, syntax: string) => void;
   onOpenExplorer?: () => void;
   onOpenBadges?: () => void;
@@ -150,6 +152,8 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
   liveReadinessDelta = 0,
   committedToday = false,
   onToggleCommittedToday,
+  liveReactions,
+  onPersistReaction,
   onLoadPodWorkout,
   onOpenExplorer,
   onOpenBadges,
@@ -213,6 +217,8 @@ export const TodayMobileBentoView: React.FC<TodayMobileBentoViewProps> = ({
       {stickySnapshot && stickySnapshot.podPulse.length > 0 && (
         <TodayPodPulseStrip
           members={stickySnapshot.podPulse}
+          initialReactions={liveReactions}
+          onPersistReaction={onPersistReaction}
           onLoadPodWorkout={onLoadPodWorkout}
           onOpenPods={onOpenPods}
         />

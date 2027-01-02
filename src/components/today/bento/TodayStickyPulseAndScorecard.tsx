@@ -39,21 +39,25 @@ function readJsonMap(key: string): Record<string, string> {
 export const TodayPodPulseStrip: React.FC<{
   members: PodPulseMember[];
   compact?: boolean;
+  initialReactions?: Record<string, string>;
+  onPersistReaction?: (memberId: string, reaction: string) => void;
   onLoadPodWorkout?: (title: string, syntax: string) => void;
   onOpenPods?: () => void;
-}> = ({ members, compact = false, onLoadPodWorkout, onOpenPods }) => {
+}> = ({ members, compact = false, initialReactions, onPersistReaction, onLoadPodWorkout, onOpenPods }) => {
   const [selected, setSelected] = useState<PodPulseMember | null>(null);
   const [reactions, setReactions] = useState<Record<string, string>>(() =>
     typeof window !== 'undefined' ? readJsonMap(REACTION_KEY) : {}
   );
+  const mergedReactions = initialReactions ? { ...reactions, ...initialReactions } : reactions;
 
   if (members.length === 0) return null;
 
   const setReaction = (memberId: string, reaction: string) => {
+    const nextVal = mergedReactions[memberId] === reaction ? '' : reaction;
     setReactions((prev) => {
       const next = { ...prev };
-      if (next[memberId] === reaction) delete next[memberId];
-      else next[memberId] = reaction;
+      if (!nextVal) delete next[memberId];
+      else next[memberId] = nextVal;
       try {
         localStorage.setItem(REACTION_KEY, JSON.stringify(next));
       } catch {
@@ -61,6 +65,7 @@ export const TodayPodPulseStrip: React.FC<{
       }
       return next;
     });
+    onPersistReaction?.(memberId, nextVal);
   };
 
   return (
@@ -84,7 +89,7 @@ export const TodayPodPulseStrip: React.FC<{
 
         <div className="flex items-center gap-2.5 py-1 px-0.5 shrink-0">
           {members.map((m) => {
-            const reacted = Boolean(reactions[m.memberId]);
+            const reacted = Boolean(mergedReactions[m.memberId]);
             return (
               <button
                 key={m.memberId}
@@ -143,7 +148,7 @@ export const TodayPodPulseStrip: React.FC<{
               </div>
               <div className="flex flex-wrap gap-2">
                 {REACTIONS.map((rx) => {
-                  const active = reactions[selected.memberId] === rx;
+                  const active = mergedReactions[selected.memberId] === rx;
                   return (
                     <button
                       key={rx}

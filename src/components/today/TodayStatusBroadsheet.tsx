@@ -72,6 +72,8 @@ export interface TodayStatusBroadsheetProps {
   onOpenCalendar?: () => void;
   stickySnapshot?: TodayStickyLoopsSnapshot | null;
   liveReadinessDelta?: number;
+  liveReactions?: Record<string, string>;
+  onPersistReaction?: (memberId: string, reaction: string) => void;
   onLoadPodWorkout?: (title: string, syntax: string) => void;
   onOpenExplorer?: () => void;
   onOpenBadges?: () => void;
@@ -110,6 +112,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   onOpenCalendar,
   stickySnapshot = null,
   liveReadinessDelta = 0,
+  liveReactions,
+  onPersistReaction,
   onLoadPodWorkout,
   onOpenExplorer,
   onOpenBadges,
@@ -650,6 +654,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       {stickySnapshot && stickySnapshot.podPulse.length > 0 && (
         <TodayPodPulseStrip
           members={stickySnapshot.podPulse}
+          initialReactions={liveReactions}
+          onPersistReaction={onPersistReaction}
           onLoadPodWorkout={onLoadPodWorkout}
           onOpenPods={onOpenPods}
         />
