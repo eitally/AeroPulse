@@ -1,21 +1,33 @@
 # MeetReady
 
-> Every mark. Every mile. Meet ready. MeetReady is a watchless Track & Field and Cross Country team platform built for high school, club, and collegiate programs—uniting offline 0.01s multi-runner splits, digital field event sheets, auto-scaled pace pods, Hy-Tek / Athletic.net / FinishLynx sync, and district-ready U18 SafeSport, COPPA, and FERPA compliance with zero ads.
+> Every mark. Every mile. Meet ready. MeetReady is a Track & Field, Cross Country, and Individual Endurance platform uniting watchless 0.01s team timing, digital field sheets, auto-scaled pace pods, FERPA-safe 9:16 meet recap cards, and district-ready U18 SafeSport/COPPA/FERPA compliance with a full, free Individual Athlete experience (fitness & freshness, 112 5-tier metallic badges, 9:16 Share Studio, hometown Street Explorer, and Private Training Pods) and zero ads.
 
 ## Primary Audience
 
-- **High School & Club Track & Field / Cross Country Teams:** Coaches and assistant staffs managing sprints, hurdles, mid-distance, distance, jumps, pole vault, throws, and multi-events without requiring student GPS watches or Strava accounts.
-- **Athletic Directors & School Districts:** District procurement, IT privacy, and athletic trainer teams requiring annual Purchase Orders, W-9, CA SDPC NDPA v2 readiness, FERPA controls, and SafeSport MAAPP oversight.
-- **Student-Athletes & Families:** Free ($0 forever) ad-free workspace for daily pod splits, official PR ledgers, meet RSVPs, bus schedules, bleacher fan stopwatches, and Guardian-CC'd coach messaging.
+- **High School, Club & Collegiate Track & Field / Cross Country Teams:** Coaches and assistant staffs managing sprints, hurdles, mid-distance, distance, jumps, pole vault, throws, and multi-events without requiring student GPS watches or Strava accounts.
+- **Athletic Directors & School Districts:** District procurement, IT privacy, and athletic trainer teams requiring annual Purchase Orders, W-9, CA SDPC NDPA v2 readiness, FERPA photo opt-out controls, and SafeSport MAAPP oversight.
+- **Student-Athletes & Families:** Free ($0 forever) ad-free workspace for daily pod splits, watchless Milestone Medals, official PR ledgers, meet RSVPs, bus schedules, bleacher fan stopwatches, and Guardian-CC'd coach messaging.
+- **Individual Endurance Athletes (Solo Mode):** Free ($0 forever, zero ads) analytics, gamification, and community hub syncing with Strava, Garmin, Wahoo, Polar, and COROS.
 
-## Core Capabilities
+## Core Team & Coach Capabilities
 
-- **Offline 0.01s Multi-Runner Stopwatch:** Turn any phone into a trackside split timer that works offline on spotty stadium Wi-Fi with one-handed ergonomics and audible lap feedback.
-- **Digital Field Event Sheets:** Live logging for jumps, throws, and pole vault to replace paper clipboards.
-- **Visual Workout Planner & Auto-Scaled Pace Pods:** Write a workout once and auto-scale target splits across Varsity, JV, and Frosh ability pods, plus 4-up printable trackside clipboards.
-- **Meet & Results Sync:** Import heat sheets, export entries, and pull verified official marks via Hy-Tek, Athletic.net, and FinishLynx workflows.
-- **Team Operations & Family Hub:** 1-tap practice roll call, meet RSVPs, bus departure calls, `.ics` team calendars, and Parent/Guardian-CC'd announcements and event-group channels.
+- **Split-Screen Practice Cockpit & Offline 0.01s Stopwatch:** 52/48 desktop split-screen practice view and one-handed mobile multi-runner oval stopwatch that works offline in Airplane Mode with audible lap feedback.
+- **Digital Field Event Sheets:** Live logging for jumps, throws, and pole vault with progression bars (O / XO / X) and delegated 6-digit volunteer official passes exposing zero student PII.
+- **Visual Workout Planner & Auto-Scaled Pace Pods:** Write a workout once and auto-scale target splits across Varsity, JV, and Frosh pods, plus 4-up printable trackside clipboards.
+- **3-Zone Athlete Dossiers & FERPA-Safe 9:16 Team Meet Recap Cards:** Unified coach roster rail and top-anchored athlete dossiers with readiness, earned team medals, guardian CC, and branded 9:16 meet recap exports that automatically exclude `photoReleaseOptOut` students.
+- **Meet & Results Sync:** Import heat sheets, export entries, and pull verified official marks via Hy-Tek, Athletic.net, TFRRS, and FinishLynx workflows.
+- **Team Operations & Family Hub:** 1-tap practice roll call, meet RSVPs, bus departure calls, `.ics` team calendars, live zero-login Meet Companion, bleacher Fan Stopwatch, and Parent/Guardian-CC'd announcements and event-group channels.
+- **Watchless Student Milestone Medals:** Celebration medals and progress tracking for school athletes without requiring a GPS watch.
 - **Athletic Trainer Injury & Return-to-Play Hub:** Role-isolated injury tracking tied directly to meet lineups.
+
+## Core Individual Athlete Capabilities ($0 Forever)
+
+- **Fitness, Freshness & Bone Impact Guardrails:** Banister CTL/ATL/Form with ramp bars paired with a 7-day Orthopedic Impact Guardrail to flag early bone/tendon overload spikes, plus All-Time vs. YTD age-graded PRs across 13+ distances.
+- **112 Craft & PR Badges (5 Metallic Watchmaking Tiers):** Evolving heraldic crest medals across 11 categories (including 15 hidden badges and 12 Breakthroughs & PRs), 5-tier unlock fireworks, and a pinnable Signature 4 Trophy Case.
+- **Share Studio (9:16 Instagram & Recap Cards):** Customizable portrait PR, badge, and route cards with race name, custom caption, optional map privacy crop/blur, official-results QR code, and `@meetready.app` tag support.
+- **Interactive Hometown Street Explorer & Career Retrospective:** Configurable route-coverage map with clickable activities, 52-week consistency mosaic, and shoe rotation tracking.
+- **Private Training Pods & Auto-Scaled Workout Recipes:** Invite-only 18+ training crews (4 to 20 friends) with peer age-graded standings and shareable workout URLs (such as `/w/mona-fartlek`) that auto-scale splits for every runner.
+- **Clean-Room Public Athlete Profiles (`/athlete/:handle`):** Shareable public recap showcasing volume, PRs, 52-week mosaic, track oval/territory highlights, and the Signature 4 Trophy Case (100% first-party telemetry, zero Strava GPS leaks, hard-blocked for U18 accounts).
 
 ## Pricing
 
@@ -30,7 +42,7 @@
 - Zero third-party advertising trackers or retargeting pixels on student, team, or invite routes.
 - COPPA <13 hard signup block with conservative birth-year verification and immutable minor DOB locks.
 - SafeSport MAAPP mandatory Parent/Guardian CC enforcement on coach-to-minor messaging.
-- FERPA directory and photo-release opt-out controls plus U18 body-weight shielding.
+- FERPA directory and photo-release opt-out controls (enforced in team albums and 9:16 recap exports) plus U18 body-weight shielding.
 - CA SDPC NDPA v2 readiness, IRS W-9, and Net-30 institutional Purchase Orders via `procurement@meetready.app`.
 
 ## Key Pages & Docs
@@ -38,6 +50,7 @@
 - [MeetReady Home](https://meetready.app/)
 - [Schools & Athletic Directors Overview](https://meetready.app/for-athletic-directors)
 - [District Procurement & Compliance Packet (FERPA / CA SDPC NDPA)](https://meetready.app/procurement)
+- [Sample Auto-Scaled Workout Recipe (Mona Fartlek)](https://meetready.app/w/mona-fartlek)
 - [Coach & Athlete Documentation](https://meetready.app/docs/)
 - [Coach Playbook & Trackside Timing Guide](https://meetready.app/docs/coach.html)
 - [Privacy Policy & Youth Data Protection](https://meetready.app/privacy)
@@ -48,3 +61,4 @@
 
 - General Support: support@meetready.app
 - District Procurement & NDPA: procurement@meetready.app
+- Instagram: https://www.instagram.com/meetready.app/
