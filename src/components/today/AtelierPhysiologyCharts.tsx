@@ -195,10 +195,11 @@ export const StackedPmcLoadFormChart: React.FC<{
   hoveredIdx: number | null;
   onHoverIdx: (idx: number | null) => void;
   plainLanguageMode?: boolean;
-}> = ({ series, hoveredIdx, onHoverIdx, plainLanguageMode = false }) => {
+  mobileCompact?: boolean;
+}> = ({ series, hoveredIdx, onHoverIdx, plainLanguageMode = false, mobileCompact = false }) => {
   if (series.length < 2) return null;
 
-  const w = 700;
+  const w = mobileCompact ? 358 : 700;
   const maxLoad = Math.max(40, Math.ceil(Math.max(...series.map((p) => Math.max(p.ctl, p.atl))) / 10) * 10);
   const minLoad = Math.max(0, Math.floor(Math.min(...series.map((p) => Math.min(p.ctl, p.atl))) / 10) * 10 - 5);
   const loadSpan = Math.max(10, maxLoad - minLoad);
@@ -236,6 +237,9 @@ export const StackedPmcLoadFormChart: React.FC<{
   const activePt = series[activeIdx];
   const tick1 = Math.floor(series.length / 3);
   const tick2 = Math.floor((series.length * 2) / 3);
+  const usePlain = plainLanguageMode || mobileCompact;
+  const fsMain = mobileCompact ? 11.5 : 12;
+  const fsSub = 11.5;
 
   return (
     <div className="space-y-2">
@@ -244,7 +248,7 @@ export const StackedPmcLoadFormChart: React.FC<{
         viewBox={`0 0 ${w} 202`}
         className="w-full h-auto block cursor-crosshair select-none"
         role="img"
-        aria-label="Two stacked charts showing CTL and ATL load corridor above TSB form area centered on zero"
+        aria-label="Two stacked charts showing fitness and fatigue above freshness centered on zero"
         onMouseLeave={() => onHoverIdx(null)}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -252,15 +256,15 @@ export const StackedPmcLoadFormChart: React.FC<{
           onHoverIdx(Math.round(frac * (series.length - 1)));
         }}
       >
-        <text x="0" y="14" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="12" fontWeight="700">
-          {plainLanguageMode ? 'Training load (6wk / 7d)' : 'Load (CTL / ATL)'}
+        <text x="0" y="14" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsMain} fontWeight="700">
+          {usePlain ? 'Fitness & fatigue' : 'Load (CTL / ATL)'}
         </text>
-        <text x={w} y="14" textAnchor="end" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="11.5">
+        <text x={w} y="14" textAnchor="end" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsSub}>
           {maxLoad}
         </text>
         <line x1="0" y1="22" x2={w} y2="22" stroke="#E2DDD1" className="dark:stroke-[#2C312E]" strokeWidth="1" />
         <line x1="0" y1="90" x2={w} y2="90" stroke="#CFC9BC" className="dark:stroke-[#2C312E]" strokeWidth="1" />
-        <text x={w} y="86" textAnchor="end" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="11.5">
+        <text x={w} y="86" textAnchor="end" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsSub}>
           {minLoad}
         </text>
 
@@ -275,18 +279,18 @@ export const StackedPmcLoadFormChart: React.FC<{
           fill="none"
         />
 
-        <text x="0" y="114" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="12" fontWeight="700">
-          {plainLanguageMode ? 'Freshness vs zero baseline' : 'Form (TSB) vs zero baseline'}
+        <text x="0" y="114" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsMain} fontWeight="700">
+          {usePlain ? 'Freshness vs baseline' : 'Form (TSB) vs zero baseline'}
         </text>
-        <text x={w} y="114" textAnchor="end" fill="#1E4D36" className="dark:fill-[#86EFAC]" fontSize="11.5" fontWeight="600">
+        <text x={w} y="114" textAnchor="end" fill="#1E4D36" className="dark:fill-[#86EFAC]" fontSize={fsSub} fontWeight="600">
           +{maxAbsTsb} Fresh
         </text>
         <line x1="0" y1={yTsbZero} x2={w} y2={yTsbZero} stroke="#121413" className="dark:stroke-[#F6F3EC]" strokeWidth="1" />
         <polygon points={tsbArea} fill="rgba(30,77,54,0.16)" />
         <polyline points={tsbPts} stroke="#121413" className="dark:stroke-[#F6F3EC]" strokeWidth="2" fill="none" />
         <line x1="0" y1="176" x2={w} y2="176" stroke="#E2DDD1" className="dark:stroke-[#2C312E]" strokeWidth="1" />
-        <text x={w} y="170" textAnchor="end" fill="#B83A24" className="dark:fill-[#F07A65]" fontSize="11.5" fontWeight="600">
-          −{maxAbsTsb} Overreach
+        <text x={w} y="170" textAnchor="end" fill="#B83A24" className="dark:fill-[#F07A65]" fontSize={fsSub} fontWeight="600">
+          −{maxAbsTsb} {mobileCompact ? 'Tired' : 'Overreach'}
         </text>
 
         {hoveredIdx !== null && (
@@ -305,34 +309,36 @@ export const StackedPmcLoadFormChart: React.FC<{
         <circle cx={activeX} cy={yLoad(activePt.ctl)} r="4" fill="#1E4D36" className="dark:fill-[#86EFAC]" />
         <circle cx={activeX} cy={yLoad(activePt.atl)} r="3.5" fill="#B83A24" className="dark:fill-[#F07A65]" />
 
-        <text x="0" y="195" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="11.5">
+        <text x="0" y="195" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsSub}>
           {formatShortDate(series[0].date)}
         </text>
-        <text x={xAt(tick1)} y="195" textAnchor="middle" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="11.5">
+        <text x={xAt(tick1)} y="195" textAnchor="middle" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsSub}>
           {formatShortDate(series[tick1].date)}
         </text>
-        <text x={xAt(tick2)} y="195" textAnchor="middle" fill="#524E46" className="dark:fill-[#A39E93]" fontSize="11.5">
+        <text x={xAt(tick2)} y="195" textAnchor="middle" fill="#524E46" className="dark:fill-[#A39E93]" fontSize={fsSub}>
           {formatShortDate(series[tick2].date)}
         </text>
-        <text x={w} y="195" textAnchor="end" fill="#121413" className="dark:fill-[#F6F3EC]" fontSize="11.5" fontWeight="700">
+        <text x={w} y="195" textAnchor="end" fill="#121413" className="dark:fill-[#F6F3EC]" fontSize={fsSub} fontWeight="700">
           Today
         </text>
       </svg>
 
       <div
         data-testid="today-pmc-load-focus-legend"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#524E46] dark:text-[#A39E93] tabular-nums"
+        className={`flex flex-wrap items-center gap-y-1 text-[#524E46] dark:text-[#A39E93] tabular-nums ${
+          mobileCompact ? 'gap-x-3 text-[12px]' : 'gap-x-4 text-[13px]'
+        }`}
       >
         <span className="inline-flex items-center gap-1.5">
           <i className="w-3 h-0.5 bg-[#1E4D36] dark:bg-[#86EFAC] inline-block" aria-hidden="true" />
-          CTL {activePt.ctl.toFixed(1)}
+          {mobileCompact ? 'Fitness' : 'CTL'} {activePt.ctl.toFixed(1)}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <i className="w-3 border-t-2 border-dashed border-[#B83A24] dark:border-[#F07A65] inline-block" aria-hidden="true" />
-          ATL {activePt.atl.toFixed(1)}
+          {mobileCompact ? 'Fatigue' : 'ATL'} {activePt.atl.toFixed(1)}
         </span>
         <span className="inline-flex items-center gap-1.5 font-semibold text-[#121413] dark:text-[#F6F3EC]">
-          TSB {activePt.ctl - activePt.atl >= 0 ? `+${(activePt.ctl - activePt.atl).toFixed(1)}` : (activePt.ctl - activePt.atl).toFixed(1)}
+          {mobileCompact ? 'Freshness' : 'TSB'} {activePt.ctl - activePt.atl >= 0 ? `+${(activePt.ctl - activePt.atl).toFixed(1)}` : (activePt.ctl - activePt.atl).toFixed(1)}
         </span>
       </div>
     </div>
@@ -344,11 +350,13 @@ export const StackedPmcLoadFormChart: React.FC<{
  */
 export const LinearAcwrStrainCorridor: React.FC<{
   channels: ReadonlyArray<{ label: string; val: number }>;
-}> = ({ channels }) => {
+  mobileCompact?: boolean;
+}> = ({ channels, mobileCompact = false }) => {
   if (channels.length === 0) return null;
 
-  const xMin = 112;
-  const xMax = 440;
+  const vbW = mobileCompact ? 358 : 460;
+  const xMin = mobileCompact ? 92 : 112;
+  const xMax = mobileCompact ? 342 : 440;
   const mapX = (v: number) => {
     const clamped = Math.max(0.5, Math.min(2.5, v));
     return xMin + ((clamped - 0.5) / 2.0) * (xMax - xMin);
@@ -356,7 +364,7 @@ export const LinearAcwrStrainCorridor: React.FC<{
   const sweetLeft = mapX(0.8);
   const sweetWidth = mapX(1.3) - sweetLeft;
   const rowStart = 42;
-  const rowStep = 24;
+  const rowStep = mobileCompact ? 28 : 24;
   const baseLineY = rowStart + channels.length * rowStep + 2;
   const svgH = baseLineY + 24;
 
@@ -364,15 +372,15 @@ export const LinearAcwrStrainCorridor: React.FC<{
     <div data-testid="today-pro-strain-channels" className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[16px] font-bold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC]">
-          7-day strain corridor
+          {mobileCompact ? 'This week’s impact' : '7-day strain corridor'}
         </h3>
         <span className="text-[13px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
-          Linear 0.5× to 2.5×
+          {mobileCompact ? 'vs. your month' : 'Linear 0.5× to 2.5×'}
         </span>
       </div>
       <svg
         width="100%"
-        viewBox={`0 0 460 ${svgH}`}
+        viewBox={`0 0 ${vbW} ${svgH}`}
         className="w-full h-auto block"
         role="img"
         aria-label="Acute to chronic strain ratio corridor with shaded 0.8x to 1.3x safe zone"
@@ -386,14 +394,14 @@ export const LinearAcwrStrainCorridor: React.FC<{
         />
         <text
           x={sweetLeft + sweetWidth / 2}
-          y="13"
+          y="14"
           textAnchor="middle"
           fill="#1E4D36"
           className="dark:fill-[#86EFAC]"
-          fontSize="11"
+          fontSize="11.5"
           fontWeight="700"
         >
-          Sweet spot (0.8-1.3×)
+          {mobileCompact ? 'Safe (0.8–1.3×)' : 'Sweet spot (0.8-1.3×)'}
         </text>
 
         <line x1={xMin} y1={baseLineY} x2={xMax} y2={baseLineY} stroke="#CFC9BC" className="dark:stroke-[#2C312E]" strokeWidth="1" />
@@ -405,7 +413,7 @@ export const LinearAcwrStrainCorridor: React.FC<{
             textAnchor="middle"
             fill="#524E46"
             className="dark:fill-[#A39E93]"
-            fontSize="11"
+            fontSize="11.5"
           >
             {tick.toFixed(1)}×
           </text>
@@ -423,8 +431,9 @@ export const LinearAcwrStrainCorridor: React.FC<{
                   ? '#9A6414'
                   : '#1E4D36';
           const isHigh = ch.val >= 1.8;
-          const textX = cx > 375 ? cx - 12 : cx + 12;
-          const anchor = cx > 375 ? 'end' : 'start';
+          const flipLimit = mobileCompact ? 275 : 375;
+          const textX = cx > flipLimit ? cx - 12 : cx + 12;
+          const anchor = cx > flipLimit ? 'end' : 'start';
 
           return (
             <g key={ch.label}>
@@ -433,14 +442,14 @@ export const LinearAcwrStrainCorridor: React.FC<{
                 y={cy + 4}
                 fill="#121413"
                 className="dark:fill-[#F6F3EC]"
-                fontSize="13"
+                fontSize={mobileCompact ? '12' : '13'}
                 fontWeight={isHigh ? '700' : '600'}
               >
                 {ch.label}
               </text>
               <line x1={xMin} y1={cy} x2={xMax} y2={cy} stroke="#E5E0D5" className="dark:stroke-[#2C312E]" strokeWidth="1" />
               <circle cx={cx} cy={cy} r={isHigh ? 7 : 6} fill={color} />
-              <text x={textX} y={cy + 4} textAnchor={anchor} fill={color} fontSize="12" fontWeight="700">
+              <text x={textX} y={cy + 4} textAnchor={anchor} fill={color} fontSize="11.5" fontWeight="700">
                 {ch.val.toFixed(2)}×{isHigh ? ' ↑' : ''}
               </text>
             </g>
@@ -559,6 +568,7 @@ export const SpeedReservePaceRuler: React.FC<{
   weeklyMiles: number;
   weeklyVolumeText: string;
   plainLanguageMode?: boolean;
+  mobileCompact?: boolean;
 }> = ({
   halfLabel,
   tenKLabel,
@@ -568,10 +578,81 @@ export const SpeedReservePaceRuler: React.FC<{
   weeklyMiles,
   weeklyVolumeText,
   plainLanguageMode = false,
+  mobileCompact = false,
 }) => {
   const halfW = formatWhiskerDelta(computeRaceProjectionWhiskerSecs('half', weeklyMiles));
   const tenKW = formatWhiskerDelta(computeRaceProjectionWhiskerSecs('10k', weeklyMiles));
   const fiveKW = formatWhiskerDelta(computeRaceProjectionWhiskerSecs('5k', weeklyMiles));
+
+  if (mobileCompact) {
+    const items = [
+      { label: '5K', value: fiveKLabel, delta: fiveKW, color: '#121413', darkClass: 'dark:bg-[#F6F3EC]' },
+      { label: '10K', value: tenKLabel, delta: tenKW, color: '#B83A24', darkClass: 'dark:bg-[#F07A65]' },
+      { label: 'Half', value: halfLabel, delta: halfW, color: '#9A6414', darkClass: 'dark:bg-[#FBBF24]' },
+    ];
+    return (
+      <div data-testid="today-race-predictors" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[16px] font-bold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC]">
+            Race time outlook
+          </h3>
+          <span className="text-[12px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
+            Threshold {lt2Label} · {weeklyVolumeText}/wk
+          </span>
+        </div>
+
+        {/* Pure HTML/CSS Pace Spectrum Ruler (>=11px crisp typography) */}
+        <div className="space-y-2 pt-1">
+          <div className="relative h-2 rounded-full bg-[#E6E1D6] dark:bg-[#242826]">
+            <span
+              className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#9A6414]"
+              style={{ left: '28%' }}
+              aria-hidden="true"
+            />
+            <span
+              className="absolute top-0 bottom-0 w-0.5 bg-[#1E4D36] dark:bg-[#86EFAC]"
+              style={{ left: '46%' }}
+              aria-hidden="true"
+            />
+            <span
+              className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#B83A24]"
+              style={{ left: '61%' }}
+              aria-hidden="true"
+            />
+            <span
+              className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#121413] dark:bg-[#F6F3EC]"
+              style={{ left: '78%' }}
+              aria-hidden="true"
+            />
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#524E46] dark:text-[#A39E93]">
+            <span>Easy aerobic</span>
+            <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC]">Threshold {lt2Label}</span>
+            <span>Speed reserve</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 divide-x divide-[#DDD8CC] dark:divide-[#2A2F2D] pt-2 tabular-nums">
+          {items.map((item) => (
+            <div key={item.label} className="px-2 first:pl-0 last:pr-0">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#524E46] dark:text-[#A39E93]">
+                <i
+                  className={`w-2 h-2 rounded-full inline-block ${item.darkClass}`}
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+                {item.label}
+              </div>
+              <div className="font-display text-[22px] font-extrabold leading-tight text-[#121413] dark:text-[#F6F3EC] mt-0.5">
+                {item.value}
+              </div>
+              <div className="text-[11px] text-[#524E46] dark:text-[#A39E93]">{item.delta}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="today-race-predictors" className="space-y-3">

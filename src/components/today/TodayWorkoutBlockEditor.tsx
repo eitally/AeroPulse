@@ -387,22 +387,28 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
   }, [totalMins]);
 
   if (compactMobileBroadsheet && !isEditing) {
-    const mobileTicks = ['z5', 'z4', 'z3', 'z2'] as const;
+    const mobileTicks = ['z5', 'z4', 'z2'] as const;
+    const mainWorkBlock =
+      blocks.find((b) => ['z4', 'z5', 'z3', 'sprint'].includes(b.type)) ||
+      blocks.find((b) => b.type === 'z2') ||
+      blocks[0];
+    const mainWorkLabel = mainWorkBlock
+      ? `${WORKOUT_BLOCK_TYPES[mainWorkBlock.type].label.split(' ')[0]} ${getDisplayTarget(mainWorkBlock.type)}`
+      : '';
     return (
-      <div className="space-y-1" data-testid="today-workout-block-editor">
-        <div className="grid grid-cols-[34px_1fr] gap-2 items-stretch">
-          {/* Subtle Monospace Pace Scale */}
-          <div className="flex flex-col justify-between text-right font-mono text-[9.5px] leading-none py-0.5 text-[#57544D] dark:text-[#A39E93] tabular-nums select-none">
+      <div className="space-y-1.5" data-testid="today-workout-block-editor">
+        <div className="grid grid-cols-[40px_1fr] gap-2 items-stretch">
+          {/* Calm >=11px Pace Scale */}
+          <div className="flex flex-col justify-between text-right font-mono text-[11px] leading-none py-0.5 text-[#57544D] dark:text-[#A39E93] tabular-nums select-none">
             {mobileTicks.map((z) => (
               <span key={z}>{getDisplayTarget(z).replace(`/${distanceUnit}`, '')}</span>
             ))}
           </div>
 
-          {/* Skyline Bars + Small Per-Block Interval Paces Directly Below */}
-          <div className="min-w-0 space-y-1">
-            <div className="relative h-[78px] border-b border-[#CFC9BC] dark:border-[#2C312E] flex items-end gap-[2.5px]">
-              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between py-0.5">
-                <div className="border-t border-black/[0.06] dark:border-white/[0.07]" />
+          {/* Sculptural Skyline Bars */}
+          <div className="min-w-0 space-y-1.5">
+            <div className="relative h-[84px] border-b border-[#CFC9BC] dark:border-[#2C312E] flex items-end gap-[3px]">
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between py-1">
                 <div className="border-t border-black/[0.06] dark:border-white/[0.07]" />
                 <div className="border-t border-black/[0.06] dark:border-white/[0.07]" />
                 <div />
@@ -415,51 +421,34 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     key={block.uid}
                     style={{
                       width: `${widthPct}%`,
-                      height: `${Math.max(24, meta.heightPct)}%`,
+                      height: `${Math.max(26, meta.heightPct)}%`,
                       backgroundColor:
                         block.type === 'warmup' || block.type === 'z2'
-                          ? '#89A7BF'
+                          ? '#8EA9BD'
                           : block.type === 'z4'
-                            ? '#E3A249'
+                            ? '#D9A04A'
                             : block.type === 'cooldown'
                               ? '#C6C0B4'
                               : meta.color,
                     }}
-                    className="relative z-10 rounded-t-[4px] flex flex-col items-center justify-center overflow-hidden"
+                    className="relative z-10 rounded-t-[4px] flex items-center justify-center overflow-hidden"
                   >
-                    {widthPct >= 9 && (
-                      <span className="text-[9px] font-sans font-bold leading-tight text-[#121413]/85 text-center px-0.5">
+                    {widthPct >= 14 && (
+                      <span className="text-[11px] font-sans font-bold leading-none text-[#121413]/85 text-center px-0.5 whitespace-nowrap">
                         {meta.short}
-                        {widthPct >= 11 && block.type !== 'warmup' && block.type !== 'cooldown' && (
-                          <span className="block font-normal text-[8px]">{block.mins}m</span>
-                        )}
                       </span>
                     )}
                   </div>
                 );
               })}
             </div>
-            {/* Small Interval Pace Labels Under Blocks */}
-            <div className="flex items-start gap-[2.5px] font-mono text-[8.5px] leading-none text-[#57544D] dark:text-[#A39E93] tabular-nums select-none">
-              {blocks.map((block) => {
-                const widthPct = Math.max(4, (block.mins / totalMins) * 100);
-                const paceLbl = getDisplayTarget(block.type).replace(`/${distanceUnit}`, '');
-                const shortTag =
-                  block.type === 'warmup'
-                    ? `WU ${paceLbl}`
-                    : block.type === 'cooldown'
-                      ? `CD ${paceLbl}`
-                      : paceLbl;
-                return (
-                  <span
-                    key={`${block.uid}-p`}
-                    style={{ width: `${widthPct}%` }}
-                    className="text-center truncate"
-                  >
-                    {widthPct >= 6 ? shortTag : ''}
-                  </span>
-                );
-              })}
+            {/* Clean 3-Stop Axis Row (All >= 11px) */}
+            <div className="flex items-center justify-between font-mono text-[11px] leading-none text-[#57544D] dark:text-[#A39E93] tabular-nums select-none">
+              <span>0m</span>
+              <span className="font-sans font-medium text-[#121413] dark:text-[#F6F3EC] truncate px-2">
+                {mainWorkLabel}
+              </span>
+              <span>{totalMins}m</span>
             </div>
           </div>
         </div>

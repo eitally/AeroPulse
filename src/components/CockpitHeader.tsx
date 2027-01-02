@@ -378,7 +378,12 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     .join(' · ');
 
   return (
-    <header className="sticky top-0 z-40 w-full liquid-glass-header ap-header-safe">
+    <>
+      <div className="mr-atelier-grain" aria-hidden="true" />
+      {activeTab !== 'fitness' && (
+        <div className="mr-horizon-light-pipe" aria-hidden="true" />
+      )}
+      <header className="sticky top-0 z-40 w-full liquid-glass-header ap-header-safe">
       <div className={`ap-container ${fluidWorkbench ? 'ap-container-workbench px-3 md:px-5 py-1 md:py-1.5' : 'px-3 md:px-5 py-1 md:py-2'}`}>
         <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0 min-h-[46px] md:min-h-0">
           {/* 1. Brand Wordmark — Ultra-clean left anchor (<768px 2-control bar + desktop badges) */}
@@ -1474,5 +1479,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
         </div>
       </div>
     </header>
+    </>
   );
 };
