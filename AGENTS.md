@@ -50,13 +50,13 @@ npm test
 npm run build && npm run check:bundle
 ```
 
-Then run Playwright using the **two-tier rule**:
+Then run Playwright using the **targeted-first rule**:
 
-- **Single-page / localized UI polish:** Run only the affected Playwright spec(s) plus `e2e/designSystemConsistency.spec.ts`, and let GitHub Actions run the full matrix on push:
+- **Default for all feature, UI, and engine changes:** Grep `e2e/` for any touched `data-testid` or renamed UI labels to pull in every matching spec, then run only those affected spec(s) plus `e2e/designSystemConsistency.spec.ts` locally, and let GitHub Actions run the full matrix on push:
   ```bash
   SERVE_BUILT_DIST=1 CI=true npx playwright test <affected-specs> e2e/designSystemConsistency.spec.ts
   ```
-- **Cross-cutting / auth / server / shared-engine / routing changes:** Run the full local suite **once on the final pass** before pushing (never twice in one loop; use targeted specs during iterative visual QA fixes):
+- **App-shell / global routing / auth-gate changes (`src/App.tsx`, `src/components/StravaAuthGate.tsx`, auth middleware) or CI failure diagnosis:** Run the full local suite **once on the final pass** before pushing (never twice in one loop):
   ```bash
   SERVE_BUILT_DIST=1 CI=true npx playwright test
   ```
