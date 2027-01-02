@@ -292,12 +292,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   }
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-0">
-      {/* 1. TRACKSIDE BROADSHEET MASTHEAD (Concept 01) */}
+    <div className="space-y-4 sm:space-y-6 pb-24 lg:pb-0">
+      {/* 1. TRACKSIDE BROADSHEET MASTHEAD (Compressed on Mobile, Editorial on Desktop) */}
       <section
         data-testid="coach-quick-ops-strip"
         aria-label="Practice and meet actions"
-        className="border-b-2 border-[#121413] dark:border-[#F6F3EC] pb-5"
+        className="border-b-2 border-[#121413] dark:border-[#F6F3EC] pb-3.5 sm:pb-5"
       >
         {(() => {
           const todayEvent =
@@ -313,16 +313,25 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             },
             { present: 0, out: 0 }
           );
+          // Deduplicate repeated school prefix (e.g. "Willow Glen High School XC" + "Willow Glen High School Track")
+          const teamName = activeTeam?.brand?.name?.trim() || '';
+          const locName = todayEvent?.locationName?.trim() || '';
+          const teamWords = teamName.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+          const venueIsSameSchool = Boolean(teamName && locName && teamWords && locName.toLowerCase().includes(teamWords));
+          const venueDisplay = locName || teamName;
+          const hasPrHighlights = (activeTeam?.memberships || []).some(
+            (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && Boolean(m.seedMarkOrFtp)
+          );
           return (
             <div
               data-testid="coach-today-practice-strip"
-              className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
+              className="flex flex-col md:flex-row md:items-end md:justify-between gap-2.5 sm:gap-4"
             >
-              <div className="min-w-0 space-y-1.5">
-                <h1 className="font-display font-extrabold text-[clamp(2.3rem,5vw,3.9rem)] leading-[0.9] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+              <div className="min-w-0 space-y-1">
+                <h1 className="font-display font-extrabold text-[clamp(1.75rem,4.6vw,3.45rem)] leading-[0.98] sm:leading-[0.9] tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
                   {todayEvent?.title || 'No practice scheduled'}
                 </h1>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs sm:text-[13px] text-[#524E46] dark:text-[#A39E93] tabular-nums">
                   <strong className="font-semibold text-[#121413] dark:text-[#F6F3EC]">
                     {todayEvent?.date === todayIso ? "Today's Session" : 'Practice Plan'}
                   </strong>
@@ -331,10 +340,8 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                       {(todayEvent?.date || todayIso) === todayIso ? 'Today' : todayEvent!.date}
                     </span>
                   )}
-                  {activeTeam?.brand?.name && (
-                    <span>{activeTeam.brand.name}</span>
-                  )}
-                  {todayEvent?.locationName && <span>{todayEvent.locationName}</span>}
+                  {!venueIsSameSchool && teamName && locName && <span>{teamName}</span>}
+                  {venueDisplay && <span>{venueDisplay}</span>}
                   <span>{scopedConnectedAthletes.length} active</span>
                   {rsvpCounts.present > 0 && (
                     <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
@@ -343,13 +350,13 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {coachScopeControl}
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+                <div className="hidden sm:block">{coachScopeControl}</div>
                 <button
                   type="button"
                   data-testid="coach-today-time-practice-btn"
                   onClick={() => onOpenStopwatch('STOPWATCH')}
-                  className="ap-btn-primary rounded-full w-full md:w-auto !min-h-[48px] md:!min-h-[44px] px-6 text-[15px] font-bold cursor-pointer"
+                  className="ap-btn-primary rounded-full flex-1 sm:flex-none !min-h-[44px] px-4 sm:px-6 text-sm sm:text-[15px] font-bold cursor-pointer whitespace-nowrap"
                 >
                   Time Practice
                 </button>
@@ -357,7 +364,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="quick-ops-roll-call-btn"
                   onClick={() => setHomePane('ROLL_CALL')}
-                  className="ap-btn-secondary rounded-full !min-h-[44px] px-4 text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] px-3.5 sm:px-4 text-xs sm:text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />
                   <span>Roll Call</span>
@@ -366,15 +373,77 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-edit-plan-btn"
                   onClick={onOpenBuildWorkoutTab || onOpenWorkoutsTab}
-                  className="ap-btn-secondary rounded-full !min-h-[44px] px-4 text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] px-3.5 sm:px-4 text-xs sm:text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer whitespace-nowrap"
                 >
-                  Edit Workout
+                  <span className="sm:hidden">Workout</span>
+                  <span className="hidden sm:inline">Edit Workout</span>
                 </button>
+                {hasPrHighlights && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document
+                        .querySelector('[data-testid="coach-weekly-pr-joy-strip"]')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="hidden md:inline-flex items-center rounded-full !min-h-[44px] px-3.5 border border-[#1E4D36]/40 dark:border-[#D8FF2A]/40 text-xs font-bold text-[#1E4D36] dark:text-[#D8FF2A] cursor-pointer whitespace-nowrap hover:bg-[#E4EFE9]/60 dark:hover:bg-[#1E4D36]/25 transition-colors"
+                  >
+                    PR Share Card ↓
+                  </button>
+                )}
               </div>
+              {coachScopeControl && (
+                <div className="sm:hidden">{coachScopeControl}</div>
+              )}
             </div>
           );
         })()}
       </section>
+
+      {/* MOBILE HOISTED NEEDS ATTENTION (puts injured/pain athletes immediately above the fold on 390px!) */}
+      {effectiveFlaggedCount > 0 && (
+        <section
+          data-testid="mobile-hoisted-needs-attention"
+          className="lg:hidden rounded-xl border border-[#B83A24]/40 bg-[#FBECE8]/70 dark:bg-[#2A1916] p-3 space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#9E2E1A] dark:text-[#FCA5A5]">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{effectiveFlaggedCount} Flagged · Needs Attention</span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenHealthAttention}
+              className="rounded-full px-2.5 py-1 text-xs font-bold text-[#9E2E1A] dark:text-[#FCA5A5] cursor-pointer whitespace-nowrap hover:bg-[#B83A24]/10"
+            >
+              Triage →
+            </button>
+          </div>
+          {flaggedAthletes.length > 0 && (
+            <div className="space-y-1">
+              {flaggedAthletes.slice(0, 2).map(({ ath, status }) => (
+                <button
+                  key={`mob-flag-${ath.id}`}
+                  type="button"
+                  onClick={() => (onInspectAthlete ? onInspectAthlete(ath.id) : onOpenHealthAttention())}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-[#171A18] flex items-center justify-between gap-2 text-left text-xs cursor-pointer"
+                >
+                  <span className="font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
+                    {ath.name}
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] font-bold shrink-0 ${
+                      status === 'RED' ? 'text-[#B83A24] dark:text-[#FCA5A5]' : 'text-[#92400E] dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {status === 'RED' ? 'Modified / Pain' : 'Watch'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="lg:grid lg:grid-cols-12 lg:gap-0 items-start space-y-6 lg:space-y-0">
       <div className="lg:col-span-8 lg:pr-8 lg:border-r border-[#CFC9BC] dark:border-[#2C312E] space-y-6 min-w-0">

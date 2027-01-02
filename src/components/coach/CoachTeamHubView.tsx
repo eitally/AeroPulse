@@ -29,6 +29,7 @@ import {
   approveParentChildLinkApi,
   fetchTeamAuditLogApi,
 } from '../../utils/teamLifecycleApi';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import { MobileBottomSheet } from '../MobileBottomSheet';
 import { CoachExecutionDigestPanel } from '../CoachExecutionDigestPanel';
@@ -159,8 +160,10 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   const [caraMeetingHours, setCaraMeetingHours] = useState<number>(0);
   const [caraVaraHours, setCaraVaraHours] = useState<number>(0);
   const [showCaraPanel, setShowCaraPanel] = useState<boolean>(false);
+  const isCompactViewport = useIsMobileViewport(1024);
   const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
   const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
+  const [desktopDossierOpen, setDesktopDossierOpen] = useState<boolean>(true);
   const hoverTimerRef = useRef<number | null>(null);
 
   // Mobile (<768px) clean search, segmented pod filter, and tools sheet state
@@ -251,6 +254,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       if (athId) {
         setHoveredAthleteId(athId);
         setPinnedAthleteId(athId);
+        setDesktopDossierOpen(true);
       }
     },
     [membershipToAthleteId]
@@ -718,94 +722,254 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     setMobileToolsSheetOpen(false);
   }, [activeTeam]);
 
+  const activeSeason = activeTeam?.seasons?.find((s) => s.isActive) || activeTeam?.seasons?.[0] || null;
+  const activePhotoOptOutCount = useMemo(
+    () =>
+      (activeTeam?.memberships || []).filter(
+        (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && Boolean(m.photoReleaseOptOut)
+      ).length,
+    [activeTeam?.memberships]
+  );
+  const showDesktopRosterDossier =
+    !isCompactViewport && activeTab === 'ROSTER' && desktopDossierOpen && scopedConnectedAthletes.length > 0;
+
   return (
-    <div className="space-y-3 md:space-y-4 min-w-0">
-      {/* Segmented Section Rail (Single-line on Mobile, Pill Rail on Desktop) */}
-      <div className="px-0.5 flex items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Team Hub Sections"
-          className="mr-segmented-control w-full md:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-testid="team-subview-roster"
-            aria-selected={activeTab === 'ROSTER'}
-            onClick={() => selectTab('ROSTER')}
-            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Users className="w-3.5 h-3.5 hidden sm:inline" />
-            <span>Roster</span>
-            {activeAthleteCount > 0 && (
-              <span className="font-mono text-2xs font-semibold tabular-nums opacity-75">
-                ({activeAthleteCount})
+    <div
+      className={
+        !isCompactViewport
+          ? 'lg:grid lg:grid-cols-[204px_minmax(0,1fr)] lg:gap-5 items-start min-w-0'
+          : 'space-y-3 min-w-0'
+      }
+    >
+      {/* Desktop Left Sticky Vertical Museum Rail */}
+      {!isCompactViewport ? (
+        <aside className="sticky top-[68px] max-h-[calc(100vh-84px)] overflow-y-auto pr-3.5 border-r border-[#DDD8CC] dark:border-[#2A2F2D] space-y-3.5">
+          <div className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <h1 className="font-sans font-extrabold tracking-[-0.025em] text-xl leading-none text-[#121413] dark:text-[#F6F3EC]">
+                Team
+              </h1>
+              <span className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                {activeAthleteCount} active
               </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            data-testid="team-subview-readiness"
-            aria-selected={activeTab === 'READINESS'}
-            aria-label={`Readiness — ${readinessAttentionCount} Check-in Flags`}
-            title="Check-in Flags"
-            onClick={() => selectTab('READINESS')}
-            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Activity className="w-3.5 h-3.5 hidden sm:inline" />
-            <span>Readiness</span>
-            {readinessAttentionCount > 0 && (
-              <span
-                data-testid="team-readiness-badge-count"
-                className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
+            </div>
+            {activeSeason && (
+              <div
+                data-testid="roster-active-season-bar"
+                className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]"
               >
-                ({readinessAttentionCount})
-              </span>
+                <span className="font-semibold text-[#121413] dark:text-[#F6F3EC] truncate">
+                  {activeSeason.label}
+                </span>
+                <span className="px-1.5 py-0 rounded-full bg-[#E4EFE9] dark:bg-[#1E4D36]/40 text-[#1E4D36] dark:text-[#86EFAC] font-bold">
+                  Active
+                </span>
+              </div>
             )}
-          </button>
+          </div>
 
-          <button
-            type="button"
-            role="tab"
-            data-testid="team-subview-health"
-            aria-selected={activeTab === 'HEALTH'}
-            aria-label={`Injuries — ${activeInjuryBadgeCount} active`}
-            title="Injuries"
-            onClick={() => selectTab('HEALTH')}
-            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
+          <div
+            role="tablist"
+            aria-label="Team Hub Sections"
+            className="space-y-1"
           >
-            <HeartPulse className="w-3.5 h-3.5 hidden sm:inline text-[#B83A24] dark:text-[#D8FF2A]" />
-            <span>Injuries</span>
-            {activeInjuryBadgeCount > 0 && (
-              <span
-                data-testid="team-injuries-badge-count"
-                className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
-              >
-                ({activeInjuryBadgeCount})
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-roster"
+              aria-selected={activeTab === 'ROSTER'}
+              onClick={() => selectTab('ROSTER')}
+              className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'ROSTER'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#3A3832] dark:text-[#D5D0C5] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Users className="w-3.5 h-3.5" />
+                <span>Roster</span>
               </span>
-            )}
-          </button>
+              <span className="font-mono text-[11px] tabular-nums opacity-85">
+                {activeAthleteCount}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            data-testid="team-subview-settings"
-            aria-selected={activeTab === 'SETTINGS'}
-            onClick={() => selectTab('SETTINGS')}
-            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-readiness"
+              aria-selected={activeTab === 'READINESS'}
+              aria-label={`Readiness — ${readinessAttentionCount} Check-in Flags`}
+              onClick={() => selectTab('READINESS')}
+              className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'READINESS'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#3A3832] dark:text-[#D5D0C5] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5" />
+                <span>Readiness</span>
+              </span>
+              {readinessAttentionCount > 0 && (
+                <span
+                  data-testid="team-readiness-badge-count"
+                  className={`font-mono text-[11px] font-bold tabular-nums ${
+                    activeTab === 'READINESS'
+                      ? 'text-[#D8FF2A] dark:text-[#9E2E1A]'
+                      : 'text-[#9E2E1A] dark:text-[#FCA5A5]'
+                  }`}
+                >
+                  {readinessAttentionCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-health"
+              aria-selected={activeTab === 'HEALTH'}
+              aria-label={`Injuries — ${activeInjuryBadgeCount} active`}
+              onClick={() => selectTab('HEALTH')}
+              className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'HEALTH'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#3A3832] dark:text-[#D5D0C5] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <HeartPulse className="w-3.5 h-3.5" />
+                <span>Injuries</span>
+              </span>
+              {activeInjuryBadgeCount > 0 && (
+                <span
+                  data-testid="team-injuries-badge-count"
+                  className={`font-mono text-[11px] font-bold tabular-nums ${
+                    activeTab === 'HEALTH'
+                      ? 'text-[#D8FF2A] dark:text-[#9E2E1A]'
+                      : 'text-[#9E2E1A] dark:text-[#FCA5A5]'
+                  }`}
+                >
+                  {activeInjuryBadgeCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-settings"
+              aria-selected={activeTab === 'SETTINGS'}
+              onClick={() => selectTab('SETTINGS')}
+              className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'SETTINGS'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#3A3832] dark:text-[#D5D0C5] hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Settings className="w-3.5 h-3.5" />
+                <span>Settings &amp; Staff</span>
+              </span>
+            </button>
+          </div>
+
+          {coachScopeControl && (
+            <div className="pt-2.5 border-t border-[#DDD8CC] dark:border-[#2A2F2D] [&_select]:w-full [&_select]:max-w-full">
+              {coachScopeControl}
+            </div>
+          )}
+
+          <div className="pt-2.5 border-t border-[#DDD8CC] dark:border-[#2A2F2D]">
+            <div className="rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] px-2.5 py-2 flex items-start gap-2 text-[11px] text-[#57544D] dark:text-[#A39E93]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86EFAC] shrink-0 mt-0.5" />
+              <div className="leading-snug">
+                <div className="font-bold text-[#121413] dark:text-[#F6F3EC]">U18 SafeSport</div>
+                <div>{activePhotoOptOutCount > 0 ? `${activePhotoOptOutCount} photo opt-out` : 'All photo-cleared'}</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      ) : (
+        /* Mobile Segmented Section Rail */
+        <div className="px-0.5 flex items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Team Hub Sections"
+            className="mr-segmented-control w-full"
           >
-            <Settings className="w-3.5 h-3.5 hidden sm:inline" />
-            <span>
-              Settings<span className="hidden sm:inline"> &amp; Staff</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-roster"
+              aria-selected={activeTab === 'ROSTER'}
+              onClick={() => selectTab('ROSTER')}
+              className="mr-segmented-btn min-h-[44px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Roster</span>
+              {activeAthleteCount > 0 && (
+                <span className="font-mono text-[11px] font-semibold tabular-nums opacity-75">
+                  ({activeAthleteCount})
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-readiness"
+              aria-selected={activeTab === 'READINESS'}
+              aria-label={`Readiness — ${readinessAttentionCount} Check-in Flags`}
+              onClick={() => selectTab('READINESS')}
+              className="mr-segmented-btn min-h-[44px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Readiness</span>
+              {readinessAttentionCount > 0 && (
+                <span
+                  data-testid="team-readiness-badge-count"
+                  className="font-mono text-[11px] font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
+                >
+                  ({readinessAttentionCount})
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-health"
+              aria-selected={activeTab === 'HEALTH'}
+              aria-label={`Injuries — ${activeInjuryBadgeCount} active`}
+              onClick={() => selectTab('HEALTH')}
+              className="mr-segmented-btn min-h-[44px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Injuries</span>
+              {activeInjuryBadgeCount > 0 && (
+                <span
+                  data-testid="team-injuries-badge-count"
+                  className="font-mono text-[11px] font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]"
+                >
+                  ({activeInjuryBadgeCount})
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              data-testid="team-subview-settings"
+              aria-selected={activeTab === 'SETTINGS'}
+              onClick={() => selectTab('SETTINGS')}
+              className="mr-segmented-btn min-h-[44px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Settings</span>
+            </button>
+          </div>
         </div>
-        {coachScopeControl && (
-          <div className="hidden md:block shrink-0">{coachScopeControl}</div>
-        )}
-      </div>
+      )}
+
+      <div className="space-y-3 md:space-y-4 min-w-0">
 
       {activeTab === 'HEALTH' && (
         <WorkspaceErrorBoundary fallbackTitle="Athletic Trainer Injury Hub" restoreTab="coach">
@@ -854,37 +1018,14 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       )}
 
       {activeTab === 'ROSTER' && (
-        <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-2.5 lg:space-y-0">
-          <div
-            className={`${pinnedAthleteId || hoveredAthleteId ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2.5 md:space-y-3 min-w-0`}
-          >
-            {activeTeam?.seasons && activeTeam.seasons.length > 0 && (
-              <div
-                data-testid="roster-active-season-bar"
-                className="hidden md:flex flex-wrap items-center gap-2 px-1 text-xs"
-              >
-                <span className="font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                  Season:
-                </span>
-                <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                  {(activeTeam.seasons.find((s) => s.isActive) || activeTeam.seasons[0]).label}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
-                    activeTeam.seasons.some((s) => s.isActive)
-                      ? 'ap-status-prime'
-                      : 'ap-status-caution'
-                  }`}
-                >
-                  {activeTeam.seasons.some((s) => s.isActive) ? 'Active' : 'Inactive'}
-                </span>
-                {activeTeam.seasons.filter((s) => !s.isActive).length > 0 && (
-                  <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                    · {activeTeam.seasons.filter((s) => !s.isActive).length} archived
-                  </span>
-                )}
-              </div>
-            )}
+        <div
+          className={
+            showDesktopRosterDossier
+              ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_336px] lg:gap-4 items-start space-y-2.5 lg:space-y-0'
+              : 'space-y-2.5 lg:space-y-0'
+          }
+        >
+          <div className="space-y-2.5 md:space-y-3 min-w-0">
             {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
               <section
                 data-testid="coach-pending-parent-links-card"
@@ -1152,8 +1293,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             </div>
           </div>
 
-          {(pinnedAthleteId || hoveredAthleteId) && (
-            <div className="hidden lg:block lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+          {showDesktopRosterDossier && (
+            <div className="hidden lg:block sticky top-[68px] max-h-[calc(100vh-84px)] overflow-y-auto min-w-0">
               <WorkspaceErrorBoundary fallbackTitle="Roster Athlete Dossier" restoreTab="coach">
                 <Suspense fallback={null}>
                   <DesktopLiveDossierRail
@@ -1162,8 +1303,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     hoveredAthleteId={hoveredAthleteId}
                     pinnedAthleteId={pinnedAthleteId}
                     complexityTier={complexityTier}
-                    requireSelection={true}
+                    requireSelection={false}
                     onClose={() => {
+                      setDesktopDossierOpen(false);
                       setPinnedAthleteId(null);
                       setHoveredAthleteId(null);
                     }}
@@ -1174,7 +1316,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                         ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
                         : undefined
                     }
-                    title="Roster Dossier"
+                    title="Athlete Dossier"
                   />
                 </Suspense>
               </WorkspaceErrorBoundary>
@@ -1718,6 +1860,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           )}
         </div>
       </MobileBottomSheet>
+      </div>
     </div>
   );
 };

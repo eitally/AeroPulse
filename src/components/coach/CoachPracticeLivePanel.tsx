@@ -677,7 +677,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 <h2 className="hidden md:block text-sm sm:text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
                   Today&apos;s Practice
                 </h2>
-                <span className="hidden md:inline text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                <span className="hidden md:inline text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                   {isActiveWorkoutToday ? todayIso : (activeWorkout?.date || '').slice(0, 10)}
                 </span>
                 <button
@@ -776,7 +776,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   {activeWorkout?.name || 'Change workout / group'}
                 </span>
                 {activeMobileFilterCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-xs leading-none shrink-0">
                     {activeMobileFilterCount}
                   </span>
                 )}

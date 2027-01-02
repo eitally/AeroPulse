@@ -1,7 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import type { ConnectedAthleteRecord, TeamSummaryWithRole } from '../../types';
 import { getLocalDateIso, shiftIsoDate } from '../../physiology/trainingProductivityEngine';
-import { ShieldCheck, Users, X } from '../icons/PhosphorIcons';
+import { Download, ShieldCheck, Users, X } from '../icons/PhosphorIcons';
+
+const CraftBadgeEmblemLazy = React.lazy(() =>
+  import('../trends/CraftBadgeEmblem').then((m) => ({ default: m.CraftBadgeEmblem }))
+);
 
 export interface DesktopLiveDossierRailProps {
   athletes: ConnectedAthleteRecord[];
@@ -130,6 +134,49 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
   );
   const ctlVal = latestWellness ? Math.round(latestWellness.ctl) : 0;
   const tsbVal = latestWellness ? Math.round(latestWellness.ctl - latestWellness.atl) : 0;
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  const seedMark = (membership?.seedMarkOrFtp || '').trim();
+  const canSharePrCard = Boolean(seedMark && !membership?.photoReleaseOptOut);
+
+  const handleShareAthletePrCard = async () => {
+    if (!targetAthlete || !seedMark || membership?.photoReleaseOptOut) return;
+    const [{ ensureShareStudioFontsReady, renderTeamHighlightCard }, { downloadBlob, exportCanvasAsPngBlob }] =
+      await Promise.all([
+        import('../../utils/shareStudioCanvasEngine'),
+        import('../../utils/shareStudioCurator'),
+      ]);
+    await ensureShareStudioFontsReady();
+    const parts = seedMark.split(/\s+/);
+    const hasPrefix = parts.length >= 2 && /[a-z]/i.test(parts[0]);
+    const eventLabel = hasPrefix
+      ? parts[0]
+      : (membership?.eventGroup || targetAthlete.eventGroup || 'Track').replace(/_/g, ' ');
+    const mark = hasPrefix ? parts.slice(1).join(' ') : seedMark;
+    const canvas = document.createElement('canvas');
+    const teamName = activeTeam?.brand?.name || 'MeetReady Team';
+    renderTeamHighlightCard(canvas, {
+      teamName,
+      schoolMonogram: (activeTeam?.brand?.shortName || teamName).slice(0, 2).toUpperCase(),
+      accentHex: activeTeam?.brand?.primaryHex || '#B83A24',
+      eventTitle: 'Athlete Personal Best',
+      headline: `${targetAthlete.name.split(' ')[0]} · PR SPOTLIGHT`,
+      highlights: [
+        {
+          mark,
+          eventLabel,
+          athleteName: targetAthlete.name,
+          subline: membership?.squadGroup || undefined,
+          tier: 3,
+        },
+      ],
+      includeIgTag: true,
+    });
+    const blob = await exportCanvasAsPngBlob(canvas);
+    downloadBlob(blob, `meetready-pr-${targetAthlete.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
+    setShareNote('9:16 PR card saved.');
+    window.setTimeout(() => setShareNote(null), 2500);
+  };
 
   if (requireSelection && !targetAthlete) return null;
 
@@ -289,8 +336,60 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             </div>
           )}
 
+          {/* Season PR & Earned Team Medals (Haute Horlogerie Shields — lazy-loaded for precache safety) */}
+          {(seedMark || loggedCount >= 3) && (
+            <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  Earned Team Medals
+                </span>
+                {seedMark && (
+                  <span className="font-mono text-xs font-bold text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+                    {seedMark}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-center">
+                <Suspense fallback={null}>
+                  {seedMark && (
+                    <div className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] p-1.5 flex flex-col items-center gap-0.5">
+                      <CraftBadgeEmblemLazy kind="TROPHY_PR" accentHex="#B83A24" unlocked tier={3} size={34} />
+                      <span className="font-mono text-[11px] font-semibold text-ap-ink dark:text-ap-chalk truncate max-w-full">
+                        Season PR
+                      </span>
+                    </div>
+                  )}
+                  <div className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] p-1.5 flex flex-col items-center gap-0.5">
+                    <CraftBadgeEmblemLazy
+                      kind="SPLIT_DOTS"
+                      accentHex="#1E4D36"
+                      unlocked={loggedCount >= 3}
+                      tier={loggedCount >= 6 ? 3 : loggedCount >= 4 ? 2 : 1}
+                      size={34}
+                    />
+                    <span className="font-mono text-[11px] font-semibold text-ap-ink dark:text-ap-chalk truncate max-w-full">
+                      Check-Ins
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] p-1.5 flex flex-col items-center gap-0.5">
+                    <CraftBadgeEmblemLazy
+                      kind="STAR_MARK"
+                      accentHex="#0D9488"
+                      unlocked={!injuryCase}
+                      tier={loggedCount >= 5 ? 2 : 1}
+                      size={34}
+                    />
+                    <span className="font-mono text-[11px] font-semibold text-ap-ink dark:text-ap-chalk truncate max-w-full">
+                      Cleared
+                    </span>
+                  </div>
+                </Suspense>
+              </div>
+            </div>
+          )}
+
           {/* Parent copied & Photo permission */}
-          <div className="border-t border-[var(--mr-wb-hairline)] pt-2.5 space-y-1.5 text-2xs">
+          <div className="border-t border-[var(--mr-wb-hairline)] pt-2.5 space-y-1.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -321,13 +420,13 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             </div>
           </div>
 
-          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center gap-2">
             {onInspectAthlete && (
               <button
                 type="button"
                 data-testid="dossier-inspect-athlete-btn"
                 onClick={() => onInspectAthlete(targetAthlete.id)}
-                className="min-h-[34px] px-3.5 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer"
+                className="min-h-[36px] flex-1 px-3 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 View Profile →
               </button>
@@ -337,10 +436,26 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 type="button"
                 data-testid="dossier-message-btn"
                 onClick={() => onOpenMessaging(targetMembershipId)}
-                className="min-h-[34px] px-3.5 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer"
+                className="min-h-[36px] flex-1 px-3 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Message
               </button>
+            )}
+            {canSharePrCard && (
+              <button
+                type="button"
+                data-testid="dossier-share-pr-btn"
+                onClick={() => void handleShareAthletePrCard()}
+                className="min-h-[36px] w-full px-3 py-1.5 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Share 9:16 PR Card</span>
+              </button>
+            )}
+            {shareNote && (
+              <p className="w-full font-mono text-xs text-[#1E4D36] dark:text-[#86EFAC]">
+                {shareNote}
+              </p>
             )}
           </div>
         </>

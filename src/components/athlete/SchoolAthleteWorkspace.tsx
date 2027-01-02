@@ -39,6 +39,13 @@ const BoardingRibbon = lazyWithRetry(
   () => import('../ui/BoardingRibbon').then((m) => ({ default: m.BoardingRibbon })),
   { chunkKey: 'BoardingRibbon', restoreTab: 'fitness' }
 );
+const SchoolAthleteMedalCaseCard = lazyWithRetry(
+  () =>
+    import('./SchoolAthleteMedalCaseCard').then((m) => ({
+      default: m.SchoolAthleteMedalCaseCard,
+    })),
+  { chunkKey: 'SchoolAthleteMedalCaseCard', restoreTab: 'fitness' }
+);
 
 export interface SchoolAthleteWorkspaceProps {
   activeTab: ActiveTab;
@@ -717,6 +724,17 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             onLogWatchlessCompletion={onLogWatchlessCompletion}
           />
         )}
+
+        {/* Watchless SafeSport Medal Case + Tiered Fireworks */}
+        <Suspense fallback={null}>
+          <SchoolAthleteMedalCaseCard
+            activities={activities}
+            sessionCheckIns={sessionCheckIns}
+            athleteProfile={athleteProfile}
+            activeTeam={activeTeam}
+            seedMarkLabel={myMembership?.seedMarkOrFtp || null}
+          />
+        </Suspense>
       </div>
 
       {/* RIGHT COLUMN (5 cols): #2 ONE Merged Next Race / Meet + Assignment + Rounded RSVP + #3 Coach Notes */}
@@ -740,12 +758,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-bold text-sm text-ap-ink dark:text-ap-chalk">{nextMeet.title}</span>
                   {nextMeet.courseDistanceLabel && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#1E4D36] text-[#F6F3EC] font-mono text-xs font-bold">
                       {nextMeet.courseDistanceLabel}
                     </span>
                   )}
                 </div>
-                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
                   {formatFriendlyDay(nextMeet.date)}
                   {nextMeet.locationName ? ` · ${nextMeet.locationName}` : ''}
                   {nextMeet.busDepartureTime ? ` · Bus ${formatShortTime(nextMeet.busDepartureTime)}` : ''}

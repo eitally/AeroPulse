@@ -211,6 +211,7 @@ export default defineConfig(() => {
             '**/assets/retrospectiveHighlightsEngine-*',
             '**/assets/retrospectiveCohortsEngine-*',
             '**/assets/SchoolCareerProgressionCard-*',
+            '**/assets/SchoolAthleteMedalCaseCard-*',
             '**/assets/liveTimingUrl-*',
             '**/assets/CalendarWatchPushItems-*',
             '**/assets/themeTokens-*',

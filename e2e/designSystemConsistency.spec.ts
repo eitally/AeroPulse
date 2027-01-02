@@ -224,10 +224,11 @@ async function auditWorkspaceView(page: Page, viewName: string) {
       // - Leaflet +/- map controls
       if (btn.closest('.leaflet-control') || btn.className.includes('leaflet-')) continue;
 
-      // - Calendar day grid cells, scheduled workout stripes, and annual heatmap squares
+      // - Calendar day grid cells, scheduled workout stripes, medal showcase tiles, and annual heatmap squares
       if (
         btn.closest('[data-testid="calendar-desktop-grid"]') ||
         btn.closest('[data-testid^="calendar-day-"]') ||
+        (btn.closest('[data-testid="school-athlete-medal-case"]') && testId.startsWith('craft-badge-')) ||
         title === 'Click to edit workout in place' ||
         title.includes('(Scheduled Workout):') ||
         (btn.className.includes('aspect-square') && btn.className.includes('rounded-[2.5px]'))

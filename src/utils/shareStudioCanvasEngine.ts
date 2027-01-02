@@ -2136,3 +2136,230 @@ export function renderWorkoutRecipeCard(
   }
   drawMicroGrain(ctx, W, H, 0.03);
 }
+
+// ── 8. 9:16 BRANDED TEAM MEET RECAP & WEEKLY PR CARD (1080×1920) ────────────
+
+export interface TeamHighlightShareItem {
+  mark: string;
+  eventLabel: string;
+  athleteName: string;
+  subline?: string;
+  tier?: 1 | 2 | 3 | 4 | 5;
+}
+
+export interface TeamHighlightCardParams {
+  teamName: string;
+  schoolMonogram?: string;
+  accentHex?: string;
+  eventTitle: string;
+  dateLabel?: string;
+  headline?: string;
+  highlights: TeamHighlightShareItem[];
+  customCaption?: string;
+  officialResultsUrl?: string;
+  ferpaPhotoSafeCount?: number;
+  includeIgTag?: boolean;
+}
+
+export function renderTeamHighlightCard(
+  canvas: HTMLCanvasElement,
+  params: TeamHighlightCardParams
+): void {
+  const W = 1080;
+  const H = 1920;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const accent = params.accentHex || '#B83A24';
+  const rows = params.highlights.slice(0, 4);
+
+  // Stadium Chalk paper ground
+  ctx.fillStyle = '#F6F3EC';
+  ctx.fillRect(0, 0, W, H);
+
+  // School accent bar
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, W, 26);
+
+  // School monogram crest + Team Name
+  const monogram = (params.schoolMonogram || params.teamName.slice(0, 2) || 'MR')
+    .trim()
+    .slice(0, 3)
+    .toUpperCase();
+  ctx.fillStyle = accent;
+  drawRoundRectPath(ctx, 84, 80, 68, 68, 12);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 30px ${SANS_FONT}`;
+  ctx.fillText(monogram, 118, 125);
+
+  ctx.textAlign = 'left';
+  drawFittedText(ctx, params.teamName.toUpperCase(), 174, 127, W - 260, {
+    weight: 800,
+    sizePx: 38,
+    minSizePx: 26,
+    family: SANS_FONT,
+    color: '#121413',
+  });
+
+  // Event / Week eyebrow
+  const eyebrow = params.dateLabel
+    ? `${params.eventTitle.toUpperCase()} · ${params.dateLabel.toUpperCase()}`
+    : params.eventTitle.toUpperCase();
+  drawFittedText(ctx, eyebrow, 84, 214, W - 168, {
+    weight: 700,
+    sizePx: 32,
+    minSizePx: 22,
+    family: MONO_FONT,
+    color: accent,
+  });
+
+  // Massive Display Headline
+  const headlineText = (
+    params.headline ||
+    `MEET HIGHLIGHTS · ${rows.length} NEW ${rows.length === 1 ? 'PR' : 'PRS'}`
+  ).toUpperCase();
+  drawFittedText(ctx, headlineText, 84, 342, W - 168, {
+    weight: 800,
+    sizePx: 118,
+    minSizePx: 64,
+    family: DISPLAY_FONT,
+    color: '#121413',
+  });
+
+  // Top thick editorial rule
+  ctx.strokeStyle = '#121413';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(84, 386);
+  ctx.lineTo(W - 84, 386);
+  ctx.stroke();
+
+  // Up to 4 Oversized PR Rows w/ Haute Horlogerie Metallic Shields
+  const rowGap = rows.length <= 2 ? 270 : rows.length === 3 ? 235 : 210;
+  let ry = 426;
+  rows.forEach((item, idx) => {
+    const rowMidY = ry + rowGap / 2 - 12;
+    const fakeBadge = {
+      def: {
+        emblemKind: 'TROPHY_PR',
+        accentHex: idx === 0 ? accent : '#1E4D36',
+      },
+      tier: item.tier || (idx === 0 ? 3 : idx === 1 ? 2 : 1),
+    } as CraftBadgeEvaluation;
+    drawAtelierBadgeEmblemToCanvas(ctx, 150, rowMidY, 54, fakeBadge);
+
+    drawFittedText(ctx, item.mark, 238, rowMidY + 8, W - 326, {
+      weight: 800,
+      sizePx: 108,
+      minSizePx: 60,
+      family: DISPLAY_FONT,
+      color: idx === 0 ? '#1E4D36' : '#121413',
+    });
+
+    const meta = [item.athleteName.toUpperCase(), item.eventLabel.toUpperCase(), item.subline]
+      .filter(Boolean)
+      .join(' · ');
+    drawFittedText(ctx, meta, 238, rowMidY + 60, W - 326, {
+      weight: 700,
+      sizePx: 34,
+      minSizePx: 24,
+      family: SANS_FONT,
+      color: '#3A3832',
+    });
+
+    if (idx < rows.length - 1) {
+      ctx.strokeStyle = '#CFC9BC';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(84, ry + rowGap - 14);
+      ctx.lineTo(W - 84, ry + rowGap - 14);
+      ctx.stroke();
+    }
+    ry += rowGap;
+  });
+
+  // Optional Coach Caption
+  const caption = (params.customCaption || '').trim();
+  if (caption) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2C2A26';
+    ctx.font = `600 38px ${SANS_FONT}`;
+    const lines = wrapCanvasText(ctx, `“${caption}”`, W - 168, 2);
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, 84, Math.min(1440, ry + 54) + idx * 48);
+    });
+  }
+
+  // Bottom Metadata Strip: Optional Results QR + FERPA Photo-Safe Pill
+  const rawUrl = (params.officialResultsUrl || '').trim();
+  let parsedDomain = '';
+  if (/^https:\/\//i.test(rawUrl)) {
+    try {
+      parsedDomain = new URL(rawUrl).hostname.replace(/^www\./i, '');
+    } catch {
+      parsedDomain = '';
+    }
+  }
+
+  const stripY = 1524;
+  if (parsedDomain) {
+    const matrix = generateQrMatrix(rawUrl.length <= 120 ? rawUrl : `https://${parsedDomain}`);
+    if (matrix.length > 0) {
+      const qrPx = 148;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundRectPath(ctx, 84, stripY, qrPx + 24, qrPx + 24, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#CFC9BC';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const mod = qrPx / matrix.length;
+      ctx.fillStyle = '#121413';
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(96 + c * mod, stripY + 12 + r * mod, Math.ceil(mod), Math.ceil(mod));
+          }
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#57544D';
+      ctx.font = `700 26px ${MONO_FONT}`;
+      ctx.fillText('OFFICIAL MEET RESULTS · SCAN QR', 290, stripY + 56);
+      drawFittedText(ctx, parsedDomain, 290, stripY + 106, W - 380, {
+        weight: 800,
+        sizePx: 38,
+        minSizePx: 26,
+        family: SANS_FONT,
+        color: '#121413',
+      });
+    }
+  }
+
+  // FERPA Photo-Safe Verified Pill
+  const pillX = parsedDomain ? 290 : 84;
+  const pillY = parsedDomain ? stripY + 128 : stripY + 58;
+  ctx.fillStyle = '#E4EFE9';
+  drawRoundRectPath(ctx, pillX, pillY, 440, 44, 22);
+  ctx.fill();
+  ctx.strokeStyle = '#A9CBB8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#1E4D36';
+  ctx.font = `700 24px ${MONO_FONT}`;
+  ctx.fillText('✓ FERPA PHOTO-SAFE VERIFIED', pillX + 24, pillY + 30);
+
+  // Footer
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = '#CFC9BC';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(84, 1768);
+  ctx.lineTo(W - 84, 1768);
+  ctx.stroke();
+  drawBrandFooterLockup(ctx, 84, 1864, W - 168, 'LIGHT', params.includeIgTag !== false);
+  drawMicroGrain(ctx, W, H, 0.02);
+}

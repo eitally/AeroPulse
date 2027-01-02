@@ -17,6 +17,7 @@ import type {
 import type { VdotPodRosterInput } from '../../physiology/scholasticEngine';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import { MobileBottomSheet } from '../MobileBottomSheet';
 import {
@@ -208,6 +209,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const [calendarDrawerOpen, setCalendarDrawerOpen] = useState<boolean>(false);
   const [openComposerSignal, setOpenComposerSignal] = useState<number>(0);
   const [mobileToolsSheetOpen, setMobileToolsSheetOpen] = useState<boolean>(false);
+  const isCompactViewport = useIsMobileViewport(1024);
 
   useEffect(() => {
     if (!calendarDrawerOpen) return;
@@ -715,48 +717,50 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
   return (
     <div data-testid="coach-meets-workspace" className="space-y-3 md:space-y-4 min-w-0">
-      {/* Desktop Top Mode Bar: Meet Planning | Meet Day | Meet Report + Event Group Scope */}
-      <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Meet Screens" className="mr-pill-group">
-          <button
-            type="button"
-            role="tab"
-            data-testid="meets-mode-planning"
-            aria-selected={!isMeetDayScreen && !isReportScreen}
-            onClick={() => onSelectSubView('CALENDAR')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
-              !isMeetDayScreen && !isReportScreen ? 'is-active' : ''
-            }`}
-          >
-            Meet Planning
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="meets-mode-meetday"
-            aria-selected={isMeetDayScreen}
-            onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
-              isMeetDayScreen ? 'is-active' : ''
-            }`}
-          >
-            Meet Day
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="meets-mode-report"
-            aria-selected={isReportScreen}
-            onClick={() => onSelectSubView('REPORT')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
-              isReportScreen ? 'is-active' : ''
-            }`}
-          >
-            Meet Report
-          </button>
+      {/* Desktop Top Mode Bar only when on Meet Day or Meet Report (Meet Planning puts it in the Left Rail!) */}
+      {(isMeetDayScreen || isReportScreen) && (
+        <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="Meet Screens" className="mr-pill-group">
+            <button
+              type="button"
+              role="tab"
+              data-testid="meets-mode-planning"
+              aria-selected={!isMeetDayScreen && !isReportScreen}
+              onClick={() => onSelectSubView('CALENDAR')}
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+                !isMeetDayScreen && !isReportScreen ? 'is-active' : ''
+              }`}
+            >
+              Meet Planning
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="meets-mode-meetday"
+              aria-selected={isMeetDayScreen}
+              onClick={() => onSelectSubView('LIVE_MEET_DAY')}
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+                isMeetDayScreen ? 'is-active' : ''
+              }`}
+            >
+              Meet Day
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="meets-mode-report"
+              aria-selected={isReportScreen}
+              onClick={() => onSelectSubView('REPORT')}
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+                isReportScreen ? 'is-active' : ''
+              }`}
+            >
+              Meet Report
+            </button>
+          </div>
+          {coachScopeControl}
         </div>
-        {coachScopeControl}
-      </div>
+      )}
 
       {/* SCREEN 3: MEET REPORT */}
       {isReportScreen ? (
@@ -824,147 +828,85 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       ) : (
-        /* SCREEN 1: 100% FULL-WIDTH 3-STEP MEET PLANNER + SLIDE-OVER CALENDAR DRAWER */
-        <div className="space-y-1.5 md:space-y-4">
-          {/* Meet Header: Compact Mobile Hero (<768px) + Full Desktop Switcher (md+) */}
-          <div
-            data-testid="selected-meet-planning-header"
-            className="mr-mobile-flat-card md:mr-open-surface px-0.5 py-0 md:p-5 space-y-1 md:space-y-4"
-          >
-            {/* Mobile (<768px) Compact Meet Header */}
-            <div data-testid="mobile-next-meet-hero" className="md:hidden space-y-0.5">
-              <div className="flex items-center justify-between gap-1.5">
-                <h2
-                  data-testid="mobile-next-meet-title"
-                  className="text-base font-extrabold tracking-tight leading-tight text-ap-ink dark:text-ap-chalk truncate min-w-0 flex-1"
-                >
-                  {selectedMeet ? selectedMeet.title : 'No Meets Scheduled Yet'}
-                </h2>
-                {selectedMeet && (
-                  <button
-                    type="button"
-                    data-testid="mobile-open-meet-day-btn"
-                    onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-                    className="mr-action-quiet rounded-full !min-h-[44px] px-1.5 text-xs font-semibold ap-text-brand inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer"
-                  >
-                    <span>Meet Day</span>
-                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                  </button>
-                )}
+        /* SCREEN 1: 2-ZONE LEFT MEET RAIL (Desktop) + FULL-WIDTH STEP BODY starting at y=0! */
+        <div
+          className={
+            !isCompactViewport
+              ? 'lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-5 items-start min-w-0'
+              : 'space-y-1.5'
+          }
+        >
+          {/* Desktop Left Sticky Meet Rail (collapses 6 stacked chrome rows -> athlete grid starts at y~135px!) */}
+          {!isCompactViewport ? (
+            <aside className="sticky top-[68px] max-h-[calc(100vh-84px)] overflow-y-auto pr-3.5 border-r border-[#DDD8CC] dark:border-[#2A2F2D] space-y-3.5">
+              {/* Compact Mode Switcher */}
+              <div role="tablist" aria-label="Meet Screens" className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#EDE9DF] dark:bg-[#1A1D1B]">
                 <button
                   type="button"
-                  data-testid="mobile-meets-tools-btn"
-                  onClick={() => setMobileToolsSheetOpen(true)}
-                  className="ap-btn-secondary rounded-full !min-h-[44px] px-2.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+                  role="tab"
+                  data-testid="meets-mode-planning"
+                  aria-selected={true}
+                  onClick={() => onSelectSubView('CALENDAR')}
+                  className="min-h-[32px] px-1.5 rounded-md text-[11px] font-bold bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] cursor-pointer"
                 >
-                  <span>Switch</span>
-                  <ChevronDown className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  Plan
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="meets-mode-meetday"
+                  aria-selected={false}
+                  onClick={() => onSelectSubView('LIVE_MEET_DAY')}
+                  className="min-h-[32px] px-1.5 rounded-md text-[11px] font-semibold text-[#3A3832] dark:text-[#D5D0C5] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+                >
+                  Meet Day
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="meets-mode-report"
+                  aria-selected={false}
+                  onClick={() => onSelectSubView('REPORT')}
+                  className="min-h-[32px] px-1.5 rounded-md text-[11px] font-semibold text-[#3A3832] dark:text-[#D5D0C5] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+                >
+                  Report
                 </button>
               </div>
 
-              {selectedMeet ? (
-                <p className="min-w-0 truncate text-xs font-mono tabular-nums leading-tight text-ap-muted dark:text-ap-muted-dark">
-                  {formatMeetShortDate(selectedMeet.date)}
-                  {' · '}
-                  {selectedMeetCounts
-                    ? `${selectedMeetCounts.going} Going${
-                        selectedMeetCounts.out + selectedMeetCounts.conflict > 0
-                          ? ` · ${selectedMeetCounts.out + selectedMeetCounts.conflict} Conflict`
-                          : ''
-                      }`
-                    : `${activeEntryCount} ${activeEntryCount === 1 ? 'Entry' : 'Entries'}`}
-                </p>
-              ) : (
-                <div className="pt-1 space-y-2">
-                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
-                    Schedule a Track &amp; Field or Cross Country meet to start.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCalendarDrawerOpen(true);
-                      setOpenComposerSignal((n) => n + 1);
-                    }}
-                    className="ap-btn-primary rounded-full w-full !min-h-[44px] px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              {/* Meet Switcher + Venue + RSVP + Live Timing */}
+              <div data-testid="selected-meet-planning-header" className="space-y-2">
+                {seasonMeets.length > 0 && selectedMeet ? (
+                  <select
+                    aria-label="Select meet to plan"
+                    data-testid="meet-planner-switcher"
+                    value={selectedMeet.id}
+                    onChange={(e) => setSelectedMeetId(e.target.value)}
+                    className="w-full min-h-[38px] rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>Schedule First Meet</span>
-                  </button>
-                </div>
-              )}
-            </div>
+                    {seasonMeets.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title} · {formatMeetShortDate(m.date)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                    Season Meet Planner
+                  </h2>
+                )}
 
-            {/* Desktop (md+) Full Meet Switcher & Toolbar */}
-            <div className="hidden md:block space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-                  {seasonMeets.length > 0 && selectedMeet ? (
-                    <select
-                      aria-label="Select meet to plan"
-                      data-testid="meet-planner-switcher"
-                      value={selectedMeet.id}
-                      onChange={(e) => setSelectedMeetId(e.target.value)}
-                      className="min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk max-w-full cursor-pointer"
-                    >
-                      {seasonMeets.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.title} · {formatMeetShortDate(m.date)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <h2 className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
-                      Season Meet Planner
-                    </h2>
-                  )}
-                  {selectedMeet && isXcOnlyTeam && (
-                    <span
-                      data-testid="meet-xc-only-pill"
-                      className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark"
-                    >
-                      Cross Country{selectedMeet.courseDistanceLabel ? ` · ${selectedMeet.courseDistanceLabel}` : ''}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 max-w-full">
-                  {selectedMeet && draftSaveState === 'SAVING' && (
-                    <span
-                      data-testid="meet-draft-status-pill"
-                      className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark px-1"
-                    >
-                      Saving…
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    data-testid="meet-schedule-new-btn"
-                    onClick={() => {
-                      setCalendarDrawerOpen(true);
-                      setOpenComposerSignal((n) => n + 1);
-                    }}
-                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span data-testid="meet-calendar-drawer-toggle">+ Meet / Schedule</span>
-                  </button>
-                </div>
-              </div>
-
-              {selectedMeet &&
-                (selectedMeet.locationName ||
-                  selectedMeetCounts ||
-                  selectedMeet.liveResultsUrl) && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ap-muted dark:text-ap-muted-dark">
-                    {selectedMeet.locationName && <span>{selectedMeet.locationName}</span>}
+                {selectedMeet && (
+                  <div className="space-y-1 text-xs text-ap-muted dark:text-ap-muted-dark px-0.5">
+                    {selectedMeet.locationName && (
+                      <div className="font-medium truncate">{selectedMeet.locationName}</div>
+                    )}
                     {selectedMeetCounts && (
-                      <span className="font-mono font-semibold">
+                      <div className="font-mono text-[11px] font-semibold tabular-nums">
                         {selectedMeetCounts.going} Going
                         {selectedMeetCounts.out + selectedMeetCounts.conflict > 0
                           ? ` · ${selectedMeetCounts.out + selectedMeetCounts.conflict} Out/Conflict`
                           : ''}
-                      </span>
+                      </div>
                     )}
                     {selectedMeet.liveResultsUrl &&
                       /^https:\/\//i.test(selectedMeet.liveResultsUrl.trim()) && (
@@ -972,7 +914,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           href={selectedMeet.liveResultsUrl.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mr-action-quiet rounded-full inline-flex items-center gap-1 font-semibold ap-text-brand min-h-[44px] sm:min-h-[30px]"
+                          className="inline-flex items-center gap-1 font-semibold ap-text-brand text-[11px]"
                         >
                           <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -980,12 +922,183 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       )}
                   </div>
                 )}
-            </div>
 
-            {/* Compact 1-Line Progress Bar on Mobile (<768px) + 3-Step Pills on Desktop */}
-            {selectedMeet && (
-              <>
-                <div className="md:hidden flex items-center justify-between gap-2 pt-1 pb-0.5 border-t border-[var(--mr-wb-hairline)] text-xs">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="meet-schedule-new-btn"
+                    onClick={() => {
+                      setCalendarDrawerOpen(true);
+                      setOpenComposerSignal((n) => n + 1);
+                    }}
+                    className="flex-1 ap-btn-secondary rounded-lg !min-h-[34px] px-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span data-testid="meet-calendar-drawer-toggle">+ Meet</span>
+                  </button>
+                  {selectedMeet && draftSaveState === 'SAVING' && (
+                    <span
+                      data-testid="meet-draft-status-pill"
+                      className="text-[11px] font-mono text-ap-muted px-1"
+                    >
+                      Saving…
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Vertical 3-Step Planning Checklist */}
+              {selectedMeet && (
+                <div
+                  role="tablist"
+                  aria-label="Meet Planning Steps"
+                  className="pt-2.5 border-t border-[#DDD8CC] dark:border-[#2A2F2D] space-y-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="meets-subview-meetday"
+                    aria-selected={activeStep === 1}
+                    onClick={() => setActiveStep(1)}
+                    className={`w-full min-h-[44px] px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      activeStep === 1
+                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                        : 'text-ap-ink dark:text-ap-chalk hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase opacity-70">Step 1</div>
+                      <div className="text-xs font-bold truncate">
+                        {activeSportMode === 'CROSS_COUNTRY' ? 'Varsity / JV Roster' : 'Roster & Events'}
+                      </div>
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] font-bold tabular-nums shrink-0 ${activeStep === 1 ? 'bg-white/15 dark:bg-black/15' : 'bg-black/[0.06] dark:bg-white/[0.08]'}`}>
+                      {activeEntryCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="meet-step-2-btn"
+                    aria-selected={activeStep === 2}
+                    onClick={() => setActiveStep(2)}
+                    className={`w-full min-h-[44px] px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      activeStep === 2
+                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                        : 'text-ap-ink dark:text-ap-chalk hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase opacity-70">Step 2</div>
+                      <div className="text-xs font-bold truncate">
+                        {activeSportMode === 'CROSS_COUNTRY' ? 'Race Sheets & Boxes' : 'Heats & Lanes'}
+                      </div>
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] font-semibold shrink-0 ${activeStep === 2 ? 'bg-white/15 dark:bg-black/15' : 'bg-black/[0.06] dark:bg-white/[0.08]'}`}>
+                      {activeMeetSnapshot.seedingAuthority === 'HOST_DUAL_MEET' ? 'Home' : 'Away'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="meets-subview-logistics"
+                    aria-selected={activeStep === 3}
+                    onClick={() => setActiveStep(3)}
+                    className={`w-full min-h-[44px] px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      activeStep === 3
+                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                        : 'text-ap-ink dark:text-ap-chalk hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase opacity-70">Step 3</div>
+                      <div className="text-xs font-bold truncate">Review &amp; Publish</div>
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] font-semibold shrink-0 ${activeStep === 3 ? 'bg-white/15 dark:bg-black/15' : effectivePublishedAt ? 'ap-status-prime' : 'bg-black/[0.06] dark:bg-white/[0.08]'}`}>
+                      {effectivePublishedAt ? 'Live ✓' : 'Draft'}
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {coachScopeControl && (
+                <div className="pt-2.5 border-t border-[#DDD8CC] dark:border-[#2A2F2D] [&_select]:w-full [&_select]:max-w-full">
+                  {coachScopeControl}
+                </div>
+              )}
+            </aside>
+          ) : (
+            /* Mobile (<1024px) Compact Meet Header + 1-Line Progress Bar */
+            <div
+              data-testid="selected-meet-planning-header"
+              className="mr-mobile-flat-card px-0.5 py-0 space-y-1"
+            >
+              <div data-testid="mobile-next-meet-hero" className="space-y-0.5">
+                <div className="flex items-center justify-between gap-1.5">
+                  <h2
+                    data-testid="mobile-next-meet-title"
+                    className="text-base font-extrabold tracking-tight leading-tight text-ap-ink dark:text-ap-chalk truncate min-w-0 flex-1"
+                  >
+                    {selectedMeet ? selectedMeet.title : 'No Meets Scheduled Yet'}
+                  </h2>
+                  {selectedMeet && (
+                    <button
+                      type="button"
+                      data-testid="mobile-open-meet-day-btn"
+                      onClick={() => onSelectSubView('LIVE_MEET_DAY')}
+                      className="mr-action-quiet rounded-full !min-h-[44px] px-1.5 text-xs font-semibold ap-text-brand inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Meet Day</span>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="mobile-meets-tools-btn"
+                    onClick={() => setMobileToolsSheetOpen(true)}
+                    className="ap-btn-secondary rounded-full !min-h-[44px] px-2.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+                  >
+                    <span>Switch</span>
+                    <ChevronDown className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  </button>
+                </div>
+
+                {selectedMeet ? (
+                  <p className="min-w-0 truncate text-xs font-mono tabular-nums leading-tight text-ap-muted dark:text-ap-muted-dark">
+                    {formatMeetShortDate(selectedMeet.date)}
+                    {' · '}
+                    {selectedMeetCounts
+                      ? `${selectedMeetCounts.going} Going${
+                          selectedMeetCounts.out + selectedMeetCounts.conflict > 0
+                            ? ` · ${selectedMeetCounts.out + selectedMeetCounts.conflict} Conflict`
+                            : ''
+                        }`
+                      : `${activeEntryCount} ${activeEntryCount === 1 ? 'Entry' : 'Entries'}`}
+                  </p>
+                ) : (
+                  <div className="pt-1 space-y-2">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                      Schedule a Track &amp; Field or Cross Country meet to start.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCalendarDrawerOpen(true);
+                        setOpenComposerSignal((n) => n + 1);
+                      }}
+                      className="ap-btn-primary rounded-full w-full !min-h-[44px] px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Schedule First Meet</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {selectedMeet && (
+                <div className="flex items-center justify-between gap-2 pt-1 pb-0.5 border-t border-[var(--mr-wb-hairline)] text-xs">
                   <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                     Step {activeStep} of 3 ·{' '}
                     {activeStep === 1
@@ -1006,7 +1119,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         aria-label={`Step ${step}`}
                         aria-current={activeStep === step ? 'step' : undefined}
                         onClick={() => setActiveStep(step)}
-                        className={`min-h-[32px] min-w-[32px] rounded-full font-mono text-2xs font-bold cursor-pointer ${
+                        className={`min-h-[32px] min-w-[32px] rounded-full font-mono text-xs font-bold cursor-pointer ${
                           activeStep === step
                             ? 'bg-[var(--ap-school-accent,#B83A24)] text-[#F6F3EC]'
                             : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
@@ -1017,116 +1130,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     ))}
                   </div>
                 </div>
-                <div
-                  role="tablist"
-                  aria-label="Meet Planning Steps"
-                  className="hidden md:grid md:grid-cols-3 md:gap-2.5 border-t border-[var(--mr-wb-hairline)] md:pt-3"
-                >
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="meets-subview-meetday"
-                  aria-selected={activeStep === 1}
-                  onClick={() => setActiveStep(1)}
-                  className={`w-full min-h-[48px] px-2 md:px-5 py-2.5 rounded-none md:rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                    activeStep === 1
-                      ? 'border-l-[3px] border-l-[var(--ap-school-accent,#B83A24)] pl-3 md:border-l-0 bg-[var(--mr-wb-inset)]/45 md:bg-[#121413] text-ap-ink dark:text-ap-chalk md:text-[#F6F3EC] md:dark:bg-[#F6F3EC] md:dark:text-[#121413] md:shadow-xs'
-                      : 'bg-transparent md:bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]/40 md:hover:bg-[var(--mr-wb-inset)]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="hidden md:block font-mono text-2xs font-semibold uppercase opacity-70">
-                      Step 1
-                    </div>
-                    <div className="text-xs sm:text-sm font-bold truncate">
-                      <span className="md:hidden font-mono font-semibold opacity-65 mr-1.5">1 ·</span>
-                      {activeSportMode === 'CROSS_COUNTRY'
-                        ? 'Varsity / JV Roster'
-                        : 'Roster & Events'}
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold tabular-nums shrink-0 ${
-                      activeStep === 1
-                        ? 'bg-black/[0.07] dark:bg-white/[0.12] md:bg-white/15 md:dark:bg-black/15'
-                        : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
-                    }`}
-                  >
-                    {activeEntryCount}
-                  </span>
-                </button>
+              )}
+            </div>
+          )}
 
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="meet-step-2-btn"
-                  aria-selected={activeStep === 2}
-                  onClick={() => setActiveStep(2)}
-                  className={`w-full min-h-[48px] px-2 md:px-5 py-2.5 rounded-none md:rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                    activeStep === 2
-                      ? 'border-l-[3px] border-l-[var(--ap-school-accent,#B83A24)] pl-3 md:border-l-0 bg-[var(--mr-wb-inset)]/45 md:bg-[#121413] text-ap-ink dark:text-ap-chalk md:text-[#F6F3EC] md:dark:bg-[#F6F3EC] md:dark:text-[#121413] md:shadow-xs'
-                      : 'bg-transparent md:bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]/40 md:hover:bg-[var(--mr-wb-inset)]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="hidden md:block font-mono text-2xs font-semibold uppercase opacity-70">
-                      Step 2
-                    </div>
-                    <div className="text-xs sm:text-sm font-bold truncate">
-                      <span className="md:hidden font-mono font-semibold opacity-65 mr-1.5">2 ·</span>
-                      {activeSportMode === 'CROSS_COUNTRY'
-                        ? 'Race Sheets & Boxes'
-                        : 'Heats & Lanes'}
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-semibold shrink-0 ${
-                      activeStep === 2
-                        ? 'bg-black/[0.07] dark:bg-white/[0.12] md:bg-white/15 md:dark:bg-black/15'
-                        : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
-                    }`}
-                  >
-                    {activeMeetSnapshot.seedingAuthority === 'HOST_DUAL_MEET' ? 'Home' : 'Away'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="meets-subview-logistics"
-                  aria-selected={activeStep === 3}
-                  onClick={() => setActiveStep(3)}
-                  className={`w-full min-h-[48px] px-2 md:px-5 py-2.5 rounded-none md:rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                    activeStep === 3
-                      ? 'border-l-[3px] border-l-[var(--ap-school-accent,#B83A24)] pl-3 md:border-l-0 bg-[var(--mr-wb-inset)]/45 md:bg-[#121413] text-ap-ink dark:text-ap-chalk md:text-[#F6F3EC] md:dark:bg-[#F6F3EC] md:dark:text-[#121413] md:shadow-xs'
-                      : 'bg-transparent md:bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]/40 md:hover:bg-[var(--mr-wb-inset)]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="hidden md:block font-mono text-2xs font-semibold uppercase opacity-70">
-                      Step 3
-                    </div>
-                    <div className="text-xs sm:text-sm font-bold truncate">
-                      <span className="md:hidden font-mono font-semibold opacity-65 mr-1.5">3 ·</span>
-                      Review, Bus &amp; Publish
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-semibold shrink-0 ${
-                      activeStep === 3
-                        ? 'bg-black/[0.07] dark:bg-white/[0.12] md:bg-white/15 md:dark:bg-black/15'
-                        : effectivePublishedAt
-                          ? 'ap-status-prime'
-                          : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
-                    }`}
-                  >
-                    {effectivePublishedAt ? 'Live ✓' : 'Draft'}
-                  </span>
-                </button>
-              </div>
-              </>
-            )}
-          </div>
+          {/* Right Active Step Body (starts flush at y=0 on Desktop!) */}
+          <div className="min-w-0 space-y-3">
 
           {/* Empty State or Active Step Body (100% Full Width!) */}
           {!selectedMeet ? (
@@ -1359,6 +1368,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       )}
 

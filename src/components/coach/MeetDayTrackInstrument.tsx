@@ -373,11 +373,19 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           : `Keys 1–${shortcutCount}: OFF`;
 
   return (
-    <div className="space-y-2.5 sm:space-y-4">
+    <div
+      className={
+        effectiveIsPractice
+          ? 'space-y-2.5 sm:space-y-4 lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-4 lg:items-start lg:space-y-0'
+          : 'space-y-2.5 sm:space-y-4'
+      }
+    >
       {/* Swiss Chronometer Console: Material-true Instrument Dark + 1-tap Sun mode */}
       <div
         data-testid="meet-day-track-instrument"
-        className={`sticky top-[52px] md:static z-20 p-3 sm:p-5 space-y-3 sm:space-y-4 border-t-2 border-b transition-colors ${
+        className={`sticky top-[52px] z-20 p-3 sm:p-5 space-y-3 sm:space-y-4 border-t-2 border-b transition-colors ${
+          effectiveIsPractice ? 'lg:sticky lg:top-[68px]' : 'md:static'
+        } ${
           sunMode
             ? 'bg-[#F6F3EC] text-[#121413] border-t-[#121413] border-b-[#CFC9BC]'
             : 'bg-[#121413] text-[#F6F3EC] border-t-[#B83A24] border-b-[#2C312E]'
@@ -1163,7 +1171,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
       </div>
 
       {/* Editorial Full-Bleed Lane Tap Strips (Open-Canvas Surface) */}
-      <div className="mr-open-surface overflow-hidden">
+      <div
+        className={`mr-open-surface overflow-hidden ${
+          effectiveIsPractice ? 'lg:max-h-[calc(100vh-150px)] lg:overflow-y-auto' : ''
+        }`}
+      >
         <div className="px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
