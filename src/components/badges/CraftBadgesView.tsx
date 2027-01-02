@@ -98,7 +98,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
   const upgradeableBadges = useMemo(
     () =>
       badges
-        .filter((b) => b.unlocked && (b.tier || 1) < 4)
+        .filter((b) => b.unlocked && (b.tier || 1) < 5)
         .sort((a, b) => (b.nextTierProgressPct || 0) - (a.nextTierProgressPct || 0)),
     [badges]
   );
@@ -130,7 +130,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
       {
         badge,
         kind: curTier >= 2 ? 'TIER_UP' : 'NEW_BADGE',
-        previousTier: curTier >= 2 ? ((curTier - 1) as 1 | 2 | 3) : 0,
+        previousTier: curTier >= 2 ? ((curTier - 1) as 1 | 2 | 3 | 4) : 0,
         newTier: curTier,
       },
     ]);
@@ -158,7 +158,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
     return badges.filter((b) => {
       if (categoryFilter !== 'ALL' && b.def.category !== categoryFilter) return false;
       if (filterMode === 'EARNED' && !b.unlocked) return false;
-      if (filterMode === 'UPGRADEABLE' && !(b.unlocked && (b.tier || 1) < 4)) return false;
+      if (filterMode === 'UPGRADEABLE' && !(b.unlocked && (b.tier || 1) < 5)) return false;
       if (filterMode === 'IN_PROGRESS' && !(!b.unlocked && b.revealed && b.progressPct > 0)) return false;
       if (filterMode === 'HIDDEN' && !b.def.hidden) return false;
       if (filterMode === 'LOCKED' && b.unlocked) return false;
@@ -282,15 +282,17 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
           className="rounded-xl border border-[#CFC9BC] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#171A18] p-3 sm:p-4 space-y-2.5"
         >
           <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#57544D] dark:text-[#A39E93]">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.07em] text-[#57544D] dark:text-[#A39E93]">
               Signature Trophy Case · {signatureBadges.length}/4
             </span>
-            <span className="hidden sm:inline font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
+            <span className="hidden sm:inline font-mono text-xs text-[#57544D] dark:text-[#A39E93]">
               Shown on your Profile &amp; Pod
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-            {signatureBadges.map((b) => (
+            {signatureBadges.map((b) => {
+              const bTier = b.tier || 1;
+              return (
               <button
                 key={`sig-${b.def.id}`}
                 type="button"
@@ -304,8 +306,8 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                     unlocked
                     tier={b.tier}
                     earnedCurrentYear={b.earnedCurrentYear}
-                    showTierPip
-                    size={36}
+                    showTierPip={bTier >= 2}
+                    size={38}
                   />
                 </span>
                 <span className="hidden sm:inline-flex shrink-0">
@@ -315,23 +317,30 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                     unlocked
                     tier={b.tier}
                     earnedCurrentYear={b.earnedCurrentYear}
-                    showTierPip
-                    size={44}
+                    showTierPip={bTier >= 2}
+                    size={46}
                   />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[11.5px] sm:text-xs font-extrabold text-[#121413] dark:text-[#F6F3EC] truncate">
+                  <div className="text-xs font-extrabold text-[#121413] dark:text-[#F6F3EC] truncate">
                     {b.def.name}
                   </div>
-                  <div className="font-mono text-[10px] text-[#1E4D36] dark:text-[#D8FF2A] truncate tabular-nums">
-                    <span className="sm:hidden">{CRAFT_BADGE_TIER_LABELS[b.tier || 1]}</span>
-                    <span className="hidden sm:inline">
-                      Tier {b.tier || 1} · {CRAFT_BADGE_TIER_LABELS[b.tier || 1]}
-                    </span>
+                  <div className="font-mono text-[11px] text-[#1E4D36] dark:text-[#D8FF2A] truncate tabular-nums">
+                    {bTier >= 2 ? (
+                      <>
+                        <span className="sm:hidden">{CRAFT_BADGE_TIER_LABELS[bTier]}</span>
+                        <span className="hidden sm:inline">
+                          Level {bTier} · {CRAFT_BADGE_TIER_LABELS[bTier]}
+                        </span>
+                      </>
+                    ) : (
+                      <span>{b.metricHighlight || b.evidenceSummary}</span>
+                    )}
                   </div>
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -500,29 +509,33 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                         hiddenLocked={!b.revealed}
                         tier={b.tier}
                         earnedCurrentYear={b.earnedCurrentYear}
-                        showTierPip={b.unlocked}
-                        size={44}
+                        showTierPip={b.unlocked && (b.tier || 1) >= 2}
+                        size={46}
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-baseline justify-between gap-1.5">
-                          <span className="text-[13px] font-extrabold leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
+                          <span className="text-[13.5px] font-extrabold leading-tight text-[#121413] dark:text-[#F6F3EC] truncate">
                             {b.revealed ? b.def.name : 'Hidden Badge'}
                           </span>
                           <span
-                            className={`font-mono text-[10.5px] shrink-0 tabular-nums whitespace-nowrap ${
+                            className={`font-mono text-[11px] shrink-0 tabular-nums whitespace-nowrap ${
                               b.unlocked
                                 ? 'font-bold text-[#1E4D36] dark:text-[#86EFAC]'
                                 : 'text-[#57544D] dark:text-[#A39E93]'
                             }`}
                           >
                             {b.unlocked
-                              ? `${b.repeatCount && b.repeatCount > 1 ? `×${b.repeatCount} · ` : ''}${CRAFT_BADGE_TIER_LABELS[b.tier || 1]}`
+                              ? (b.tier || 1) >= 2
+                                ? `${b.repeatCount && b.repeatCount > 1 ? `×${b.repeatCount} · ` : ''}${CRAFT_BADGE_TIER_LABELS[b.tier || 1]}`
+                                : b.repeatCount && b.repeatCount > 1
+                                  ? `×${b.repeatCount}`
+                                  : ''
                               : b.revealed
                                 ? `${b.progressPct}%`
                                 : '?'}
                           </span>
                         </div>
-                        <div className="text-[11px] leading-snug text-[#57544D] dark:text-[#A39E93] truncate">
+                        <div className="text-xs leading-snug text-[#57544D] dark:text-[#A39E93] truncate">
                           {b.revealed
                             ? b.def.criteriaShort.replace(/drift/gi, 'variation')
                             : 'Keep training to reveal'}
@@ -531,17 +544,17 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                         {b.unlocked ? (
                           <div className="space-y-1 pt-0.5 min-w-0">
                             <div className="flex items-center justify-between gap-1.5 min-w-0">
-                              <span className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
+                              <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
                                 {b.evidenceSummary || (b.unlockedAtIso ? `Earned ${formatTinyDate(b.unlockedAtIso)}` : 'Verified')}
                               </span>
                               {b.earnedCurrentYear && b.currentYearLabel && (
-                                <span className="shrink-0 px-1.5 py-0 rounded bg-[#D8FF2A] text-[#121413] font-mono text-[9px] font-extrabold leading-tight">
+                                <span className="shrink-0 px-1.5 py-0 rounded bg-[#D8FF2A] text-[#121413] font-mono text-[11px] font-extrabold leading-tight">
                                   ’{b.currentYearLabel.slice(2)}
                                 </span>
                               )}
                             </div>
-                            {(b.tier || 1) < 4 && (
-                              <div className="h-[2px] w-full bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden">
+                            {(b.tier || 1) < 5 && (
+                              <div className="h-[2.5px] w-full bg-[#E2DDD1] dark:bg-[#2C312E] overflow-hidden">
                                 <div
                                   className="h-full bg-[#1E4D36] dark:bg-[#D8FF2A]"
                                   style={{ width: `${Math.max(4, b.nextTierProgressPct || 0)}%` }}

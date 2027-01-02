@@ -86,13 +86,14 @@ describe('Badges 2.0 · Breakthroughs & PRs, 4-Tier Evolution & Fireworks Detect
       'pr_durability_iron',
       'pr_comeback_best',
     ]);
-    expect(CRAFT_BADGE_TIER_LABELS[1]).toBe('Mark');
-    expect(CRAFT_BADGE_TIER_LABELS[2]).toBe('Craft');
-    expect(CRAFT_BADGE_TIER_LABELS[3]).toBe('Mastery');
-    expect(CRAFT_BADGE_TIER_LABELS[4]).toBe('Apex');
+    expect(CRAFT_BADGE_TIER_LABELS[1]).toBe('Base');
+    expect(CRAFT_BADGE_TIER_LABELS[2]).toBe('Silver');
+    expect(CRAFT_BADGE_TIER_LABELS[3]).toBe('Gold');
+    expect(CRAFT_BADGE_TIER_LABELS[4]).toBe('Platinum');
+    expect(CRAFT_BADGE_TIER_LABELS[5]).toBe('Obsidian');
   });
 
-  it('unlocks PR & physiological Breakthrough badges and reports activity stamps', () => {
+  it('unlocks PR & physiological Breakthrough badges with plain-language Age-Graded labels & race links', () => {
     const currentYear = new Date().getFullYear();
     const yStr = String(currentYear);
     const acts: UnifiedActivity[] = [
@@ -105,6 +106,15 @@ describe('Badges 2.0 · Breakthroughs & PRs, 4-Tier Evolution & Fireworks Detect
         efficiencyFactor: 1.56,
         avgHr: 168,
         maxHr: 184,
+        quickLog: {
+          rpe: 9,
+          feelRating: 'STRONG',
+          isRace: true,
+          raceEventName: 'Green Lake Spring 5K',
+          officialResultUrl: 'https://www.athletic.net/CrossCountry/meet/12345',
+          officialPlaceFinish: '2nd OA',
+          loggedAt: `${yStr}-04-12T09:00:00Z`,
+        },
       }),
       mkRun({
         id: 'act_mile_pr',
@@ -183,6 +193,13 @@ describe('Badges 2.0 · Breakthroughs & PRs, 4-Tier Evolution & Fireworks Detect
     // Current-year season seal fires on activities from the current year
     expect(byId.get('pr_5k')?.earnedCurrentYear).toBe(true);
     expect(byId.get('pr_5k')?.tier).toBeGreaterThanOrEqual(1);
+    expect(byId.get('pr_5k')?.evidenceSummary).not.toMatch(/\bWMA\b/);
+    expect(byId.get('pr_5k')?.raceName).toBe('Green Lake Spring 5K');
+    expect(byId.get('pr_5k')?.officialPlaceFinish).toBe('2nd OA');
+    expect(byId.get('pr_5k')?.officialResultsUrl).toBe(
+      'https://www.athletic.net/CrossCountry/meet/12345'
+    );
+    expect(byId.get('age_graded_peak')?.evidenceSummary).not.toMatch(/\bWMA\b/);
 
     // Activity stamps return PR badges unlocked on that specific activity
     const stamps = getBadgesEarnedOnActivity('act_5k_pr', evals);
@@ -238,7 +255,7 @@ describe('Badges 2.0 · Breakthroughs & PRs, 4-Tier Evolution & Fireworks Detect
     markBadgeTiersSeen(freshEvals);
     const boosted = freshEvals.map((ev) =>
       ev.def.id === 'first_5k'
-        ? { ...ev, unlocked: true, tier: Math.min(4, (ev.tier || 1) + 1) as 1 | 2 | 3 | 4 }
+        ? { ...ev, unlocked: true, tier: Math.min(5, (ev.tier || 1) + 1) as 1 | 2 | 3 | 4 | 5 }
         : ev
     );
     const third = detectNewBadgeUnlocks(boosted, nowMs);

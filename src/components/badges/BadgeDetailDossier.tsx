@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Download, ShareNetwork, X } from '../icons/PhosphorIcons';
+import { ArrowUpRight, Download, ExternalLink, ShareNetwork, X } from '../icons/PhosphorIcons';
 import type {
   CraftBadgeActivityRef,
   CraftBadgeEvaluation,
@@ -7,6 +7,7 @@ import type {
   UnifiedActivity,
 } from '../../types';
 import { CRAFT_BADGE_CATEGORY_LABELS, CRAFT_BADGE_TIER_LABELS } from '../../physiology/craftBadgesEngine';
+import { isValidExternalHttpsUrl } from '../../physiology/racePackEngine';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import {
   buildCuratedShareSummary,
@@ -58,13 +59,17 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
   onReplayCelebration,
 }) => {
   const [showShareCard, setShowShareCard] = useState(false);
+  const [customCaption, setCustomCaption] = useState('');
+  const [resultsUrlInput, setResultsUrlInput] = useState('');
   const [shareNote, setShareNote] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     setShowShareCard(false);
     setShareNote(null);
-  }, [badge?.def.id]);
+    setCustomCaption('');
+    setResultsUrlInput(badge?.officialResultsUrl || '');
+  }, [badge?.def.id, badge?.officialResultsUrl]);
 
   const activityById = useMemo(() => {
     const map = new Map<string, UnifiedActivity>();
@@ -85,6 +90,10 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
     [athleteName, activities, distanceUnit]
   );
 
+  const safeResultsUrl = isValidExternalHttpsUrl(resultsUrlInput)
+    ? resultsUrlInput.trim()
+    : undefined;
+
   useEffect(() => {
     if (!showShareCard || !badge) return;
     let active = true;
@@ -92,13 +101,15 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       if (active && canvasRef.current) {
         renderBadgeUnlockedCard(canvasRef.current, badge, shareSummary, {
           includeIgTag: true,
+          customCaption: customCaption.trim() || undefined,
+          officialResultsUrl: safeResultsUrl,
         });
       }
     });
     return () => {
       active = false;
     };
-  }, [showShareCard, badge, shareSummary]);
+  }, [showShareCard, badge, shareSummary, customCaption, safeResultsUrl]);
 
   if (!badge) {
     return (
@@ -111,6 +122,19 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
     );
   }
 
+  const buildShareCaption = () => {
+    const pieces = [
+      badge.raceName
+        ? `${badge.def.name} at ${badge.raceName}`
+        : `Unlocked "${badge.def.name}"`,
+    ];
+    if (badge.metricHighlight) pieces.push(badge.metricHighlight);
+    if (customCaption.trim()) pieces.push(customCaption.trim());
+    if (safeResultsUrl) pieces.push(`Official results: ${safeResultsUrl}`);
+    pieces.push(buildInstagramShareCaption(shareSummary));
+    return pieces.join(' · ');
+  };
+
   const handleDownload = async () => {
     if (!canvasRef.current) return;
     const blob = await exportCanvasAsPngBlob(canvasRef.current);
@@ -122,7 +146,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
     if (!canvasRef.current) return;
     const res = await shareCanvasForInstagram(canvasRef.current, {
       filename: `meetready-badge-${badge.def.id}.png`,
-      caption: `Unlocked "${badge.def.name}" — ${buildInstagramShareCaption(shareSummary)}`,
+      caption: buildShareCaption(),
       title: `${badge.def.name} · MeetReady`,
       preferWebShare: true,
     });
@@ -156,6 +180,9 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
     (r) => !badge.unlockingActivity || r.activityId !== badge.unlockingActivity.activityId
   );
 
+  const curTier = badge.tier || 1;
+  const showLevelHeader = badge.unlocked && curTier >= 2 && badge.tierLabel;
+
   return (
     <aside
       data-testid="badge-detail-dossier"
@@ -172,19 +199,19 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
             hiddenLocked={!badge.revealed}
             tier={badge.tier}
             earnedCurrentYear={badge.earnedCurrentYear}
-            showTierPip
-            size={68}
+            showTierPip={badge.unlocked && curTier >= 2}
+            size={72}
           />
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
               <span>#{String(badge.def.num).padStart(2, '0')} / 112</span>
               <span>·</span>
               <span>{CRAFT_BADGE_CATEGORY_LABELS[badge.def.category]}</span>
-              {badge.unlocked && badge.tierLabel && (
+              {showLevelHeader && (
                 <>
                   <span>·</span>
                   <span className="font-bold text-[#1E4D36] dark:text-[#D8FF2A]">
-                    Tier {badge.tier || 1} ({badge.tierLabel})
+                    Level {curTier} ({badge.tierLabel})
                   </span>
                 </>
               )}
@@ -195,7 +222,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                 </>
               )}
             </div>
-            <h2 className="text-lg font-extrabold tracking-[-0.02em] leading-tight text-[#121413] dark:text-[#F6F3EC]">
+            <h2 className="text-xl font-extrabold tracking-[-0.02em] leading-tight text-[#121413] dark:text-[#F6F3EC]">
               {badge.revealed ? badge.def.name : 'Hidden Badge'}
             </h2>
             <p className="text-xs text-[#57544D] dark:text-[#A39E93]">
@@ -218,7 +245,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       {/* Status + Progress Bar */}
       <div className="flex items-center justify-between gap-2 py-2.5 border-y border-[#E2DDD1] dark:border-[#2C312E]">
         <span
-          className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
+          className={`px-2.5 py-0.5 rounded-full font-mono text-xs font-bold border ${
             badge.unlocked
               ? 'border-[#A9CBB8] bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/35 dark:text-[#86EFAC]'
               : badge.revealed
@@ -235,7 +262,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
               : 'Hidden until earned'}
         </span>
         {badge.revealed && (
-          <span className="font-mono text-[10px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+          <span className="font-mono text-xs font-semibold text-[#57544D] dark:text-[#A39E93]">
             {basisLabel}
           </span>
         )}
@@ -251,20 +278,20 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       )}
 
       {/* How It Was Earned / Activity Provenance */}
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#121413] dark:text-[#F6F3EC]">
+          <h3 className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#121413] dark:text-[#F6F3EC]">
             {badge.unlocked ? 'How You Earned It' : 'How To Earn It'}
           </h3>
           {badge.dateSpanLabel && badge.revealed && (
-            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+            <span className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
               {badge.dateSpanLabel}
             </span>
           )}
         </div>
         <p
           data-testid="badge-dossier-explanation"
-          className="text-[13px] leading-relaxed text-[#2C2A26] dark:text-[#E5E0D6]"
+          className="text-sm leading-relaxed text-[#2C2A26] dark:text-[#E5E0D6]"
         >
           {badge.evidenceExplanation}
         </p>
@@ -274,18 +301,23 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       {badge.revealed && badge.unlockingActivity && (
         <div className="rounded-lg border border-[#1E4D36]/40 dark:border-[#86EFAC]/35 bg-[#E4EFE9]/55 dark:bg-[#1E4D36]/20 p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#1E4D36] dark:text-[#86EFAC]">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#1E4D36] dark:text-[#86EFAC]">
               {badge.evidenceBasis === 'MULTI_ACTIVITY' ? 'Unlocking Session' : 'Earned During'}
             </span>
-            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#B9C5BC] tabular-nums">
+            <span className="font-mono text-xs text-[#57544D] dark:text-[#B9C5BC] tabular-nums">
               {formatDateLabel(badge.unlockingActivity.dateIso)}
               {badge.unlockingActivity.startTimeLabel ? ` · ${badge.unlockingActivity.startTimeLabel}` : ''}
             </span>
           </div>
           <div className="text-sm font-extrabold text-[#121413] dark:text-[#F6F3EC] leading-snug">
-            {badge.unlockingActivity.name}
+            {badge.raceName || badge.unlockingActivity.name}
+            {badge.officialPlaceFinish && (
+              <span className="ml-2 font-mono text-xs font-bold text-[#B83A24] dark:text-[#D8FF2A]">
+                {badge.officialPlaceFinish}
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#3A3832] dark:text-[#D5D0C5] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-[#3A3832] dark:text-[#D5D0C5] tabular-nums">
             {badge.unlockingActivity.distanceMeters > 0 && (
               <span>{formatDistance(badge.unlockingActivity.distanceMeters, distanceUnit)}</span>
             )}
@@ -299,21 +331,23 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                   : `+${Math.round(badge.unlockingActivity.elevationGainMeters * 3.28084).toLocaleString()} ft`}
               </span>
             ) : null}
-            {badge.unlockingActivity.metricDetail &&
-              !badge.unlockingActivity.metricDetail.includes(
-                formatDistance(badge.unlockingActivity.distanceMeters, distanceUnit).split(' ')[0]
-              ) && (
-                <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
-                  {badge.unlockingActivity.metricDetail}
-                </span>
-              )}
+            {badge.officialResultsUrl && (
+              <a
+                href={badge.officialResultsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold text-[#1E4D36] dark:text-[#D8FF2A] underline underline-offset-2"
+              >
+                Official Results <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
           </div>
           {unlockingAct && (
             <button
               type="button"
               data-testid="badge-dossier-open-activity"
               onClick={() => openRef(badge.unlockingActivity!)}
-              className="mt-1 min-h-[38px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+              className="mt-1 min-h-[40px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
             >
               <span>Open Activity</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -326,18 +360,18 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
       {badge.revealed && secondaryRefs.length > 0 && (
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+            <h3 className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
               {badge.unlocked
                 ? `Qualifying Sessions (${badge.qualifyingActivityCount})`
                 : `Logged So Far (${badge.qualifyingActivityCount})`}
             </h3>
             {badge.qualifyingActivityCount > badge.qualifyingActivities.length && (
-              <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
-                Showing {badge.qualifyingActivities.length} most relevant
+              <span className="font-mono text-xs text-[#57544D] dark:text-[#A39E93]">
+                Top {badge.qualifyingActivities.length}
               </span>
             )}
           </div>
-          <div className="divide-y divide-[#E2DDD1] dark:divide-[#2C312E] border-y border-[#E2DDD1] dark:border-[#2C312E] max-h-[280px] overflow-y-auto">
+          <div className="divide-y divide-[#E2DDD1] dark:divide-[#2C312E] border-y border-[#E2DDD1] dark:border-[#2C312E] max-h-[260px] overflow-y-auto">
             {secondaryRefs.map((ref) => {
               const clickable = activityById.has(ref.activityId);
               return (
@@ -352,17 +386,17 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                     <div className="text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] truncate">
                       {ref.name}
                     </div>
-                    <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums truncate">
+                    <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums truncate">
                       {formatDateLabel(ref.dateIso)}
                       {ref.startTimeLabel ? ` · ${ref.startTimeLabel}` : ''}
                       {ref.metricDetail ? ` · ${ref.metricDetail}` : ''}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                  <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                     {ref.distanceMeters > 0 && (
                       <span>{formatDistance(ref.distanceMeters, distanceUnit)}</span>
                     )}
-                    {clickable && <ArrowUpRight className="w-3 h-3 opacity-70" />}
+                    {clickable && <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />}
                   </div>
                 </button>
               );
@@ -371,43 +405,48 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
         </div>
       )}
 
+      {/* 5-Stage Haute Horlogerie Evolution Strip (click any unlocked stage to preview its fireworks!) */}
       {badge.revealed && (
         <div
           data-testid="badge-evolution-strip"
-          className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#131614] p-2.5 space-y-2"
+          className="rounded-lg border border-[#E2DDD1] dark:border-[#2C312E] bg-[#FDFCF9] dark:bg-[#131614] p-3 space-y-2"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
-              4-Stage Evolution
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+              5-Stage Evolution
             </span>
             {badge.nextTierLabel && (
-              <span className="font-mono text-[10px] text-[#B83A24] dark:text-[#D8FF2A] tabular-nums truncate">
+              <span className="font-mono text-[11px] text-[#B83A24] dark:text-[#D8FF2A] tabular-nums truncate">
                 {badge.nextTierLabel}
               </span>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-1.5 text-center">
-            {([1, 2, 3, 4] as const).map((stage) => {
-              const reached = badge.unlocked && (badge.tier || 1) >= stage;
-              const isCurrent = badge.unlocked && (badge.tier || 1) === stage;
+          <div className="grid grid-cols-5 gap-1 text-center">
+            {([1, 2, 3, 4, 5] as const).map((stage) => {
+              const reached = badge.unlocked && curTier >= stage;
+              const isCurrent = badge.unlocked && curTier === stage;
               return (
-                <div
+                <button
                   key={stage}
-                  className={`flex flex-col items-center gap-1 py-1.5 px-1 rounded-md border ${
+                  type="button"
+                  disabled={!reached || !onReplayCelebration}
+                  onClick={() => reached && onReplayCelebration?.({ ...badge, tier: stage })}
+                  title={reached ? `Preview Level ${stage} fireworks` : CRAFT_BADGE_TIER_LABELS[stage]}
+                  className={`flex flex-col items-center gap-1 py-1.5 px-0.5 rounded-md border transition-colors ${
                     isCurrent
                       ? 'border-[#1E4D36] dark:border-[#D8FF2A] bg-[#E4EFE9]/60 dark:bg-[#1E4D36]/25'
-                      : 'border-transparent'
-                  }`}
+                      : 'border-transparent hover:border-[#CFC9BC] dark:hover:border-[#3A403C]'
+                  } ${reached && onReplayCelebration ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   <CraftBadgeEmblem
                     kind={badge.def.emblemKind}
                     accentHex={badge.def.accentHex}
                     unlocked={reached}
                     tier={stage}
-                    size={40}
+                    size={38}
                   />
                   <span
-                    className={`font-mono text-[9.5px] leading-none font-bold ${
+                    className={`font-mono text-[10.5px] leading-none font-bold truncate max-w-full ${
                       reached
                         ? 'text-[#121413] dark:text-[#F6F3EC]'
                         : 'text-[#78736A] dark:text-[#6E6A61]'
@@ -415,7 +454,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                   >
                     {CRAFT_BADGE_TIER_LABELS[stage]}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -431,7 +470,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
               data-testid="badge-pin-signature-btn"
               aria-pressed={isSignaturePinned}
               onClick={() => onToggleSignature(badge.def.id)}
-              className={`min-h-[36px] flex-1 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[40px] flex-1 px-2.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 isSignaturePinned
                   ? 'border-[#121413] bg-[#121413] text-[#D8FF2A] dark:border-[#D8FF2A] dark:bg-[#D8FF2A] dark:text-[#121413]'
                   : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#222624]'
@@ -446,7 +485,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
               data-testid="badge-pin-quest-btn"
               aria-pressed={isQuestPinned}
               onClick={() => onToggleQuest(badge.def.id)}
-              className={`min-h-[36px] flex-1 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[40px] flex-1 px-2.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 isQuestPinned
                   ? 'border-[#1E4D36] bg-[#1E4D36] text-white'
                   : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#222624]'
@@ -460,7 +499,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
               type="button"
               data-testid="badge-replay-fireworks-btn"
               onClick={() => onReplayCelebration(badge)}
-              className="min-h-[36px] w-full px-3 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[40px] w-full px-3 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-white text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
             >
               Replay Fireworks Celebration
             </button>
@@ -468,7 +507,7 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
         </div>
       )}
 
-      {/* Optional Secondary Share Card (Collapsed by default so utility comes first) */}
+      {/* Customizable 9:16 Share Card Studio */}
       {badge.unlocked && (
         <div className="pt-2 border-t border-[#E2DDD1] dark:border-[#2C312E] space-y-3">
           {!showShareCard ? (
@@ -479,16 +518,16 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                 setShareNote(null);
                 setShowShareCard(true);
               }}
-              className="min-h-[38px] w-full px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#222624] transition-colors"
+              className="min-h-[40px] w-full px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#222624] transition-colors"
             >
-              <ShareNetwork className="w-3.5 h-3.5" />
+              <ShareNetwork className="w-4 h-4" />
               <span>Export 9:16 Card</span>
             </button>
           ) : (
-            <div data-testid="badge-share-preview" className="space-y-2.5">
+            <div data-testid="badge-share-preview" className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
-                  Share Studio Preview (1080×1920)
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+                  Share Card (1080×1920)
                 </span>
                 <button
                   type="button"
@@ -496,21 +535,48 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                     setShowShareCard(false);
                     setShareNote(null);
                   }}
-                  className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
+                  className="text-xs font-semibold text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
                 >
                   Hide
                 </button>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <canvas
                   ref={canvasRef}
-                  className="w-[108px] aspect-[9/16] rounded shadow border border-black/15 shrink-0"
+                  className="w-[152px] aspect-[9/16] rounded-lg shadow-md border border-black/15 shrink-0"
                 />
-                <div className="flex-1 space-y-2">
+                <div className="flex-1 min-w-0 space-y-2">
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-[#121413] dark:text-[#F6F3EC]">
+                      Caption
+                    </span>
+                    <input
+                      type="text"
+                      data-testid="badge-share-caption-input"
+                      maxLength={90}
+                      value={customCaption}
+                      onChange={(e) => setCustomCaption(e.target.value)}
+                      placeholder="Add a note..."
+                      className="w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#131614] border border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#121413] dark:text-[#F6F3EC]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-[#121413] dark:text-[#F6F3EC]">
+                      Results URL (QR)
+                    </span>
+                    <input
+                      type="url"
+                      data-testid="badge-share-results-url-input"
+                      value={resultsUrlInput}
+                      onChange={(e) => setResultsUrlInput(e.target.value)}
+                      placeholder="https://athletic.net/..."
+                      className="w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#131614] border border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#121413] dark:text-[#F6F3EC]"
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={() => void handleDownload()}
-                    className="min-h-[38px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] w-full px-3 rounded-lg bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Save PNG</span>
@@ -518,13 +584,13 @@ export const BadgeDetailDossier: React.FC<BadgeDetailDossierProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleShareIg()}
-                    className="min-h-[38px] w-full px-3 rounded-lg bg-[#B83A24] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] w-full px-3 rounded-lg bg-[#B83A24] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ShareNetwork className="w-3.5 h-3.5" />
-                    <span>Share to IG</span>
+                    <span>Copy &amp; Share</span>
                   </button>
                   {shareNote && (
-                    <p className="font-mono text-[10px] text-[#1E4D36] dark:text-[#D8FF2A]">
+                    <p className="font-mono text-xs text-[#1E4D36] dark:text-[#D8FF2A]">
                       {shareNote}
                     </p>
                   )}

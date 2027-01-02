@@ -72,7 +72,7 @@ export function readSeenBadgeTiers(): Record<string, CraftBadgeTier> | null {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const out: Record<string, CraftBadgeTier> = {};
     for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === 'number' && v >= 0 && v <= 4) {
+      if (typeof v === 'number' && v >= 0 && v <= 5) {
         out[k] = v as CraftBadgeTier;
       }
     }

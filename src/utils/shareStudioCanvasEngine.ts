@@ -17,6 +17,322 @@ import {
 import { MEETREADY_INSTAGRAM_HANDLE } from './shareStudioCurator';
 import { drawRouteWebToCanvas } from './shareStudioRouteWeb';
 
+const SHARE_BADGE_CATEGORY_LABELS: Record<string, string> = {
+  BREAKTHROUGHS_PRS: 'Breakthroughs & PRs',
+  FIRST_STEPS: 'First Steps',
+  CONSISTENCY: 'Consistency',
+  TIME_OF_DAY: 'Time & Lifestyle',
+  PACING_CRAFT: 'Pacing Craft',
+  WEATHER_SEASONS: 'Weather & Seasons',
+  EXPLORATION: 'Exploration',
+  TRACK_FIELD: 'Track & Field',
+  VERTICAL_TRAIL: 'Vertical & Trail',
+  CROSS_TRAINING: 'Cross-Train & Care',
+  MILESTONES_COMMUNITY: 'Milestones & Crew',
+};
+
+const SHARE_BADGE_TIER_LABELS: Record<number, string> = {
+  1: 'Base',
+  2: 'Silver',
+  3: 'Gold',
+  4: 'Platinum',
+  5: 'Obsidian',
+};
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines = 2
+): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  const used = lines.join(' ').split(/\s+/).filter(Boolean).length;
+  const leftover = words.slice(used).join(' ');
+  if (leftover && lines.length < maxLines) {
+    let tail = leftover;
+    while (tail.length > 3 && ctx.measureText(tail).width > maxWidth) {
+      tail = `${tail.slice(0, -4).trimEnd()}…`;
+    }
+    lines.push(tail);
+  }
+  return lines.slice(0, maxLines);
+}
+
+function drawAtelierBadgeEmblemToCanvas(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  badge: CraftBadgeEvaluation
+): void {
+  const effTier = badge.tier && badge.tier >= 1 ? Math.min(5, badge.tier) : 1;
+  const accent = badge.def.accentHex || '#B83A24';
+  const s = radius / 30;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  ctx.translate(-42, -42);
+
+  const makeGrad = (stops: Array<[number, string]>, x0 = 14, y0 = 10, x1 = 70, y1 = 74) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    stops.forEach(([o, c]) => g.addColorStop(o, c));
+    return g;
+  };
+  const steelGrad = makeGrad([
+    [0, '#DDE1E5'],
+    [0.32, '#A9B0B7'],
+    [0.68, '#7A828A'],
+    [1, '#565D64'],
+  ]);
+  const rhodiumGrad = makeGrad([
+    [0, '#F4F6F8'],
+    [0.3, '#C8CFD6'],
+    [0.72, '#8F98A2'],
+    [1, '#636C75'],
+  ]);
+  const goldGrad = makeGrad([
+    [0, '#F8EBC2'],
+    [0.34, '#D7B15D'],
+    [0.7, '#AC8230'],
+    [1, '#6E5116'],
+  ]);
+  const goldDarkGrad = makeGrad(
+    [
+      [0, '#6B4E14'],
+      [0.52, '#C49A42'],
+      [1, '#F2DFAA'],
+    ],
+    14,
+    70,
+    70,
+    14
+  );
+  const platGrad = makeGrad([
+    [0, '#FAFBFD'],
+    [0.38, '#D0D7DF'],
+    [0.72, '#8D97A2'],
+    [1, '#5A636D'],
+  ]);
+  const obsGrad = makeGrad([
+    [0, '#323734'],
+    [0.48, '#121413'],
+    [1, '#070808'],
+  ]);
+  const drawPath = (pathStr: string, fill?: string | CanvasGradient, stroke?: string | CanvasGradient, lineW = 1) => {
+    const p = new Path2D(pathStr);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(p);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineW;
+      ctx.stroke(p);
+    }
+  };
+
+  const shieldOuter = 'M42 13 L63 19.5 L61.8 43.5 C60.8 56.2 51.8 65.2 42 71 C32.2 65.2 23.2 56.2 22.2 43.5 L21 19.5 Z';
+  const shieldFilet = 'M42 16.2 L60.2 21.8 L59.1 43 C58.3 54 50.4 62 42 67.2 C33.6 62 25.7 54 24.9 43 L23.8 21.8 Z';
+  const shieldDial = 'M42 18.4 L58.4 23.4 L57.4 42.6 C56.7 52.6 49.6 59.8 42 64.6 C34.4 59.8 27.3 52.6 26.6 42.6 L25.6 23.4 Z';
+
+  ctx.shadowColor = 'rgba(18,20,19,0.24)';
+  ctx.shadowBlur = 1.6 * s;
+  ctx.shadowOffsetY = 0.8 * s;
+
+  if (effTier >= 3) {
+    const fillOuter = effTier === 3 ? goldGrad : effTier === 4 ? platGrad : obsGrad;
+    const fillInner = effTier === 3 ? goldDarkGrad : goldGrad;
+    const edge = effTier === 3 ? '#7D5E1E' : effTier === 4 ? '#5E6872' : '#C89B3C';
+    const drawSide = (flip: boolean) => {
+      ctx.save();
+      if (flip) {
+        ctx.translate(84, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.lineWidth = 0.65;
+      ctx.lineJoin = 'miter';
+      drawPath('M22.5 22 L4 15 L8.5 21.5 L22.8 27.5 Z', fillOuter, edge, 0.65);
+      drawPath('M23.2 29 L8 25.5 L11.5 31 L23.4 34 Z', fillInner, edge, 0.65);
+      drawPath('M23.6 36 L12 35 L15 39.5 L23.7 40.5 Z', fillOuter, edge, 0.65);
+      if (effTier >= 4) {
+        drawPath('M24 42 L15.8 43 L18.2 46.8 L24.4 45.8 Z', fillInner, edge, 0.65);
+      }
+      if (effTier === 5) {
+        ctx.strokeStyle = '#D8FF2A';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(5.2, 15.8);
+        ctx.lineTo(22.4, 22.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawSide(false);
+    drawSide(true);
+  }
+
+  if (effTier === 1) {
+    ctx.beginPath();
+    ctx.arc(42, 42, 30.5, 0, Math.PI * 2);
+    ctx.fillStyle = steelGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#3C4248';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    ctx.shadowColor = 'transparent';
+    ctx.beginPath();
+    ctx.arc(42, 42, 26.4, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(242,245,247,0.6)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  } else if (effTier === 2) {
+    drawPath(shieldOuter, rhodiumGrad, '#4C545C', 0.85);
+    ctx.shadowColor = 'transparent';
+    drawPath(shieldFilet, undefined, 'rgba(255,255,255,0.55)', 0.6);
+    drawPath(shieldDial, accent, '#58616A', 0.7);
+  } else if (effTier === 3) {
+    drawPath(shieldOuter, goldGrad, '#6B4E14', 0.85);
+    ctx.shadowColor = 'transparent';
+    drawPath(shieldFilet, undefined, 'rgba(255,244,209,0.65)', 0.65);
+    drawPath(shieldDial, accent, '#6E5116', 0.7);
+  } else if (effTier === 4) {
+    drawPath(shieldOuter, platGrad, '#4F5862', 0.85);
+    ctx.shadowColor = 'transparent';
+    drawPath(shieldFilet, undefined, goldGrad, 1.45);
+    drawPath(shieldDial, accent, '#6E5116', 0.55);
+  } else {
+    drawPath(shieldOuter, goldGrad, '#121413', 0.9);
+    ctx.shadowColor = 'transparent';
+    drawPath(shieldFilet, obsGrad, '#D8FF2A', 0.95);
+    drawPath(shieldDial, obsGrad);
+  }
+
+  if (effTier >= 3) {
+    ctx.strokeStyle =
+      effTier === 5 ? 'rgba(216,255,42,0.16)' : effTier === 4 ? 'rgba(255,255,255,0.16)' : 'rgba(255,243,204,0.18)';
+    ctx.lineWidth = 0.45;
+    for (let i = 0; i < 12; i++) {
+      const ang = (i * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(42 + Math.cos(ang) * 7, 40 + Math.sin(ang) * 7);
+      ctx.lineTo(42 + Math.cos(ang) * 19.5, 40 + Math.sin(ang) * 19.5);
+      ctx.stroke();
+    }
+  }
+
+  if (effTier >= 4) {
+    const isVolt = effTier === 5;
+    ctx.save();
+    ctx.translate(42, 8.5);
+    drawPath(
+      'M0 -6.5 L1.8 -1.8 L6.5 0 L1.8 1.8 L0 6.5 L-1.8 1.8 L-6.5 0 L-1.8 -1.8 Z',
+      isVolt ? '#D8FF2A' : '#F6F8FA',
+      isVolt ? '#121413' : '#6B747E',
+      0.7
+    );
+    ctx.restore();
+  }
+
+  const ink = effTier === 5 ? '#D8FF2A' : effTier === 3 ? '#FFF9E8' : '#F6F3EC';
+  const subInk =
+    effTier === 5 ? '#E5C675' : effTier === 3 ? '#F2D896' : effTier === 4 ? '#E6ECF2' : 'rgba(246,243,236,0.78)';
+  const mScale = effTier >= 2 ? 0.78 : 0.84;
+  ctx.save();
+  ctx.translate(42, effTier >= 2 ? 40 : 42);
+  ctx.scale(mScale, mScale);
+  ctx.translate(-32, -32);
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const k = badge.def.emblemKind;
+  if (k === 'TROPHY_PR') {
+    const cup = new Path2D('M21 17 H43 V27.5 C43 34 38 38.5 32 38.5 C26 38.5 21 34 21 27.5 Z');
+    if (effTier >= 3) {
+      ctx.globalAlpha = effTier === 5 ? 0.92 : 0.24;
+      ctx.fill(cup);
+      ctx.globalAlpha = 1;
+    }
+    ctx.stroke(cup);
+    ctx.strokeStyle = subInk;
+    ctx.lineWidth = 1.9;
+    ctx.stroke(new Path2D('M21 21 H15.5 C15.5 27.5 17.5 30.8 21 30.8'));
+    ctx.stroke(new Path2D('M43 21 H48.5 C48.5 27.5 46.5 30.8 43 30.8'));
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(32, 38.5);
+    ctx.lineTo(32, 46.5);
+    ctx.stroke();
+    ctx.fillRect(22, 46.5, 20, 4);
+  } else if (k === 'BOLT_PEAK') {
+    const bolt = new Path2D('M35.5 11 L18 34.5 L31.2 34.5 L28.2 53 L46 28.5 L32.8 28.5 Z');
+    if (effTier >= 3) {
+      ctx.globalAlpha = effTier === 5 ? 0.95 : 0.24;
+      ctx.fill(bolt);
+      ctx.globalAlpha = 1;
+    }
+    ctx.stroke(bolt);
+  } else if (k === 'BARS_ASCEND') {
+    ctx.fillStyle = subInk;
+    ctx.fillRect(16, 34, 6.5, 14);
+    ctx.fillStyle = ink;
+    ctx.fillRect(28.75, 25, 6.5, 23);
+    ctx.fillRect(41.5, 16, 6.5, 32);
+  } else if (k === 'OVAL_RING') {
+    ctx.beginPath();
+    ctx.ellipse(32, 32, 19, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = subInk;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(32, 32, 13, 7.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (k === 'CHEVRON_DOWN') {
+    ctx.stroke(new Path2D('M17 22 L32 33 L47 22'));
+    ctx.strokeStyle = subInk;
+    ctx.stroke(new Path2D('M17 33 L32 44 L47 33'));
+  } else if (k === 'MOUNTAIN_PEAK') {
+    ctx.stroke(new Path2D('M13 44 L25 22 L34 36 L42 26 L51 44'));
+  } else if (k === 'CLOCK_DIAL') {
+    ctx.strokeStyle = subInk;
+    ctx.beginPath();
+    ctx.arc(32, 32, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.stroke(new Path2D('M32 19 L32 32 L42 36'));
+  } else {
+    const star = new Path2D('M32 13 L37 25.8 L50.5 27 L40.3 35.8 L43.2 49 L32 42 L20.8 49 L23.7 35.8 L13.5 27 L27 25.8 Z');
+    if (effTier >= 3) {
+      ctx.globalAlpha = effTier === 5 ? 0.92 : 0.25;
+      ctx.fill(star);
+      ctx.globalAlpha = 1;
+    }
+    ctx.stroke(star);
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
 const DISPLAY_FONT = '"Barlow Condensed", "Archivo", system-ui, sans-serif';
 const SANS_FONT = '"Archivo", system-ui, sans-serif';
 const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
@@ -413,7 +729,7 @@ export function renderStoryDeckCard(
     if (opts.includeIgTag) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#A39E93';
-      ctx.font = `600 26px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W / 2, 1828);
       ctx.textAlign = 'left';
     }
@@ -514,7 +830,7 @@ export function renderStoryDeckCard(
     if (opts.includeIgTag) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#D8FF2A';
-      ctx.font = `600 24px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W / 2, 1844);
       ctx.textAlign = 'left';
     }
@@ -528,7 +844,7 @@ export function renderStoryDeckCard(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#57544D';
-    ctx.font = `600 28px ${MONO_FONT}`;
+    ctx.font = `600 34px ${MONO_FONT}`;
     ctx.fillText(`${summary.athleteName.toUpperCase()} · ${summary.periodShortTag}`, W / 2, 460);
 
     const headlineL1 =
@@ -599,7 +915,7 @@ export function renderStoryDeckCard(
     if (opts.includeIgTag) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#B83A24';
-      ctx.font = `600 24px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W / 2, 1838);
       ctx.textAlign = 'left';
     }
@@ -688,7 +1004,7 @@ export function renderStoryDeckCard(
   if (opts.includeIgTag) {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(246,243,236,0.75)';
-    ctx.font = `600 24px ${MONO_FONT}`;
+    ctx.font = `600 34px ${MONO_FONT}`;
     ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W / 2, 1858);
     ctx.textAlign = 'left';
   }
@@ -812,7 +1128,7 @@ export function renderPhotoOverlayCard(
 
     const pillGap = 20;
     const pillPadX = 32;
-    ctx.font = `700 30px ${MONO_FONT}`;
+    ctx.font = `700 34px ${MONO_FONT}`;
     const widths = pills.slice(0, 3).map((p) => ctx.measureText(p).width + pillPadX * 2);
     const totalW = widths.reduce((s, n) => s + n, 0) + Math.max(0, widths.length - 1) * pillGap;
     let curX = (W - totalW) / 2;
@@ -825,7 +1141,7 @@ export function renderPhotoOverlayCard(
       ctx.stroke();
       ctx.fillStyle = ink;
       ctx.textAlign = 'center';
-      ctx.font = `700 30px ${MONO_FONT}`;
+      ctx.font = `700 34px ${MONO_FONT}`;
       ctx.fillText(p, curX + pw / 2, pillY + 45);
       curX += pw + pillGap;
     });
@@ -834,7 +1150,7 @@ export function renderPhotoOverlayCard(
     if (opts.includeIgTag) {
       ctx.textAlign = 'center';
       ctx.fillStyle = subInk;
-      ctx.font = `600 28px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W / 2, 1244);
       ctx.textAlign = 'left';
     }
@@ -1020,7 +1336,7 @@ export function renderRouteWebPoster(
     if (opts.includeIgTag) {
       ctx.textAlign = 'right';
       ctx.fillStyle = '#A39E93';
-      ctx.font = `600 24px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W - 88, 1916);
       ctx.textAlign = 'left';
     }
@@ -1086,7 +1402,7 @@ export function renderRouteWebPoster(
   if (opts.includeIgTag) {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#57544D';
-    ctx.font = `600 24px ${MONO_FONT}`;
+    ctx.font = `600 34px ${MONO_FONT}`;
     ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, W - 96, 1936);
     ctx.textAlign = 'left';
   }
@@ -1188,7 +1504,7 @@ export function renderFeedSummaryCard(
       });
     } else {
       ctx.fillStyle = '#A39E93';
-      ctx.font = `600 28px ${MONO_FONT}`;
+      ctx.font = `600 34px ${MONO_FONT}`;
       ctx.fillText('AVERAGE PACE', 88, 1080);
       drawFittedText(ctx, summary.avgPaceLabel, 88, 1210, 640, {
         weight: 800,
@@ -1271,7 +1587,7 @@ export function renderFeedSummaryCard(
   const stampText = summary.heroPr?.isOfficialFat
     ? `${summary.periodShortTag} · FAT VERIFIED`
     : `${summary.periodShortTag} · MeetReady`;
-  ctx.font = `600 28px ${MONO_FONT}`;
+  ctx.font = `600 34px ${MONO_FONT}`;
   const sw = Math.max(360, ctx.measureText(stampText).width + 64);
   ctx.strokeStyle = 'rgba(246,243,236,0.75)';
   ctx.lineWidth = 2.5;
@@ -1362,7 +1678,7 @@ export function renderFeedSummaryCard(
   const pills = summary.nonZeroHighlights.slice(0, 3);
   let px = 88;
   pills.forEach((p, idx) => {
-    ctx.font = `700 30px ${MONO_FONT}`;
+    ctx.font = `700 34px ${MONO_FONT}`;
     const pw = Math.min(460, ctx.measureText(p.shortPill).width + 72);
     const py = 1430;
     if (idx === 1) {
@@ -1503,7 +1819,12 @@ export function renderBadgeUnlockedCard(
   canvas: HTMLCanvasElement,
   badge: CraftBadgeEvaluation,
   summary: CuratedShareSummary,
-  opts: { includeIgTag: boolean }
+  opts: {
+    includeIgTag: boolean;
+    customCaption?: string;
+    officialResultsUrl?: string;
+    raceNameOverride?: string;
+  }
 ): void {
   const W = 1080;
   const H = 1920;
@@ -1512,98 +1833,201 @@ export function renderBadgeUnlockedCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const tier = badge.tier && badge.tier >= 1 ? badge.tier : 1;
+  const isObsidian = tier === 5;
+  const catLabel = (SHARE_BADGE_CATEGORY_LABELS[badge.def.category] || 'Badge').toUpperCase();
+  const tierLabel = SHARE_BADGE_TIER_LABELS[tier] || 'Base';
+
   ctx.fillStyle = '#F6F3EC';
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = badge.def.accentHex || '#B83A24';
-  ctx.fillRect(0, 0, W, 18);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#57544D';
-  ctx.font = `700 28px ${MONO_FONT}`;
-  ctx.fillText(
-    badge.def.hidden ? 'HIDDEN BADGE UNLOCKED' : `BADGE #${String(badge.def.num).padStart(2, '0')} · UNLOCKED`,
-    W / 2,
-    240
-  );
-
-  // Sculptural geometric enamel emblem
-  const cx = W / 2;
-  const cy = 700;
-  ctx.fillStyle = badge.def.accentHex || '#B83A24';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#121413';
-  ctx.lineWidth = 10;
-  ctx.stroke();
-
-  ctx.strokeStyle = '#F6F3EC';
-  ctx.lineWidth = 10;
-  if (badge.def.emblemKind === 'BARS_ASCEND') {
-    ctx.fillStyle = '#F6F3EC';
-    ctx.fillRect(cx - 110, cy + 40, 50, 90);
-    ctx.fillRect(cx - 25, cy - 20, 50, 150);
-    ctx.fillRect(cx + 60, cy - 90, 50, 220);
-  } else if (badge.def.emblemKind === 'OVAL_RING') {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 130, 80, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 90, 50, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (badge.def.emblemKind === 'CHEVRON_DOWN') {
-    ctx.beginPath();
-    ctx.moveTo(cx - 100, cy - 60);
-    ctx.lineTo(cx, cy + 10);
-    ctx.lineTo(cx + 100, cy - 60);
-    ctx.moveTo(cx - 100, cy + 20);
-    ctx.lineTo(cx, cy + 90);
-    ctx.lineTo(cx + 100, cy + 20);
-    ctx.stroke();
+  if (isObsidian) {
+    ctx.fillStyle = '#121413';
+    ctx.fillRect(0, 0, W, 24);
+    ctx.fillStyle = '#D8FF2A';
+    ctx.fillRect(0, 24, W, 8);
   } else {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 110, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 130, cy + 40);
-    ctx.lineTo(cx + 130, cy + 40);
-    ctx.moveTo(cx - 90, cy + 80);
-    ctx.lineTo(cx + 90, cy + 80);
-    ctx.stroke();
+    ctx.fillStyle = badge.def.accentHex || '#B83A24';
+    ctx.fillRect(0, 0, W, 26);
   }
 
-  drawFittedText(ctx, badge.def.name.toUpperCase(), W / 2, 1150, W - 120, {
+  // Bold readable top eyebrow (NO level call-out on Base / Tier 1!)
+  const eyebrow = badge.def.hidden
+    ? `HIDDEN BADGE${tier >= 2 ? ` · LEVEL ${tier} ${tierLabel.toUpperCase()}` : ''}`
+    : tier >= 2
+      ? `${catLabel} · LEVEL ${tier} ${tierLabel.toUpperCase()}`
+      : catLabel;
+  drawFittedText(ctx, eyebrow, W / 2, 134, W - 120, {
+    weight: 700,
+    sizePx: 40,
+    minSizePx: 28,
+    family: MONO_FONT,
+    color: '#3A3832',
+    align: 'center',
+  });
+
+  // Large haute-horlogerie evolved emblem centerpiece
+  drawAtelierBadgeEmblemToCanvas(ctx, W / 2, 470, 215, badge);
+
+  // Massive Display Badge Name
+  drawFittedText(ctx, badge.def.name.toUpperCase(), W / 2, 858, W - 96, {
     weight: 800,
-    sizePx: 128,
-    minSizePx: 64,
+    sizePx: 164,
+    minSizePx: 78,
     family: DISPLAY_FONT,
     color: '#121413',
     align: 'center',
   });
-  drawFittedText(ctx, badge.def.criteriaShort, W / 2, 1236, W - 140, {
-    weight: 600,
-    sizePx: 34,
-    minSizePx: 22,
-    family: MONO_FONT,
-    color: '#57544D',
-    align: 'center',
-  });
-  if (badge.unlockedAtIso) {
-    ctx.fillStyle = '#1E4D36';
-    ctx.font = `700 28px ${MONO_FONT}`;
-    ctx.fillText(`${summary.athleteName.toUpperCase()} · ${badge.unlockedAtIso}`, W / 2, 1340);
-  }
-  ctx.textAlign = 'left';
 
+  // Split Hero Metric & Plain-Language Sub-Metric
+  const rawMetric = (badge.metricHighlight || badge.evidenceSummary || '')
+    .replace(/\bWMA\b/g, 'AGE-GRADED')
+    .trim();
+  const metricParts = rawMetric.split('·').map((s) => s.trim()).filter(Boolean);
+  let cursorY = 980;
+
+  if (metricParts.length >= 1 && /\d/.test(metricParts[0])) {
+    drawFittedText(ctx, metricParts[0].toUpperCase(), W / 2, 1020, W - 104, {
+      weight: 800,
+      sizePx: 136,
+      minSizePx: 66,
+      family: DISPLAY_FONT,
+      color: '#1E4D36',
+      align: 'center',
+    });
+    const subBits = metricParts.slice(1);
+    if (badge.repeatCount && badge.repeatCount > 1 && !rawMetric.includes('×')) {
+      subBits.push(`${badge.repeatCount}×`);
+    }
+    if (subBits.length > 0) {
+      drawFittedText(ctx, subBits.join(' · ').toUpperCase(), W / 2, 1106, W - 110, {
+        weight: 700,
+        sizePx: 44,
+        minSizePx: 30,
+        family: MONO_FONT,
+        color: '#2C2A26',
+        align: 'center',
+      });
+      cursorY = 1176;
+    } else {
+      cursorY = 1110;
+    }
+  } else {
+    drawFittedText(ctx, badge.def.criteriaShort, W / 2, 968, W - 110, {
+      weight: 600,
+      sizePx: 50,
+      minSizePx: 34,
+      family: SANS_FONT,
+      color: '#2C2A26',
+      align: 'center',
+    });
+    cursorY = 1054;
+  }
+
+  // Prominent Race Name (+ Official Place Finish)
+  const raceName = (opts.raceNameOverride || badge.raceName || '').trim();
+  if (raceName) {
+    const raceLine = badge.officialPlaceFinish
+      ? `${raceName.toUpperCase()} · ${badge.officialPlaceFinish.toUpperCase()}`
+      : raceName.toUpperCase();
+    drawFittedText(ctx, raceLine, W / 2, cursorY + 46, W - 110, {
+      weight: 800,
+      sizePx: 46,
+      minSizePx: 30,
+      family: SANS_FONT,
+      color: '#B83A24',
+      align: 'center',
+    });
+    cursorY += 116;
+  } else {
+    cursorY += 24;
+  }
+
+  // Custom Athlete Caption (up to 2 wrapped, generously legible lines)
+  const customCap = (opts.customCaption || '').trim();
+  if (customCap) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2C2A26';
+    ctx.font = `600 42px ${SANS_FONT}`;
+    const lines = wrapCanvasText(ctx, `“${customCap}”`, W - 140, 2);
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, W / 2, cursorY + 34 + idx * 54);
+    });
+    cursorY += lines.length * 54 + 44;
+  }
+
+  // Bold Athlete & Date Line
+  const dateDisplay = badge.unlockedAtIso || new Date().toISOString().slice(0, 10);
+  drawFittedText(
+    ctx,
+    `${summary.athleteName.toUpperCase()} · ${dateDisplay}`,
+    W / 2,
+    Math.min(1485, cursorY + 46),
+    W - 120,
+    {
+      weight: 700,
+      sizePx: 40,
+      minSizePx: 28,
+      family: MONO_FONT,
+      color: '#1E4D36',
+      align: 'center',
+    }
+  );
+
+  // Optional Official Results Scannable QR Code + Domain Label
+  const rawUrl = (opts.officialResultsUrl || badge.officialResultsUrl || '').trim();
+  let parsedDomain = '';
+  if (/^https:\/\//i.test(rawUrl)) {
+    try {
+      parsedDomain = new URL(rawUrl).hostname.replace(/^www\./i, '');
+    } catch {
+      parsedDomain = '';
+    }
+  }
+  if (parsedDomain) {
+    const matrix = generateQrMatrix(rawUrl.length <= 120 ? rawUrl : `https://${parsedDomain}`);
+    if (matrix.length > 0) {
+      const qrPx = 152;
+      const boxX = 88;
+      const boxY = 1548;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundRectPath(ctx, boxX, boxY, qrPx + 24, qrPx + 24, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#CFC9BC';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const mod = qrPx / matrix.length;
+      ctx.fillStyle = '#121413';
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(boxX + 12 + c * mod, boxY + 12 + r * mod, Math.ceil(mod), Math.ceil(mod));
+          }
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#57544D';
+      ctx.font = `700 30px ${MONO_FONT}`;
+      ctx.fillText('OFFICIAL RESULTS · SCAN QR', boxX + qrPx + 54, boxY + 72);
+      drawFittedText(ctx, parsedDomain, boxX + qrPx + 54, boxY + 128, W - (boxX + qrPx + 142), {
+        weight: 800,
+        sizePx: 42,
+        minSizePx: 28,
+        family: SANS_FONT,
+        color: '#121413',
+      });
+    }
+  }
+
+  ctx.textAlign = 'left';
   ctx.strokeStyle = '#CFC9BC';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(88, 1740);
-  ctx.lineTo(W - 88, 1740);
+  ctx.moveTo(88, 1768);
+  ctx.lineTo(W - 88, 1768);
   ctx.stroke();
-  drawBrandFooterLockup(ctx, 88, 1852, W - 176, 'LIGHT', opts.includeIgTag);
-  drawMicroGrain(ctx, W, H, 0.022);
+  drawBrandFooterLockup(ctx, 88, 1864, W - 176, 'LIGHT', opts.includeIgTag);
+  drawMicroGrain(ctx, W, H, 0.02);
 }
 
 // ── 7. 9:16 WORKOUT RECIPE CARD WITH SCANNABLE QR (1080×1920) ────────────────
@@ -1699,7 +2123,7 @@ export function renderWorkoutRecipeCard(
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = '#D6D1C7';
-    ctx.font = `600 26px ${MONO_FONT}`;
+    ctx.font = `600 34px ${MONO_FONT}`;
     ctx.fillText('Scan to scale', qx - 36, qy + 88);
     ctx.fillText('to your pace', qx - 36, qy + 126);
     ctx.textAlign = 'left';
@@ -1707,7 +2131,7 @@ export function renderWorkoutRecipeCard(
 
   if (opts.includeIgTag) {
     ctx.fillStyle = '#A39E93';
-    ctx.font = `600 26px ${MONO_FONT}`;
+    ctx.font = `600 34px ${MONO_FONT}`;
     ctx.fillText(MEETREADY_INSTAGRAM_HANDLE, 76, 1790);
   }
   drawMicroGrain(ctx, W, H, 0.03);

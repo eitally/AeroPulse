@@ -24,6 +24,7 @@ import {
 } from './retrospectiveEngine';
 import { computeRetrospectiveHighlights } from './retrospectiveHighlightsEngine';
 import { computeAthleteWmaAndPeers } from './wmaAgeGradingEngine';
+import { isValidExternalHttpsUrl, resolveRaceMetadata } from './racePackEngine';
 
 const MILE_M = 1609.344;
 const MT_RAINIER_M = 4392;
@@ -183,7 +184,7 @@ export const CRAFT_BADGES_CATALOG: ReadonlyArray<CraftBadgeDefinition> = [
   def(97, 'club_1000', 'Club 1,000', '1,000 lifetime miles logged', 'MILESTONES_COMMUNITY', 'Cumulative', 'STAR_MARK', '#121413'),
   def(98, 'recipe_author', 'Recipe Author', 'Share or scale a workout recipe', 'MILESTONES_COMMUNITY', 'Community', 'SPLIT_DOTS', '#B83A24'),
   def(99, 'pack_member', 'Pack Member', 'Join a Pod or tag a shared race', 'MILESTONES_COMMUNITY', 'Social', 'FOUR_QUAD', '#1E4D36'),
-  def(100, 'age_graded_peak', 'Age-Graded Peak', 'Record a personal WMA age-grade', 'MILESTONES_COMMUNITY', 'Evergreen', 'STAR_MARK', '#1E4D36'),
+  def(100, 'age_graded_peak', 'Age-Graded Peak', 'Record a personal age-graded score', 'MILESTONES_COMMUNITY', 'Evergreen', 'STAR_MARK', '#1E4D36'),
 
   // 11. Breakthroughs & PRs (101–112) — living performance & physiological evolutions
   def(101, 'pr_mile', 'Mile Best', 'Set & evolve your fastest Mile', 'BREAKTHROUGHS_PRS', 'Speed PR', 'TROPHY_PR', '#B83A24'),
@@ -202,52 +203,61 @@ export const CRAFT_BADGES_CATALOG: ReadonlyArray<CraftBadgeDefinition> = [
 
 export const CRAFT_BADGE_TIER_LABELS: Record<CraftBadgeTier, string> = {
   0: 'Locked',
-  1: 'Mark',
-  2: 'Craft',
-  3: 'Mastery',
-  4: 'Apex',
+  1: 'Base',
+  2: 'Silver',
+  3: 'Gold',
+  4: 'Platinum',
+  5: 'Obsidian',
 };
 
-const REPEATABLE_TIER_THRESHOLDS: Record<string, { t: [number, number, number, number]; unit: string }> = {
-  dawn_patrol: { t: [10, 35, 100, 250], unit: 'runs' },
-  noon_escape: { t: [10, 30, 80, 200], unit: 'runs' },
-  golden_hour: { t: [5, 20, 60, 150], unit: 'runs' },
-  night_shift: { t: [10, 30, 75, 150], unit: 'runs' },
-  negative_split: { t: [1, 10, 30, 75], unit: 'runs' },
-  easy_means_easy: { t: [10, 40, 100, 250], unit: 'runs' },
-  dialed_reps: { t: [1, 10, 30, 75], unit: 'sessions' },
-  rain_city: { t: [5, 15, 40, 100], unit: 'sessions' },
-  frost_line: { t: [1, 5, 15, 40], unit: 'runs' },
-  track_centurion: { t: [100, 250, 500, 1000], unit: 'laps' },
-  dirt_regular: { t: [25, 60, 125, 250], unit: 'sessions' },
-  hill_repeater: { t: [1, 10, 30, 75], unit: 'runs' },
-  long_view: { t: [1, 10, 25, 60], unit: 'outings' },
-  iron_habit: { t: [10, 30, 75, 150], unit: 'sessions' },
-  two_wheels: { t: [5, 25, 75, 200], unit: 'rides' },
-  water_time: { t: [5, 20, 60, 150], unit: 'swims' },
-  walk_counts: { t: [10, 30, 75, 150], unit: 'walks' },
-  mobility_first: { t: [10, 30, 75, 150], unit: 'sessions' },
-  quarter_keeper: { t: [12, 26, 52, 104], unit: 'wks' },
-  seven_straight: { t: [7, 21, 50, 100], unit: 'days' },
-  milestone_500: { t: [500, 1500, 3000, 5000], unit: 'mi' },
-  club_1000: { t: [1000, 2500, 5000, 10000], unit: 'mi' },
-  new_ground: { t: [10, 50, 150, 300], unit: 'mi' },
-  official_record: { t: [3, 10, 25, 50], unit: 'meets' },
-  notebook_habit: { t: [5, 25, 75, 200], unit: 'notes' },
-  first_5k: { t: [1, 10, 50, 150], unit: 'runs' },
-  first_10k: { t: [1, 10, 35, 100], unit: 'runs' },
-  first_half: { t: [1, 3, 10, 25], unit: 'runs' },
-  marathon_26_2: { t: [1, 2, 5, 10], unit: 'runs' },
-  pr_comeback_best: { t: [1, 3, 6, 10], unit: 'PRs' },
+const REPEATABLE_TIER_THRESHOLDS: Record<string, { t: [number, number, number, number, number]; unit: string }> = {
+  dawn_patrol: { t: [10, 25, 60, 125, 250], unit: 'runs' },
+  noon_escape: { t: [10, 25, 60, 120, 200], unit: 'runs' },
+  golden_hour: { t: [5, 15, 40, 85, 150], unit: 'runs' },
+  night_shift: { t: [10, 25, 55, 100, 175], unit: 'runs' },
+  negative_split: { t: [1, 8, 20, 45, 90], unit: 'runs' },
+  easy_means_easy: { t: [10, 30, 75, 150, 300], unit: 'runs' },
+  dialed_reps: { t: [1, 8, 20, 45, 90], unit: 'sessions' },
+  rain_city: { t: [5, 12, 25, 50, 100], unit: 'sessions' },
+  frost_line: { t: [1, 4, 10, 25, 50], unit: 'runs' },
+  track_centurion: { t: [100, 250, 500, 1000, 2000], unit: 'laps' },
+  dirt_regular: { t: [25, 50, 100, 175, 300], unit: 'sessions' },
+  hill_repeater: { t: [1, 8, 20, 45, 90], unit: 'runs' },
+  long_view: { t: [1, 6, 15, 35, 70], unit: 'outings' },
+  iron_habit: { t: [10, 25, 55, 110, 200], unit: 'sessions' },
+  two_wheels: { t: [5, 20, 50, 120, 250], unit: 'rides' },
+  water_time: { t: [5, 15, 40, 90, 180], unit: 'swims' },
+  walk_counts: { t: [10, 25, 60, 120, 200], unit: 'walks' },
+  mobility_first: { t: [10, 25, 60, 120, 200], unit: 'sessions' },
+  quarter_keeper: { t: [12, 26, 52, 78, 104], unit: 'wks' },
+  seven_straight: { t: [7, 21, 42, 75, 120], unit: 'days' },
+  milestone_500: { t: [500, 1000, 2000, 3500, 5000], unit: 'mi' },
+  club_1000: { t: [1000, 2000, 3500, 6000, 10000], unit: 'mi' },
+  new_ground: { t: [10, 35, 85, 175, 300], unit: 'mi' },
+  official_record: { t: [3, 8, 16, 30, 50], unit: 'meets' },
+  notebook_habit: { t: [5, 20, 50, 120, 250], unit: 'notes' },
+  first_5k: { t: [1, 8, 25, 75, 150], unit: 'runs' },
+  first_10k: { t: [1, 8, 20, 50, 100], unit: 'runs' },
+  first_half: { t: [1, 3, 6, 12, 25], unit: 'runs' },
+  marathon_26_2: { t: [1, 2, 4, 7, 12], unit: 'runs' },
+  pr_comeback_best: { t: [1, 3, 5, 8, 11], unit: 'PRs' },
 };
 
 function computeTierFromThresholds(
   value: number,
-  thresholds: [number, number, number, number],
+  thresholds: [number, number, number, number, number],
   unit: string
 ): { tier: CraftBadgeTier; nextTarget: number | null; nextPct: number; nextLabel: string } {
-  const [t1, t2, t3, t4] = thresholds;
-  if (value >= t4) return { tier: 4, nextTarget: null, nextPct: 100, nextLabel: `Apex · ${Math.round(value)} ${unit}` };
+  const [t1, t2, t3, t4, t5] = thresholds;
+  if (value >= t5) return { tier: 5, nextTarget: null, nextPct: 100, nextLabel: `Obsidian · ${Math.round(value)} ${unit}` };
+  if (value >= t4) {
+    return {
+      tier: 4,
+      nextTarget: t5,
+      nextPct: Math.min(99, Math.round(((value - t4) / Math.max(1, t5 - t4)) * 100)),
+      nextLabel: `${Math.round(value)} / ${t5} ${unit} → V`,
+    };
+  }
   if (value >= t3) {
     return {
       tier: 3,
@@ -1788,13 +1798,13 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
         return {
           ...evalProgress(mark ? 1 : 0, 1),
           evidenceBasis: 'SINGLE_ACTIVITY',
-          evidenceSummary: mark ? `${mark.pct.toFixed(1)}% WMA · ${mark.label}` : 'Not yet earned',
+          evidenceSummary: mark ? `${mark.pct.toFixed(1)}% Age-Graded · ${mark.label}` : 'Not yet earned',
           evidenceExplanation: mark
-            ? `Earned with a ${mark.pct.toFixed(1)}% WMA age-graded score (${mark.classLabel} level) in the ${mark.label}: ${mark.displayTime}.`
-            : 'Add your birth year in Profile and log a distance mark to compute your WMA age-grade.',
+            ? `Earned with a ${mark.pct.toFixed(1)}% Age-Graded score (${mark.classLabel} level — compared to world-record standards for your age & sex) in the ${mark.label}: ${mark.displayTime}.`
+            : 'Add your birth year in Profile and log a distance mark to compute your Age-Graded score.',
           unlockedAtIso: bestMatch ? resolveActivityIsoDate(bestMatch) : mark ? latestIso : null,
-          unlockingActivity: bestMatch && mark ? toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% WMA · ${mark.displayTime}`) : undefined,
-          qualifyingActivities: bestMatch && mark ? [toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% WMA · ${mark.displayTime}`)] : [],
+          unlockingActivity: bestMatch && mark ? toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% Age-Graded · ${mark.displayTime}`) : undefined,
+          qualifyingActivities: bestMatch && mark ? [toActivityRef(bestMatch, `${mark.pct.toFixed(1)}% Age-Graded · ${mark.displayTime}`)] : [],
           qualifyingActivityCount: mark ? 1 : 0,
         };
       }
@@ -1821,10 +1831,10 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
           ...evalProgress(best ? 1 : 0, 1),
           evidenceBasis: 'SINGLE_ACTIVITY',
           evidenceSummary: best
-            ? `${best.displayTime}${wmaRow ? ` · ${wmaRow.allTime.pct.toFixed(1)}% WMA` : ''}`
+            ? `${best.displayTime}${wmaRow ? ` · ${wmaRow.allTime.pct.toFixed(1)}% Age-Graded` : ''}`
             : `Run ${d.name.replace(' Best', '')} to unlock`,
           evidenceExplanation: best
-            ? `All-Time ${row!.label} best: ${best.displayTime} (${best.sourceLabel}${best.isOfficial ? ' · Verified FAT' : ''})${wmaRow?.ytd ? `. Current YTD best: ${wmaRow.ytd.displayTime} (${wmaRow.ytd.pct.toFixed(1)}% WMA).` : '.'}`
+            ? `All-Time ${row!.label} best: ${best.displayTime} (${best.sourceLabel}${best.isOfficial ? ' · Verified FAT' : ''})${wmaRow?.ytd ? `. Current YTD best: ${wmaRow.ytd.displayTime} (${wmaRow.ytd.pct.toFixed(1)}% Age-Graded).` : '.'}`
             : `Complete a ${d.name.replace(' Best', '')} distance or import an official mark to unlock this evolving PR medal.`,
           unlockedAtIso: best?.date || null,
           unlockingActivity: act && best ? toActivityRef(act, `${best.displayTime} ${row!.label} PR`) : undefined,
@@ -2069,27 +2079,27 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
       metricHighlight = p.evidenceSummary;
       if (d.id === 'pr_lt2_climber') {
         const ltPace = params.athleteProfile?.thresholdPaceSecsPerKm || 300;
-        tier = ltPace <= 214 ? 4 : ltPace <= 242 ? 3 : ltPace <= 280 ? 2 : 1;
-        nextTierProgressPct = tier === 4 ? 100 : 60;
-        nextTierLabel = tier < 4 ? `Faster LT2 → Tier ${tier + 1}` : 'Apex LT2';
+        tier = ltPace <= 204 ? 5 : ltPace <= 226 ? 4 : ltPace <= 252 ? 3 : ltPace <= 285 ? 2 : 1;
+        nextTierProgressPct = tier === 5 ? 100 : tier * 20;
+        nextTierLabel = tier < 5 ? `Faster LT2 → Level ${tier + 1}` : 'Obsidian LT2';
       } else if (d.id === 'pr_eftp_ceiling') {
         const peakW = Math.max(Number(params.athleteProfile?.eFtp || 0), Number(params.athleteProfile?.ftp || 0));
-        const tr = computeTierFromThresholds(peakW, [150, 220, 280, 340], 'W');
+        const tr = computeTierFromThresholds(peakW, [150, 210, 260, 310, 360], 'W');
         tier = Math.max(1, tr.tier) as CraftBadgeTier;
         nextTierProgressPct = tr.nextPct;
         nextTierLabel = tr.nextLabel;
       } else if (d.id === 'pr_ef_peak') {
         const topEf = Number((p.evidenceSummary.match(/[\d.]+/) || ['0'])[0]);
-        tier = topEf >= 1.7 ? 4 : topEf >= 1.55 ? 3 : topEf >= 1.4 ? 2 : 1;
-        nextTierProgressPct = tier === 4 ? 100 : Math.min(95, Math.round(((topEf - 1.2) / 0.5) * 100));
-        nextTierLabel = tier < 4 ? `Higher EF → Tier ${tier + 1}` : 'Apex EF';
+        tier = topEf >= 1.75 ? 5 : topEf >= 1.62 ? 4 : topEf >= 1.48 ? 3 : topEf >= 1.35 ? 2 : 1;
+        nextTierProgressPct = tier === 5 ? 100 : Math.min(95, Math.round(((topEf - 1.2) / 0.55) * 100));
+        nextTierLabel = tier < 5 ? `Higher EF → Level ${tier + 1}` : 'Obsidian EF';
       } else if (d.id === 'pr_durability_iron') {
         const drift = Math.abs(Number((p.evidenceSummary.match(/[\d.]+/) || ['6'])[0]));
-        tier = drift <= 1.5 ? 4 : drift <= 2.5 ? 3 : drift <= 4.0 ? 2 : 1;
-        nextTierProgressPct = tier === 4 ? 100 : Math.min(95, Math.round(((6 - drift) / 4.5) * 100));
-        nextTierLabel = tier < 4 ? `Lower drift → Tier ${tier + 1}` : 'Apex durability';
+        tier = drift <= 1.2 ? 5 : drift <= 2.0 ? 4 : drift <= 3.0 ? 3 : drift <= 4.2 ? 2 : 1;
+        nextTierProgressPct = tier === 5 ? 100 : Math.min(95, Math.round(((6 - drift) / 4.8) * 100));
+        nextTierLabel = tier < 5 ? `Lower drift → Level ${tier + 1}` : 'Obsidian durability';
       } else {
-        // Distance PRs: scale by WMA age-grade + Official FAT + YTD freshness
+        // Distance PRs: scale by Age-Graded % + Official FAT + YTD freshness (5 tiers)
         const mapKey =
           d.id === 'pr_mile'
             ? '1mi'
@@ -2103,35 +2113,62 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
                     ? 'mar'
                     : null;
         const wmaRow = mapKey ? wma.completedDistanceRows.find((r) => r.bracketKey === mapKey) : null;
-        const wmaPct = wmaRow?.allTime.pct || 0;
+        const ageGradePct = wmaRow?.allTime.pct || 0;
         const isFat = Boolean(wmaRow?.allTime.isOfficialFat);
         tier =
-          wmaPct >= 80 || (wmaPct >= 75 && isFat)
-            ? 4
-            : wmaPct >= 70 || isFat
-              ? 3
-              : wmaPct >= 60 || Boolean(wmaRow?.ytd)
-                ? 2
-                : 1;
-        nextTierProgressPct = tier === 4 ? 100 : wmaPct > 0 ? Math.min(95, Math.round((wmaPct / 80) * 100)) : 45;
+          ageGradePct >= 82 || (ageGradePct >= 78 && isFat)
+            ? 5
+            : ageGradePct >= 75 || (ageGradePct >= 70 && isFat)
+              ? 4
+              : ageGradePct >= 68 || isFat
+                ? 3
+                : ageGradePct >= 58 || Boolean(wmaRow?.ytd)
+                  ? 2
+                  : 1;
+        nextTierProgressPct = tier === 5 ? 100 : ageGradePct > 0 ? Math.min(95, Math.round((ageGradePct / 82) * 100)) : 35;
         nextTierLabel =
-          tier < 4
-            ? wmaPct > 0
-              ? `${wmaPct.toFixed(1)}% WMA → Tier ${tier + 1}`
-              : `YTD / Official FAT → Tier ${tier + 1}`
-            : 'Apex PR';
+          tier < 5
+            ? ageGradePct > 0
+              ? `${ageGradePct.toFixed(1)}% Age-Graded → Level ${tier + 1}`
+              : `YTD / Official FAT → Level ${tier + 1}`
+            : 'Obsidian PR';
       }
     } else if (p.unlocked) {
-      // Single-milestone badge: Tier I base, Tier II if earned this year, Tier III if hidden/official rare
-      tier = d.hidden && earnedCurrentYear ? 3 : earnedCurrentYear ? 2 : 1;
-      nextTierProgressPct = tier === 3 ? 75 : tier === 2 ? 50 : 25;
+      // Single-milestone / rare badges scale cleanly across 5 tiers
+      tier =
+        repeatCount >= 15
+          ? 5
+          : repeatCount >= 8
+            ? 4
+            : (d.hidden && earnedCurrentYear) || repeatCount >= 4
+              ? 3
+              : earnedCurrentYear || repeatCount >= 2
+                ? 2
+                : 1;
+      nextTierProgressPct = tier === 5 ? 100 : tier * 20;
       nextTierLabel =
         tier === 1
           ? `Earn again in ${currentYearLabel} → II`
           : tier === 2
-            ? 'Official / Rare Seal → III'
-            : undefined;
+            ? '4+ repeats or Rare Seal → III'
+            : tier === 3
+              ? '8+ repeats → IV'
+              : tier === 4
+                ? '15+ repeats → V'
+                : undefined;
     }
+
+    const unlockAct = p.unlockingActivity ? actById.get(p.unlockingActivity.activityId) : undefined;
+    const raceMeta = unlockAct ? resolveRaceMetadata(unlockAct) : null;
+    const resolvedRaceName = raceMeta?.isRace ? raceMeta.eventName : undefined;
+    const resolvedOfficialPlace = raceMeta?.isRace ? raceMeta.officialPlaceFinish || undefined : undefined;
+    const resolvedResultsUrl =
+      raceMeta?.isRace
+        ? raceMeta.officialResultUrl ||
+          (isValidExternalHttpsUrl(unlockAct?.officialRaceData?.sourceUrl)
+            ? unlockAct!.officialRaceData!.sourceUrl!.trim()
+            : undefined)
+        : undefined;
 
     return {
       def: d,
@@ -2156,6 +2193,9 @@ export function evaluateAllCraftBadges(params: EvaluateCraftBadgesParams): Craft
       earnedCurrentYear,
       currentYearLabel,
       ...(metricHighlight ? { metricHighlight } : {}),
+      ...(resolvedRaceName ? { raceName: resolvedRaceName } : {}),
+      ...(resolvedResultsUrl ? { officialResultsUrl: resolvedResultsUrl } : {}),
+      ...(resolvedOfficialPlace ? { officialPlaceFinish: resolvedOfficialPlace } : {}),
     };
   });
 }

@@ -30,7 +30,7 @@ export type CraftBadgeEmblemKind =
   | 'TROPHY_PR'
   | 'BOLT_PEAK';
 
-export type CraftBadgeTier = 0 | 1 | 2 | 3 | 4;
+export type CraftBadgeTier = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type CraftBadgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'SIGNATURE';
 
@@ -44,7 +44,7 @@ export interface CraftBadgeDefinition {
   hidden?: boolean;
   emblemKind: CraftBadgeEmblemKind;
   accentHex: string;
-  tierThresholds?: [number, number, number, number];
+  tierThresholds?: [number, number, number, number, number];
   tierUnit?: string;
   repeatable?: boolean;
   rarity?: CraftBadgeRarity;
@@ -91,6 +91,9 @@ export interface CraftBadgeEvaluation {
   earnedCurrentYear?: boolean;
   currentYearLabel?: string;
   metricHighlight?: string;
+  raceName?: string;
+  officialResultsUrl?: string;
+  officialPlaceFinish?: string;
 }
 
 export interface RecipeGamificationState {
