@@ -299,7 +299,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
     <section
       data-testid="progress-summary-hub"
       aria-label="Mobile Progress Editorial Data Atlas"
-      className="bg-transparent px-4 pt-3 pb-4 space-y-3"
+      className="bg-transparent px-4 pt-3 pb-24 space-y-3"
     >
       {/* Hero Metric + Minimal Inline Fitness | Mileage Switcher */}
       <div className="flex items-start justify-between gap-2">
@@ -385,6 +385,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
       {chartTab === 'FITNESS' ? (
         <div className="relative" data-testid="atlas-fitness-chart">
           {chartMath ? (
+            <>
             <svg
               viewBox={`0 0 ${W} ${totalH}`}
               className="w-full h-auto block select-none touch-pan-y cursor-crosshair"
@@ -523,6 +524,21 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
                 </text>
               ))}
             </svg>
+            <div className="flex items-center gap-4 pt-1 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-[2px] bg-[#1E4D36] dark:bg-[#86EFAC] inline-block" />
+                Fitness
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 border-t-[1.5px] border-dashed border-[#B83A24] dark:border-[#F07A65] inline-block" />
+                Fatigue
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-[1.5px] bg-[#1E4D36]/80 inline-block" />
+                Freshness
+              </span>
+            </div>
+            </>
           ) : (
             <div className="py-10 text-center text-xs text-[#57544D] dark:text-[#A39E93]">
               Sync workouts to plot Fitness &amp; Freshness.

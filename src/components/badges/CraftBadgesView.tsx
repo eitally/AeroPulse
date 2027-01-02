@@ -167,7 +167,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
           </h1>
           <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
             <span className="md:hidden">
-              <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> earned · {inProgressBadges.length} close
+              <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> earned · {inProgressBadges.length} in progress
             </span>
             <span className="hidden md:inline">
               <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> / {badges.length} earned ·{' '}
@@ -298,13 +298,13 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
         <div
           role="group"
           aria-label="Badge status filter"
-          className="flex items-center gap-1 sm:gap-4 text-xs overflow-x-auto flex-nowrap whitespace-nowrap [scrollbar-width:none]"
+          className="flex items-center gap-2 sm:gap-4 text-xs overflow-x-auto flex-nowrap whitespace-nowrap [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,black_88%,transparent)] pr-6"
         >
           {(
             [
               { id: 'EARNED', label: `Earned ${earnedBadges.length}`, mobileLabel: `Earned ${earnedBadges.length}` },
               { id: 'ALL', label: `All ${badges.length}`, mobileLabel: `All ${badges.length}` },
-              { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}`, mobileLabel: `Active ${inProgressBadges.length}` },
+              { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}`, mobileLabel: `In progress ${inProgressBadges.length}` },
               { id: 'HIDDEN', label: `Hidden ${hiddenTotal}`, mobileLabel: `Hidden ${hiddenTotal}` },
               { id: 'LOCKED', label: `Locked ${badges.length - earnedBadges.length}`, mobileLabel: `Locked ${badges.length - earnedBadges.length}` },
             ] as Array<{ id: FilterMode; label: string; mobileLabel: string }>
@@ -364,7 +364,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                       onClick={() => handleSelectCard(b.def.id)}
                       className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 transition-colors cursor-pointer min-w-0 ${
                         isSelected
-                          ? 'border-[#B83A24] dark:border-[#D8FF2A] bg-[#EDE9DF] dark:bg-[#202422]'
+                          ? 'border-[#1E4D36] dark:border-[#86EFAC] bg-[#EDE9DF] dark:bg-[#202422]'
                           : b.unlocked
                             ? 'border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] hover:border-[#121413]/40 dark:hover:border-[#F6F3EC]/40'
                             : 'border-[#E2DDD1] dark:border-[#262A28] bg-[#F6F3EC]/60 dark:bg-[#151816] hover:border-[#CFC9BC] dark:hover:border-[#3A403C]'
@@ -404,15 +404,8 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
 
                         {b.unlocked ? (
                           <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
-                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.03em] px-1.5 py-[1px] rounded bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/40 dark:text-[#86EFAC] shrink-0">
-                              {b.evidenceBasis === 'MULTI_ACTIVITY'
-                                ? 'Multi'
-                                : b.evidenceBasis === 'GEAR_OR_PROFILE'
-                                  ? 'Log'
-                                  : '1×'}
-                            </span>
                             <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
-                              {b.evidenceSummary}
+                              {b.evidenceSummary || (b.unlockedAtIso ? `Earned ${formatTinyDate(b.unlockedAtIso)}` : 'Verified')}
                             </span>
                           </div>
                         ) : b.revealed ? (

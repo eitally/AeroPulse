@@ -11,6 +11,8 @@ export interface TaperSimulationInput {
   currentAtl: number;
   baseVdot?: number;
   thresholdPaceSecsPerKm?: number;
+  /** Optional canonical baseline race time (seconds) from computeAthleteRacePredictions so Taper matches Overview exactly. */
+  baselineRaceSecsOverride?: number;
 }
 
 export interface TaperSimulationDay {
@@ -228,11 +230,16 @@ export function simulateRaceTaperPlan(input: TaperSimulationInput): TaperSimulat
     boneStressRisk = 'MODERATE';
   }
 
-  const baselineRaceSecs = estimateBaselineRaceSecs(
-    input.distanceId,
-    input.thresholdPaceSecsPerKm || 245,
-    input.baseVdot
-  );
+  const baselineRaceSecs =
+    typeof input.baselineRaceSecsOverride === 'number' &&
+    Number.isFinite(input.baselineRaceSecsOverride) &&
+    input.baselineRaceSecsOverride > 60
+      ? Math.round(input.baselineRaceSecsOverride)
+      : estimateBaselineRaceSecs(
+          input.distanceId,
+          input.thresholdPaceSecsPerKm || 245,
+          input.baseVdot
+        );
 
   // Smooth performance projection:
   // - CTL gain yields up to ~2.8% endurance speed gain (scaled more for longer races).

@@ -404,6 +404,13 @@ export function computeTrailingRibbonSeries(
   } else if (opts.horizon === 'YEAR') {
     curStart = `${opts.year}-01-01`;
     curEnd = maxIso.startsWith(String(opts.year)) ? maxIso : `${opts.year}-12-31`;
+    // Early-January rollover guard: ensure at least 14 days (or windowDays) ending at curEnd
+    // so the rolling ribbon chart renders a smooth continuous trajectory on Jan 1–13.
+    const yearSpanDays = Math.round((parseIsoUtcMs(curEnd) - parseIsoUtcMs(curStart)) / DAY_MS) + 1;
+    if (yearSpanDays < 14) {
+      const minSpan = Math.max(14, Math.min(windowDays, 90));
+      curStart = formatIsoFromMs(parseIsoUtcMs(curEnd) - (minSpan - 1) * DAY_MS);
+    }
     horizonLabel = `${opts.year}`;
   } else if (opts.horizon === 'MONTH') {
     const m = (opts.monthIndex ?? 0) + 1;

@@ -84,6 +84,16 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
         ? 'caution'
         : 'prime';
 
+  // Two-tone Domus calm polarity: outer 55 energy ticks reflect the engine score (Infield Pine
+  // when 91/strong!), while inner leg-freshness arc reflects orthopedic impact (Mondo Clay when strained).
+  const engineTone: ReadinessTone = isCalibrating
+    ? 'caution'
+    : clampedScore >= 72
+      ? 'prime'
+      : clampedScore >= 55
+        ? 'caution'
+        : 'strained';
+
   const kickerLabel = isCalibrating
     ? 'WAIT'
     : isHighImpact || (clampedLegs !== null && clampedLegs < 45)
@@ -97,7 +107,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
   const subLabel = isCalibrating
     ? 'Calibrating'
     : clampedLegs !== null
-      ? `Legs ${clampedLegs}%`
+      ? `Legs ${clampedLegs}% fresh`
       : 'Out of 100';
 
   const legTone: ReadinessTone =
@@ -226,7 +236,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
                 y2={t.y2.toFixed(2)}
                 strokeWidth={t.isMajor ? 1.8 : 1.15}
                 strokeLinecap="round"
-                className={t.active ? TONE_STROKE_CLASS[tone] : undefined}
+                className={t.active ? TONE_STROKE_CLASS[engineTone] : undefined}
                 style={t.active ? undefined : { stroke: 'var(--mr-dial-tick-idle)' }}
               />
             ))}
@@ -272,7 +282,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
                 y1={needleInner.y.toFixed(2)}
                 x2={needleOuter.x.toFixed(2)}
                 y2={needleOuter.y.toFixed(2)}
-                className={TONE_STROKE_CLASS[tone]}
+                className={TONE_STROKE_CLASS[engineTone]}
                 strokeWidth="2.6"
                 strokeLinecap="round"
               />
@@ -296,7 +306,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
         >
           {kickerLabel}
         </span>
-        <span className="font-display text-[58px] font-bold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] mt-1">
+        <span className="font-display text-[58px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] mt-1">
           {isCalibrating ? '—' : clampedScore}
         </span>
         <span className="text-[12.5px] font-medium tabular-nums text-[#524E46] dark:text-[#A39E93] mt-1.5 leading-none">

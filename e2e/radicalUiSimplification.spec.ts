@@ -171,6 +171,20 @@ async function mockParentRoutes(page: Page) {
       body: JSON.stringify({ ok: true, state: null }),
     })
   );
+  await page.route('**/api/athlete-state*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, state: null }),
+    })
+  );
+  await page.route('**/api/teams/sync-snapshot*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true }),
+    })
+  );
   await page.route('**/api/push/**', (route) =>
     route.fulfill({
       status: 200,

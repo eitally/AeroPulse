@@ -9,6 +9,7 @@ import {
   simulateRaceTaperPlan,
   type TaperRaceDistanceId,
 } from '../../physiology/taperSimulatorEngine';
+import { computeAthleteRacePredictions } from '../../physiology/athleteRacePredictorEngine';
 
 export interface InteractiveTaperSimulatorPanelProps {
   activities: UnifiedActivity[];
@@ -93,30 +94,42 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  const result = useMemo(
+  const canonicalPredictions = useMemo(
     () =>
-      simulateRaceTaperPlan({
-        distanceId,
-        weeksToRace,
-        currentWeeklyMeters: baseline.currentWeeklyMeters,
-        peakWeeklyMeters: peakVolumeUnits * metersPerUnit,
-        taperWeeks,
-        taperReductionPct,
-        currentCtl: baseline.currentCtl,
-        currentAtl: baseline.currentAtl,
-        thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm,
+      computeAthleteRacePredictions({
+        activities,
+        athleteProfile,
+        wellnessDays,
       }),
-    [
+    [activities, athleteProfile, wellnessDays]
+  );
+
+  const result = useMemo(() => {
+    const matchedPred = canonicalPredictions.predictions.find((p) => p.id === distanceId);
+    return simulateRaceTaperPlan({
       distanceId,
       weeksToRace,
-      baseline,
-      peakVolumeUnits,
-      metersPerUnit,
+      currentWeeklyMeters: baseline.currentWeeklyMeters,
+      peakWeeklyMeters: peakVolumeUnits * metersPerUnit,
       taperWeeks,
       taperReductionPct,
-      athleteProfile?.thresholdPaceSecsPerKm,
-    ]
-  );
+      currentCtl: baseline.currentCtl,
+      currentAtl: baseline.currentAtl,
+      baseVdot: canonicalPredictions.vdot,
+      thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm,
+      baselineRaceSecsOverride: matchedPred?.predictedSecs,
+    });
+  }, [
+    distanceId,
+    weeksToRace,
+    baseline,
+    peakVolumeUnits,
+    metersPerUnit,
+    taperWeeks,
+    taperReductionPct,
+    athleteProfile?.thresholdPaceSecsPerKm,
+    canonicalPredictions,
+  ]);
 
   const activeWeek =
     hoverWeekIdx !== null && result.weeks[hoverWeekIdx]
@@ -186,7 +199,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
   return (
     <section
       data-testid="interactive-taper-simulator"
-      className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4 max-md:border-t max-md:border-[#DDD8CC] dark:max-md:border-[#2A2F2D]"
+      className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 pb-8 max-md:pb-28 space-y-4 max-md:border-t max-md:border-[#DDD8CC] dark:max-md:border-[#2A2F2D]"
     >
       {/* Header + Underline Distance Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">

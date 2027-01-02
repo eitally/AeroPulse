@@ -28,7 +28,7 @@ import type {
   UnifiedWellnessDay,
   WorkoutSessionSlot,
 } from '../../types';
-import { formatDistance } from '../../utils/formatters';
+import { formatDistance, formatPace } from '../../utils/formatters';
 import { formatSessionLogisticsLine } from '../../utils/workoutScheduleUtils';
 import { inferTrackWorkoutSpecFromPlannedEvent } from '../../hooks/useTracksideStopwatch';
 import {
@@ -36,7 +36,6 @@ import {
   buildDayPlannedEffortStripe,
   formatCompactDuration,
   formatHeaderDate,
-  getSportHeaderColor,
   type CalendarWeekSummary,
 } from './calendarEffortUtils';
 import { CalendarCopyWeekPopover } from './CalendarCopyWeekPopover';
@@ -186,15 +185,9 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
               >
                 ‹
               </button>
-              <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
-                {focusedWeek.days.some((d) => d.dateStr === todayIso)
-                  ? 'This week'
-                  : formatHeaderDate(focusedWeek.days[0]?.dateStr || todayIso)}
-                {!isSimpleReadOnlyMode && (
-                  <span className="font-medium text-ap-muted dark:text-ap-muted-dark">
-                    {' '}· {formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}
-                  </span>
-                )}
+              <span className="font-mono text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
+                {formatHeaderDate(focusedWeek.days[0]?.dateStr || todayIso)} –{' '}
+                {formatHeaderDate(focusedWeek.days[focusedWeek.days.length - 1]?.dateStr || todayIso)}
               </span>
               <button
                 type="button"
@@ -299,18 +292,16 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                 key={`mob-wk-${week.weekIndex}`}
                 className="rounded-2xl mr-open-surface mr-mobile-flat-card overflow-hidden max-md:border-t max-md:border-[var(--mr-wb-hairline)]"
               >
-                {/* Mobile Week Summary Header */}
-                <div className="px-3 py-2.5 border-b border-[var(--mr-wb-hairline)] space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk shrink-0">
-                        {week.days.some((d) => d.dateStr === todayIso) ? 'This week' : `Week of ${formatHeaderDate(week.days[0]?.dateStr || todayIso)}`}
+                {/* Mobile Week Summary Header (compact — no duplicate "This week" banner) */}
+                <div className="px-3 py-2 border-b border-[var(--mr-wb-hairline)] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums whitespace-nowrap">
+                        {formatDistance(week.totalDistanceMeters, distanceUnit, 1)} total
                       </span>
-                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
-                        {formatHeaderDate(week.days[0]?.dateStr || todayIso)} –{' '}
-                        {formatHeaderDate(week.days[week.days.length - 1]?.dateStr || todayIso)}
-                      </span>
+                      <span className="whitespace-nowrap">· {formatCompactDuration(week.totalDurationSecs)}</span>
                     </div>
+                    <div className="shrink-0">
                     {!suppressProMetrics && (
                       <details className="relative shrink-0">
                         <summary className="list-none cursor-pointer select-none min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] inline-flex items-center justify-center text-xs font-semibold text-ap-ink dark:text-ap-chalk">
@@ -346,6 +337,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                         </div>
                       </details>
                     )}
+                    </div>
                   </div>
                   {!isSimpleReadOnlyMode && copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
                     <CalendarCopyWeekPopover
@@ -496,56 +488,60 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                           </button>
                         )}
 
-                        {/* Completed Activities */}
+                        {/* Completed Activities — Calm Domus Hairline Rows + 6px Status Dot */}
                         {day.dayActivities.map((act) => {
                           const effort = buildActivityEffortPresentation(
                             act,
                             athleteFtp,
                             athleteProfile
                           );
+                          const isRun = act.sportCategory === 'Running';
+                          const isBike = act.sportCategory === 'Cycling';
+                          const dotClass =
+                            act.quickLog?.isRace || act.officialRaceData || (act.trainingLoad || 0) >= 85
+                              ? 'bg-[#B83A24] dark:bg-[#F07A65]'
+                              : isBike
+                                ? 'bg-[#2563EB] dark:bg-[#60A5FA]'
+                                : 'bg-[#1E4D36] dark:bg-[#86EFAC]';
                           return (
                             <button
                               key={`mob-act-${act.id}`}
                               type="button"
                               onClick={() => onSelectActivity(act)}
-                              className="w-full text-left cursor-pointer rounded-xl overflow-hidden bg-[var(--mr-wb-inset)]/70 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt"
+                              className="w-full text-left cursor-pointer border-b border-[#DDD8CC] dark:border-[#2A2F2D] bg-transparent px-1 py-2.5 space-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt"
                             >
-                              <div
-                                className={`px-2.5 py-1.5 flex items-center justify-between gap-2 ${getSportHeaderColor(
-                                  act.sportCategory
-                                )}`}
-                              >
-                                <div className="flex items-center gap-1.5 min-w-0 text-xs font-bold truncate">
-                                  {getSportIcon(act.sportCategory, 'w-3.5 h-3.5 shrink-0')}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0 text-[13.5px] font-semibold text-[#121413] dark:text-[#F6F3EC]">
+                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
                                   <span className="truncate">{act.name}</span>
                                 </div>
-                                <span className="text-[11px] font-mono font-extrabold shrink-0">
+                                <span className="text-[11px] font-mono text-[#57544D] dark:text-[#A39E93] tabular-nums shrink-0 whitespace-nowrap">
                                   {isSimpleReadOnlyMode
                                     ? formatCompactDuration(act.movingTimeSecs)
-                                    : `${formatCompactDuration(act.movingTimeSecs)} · ${act.trainingLoad} effort`}
+                                    : `${formatCompactDuration(act.movingTimeSecs)}`}
                                 </span>
                               </div>
-                              <div className="p-2 flex items-center justify-between gap-3 text-2xs font-mono text-ap-ink dark:text-ap-chalk">
+                              <div className="pl-3.5 flex items-center justify-between gap-3 text-[11.5px] font-mono text-[#57544D] dark:text-[#A39E93] tabular-nums">
                                 <span>
                                   {act.distanceMeters > 0
                                     ? formatDistance(act.distanceMeters, distanceUnit, 1)
                                     : act.subType}
                                 </span>
-                                <div className="flex items-center gap-2">
-                                  {(act.normalizedPower || act.avgPower) && (
-                                    <span className="font-bold ap-ink-sky">
+                                <div className="flex items-center gap-2.5">
+                                  {isRun && act.avgPaceSecsPerKm ? (
+                                    <span className="font-semibold text-[#121413] dark:text-[#F6F3EC]">
+                                      {formatPace(act.avgPaceSecsPerKm, distanceUnit)}
+                                    </span>
+                                  ) : isBike && (act.normalizedPower || act.avgPower) ? (
+                                    <span className="font-semibold text-[#121413] dark:text-[#F6F3EC]">
                                       {act.normalizedPower || act.avgPower}W
                                     </span>
-                                  )}
-                                  {act.avgHr && (
-                                    <span className="ap-ink-rose">
-                                      {act.avgHr}bpm
-                                    </span>
-                                  )}
+                                  ) : null}
+                                  {act.avgHr ? <span>{act.avgHr} bpm</span> : null}
                                 </div>
                               </div>
-                              <div className="px-2 pb-2">
-                                <div className="h-3.5 w-full flex items-end gap-[1px] bg-[var(--mr-wb-surface)] rounded-xs overflow-hidden">
+                              <div className="pl-3.5">
+                                <div className="h-2.5 w-full flex items-end gap-[1px] bg-[#EFEBE1] dark:bg-[#1E2220] rounded-xs overflow-hidden">
                                   {effort.slices.map((sl, sIdx) => (
                                     <div
                                       key={sIdx}

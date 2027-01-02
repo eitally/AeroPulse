@@ -520,7 +520,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
       ? 'Dark'
       : sundownPolicy === 'DAYTIME_ONLY'
         ? 'Light'
-        : 'Auto';
+        : 'System';
 
   const sectionItems = useMemo(() => {
     const items: Array<{
@@ -1215,7 +1215,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     [
                       { id: 'DAYTIME_ONLY', label: 'Light' },
                       { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
-                      { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
+                      { id: 'AUTO_MIDNIGHT_SLATE', label: 'System' },
                     ] as const
                   ).map((opt) => {
                     const isSelected =
@@ -1741,7 +1741,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   return (
     <div
       data-testid="profile-settings-page"
-      className="px-3 sm:px-0 pt-2 sm:pt-0 pb-24 md:pb-8 space-y-4"
+      className="px-3 sm:px-0 pt-2 sm:pt-0 pb-28 md:pb-8 space-y-4"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">

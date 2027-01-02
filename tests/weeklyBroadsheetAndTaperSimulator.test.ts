@@ -144,4 +144,20 @@ describe('Weekly Broadsheet Digest & Taper Simulator', () => {
     expect(conservative.predictedRaceFormatted).toMatch(/^\d+:\d{2}:\d{2}$/);
     expect(Number.isFinite(conservative.raceDayCtl)).toBe(true);
   });
+
+  it('honors baselineRaceSecsOverride so Taper matches Overview predictor to the exact second', () => {
+    const overridden = simulateRaceTaperPlan({
+      distanceId: 'half',
+      weeksToRace: 8,
+      currentWeeklyMeters: 48000,
+      peakWeeklyMeters: 56000,
+      taperWeeks: 2,
+      taperReductionPct: 35,
+      currentCtl: 42,
+      currentAtl: 42,
+      baselineRaceSecsOverride: 4699,
+    });
+    expect(overridden.baselineRaceSecs).toBe(4699);
+    expect(overridden.baselineRaceFormatted).toBe('1:18:19');
+  });
 });

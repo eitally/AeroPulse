@@ -290,13 +290,32 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
   const recentNewCount = visibleTracks.filter((t) => t.isRecentMonth).length;
   const completionPct = Math.min(99, Math.max(4, highlights.hometownStreets.newRoadPct || 0));
 
+  const US_STATE_NAMES: Record<string, string> = {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+    CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+    KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+    MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
+    MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+    NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
+    OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
+    VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+    DC: 'Washington, D.C.',
+  };
+  const expandRegionName = (label: string) => {
+    const trimmed = (label || '').trim();
+    const upper = trimmed.toUpperCase();
+    return US_STATE_NAMES[upper] || trimmed;
+  };
+
   const areaRows = useMemo(() => {
     const st = highlights.territory.statesVisited;
     if (st.length === 0) {
-      return [{ name: highlights.hometownStreets.hometownLabel || 'Home Area', pct: completionPct }];
+      return [{ name: expandRegionName(highlights.hometownStreets.hometownLabel || 'Home Area'), pct: completionPct }];
     }
     return st.slice(0, 4).map((code, i) => ({
-      name: i === 0 ? highlights.hometownStreets.hometownLabel || code : code,
+      name: i === 0 ? expandRegionName(highlights.hometownStreets.hometownLabel || code) : expandRegionName(code),
       pct: Math.max(12, Math.min(96, Math.round(completionPct * (1 - i * 0.22)))),
     }));
   }, [highlights, completionPct]);
@@ -624,11 +643,11 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="font-sans text-sm font-bold opacity-80">
-                  {highlights.hometownStreets.hometownLabel || 'Hometown Streets'}
+                  {expandRegionName(highlights.hometownStreets.hometownLabel || 'Hometown Streets')}
                 </div>
                 <div className="font-['Barlow_Condensed',sans-serif] text-6xl font-extrabold leading-none tracking-tight mt-1 tabular-nums">
                   {streetVal}{' '}
-                  <span className="text-3xl opacity-75">{distanceUnit}</span>
+                  <span className="text-2xl opacity-75">unique {distanceUnit}</span>
                 </div>
                 <div className="font-mono text-xs opacity-75 mt-1 tabular-nums">
                   {completionPct}% unique road segments · {mapProjection.count} tracks plotted

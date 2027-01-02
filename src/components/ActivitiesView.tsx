@@ -1719,11 +1719,16 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       ? 'Ride'
                       : act.sportCategory;
                 const effortLabel =
-                  (act.trainingLoad || 0) >= 85
-                    ? 'Hard'
-                    : (act.trainingLoad || 0) >= 50
-                      ? 'Steady'
-                      : 'Easy';
+                  act.quickLog?.isRace || act.officialRaceData
+                    ? 'Race'
+                    : (act.trainingLoad || 0) >= 85 ||
+                        (act.avgHr &&
+                          (athleteProfile?.runLthr || athleteProfile?.lthr) &&
+                          act.avgHr >= (athleteProfile.runLthr || athleteProfile.lthr || 175) * 0.95)
+                      ? 'Hard'
+                      : (act.trainingLoad || 0) >= 50
+                        ? 'Steady'
+                        : 'Easy';
                 return (
                   <button
                     key={`mob-${act.id}`}

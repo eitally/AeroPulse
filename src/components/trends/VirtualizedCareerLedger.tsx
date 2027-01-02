@@ -142,10 +142,15 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
     .map((id) => activities.find((a) => a.id === id))
     .filter((a): a is UnifiedActivity => Boolean(a));
 
+  const hasMixedSports = useMemo(
+    () => rows.some((r) => r.sportCategory !== 'Running'),
+    [rows]
+  );
+
   const hovBar = hoverBarIdx !== null ? timelineBuckets[hoverBarIdx] : null;
 
   return (
-    <section data-testid="virtualized-career-ledger" className="py-4 space-y-3">
+    <section data-testid="virtualized-career-ledger" className="py-4 pb-24 space-y-3">
       {/* Interactive Multi-Year Timeline Brush */}
       {timelineBuckets.length >= 2 && (
         <div className="space-y-1.5">
@@ -229,14 +234,18 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
         data-testid="career-ledger-summary-strip"
         className="border-t-2 border-b-2 border-[#121413] dark:border-[#F6F3EC] bg-[#EFEBE1] dark:bg-[#171A18] px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-[12px] tabular-nums"
       >
-        <span><strong>{summary.runCount}</strong> runs</span>
+        <span><strong>{summary.runCount}</strong> {hasMixedSports ? 'sessions' : 'runs'}</span>
         <span><strong>{formatDistance(summary.totalDistanceMeters, distanceUnit, 1)}</strong></span>
         <span><strong>{(summary.totalMovingSecs / 3600).toFixed(1)}h</strong></span>
         <span><strong>{elevText}</strong></span>
         <span><span className="md:hidden">Avg pace</span><span className="hidden md:inline">Avg GAP</span> <strong>{summary.avgGapSecsPerKm ? formatPace(summary.avgGapSecsPerKm, distanceUnit) : '—'}</strong></span>
         <span>Avg HR <strong>{summary.avgHr ? `${summary.avgHr} bpm` : '—'}</strong></span>
         {summary.hasZoneData && (
-          <span>Z1–2 / Z3–4 / Z5+: <strong>{summary.zoneLowPct}/{summary.zoneModPct}/{summary.zoneHighPct}%</strong></span>
+          <span>
+            <span className="md:hidden">Easy / Steady / Hard: </span>
+            <span className="hidden md:inline">Z1–2 / Z3–4 / Z5+: </span>
+            <strong>{summary.zoneLowPct}/{summary.zoneModPct}/{summary.zoneHighPct}%</strong>
+          </span>
         )}
       </div>
 

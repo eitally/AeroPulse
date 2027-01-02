@@ -1026,7 +1026,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <span>Choose Discipline &amp; Goal Plan ({visibleArchetypes.length} Plans)</span>
                 </h2>
 
-                <div className="mr-segmented-control max-w-full">
+                <div role="tablist" aria-label="Goal plan discipline" className="flex items-center gap-4 overflow-x-auto max-w-full border-b border-[#DDD8CC] dark:border-[#2A2F2D] [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,black_88%,transparent)] pr-6">
                   {(
                     [
                       { id: 'ALL', label: 'All Goals' },
@@ -1041,8 +1041,9 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       <button
                         key={cat.id}
                         type="button"
+                        role="tab"
+                        aria-selected={active}
                         data-testid={`goals-cat-${cat.id}`}
-                        aria-pressed={active}
                         onClick={() => {
                           setArchetypeCategory(cat.id);
                           const nextList =
@@ -1053,7 +1054,11 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             handleSelectArchetype(nextList[0]);
                           }
                         }}
-                        className="mr-segmented-btn whitespace-nowrap sm:!min-h-[32px] shrink-0"
+                        className={`min-h-[44px] sm:min-h-[34px] px-0.5 border-b-[1.5px] text-[12.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                          active
+                            ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC]'
+                            : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                        }`}
                       >
                         {cat.label}
                       </button>
@@ -1599,7 +1604,17 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                                  {sess.date} · {sess.sportCategory} · {sess.environmentPreference}
+                                  {(() => {
+                                    const dt = new Date(`${sess.date}T12:00:00`);
+                                    return Number.isNaN(dt.getTime())
+                                      ? sess.date
+                                      : dt.toLocaleDateString('en-US', {
+                                          weekday: 'short',
+                                          month: 'short',
+                                          day: 'numeric',
+                                        });
+                                  })()}{' '}
+                                  · {sess.sportCategory} · {sess.environmentPreference}
                                 </div>
                                 <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                                   {sess.name}

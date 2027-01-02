@@ -7,6 +7,7 @@ import type {
   UnifiedActivity,
 } from '../../types';
 import { computeDualLensPaceProgression } from '../../physiology/retrospectivePerformanceEngine';
+import { computeAthleteRacePredictions } from '../../physiology/athleteRacePredictorEngine';
 import { formatPace, formatStopwatch } from '../../utils/formatters';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
@@ -50,6 +51,19 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
       }),
     [activities, athleteProfile, targetGoals, distanceUnit, adjustGrade, adjustHeat, adjustSurface]
   );
+
+  // Align 5K / 10K equivalents with Overview's canonical race predictor so screens agree to the second.
+  const canonicalPredictions = useMemo(
+    () =>
+      computeAthleteRacePredictions({
+        activities,
+        athleteProfile,
+        targetGoals,
+      }),
+    [activities, athleteProfile, targetGoals]
+  );
+  const canonical5kSecs = canonicalPredictions.predictions.find((p) => p.id === '5k')?.predictedSecs ?? result.equiv5kSecs;
+  const canonical10kSecs = canonicalPredictions.predictions.find((p) => p.id === '10k')?.predictedSecs ?? result.equiv10kSecs;
 
   const peaks = result.peakPoints;
   const aero = result.aerobicPoints;
@@ -168,7 +182,9 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           </div>
           <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.startMileEquivSecs && result.currentMileEquivSecs
-              ? `${fmtMinSec(result.startMileEquivSecs)} → ${fmtMinSec(result.currentMileEquivSecs)}`
+              ? fmtMinSec(result.startMileEquivSecs) === fmtMinSec(result.currentMileEquivSecs)
+                ? fmtMinSec(result.currentMileEquivSecs)
+                : `${fmtMinSec(result.startMileEquivSecs)} → ${fmtMinSec(result.currentMileEquivSecs)}`
               : '—'}
           </div>
           {result.peakSlopeSecsPer90d !== null && (
@@ -185,20 +201,23 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             {result.goalTargetLabel ? `${result.goalTargetLabel} Projection` : '5K Equivalent'}
           </div>
           <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
-            {result.projectedGoalWindowLabel || (result.equiv5kSecs ? formatStopwatch(result.equiv5kSecs) : '—')}
+            {result.projectedGoalWindowLabel || (canonical5kSecs ? formatStopwatch(canonical5kSecs) : '—')}
           </div>
           <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1 tabular-nums">
-            {result.equiv10kSecs ? `10K eq ${formatStopwatch(result.equiv10kSecs)}` : 'Current curve'}
+            {canonical10kSecs ? `10K eq ${formatStopwatch(canonical10kSecs)}` : 'Current curve'}
           </div>
         </div>
         <div className="pr-4 lg:px-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
           <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
-            <span className="md:hidden">Easy pace @ {result.refHrBpm}</span>
+            <span className="md:hidden">Easy pace @ {result.refHrBpm} bpm</span>
             <span className="hidden md:inline">Aerobic Base · GAP @ {result.refHrBpm} bpm</span>
           </div>
           <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.aerobicStartGapSecsKm && result.aerobicCurrentGapSecsKm
-              ? `${formatPace(result.aerobicStartGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')} → ${formatPace(result.aerobicCurrentGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')}`
+              ? formatPace(result.aerobicStartGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '') ===
+                formatPace(result.aerobicCurrentGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')
+                ? formatPace(result.aerobicCurrentGapSecsKm, distanceUnit)
+                : `${formatPace(result.aerobicStartGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')} → ${formatPace(result.aerobicCurrentGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')}`
               : '—'}
           </div>
           <div className="text-[11px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] mt-1 tabular-nums">
@@ -216,7 +235,10 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             {result.currentVdot ? result.currentVdot.toFixed(1) : '—'}
           </div>
           <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1">
-            {peaks.filter((p) => p.isOfficialMeet).length} official marks
+            {(() => {
+              const officialCount = peaks.filter((p) => p.isOfficialMeet).length;
+              return `${officialCount} official mark${officialCount === 1 ? '' : 's'}`;
+            })()}
           </div>
         </div>
       </div>
@@ -257,15 +279,15 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
           <button
             type="button"
             aria-pressed={adjustGrade}
             onClick={() => setAdjustGrade((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-3 rounded-full border whitespace-nowrap cursor-pointer font-semibold ${
+            className={`min-h-[44px] sm:min-h-[24px] px-1 border-b-[1.5px] whitespace-nowrap cursor-pointer font-semibold ${
               adjustGrade
-                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
-                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+                ? 'border-[#1E4D36] text-[#1E4D36] dark:border-[#86EFAC] dark:text-[#86EFAC]'
+                : 'border-transparent text-[#57544D] dark:text-[#A39E93] line-through'
             }`}
           >
             <span className="md:hidden">Hills</span>
@@ -275,10 +297,10 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             type="button"
             aria-pressed={adjustHeat}
             onClick={() => setAdjustHeat((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+            className={`min-h-[44px] sm:min-h-[24px] px-1 border-b-[1.5px] whitespace-nowrap cursor-pointer font-semibold ${
               adjustHeat
-                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
-                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+                ? 'border-[#1E4D36] text-[#1E4D36] dark:border-[#86EFAC] dark:text-[#86EFAC]'
+                : 'border-transparent text-[#57544D] dark:text-[#A39E93] line-through'
             }`}
           >
             Heat
@@ -287,10 +309,10 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             type="button"
             aria-pressed={adjustSurface}
             onClick={() => setAdjustSurface((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+            className={`min-h-[44px] sm:min-h-[24px] px-1 border-b-[1.5px] whitespace-nowrap cursor-pointer font-semibold ${
               adjustSurface
-                ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
-                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
+                ? 'border-[#1E4D36] text-[#1E4D36] dark:border-[#86EFAC] dark:text-[#86EFAC]'
+                : 'border-transparent text-[#57544D] dark:text-[#A39E93] line-through'
             }`}
           >
             Surface
@@ -300,11 +322,13 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
 
       {/* Inline Line/Shape Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3.5 h-[2.5px] bg-[#B83A24] inline-block" />
-          <span className="md:hidden">Trend line</span>
-          <span className="hidden md:inline">Peak OLS trend</span>
-        </span>
+        {showPeak && result.startMileEquivSecs && result.currentMileEquivSecs && peaks.length >= 2 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3.5 h-[2.5px] bg-[#B83A24] inline-block" />
+            <span className="md:hidden">Trend line</span>
+            <span className="hidden md:inline">Peak OLS trend</span>
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="#B83A24" /></svg> GPS effort
         </span>

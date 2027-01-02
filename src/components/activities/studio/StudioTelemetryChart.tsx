@@ -512,132 +512,137 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
             </span>
             <strong ref={roTimeRef}>{formatStopwatch(activity.movingTimeSecs || 0)}</strong>
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-pace)' }} />
-            <strong ref={roPaceRef}>{formatPrimaryMotion(activity.avgPaceSecsPerKm)}</strong>
-          </span>
-          {physiology.hasRealHr && (
+          {showPace && (
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-pace)' }} />
+              <strong ref={roPaceRef}>{formatPrimaryMotion(activity.avgPaceSecsPerKm)}</strong>
+            </span>
+          )}
+          {showHr && physiology.hasRealHr && (
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-hr)' }} />
               <strong ref={roHrRef}>{Math.round(activity.avgHr)} bpm</strong>
             </span>
           )}
-          {physiology.hasRealPower && (
+          {showPower && physiology.hasRealPower && (
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-pwr)' }} />
               <strong ref={roPwrRef}>{Math.round(activity.avgPower || activity.normalizedPower || 0)} W</strong>
             </span>
           )}
-          {physiology.hasRealCadence && (
-            <span className="inline-flex items-center gap-1">
+          {showCadSubLane && physiology.hasRealCadence && (
+            <span className="hidden md:inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-cad)' }} />
-              <strong ref={roCadRef}>
-                {Math.round(activity.avgCadence || 0)}{' '}
-                <span className="md:hidden">steps/min</span>
-                <span className="hidden md:inline">spm</span>
-              </strong>
+              <strong ref={roCadRef}>{Math.round(activity.avgCadence || 0)} spm</strong>
             </span>
           )}
-          {physiology.hasRealElev && (
-            <span>
-              <span className="hidden md:inline text-ap-muted dark:text-ap-muted-dark mr-1">EL</span>
+          {showCadSubLane && physiology.hasRealElev && (
+            <span className="hidden md:inline">
+              <span className="text-ap-muted dark:text-ap-muted-dark mr-1">EL</span>
               <strong ref={roElevRef}>
                 +{Math.round(distanceUnit === 'mi' ? (activity.elevationGainMeters || 0) * 3.28084 : activity.elevationGainMeters || 0)}{' '}
                 {distanceUnit === 'mi' ? 'ft' : 'm'}
               </strong>
-              <span className="md:hidden text-ap-muted dark:text-ap-muted-dark ml-1">climb</span>
             </span>
           )}
         </div>
 
-        {/* Stream Toggles + Smoothing + Time/Dist + Overlay/Stacked */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-testid="studio-stream-pace"
-            onClick={() => setShowPace((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              showPace
-                ? 'bg-[#1D4ED8]/12 text-[#1D4ED8] dark:text-[#60A5FA]'
-                : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-            }`}
-          >
-            {isCycling ? 'Speed' : 'Pace'}
-          </button>
-          {physiology.hasRealHr && (
+        {/* Unified Domus Monochrome Underline Metric Toggle Row + Subtle Secondary Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full pt-0.5">
+          <div className="flex items-center gap-3.5" role="tablist" aria-label="Active telemetry streams">
             <button
               type="button"
-              data-testid="studio-stream-hr"
-              onClick={() => setShowHr((v) => !v)}
-              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                showHr
-                  ? 'bg-[#DC2626]/12 text-[#DC2626] dark:text-[#F87171]'
-                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
+              role="tab"
+              aria-selected={showPace}
+              data-testid="studio-stream-pace"
+              onClick={() => setShowPace((v) => !v)}
+              className={`min-h-[44px] sm:min-h-[26px] px-0.5 border-b-[1.5px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                showPace
+                  ? 'border-[#1D4ED8] text-[#121413] dark:text-[#F6F3EC] dark:border-[#60A5FA]'
+                  : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
               }`}
             >
-              HR
+              {isCycling ? 'Speed' : 'Pace'}
             </button>
-          )}
-          {physiology.hasRealPower && (
+            {physiology.hasRealHr && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showHr}
+                data-testid="studio-stream-hr"
+                onClick={() => setShowHr((v) => !v)}
+                className={`min-h-[44px] sm:min-h-[26px] px-0.5 border-b-[1.5px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  showHr
+                    ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC] dark:border-[#F07A65]'
+                    : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                HR
+              </button>
+            )}
+            {physiology.hasRealPower && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showPower}
+                data-testid="studio-stream-pwr"
+                onClick={() => setShowPower((v) => !v)}
+                className={`min-h-[44px] sm:min-h-[26px] px-0.5 border-b-[1.5px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  showPower
+                    ? 'border-[#7C3AED] text-[#121413] dark:text-[#F6F3EC] dark:border-[#D8FF2A]'
+                    : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                Power
+              </button>
+            )}
+            {(physiology.hasRealCadence || physiology.hasRealElev) && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showCadSubLane}
+                data-testid="studio-stream-sublane"
+                onClick={() => setShowCadSubLane((v) => !v)}
+                className={`min-h-[44px] sm:min-h-[26px] px-0.5 border-b-[1.5px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  showCadSubLane
+                    ? 'border-[#1E4D36] text-[#121413] dark:text-[#F6F3EC] dark:border-[#86EFAC]'
+                    : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
+                }`}
+              >
+                {physiology.hasRealElev && !physiology.hasRealCadence ? 'Elev' : 'Cad/Elev'}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px]">
             <button
               type="button"
-              data-testid="studio-stream-pwr"
-              onClick={() => setShowPower((v) => !v)}
-              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                showPower
-                  ? 'bg-[#7C3AED]/12 text-[#7C3AED] dark:text-[#D8FF2A]'
-                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
+              onClick={() => setLayoutMode((m) => (m === 'OVERLAY' ? 'STACKED' : 'OVERLAY'))}
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-[11px] font-medium cursor-pointer whitespace-nowrap"
+              title="Switch between overlaid dual-axis and stacked individual stream tracks"
             >
-              Power
+              {layoutMode === 'OVERLAY' ? 'Stacked' : 'Overlay'}
             </button>
-          )}
-          {(physiology.hasRealCadence || physiology.hasRealElev) && (
             <button
               type="button"
-              data-testid="studio-stream-sublane"
-              onClick={() => setShowCadSubLane((v) => !v)}
-              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                showCadSubLane
-                  ? 'bg-[#0F766E]/12 text-[#0F766E] dark:text-[#34D399]'
-                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
+              onClick={() => setXAxisMode((x) => (x === 'TIME' ? 'DISTANCE' : 'TIME'))}
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-[11px] font-medium cursor-pointer whitespace-nowrap"
+              title="Toggle X-axis between elapsed time and distance"
             >
-              Cad/Elev
+              {xAxisMode === 'TIME' ? 'Time' : 'Dist'}
             </button>
-          )}
-
-          <span className="mx-0.5 text-[var(--mr-wb-hairline-strong)]" aria-hidden="true">|</span>
-
-          <button
-            type="button"
-            onClick={() => setLayoutMode((m) => (m === 'OVERLAY' ? 'STACKED' : 'OVERLAY'))}
-            className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-semibold"
-            title="Switch between overlaid dual-axis and stacked individual stream tracks"
-          >
-            {layoutMode === 'OVERLAY' ? 'Stacked' : 'Overlay'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setXAxisMode((x) => (x === 'TIME' ? 'DISTANCE' : 'TIME'))}
-            className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-semibold"
-            title="Toggle X-axis between elapsed time and distance"
-          >
-            {xAxisMode === 'TIME' ? 'Time' : 'Dist'}
-          </button>
-
-          <select
-            aria-label="Chart smoothing window"
-            value={smoothSecs}
-            onChange={(e) => setSmoothSecs(Number(e.target.value) as 1 | 3 | 10 | 30)}
-            className="mr-input !w-auto min-h-[44px] sm:min-h-[26px] !px-2 !py-0.5 !text-xs font-mono cursor-pointer"
-          >
-            <option value={1}>1s</option>
-            <option value={3}>3s</option>
-            <option value={10}>10s</option>
-            <option value={30}>30s</option>
-          </select>
+            <select
+              aria-label="Chart smoothing window"
+              value={smoothSecs}
+              onChange={(e) => setSmoothSecs(Number(e.target.value) as 1 | 3 | 10 | 30)}
+              className="min-h-[44px] sm:min-h-[24px] px-1.5 bg-transparent border-b border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] font-mono text-[11px] cursor-pointer"
+            >
+              <option value={1}>1s</option>
+              <option value={3}>3s</option>
+              <option value={10}>10s</option>
+              <option value={30}>30s</option>
+            </select>
+          </div>
         </div>
       </div>
 

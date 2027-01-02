@@ -18,6 +18,7 @@ import {
   WORKOUT_BLOCK_TYPES,
 } from './today/TodayWorkoutBlockEditor';
 import { TodayStatusBroadsheet } from './today/TodayStatusBroadsheet';
+import { TodayFitnessFreshnessBand } from './today/TodayFitnessFreshnessBand';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
@@ -796,6 +797,12 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   )}
 
+                  {(orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' || studentGuardrail?.status === 'BONE_STRESS_STOP') && (
+                    <div data-testid="today-mobile-impact-note" className="border-y border-[#B83A24]/25 dark:border-[#F07A65]/30 py-2 text-[12px] text-[#8F2414] dark:text-[#F07A65]">
+                      <strong>Suggested today:</strong> Easy spin or gentle jog while legs recover.
+                    </div>
+                  )}
+
                   {/* Clean 2-Button Single-Line Action Row (>=44px touch targets) */}
                   <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                     <button
@@ -846,6 +853,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   )}
                 </div>
+
+                <TodayFitnessFreshnessBand wellnessDays={wellnessDays} ctl={wellnessDays[wellnessDays.length - 1]?.ctl ?? productivity.ctl} atl={wellnessDays[wellnessDays.length - 1]?.atl ?? productivity.ctl} ctlRamp7d={productivity.ctlRamp7d} plainLanguageMode mobile />
 
                 {/* Band 3: Open Latest Run Band w/ Warm Chalk Route Thumbnail */}
                 {latestActivity && (

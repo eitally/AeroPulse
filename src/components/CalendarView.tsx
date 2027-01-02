@@ -1118,7 +1118,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                   }}
                   className="mr-segmented-btn whitespace-nowrap !px-2.5"
                 >
-                  Today
+                  Week
                 </button>
                 <button
                   type="button"

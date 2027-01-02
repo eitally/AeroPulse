@@ -5,15 +5,10 @@ import { DomusReadinessDial } from './DomusReadinessDial';
 import {
   LinearAcwrStrainCorridor,
   SpeedReservePaceRuler,
-  StackedPmcLoadFormChart,
   TrackMaterialZoneRibbon,
   TwinReadinessBalanceBeam,
-  type PmcPointItem,
 } from './AtelierPhysiologyCharts';
-import {
-  classifyActivityGarminLoad,
-  type GarminLoadFocus,
-} from '../../physiology/garminLoadFocus';
+import { TodayFitnessFreshnessBand } from './TodayFitnessFreshnessBand';
 import {
   computeLargestRemainderZoneMix,
   formatCanonicalPmcSnapshot,
@@ -44,6 +39,7 @@ export interface TodayStatusBroadsheetProps {
   butlerLine?: string | null;
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
+  onOpenProgress?: () => void;
 }
 
 /**
@@ -65,8 +61,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   butlerLine = null,
   onOpenDataSources,
   onOpenProfile,
+  onOpenProgress,
 }) => {
-  const [hoveredPmcIdx, setHoveredPmcIdx] = useState<number | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState<boolean>(false);
 
   const isCalibrating = productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0;
@@ -99,62 +95,6 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       ),
     [latestWellnessDay?.ctl, latestWellnessDay?.atl, productivity.ctl]
   );
-
-  const pmcSeries = useMemo<PmcPointItem[]>(() => {
-    const classifyOpts = {
-      ftp: athleteProfile?.ftp,
-      lthr: athleteProfile?.runLthr || athleteProfile?.lthr,
-      maxHr: athleteProfile?.maxHr,
-      thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm,
-    };
-    const bucketsByDate = new Map<
-      string,
-      { total: number; low: number; high: number; anaerobic: number }
-    >();
-    for (const a of activities) {
-      const d = (a.startDateLocal || '').slice(0, 10);
-      if (!d) continue;
-      const load = Math.max(0, Number(a.trainingLoad || 0));
-      if (load <= 0) continue;
-      const focus = classifyActivityGarminLoad(a, classifyOpts).type;
-      const curr = bucketsByDate.get(d) || { total: 0, low: 0, high: 0, anaerobic: 0 };
-      curr.total += load;
-      if (focus === 'ANAEROBIC') curr.anaerobic += load;
-      else if (focus === 'HIGH_AEROBIC') curr.high += load;
-      else curr.low += load;
-      bucketsByDate.set(d, curr);
-    }
-    return wellnessDays.slice(-42).map((w) => {
-      const b = bucketsByDate.get(w.date) || { total: 0, low: 0, high: 0, anaerobic: 0 };
-      let dominantFocus: GarminLoadFocus | null = null;
-      if (b.total > 0) {
-        if (b.anaerobic >= b.high && b.anaerobic >= b.low && b.anaerobic > 0) {
-          dominantFocus = 'ANAEROBIC';
-        } else if (b.high >= b.low && b.high > 0) {
-          dominantFocus = 'HIGH_AEROBIC';
-        } else {
-          dominantFocus = 'LOW_AEROBIC';
-        }
-      }
-      const snap = formatCanonicalPmcSnapshot(w.ctl || 0, w.atl || 0);
-      return {
-        date: w.date,
-        ctl: snap.ctl,
-        atl: snap.atl,
-        tsb: snap.tsb,
-        tss: Math.round(b.total),
-        dominantFocus,
-      };
-    });
-  }, [
-    wellnessDays,
-    activities,
-    athleteProfile?.ftp,
-    athleteProfile?.runLthr,
-    athleteProfile?.lthr,
-    athleteProfile?.maxHr,
-    athleteProfile?.thresholdPaceSecsPerKm,
-  ]);
 
   const weeklyMeters = useMemo(() => {
     const cutoff = Date.now() - 7 * 86_400_000;
@@ -466,6 +406,21 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                       ? `${productivity.hrvLatestMs} ms`
                       : canonicalPmc.tsbText}
                   </div>
+                  {productivity.hrvLatestMs > 0 && hrvCorridorLow > 0 && hrvCorridorHigh > 0 && (
+                    <div
+                      className={`text-[11px] font-medium mt-0.5 whitespace-nowrap ${
+                        productivity.hrvLatestMs < hrvCorridorLow
+                          ? 'text-[#B83A24] dark:text-[#F07A65]'
+                          : 'text-[#1E4D36] dark:text-[#86EFAC]'
+                      }`}
+                    >
+                      {productivity.hrvLatestMs < hrvCorridorLow
+                        ? 'Below base'
+                        : productivity.hrvLatestMs > hrvCorridorHigh
+                          ? 'Above base'
+                          : 'Normal'}
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -506,33 +461,31 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   }
 
   const renderAnalyticsBand = (mobileCompact = false) => (
-    <div className="grid grid-cols-1 xl:grid-cols-[1.32fr_1fr] border-b border-[#CFC9BC] dark:border-[#2C312E]">
-      <div
-        data-tour-anchor="today-fitness-pmc"
-        className="py-6 xl:pr-8 xl:border-r border-b xl:border-b-0 border-[#CFC9BC] dark:border-[#2C312E] space-y-3"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[16px] font-bold tracking-[-0.01em] text-[#121413] dark:text-[#F6F3EC]">
-            {mobileCompact
-              ? '6-week trend'
-              : plainLanguageMode
-                ? '42-day fitness & freshness'
-                : '42-day load & form'}
-          </h3>
-          <span className="text-[12.5px] sm:text-[13px] text-[#524E46] dark:text-[#A39E93]">
-            {mobileCompact ? 'Fitness, fatigue & freshness' : 'Shared timeline · exact daily precision'}
-          </span>
+    <div
+      className={
+        mobileCompact
+          ? 'border-b border-[#CFC9BC] dark:border-[#2C312E]'
+          : 'grid grid-cols-1 xl:grid-cols-[1.32fr_1fr] border-b border-[#CFC9BC] dark:border-[#2C312E]'
+      }
+    >
+      {!mobileCompact && (
+        <div className="py-6 xl:pr-8 xl:border-r border-b xl:border-b-0 border-[#CFC9BC] dark:border-[#2C312E]">
+          <TodayFitnessFreshnessBand
+            wellnessDays={wellnessDays}
+            ctl={canonicalPmc.ctl}
+            atl={canonicalPmc.atl}
+            tsb={canonicalPmc.tsb}
+            ctlRamp7d={productivity.ctlRamp7d}
+            plainLanguageMode={plainLanguageMode}
+            onOpenProgress={onOpenProgress}
+          />
         </div>
-        <StackedPmcLoadFormChart
-          series={pmcSeries}
-          hoveredIdx={hoveredPmcIdx}
-          onHoverIdx={setHoveredPmcIdx}
-          plainLanguageMode={plainLanguageMode}
-          mobileCompact={mobileCompact}
-        />
-      </div>
+      )}
 
-      <div data-tour-anchor="today-zone-mix" className="py-6 xl:pl-8 flex flex-col gap-7">
+      <div
+        data-tour-anchor="today-zone-mix"
+        className={`py-6 ${mobileCompact ? '' : 'xl:pl-8'} flex flex-col gap-7`}
+      >
         {!plainLanguageMode && strainChannels.length > 0 && (
           <LinearAcwrStrainCorridor channels={strainChannels} mobileCompact={mobileCompact} />
         )}
@@ -620,7 +573,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
 
   if (sectionMode === 'SECONDARY_ONLY') {
     return (
-      <section className="px-4 bg-transparent">
+      <section className="px-4 pb-24 bg-transparent">
         <button
           type="button"
           data-testid="today-training-details-toggle"
@@ -633,7 +586,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
               Training details
             </div>
             <div className="text-[12px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
-              6-week trend · Impact · Zone mix · Race pace
+              Impact · Zone mix · Race pace
             </div>
           </div>
           <span className="w-9 h-9 rounded-full bg-[#EDE9DF] dark:bg-[#222624] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] shrink-0">

@@ -368,9 +368,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
           )}
         </div>
 
-        {/* Clean 3-Metric Curve Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
+        {/* Clean 3-Metric Curve Summary Strip (1+2 compact hairline on mobile) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="col-span-2 sm:col-span-1 rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
               <span className="md:hidden">
                 {curveDiscipline === 'Cycling' ? 'Hard power' : 'Hard pace'}
@@ -396,7 +396,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
 
           <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              {curveDiscipline === 'Cycling' ? 'Anaerobic Reserve' : 'Speed Reserve'}
+              {curveDiscipline === 'Cycling' ? (
+                'Anaerobic Reserve'
+              ) : (
+                <>
+                  <span className="md:hidden">Kick above hard pace</span>
+                  <span className="hidden md:inline">Speed Reserve</span>
+                </>
+              )}
             </div>
             <div className="mt-0.5 text-lg font-bold tracking-tight tabular-nums text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
@@ -1223,6 +1230,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         isMobile && !labRadarOpen ? (
           <button
             type="button"
+            data-testid="curves-lab-radar-toggle"
             aria-expanded={false}
             onClick={() => setLabRadarOpen(true)}
             className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"

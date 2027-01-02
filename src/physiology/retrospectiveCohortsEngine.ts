@@ -216,13 +216,18 @@ export function computeActivityCohortClusters(
           : best
     );
     peak.isPeak = true;
+    const isMixedPeak = peak.dots.some((d) => {
+      const src = activities.find((a) => a.id === d.activityId);
+      return src && src.sportCategory !== 'Running';
+    });
+    const peakUnitLabel = isMixedPeak ? 'sessions' : 'runs';
     var insightSummary: string | null =
       opts.colorBy === 'EF'
-        ? `${peak.label} peak cohort · Median EF ${peak.medianMetric.toFixed(2)} (${peak.count} runs)`
+        ? `${peak.label} peak cohort · Median EF ${peak.medianMetric.toFixed(2)} (${peak.count} ${peakUnitLabel})`
         : `${peak.label} fastest cohort · Median GAP ${formatPace(
             unit === 'km' ? peak.medianMetric : peak.medianMetric / 1.609344,
             unit
-          )} (${peak.count} runs)`;
+          )} (${peak.count} ${peakUnitLabel})`;
   } else {
     var insightSummary: string | null = null;
   }
@@ -317,7 +322,11 @@ export function filterAndSummarizeCareerLedger(
       hrSum += act.avgHr;
       hrCount += 1;
     }
-    const z = act.zoneSecs?.pace?.some((s) => s > 0) ? act.zoneSecs.pace : act.zoneSecs?.hr;
+    const z = act.zoneSecs?.hr?.some((s) => s > 0)
+      ? act.zoneSecs.hr
+      : act.zoneSecs?.pace?.some((s) => s > 0)
+        ? act.zoneSecs.pace
+        : act.zoneSecs?.power;
     if (z && z.some((s) => s > 0)) {
       zLow += (z[0] || 0) + (z[1] || 0);
       zMod += (z[2] || 0) + (z[3] || 0);

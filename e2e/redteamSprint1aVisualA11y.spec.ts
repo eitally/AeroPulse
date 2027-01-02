@@ -141,6 +141,14 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
 
     // 1. Curves & Radar view
     await page.goto('/?demo=1#curves');
+    if (isMobile) {
+      const radarToggle = page.getByTestId('curves-lab-radar-toggle');
+      await radarToggle.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+      if (await radarToggle.isVisible()) {
+        await radarToggle.scrollIntoViewIfNeeded();
+        await radarToggle.click();
+      }
+    }
     const radarSvg = page.locator('svg[viewBox="-56 -12 452 364"]').first();
     await radarSvg.scrollIntoViewIfNeeded({ timeout: 15000 });
     await expect(radarSvg).toBeVisible({ timeout: 15000 });
@@ -157,6 +165,14 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
 
     // 2. Trends view: unified tonal oval CTA (.ap-btn-secondary / .ap-btn-pine) & Quick Combos touch height
     await page.goto('/?demo=1#trends');
+    if (isMobile) {
+      const paceExplore = page.getByTestId('progress-pace-explore-deeper-btn');
+      await paceExplore.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+      if (await paceExplore.isVisible()) {
+        await paceExplore.scrollIntoViewIfNeeded();
+        await paceExplore.click();
+      }
+    }
     const trendAuditBtn = page.getByRole('button', { name: /AI Trend Audit|Coach Trend Audit/i });
     await trendAuditBtn.scrollIntoViewIfNeeded({ timeout: 15000 });
     await expect(trendAuditBtn).toBeVisible({ timeout: 15000 });

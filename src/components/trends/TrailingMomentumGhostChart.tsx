@@ -99,20 +99,7 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
     return Math.max(step * unitFactor, Math.ceil((maxVal * 1.14) / unitFactor / step) * step * unitFactor);
   }, [pts, bars, series, showPrior, showPeak, showGoal, unitFactor, isLoad, mode, hasPeakData, goalLineMeters]);
 
-  if (mode === 'RIBBON' && pts.length < 2) {
-    return (
-      <div className="py-6 text-xs text-[#57544D] dark:text-[#A39E93]">
-        Add activities across multiple weeks to plot rolling {series.windowDays}-day momentum.
-      </div>
-    );
-  }
-  if (mode === 'BARS' && bars.length === 0) {
-    return (
-      <div className="py-6 text-xs text-[#57544D] dark:text-[#A39E93]">
-        No sessions in this window to plot discrete bars.
-      </div>
-    );
-  }
+  const isEmptyChart = (mode === 'RIBBON' && pts.length < 2) || (mode === 'BARS' && bars.length === 0);
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
   const W = isMobile ? 520 : 980;
@@ -343,6 +330,13 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
         </div>
       </div>
 
+      {isEmptyChart ? (
+        <div className="py-6 text-xs text-[#57544D] dark:text-[#A39E93]">
+          {mode === 'BARS'
+            ? 'No sessions in this window to plot discrete bars.'
+            : `Add activities across multiple weeks to plot rolling ${series.windowDays}-day momentum.`}
+        </div>
+      ) : (
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -635,6 +629,7 @@ export const TrailingMomentumGhostChart: React.FC<TrailingMomentumGhostChartProp
           )}
         </svg>
       </div>
+      )}
     </div>
   );
 };

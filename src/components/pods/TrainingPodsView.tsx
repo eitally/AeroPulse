@@ -548,9 +548,21 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                     className="py-2.5 px-2 grid grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-12 items-center gap-2.5 sm:gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <div className="sm:col-span-3 flex items-center gap-2.5 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
-                        {m.initials}
-                      </span>
+                      {(() => {
+                        const tones = [
+                          'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]',
+                          'bg-[#1E4D36] text-[#F6F3EC] dark:bg-[#86EFAC] dark:text-[#121413]',
+                          'bg-[#5B4B3A] text-[#F6F3EC] dark:bg-[#D4C3AE] dark:text-[#121413]',
+                          'bg-[#334155] text-[#F6F3EC] dark:bg-[#CBD5E1] dark:text-[#121413]',
+                          'bg-[#7C3A2E] text-[#F6F3EC] dark:bg-[#F0A899] dark:text-[#121413]',
+                        ];
+                        const hash = m.displayName.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+                        return (
+                          <span className={`w-7 h-7 rounded-full font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0 ${tones[hash % tones.length]}`}>
+                            {m.initials}
+                          </span>
+                        );
+                      })()}
                       {m.publicHandle ? (
                         <a
                           href={`/athlete/${m.publicHandle}`}
@@ -591,9 +603,9 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                         onClick={() =>
                           setStampPickerFor((cur) => (cur === m.memberId ? null : m.memberId))
                         }
-                        className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-mono text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] whitespace-nowrap cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[32px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-mono font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-[#B83A24] whitespace-nowrap cursor-pointer transition-colors"
                       >
-                        {m.latestStamp || '+ Stamp'}
+                        {m.latestStamp || '+ Cheer'}
                       </button>
                       {stampPickerFor === m.memberId && (
                         <div className="absolute right-0 top-9 z-20 p-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] shadow-lg flex flex-col min-w-[140px]">
