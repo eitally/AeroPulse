@@ -41,15 +41,25 @@ These always-on rules govern all human contributors and Antigravity agents worki
 
 ## Required Verification, Commit & Push
 
-Run all local CI-parity checks on code changes:
+Always run the fast core checks on code changes (revert `api/index.js` via `git checkout -- api/index.js` unless `server/` changed):
 
 ```bash
 npm run lint
 npm run check:brand
 npm test
 npm run build && npm run check:bundle
-SERVE_BUILT_DIST=1 CI=true npx playwright test
 ```
+
+Then run Playwright using the **two-tier rule**:
+
+- **Single-page / localized UI polish:** Run only the affected Playwright spec(s) plus `e2e/designSystemConsistency.spec.ts`, and let GitHub Actions run the full matrix on push:
+  ```bash
+  SERVE_BUILT_DIST=1 CI=true npx playwright test <affected-specs> e2e/designSystemConsistency.spec.ts
+  ```
+- **Cross-cutting / auth / server / shared-engine / routing changes:** Run the full local suite **once on the final pass** before pushing (never twice in one loop; use targeted specs during iterative visual QA fixes):
+  ```bash
+  SERVE_BUILT_DIST=1 CI=true npx playwright test
+  ```
 
 **Always commit and push when finished:** Once a task's implementation is complete and all checks above pass, stage only the intended task files (never stage unrelated untracked files, and keep `api/index.js` reverted unless `server/` changed), commit with a clear message, and push to `origin/main` automatically — unless the user explicitly asked to review mocks, a plan, or a diff before pushing.
 
