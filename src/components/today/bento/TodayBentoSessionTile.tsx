@@ -301,7 +301,7 @@ export const TodayBentoSessionTile: React.FC<TodayBentoSessionTileProps> = ({
           className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[11.5px] font-medium text-[#121413] dark:text-[#F6F3EC]"
         >
           <span className="truncate tabular-nums">
-            Adapted to <strong>{timeBudget}m</strong> ({totalMins}m)
+            Adapted to <strong>{timeBudget}m window</strong> ({totalMins}m)
           </span>
           <button
             type="button"
