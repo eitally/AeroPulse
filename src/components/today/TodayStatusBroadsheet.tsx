@@ -399,8 +399,17 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             </span>
           </div>
 
+          {/* Calm Semantic Heading (Preserves Domus Balance & Accessibility) */}
+          <h1 className="font-sans font-semibold text-[18px] leading-tight tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC] text-center mt-2">
+            {isCalibrating
+              ? 'Calibrating your baseline.'
+              : isHighImpact
+                ? 'Smart recovery builds speed.'
+                : 'Ready to roll today.'}
+          </h1>
+
           {/* Domus Sculptural Recessed-Stone Horological Dial Centerpiece */}
-          <div className="pt-4 pb-3 flex justify-center">
+          <div className="pt-2.5 pb-2.5 flex justify-center">
             <DomusReadinessDial
               readinessScore={productivity.readinessScore}
               legFreshnessPct={legFreshnessPct}
