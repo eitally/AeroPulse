@@ -671,8 +671,9 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 />
                 <text
                   x={cx + 4}
-                  y={cy - (ringPct / 100) * maxR + 9}
-                  className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
+                  y={cy - (ringPct / 100) * maxR + 10}
+                  fontSize="16"
+                  className="fill-ap-muted dark:fill-ap-muted-dark font-mono"
                 >
                   {ringPct}%
                 </text>
@@ -709,17 +710,19 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 />
                 <text
                   x={xLabel}
-                  y={yLabel - 2}
+                  y={yLabel - 3}
                   textAnchor={anchor}
-                  className="fill-ap-ink dark:fill-ap-chalk text-2xs font-mono font-bold"
+                  fontSize="16"
+                  className="fill-ap-ink dark:fill-ap-chalk font-mono font-bold"
                 >
                   {axis.shortLabel}
                 </text>
                 <text
                   x={xLabel}
-                  y={yLabel + 9}
+                  y={yLabel + 13}
                   textAnchor={anchor}
-                  className="fill-sky-700 dark:fill-sky-400 text-2xs font-mono"
+                  fontSize="15.5"
+                  className="fill-sky-700 dark:fill-sky-400 font-mono"
                 >
                   {axis.scoreA} vs{' '}
                   <tspan className="fill-orange-800 dark:fill-orange-400">{axis.scoreB}</tspan>
@@ -784,7 +787,8 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-            Age-Graded Performance Radar
+            <span className="md:hidden">Strengths profile</span>
+            <span className="hidden md:inline">Age-Graded Performance Radar</span>
           </h2>
           <ChartInfoTooltip
             title="Age-Graded Performance Radars"

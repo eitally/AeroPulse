@@ -97,7 +97,7 @@ export const HistoricalTrainingBandsChart: React.FC<HistoricalTrainingBandsChart
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[10.5px] tabular-nums text-[#2C2A26] dark:text-[#D6D1C7]">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] tabular-nums text-[#2C2A26] dark:text-[#D6D1C7]">
           {labels.map((lbl, zi) => (
             <span key={lbl} className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 inline-block rounded-[1px]" style={{ backgroundColor: ZONE_COLORS[zi] }} />
@@ -127,7 +127,7 @@ export const HistoricalTrainingBandsChart: React.FC<HistoricalTrainingBandsChart
                   return (
                     <g key={pct}>
                       <line x1={pL} y1={y} x2={effW - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
-                      <text x={pL - 6} y={y + 4} textAnchor="end" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                      <text x={pL - 6} y={y + 4} textAnchor="end" fontSize="13.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                         {pct}%
                       </text>
                     </g>
@@ -161,7 +161,7 @@ export const HistoricalTrainingBandsChart: React.FC<HistoricalTrainingBandsChart
                         ) : null;
                       })}
                       {(buckets.length <= 12 || i % 2 === 0 || i === buckets.length - 1) && (
-                        <text x={x + effBw / 2} y={H - 5} textAnchor="middle" fontSize="11" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                        <text x={x + effBw / 2} y={H - 4} textAnchor="middle" fontSize="13.5" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                           {b.label}
                         </text>
                       )}

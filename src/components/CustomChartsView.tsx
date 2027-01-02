@@ -586,7 +586,8 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-              Custom Correlation &amp; Trend Lab
+              <span className="md:hidden">Custom chart</span>
+              <span className="hidden md:inline">Custom Correlation &amp; Trend Lab</span>
             </h2>
             <ChartInfoTooltip
               title="Custom Multi-Metric Time-Series & Correlation Lab"
@@ -627,7 +628,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               <button
                 type="button"
                 onClick={() => loadPresetChart(cfg)}
-                className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-1 !py-0 text-xs text-left"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-1 !py-0 text-xs text-left whitespace-nowrap max-w-[260px] truncate"
               >
                 {cfg.title}
               </button>

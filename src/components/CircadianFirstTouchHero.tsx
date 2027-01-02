@@ -505,6 +505,25 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     }
   };
 
+  const mobileButlerLine = (() => {
+    if (productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0) {
+      return 'Still learning your baseline — keep today light and easy while we gather a few more mornings.';
+    }
+    if (isHighImpactGuardrail) {
+      return `Your energy is strong (${Math.round(productivity.readinessScore)}%), but leg impact ran high this week — swap to an easy bike spin or keep today gentle.`;
+    }
+    if (activeSport === 'Cycling') {
+      return `You're rested and ready — ride ${totalMins} min easy today to keep momentum smooth.`;
+    }
+    const pace = formatPacePerUnit(
+      (primaryWorkZone === 'z2' ? easyPaceKm : primaryWorkPaceKm) * (distanceUnit === 'mi' ? 1.609344 : 1),
+      distanceUnit
+    );
+    return primaryWorkZone === 'z2'
+      ? `You're rested and ready — enjoy an easy ${totalMins} min run around ${pace} today.`
+      : `You're rested and ready — run today's ${totalMins} min session at ${pace}, or swap to an easy bike spin.`;
+  })();
+
   const formatShortDay = (iso: string): string => {
     const dt = new Date(`${iso.slice(0, 10)}T12:00:00`);
     if (Number.isNaN(dt.getTime())) return iso.slice(5);
@@ -584,7 +603,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   setRxToast(`${recentInjuryMemory.pretty} noted as feeling good.`);
                   window.setTimeout(() => setRxToast(null), 4000);
                 }}
-                className="min-h-[34px] sm:min-h-[28px] px-3 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/14 text-[#1E4D36] dark:text-[#86EFAC] font-semibold cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-3 rounded-full bg-[#1E4D36]/10 dark:bg-[#86EFAC]/14 text-[#1E4D36] dark:text-[#86EFAC] font-semibold cursor-pointer"
               >
                 Feeling good
               </button>
@@ -607,7 +626,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   setRxToast(`Logged ${recentInjuryMemory.pretty} follow-up · eased today's session.`);
                   window.setTimeout(() => setRxToast(null), 4500);
                 }}
-                className="min-h-[34px] sm:min-h-[28px] px-3 rounded-full bg-[#B83A24]/12 dark:bg-[#F07A65]/18 text-[#9E2E1A] dark:text-[#F07A65] font-semibold cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-3 rounded-full bg-[#B83A24]/12 dark:bg-[#F07A65]/18 text-[#9E2E1A] dark:text-[#F07A65] font-semibold cursor-pointer"
               >
                 Still tender · Ease
               </button>
@@ -672,19 +691,14 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             }
             onOpenDataSources={onOpenDataSources}
             onOpenProfile={onOpenAthleteProfileModal}
+            butlerLine={isMobile ? mobileButlerLine : null}
           />
 
           {/* Mobile Swiss Broadsheet Open Bands: Today's Session + Latest Run (Zero card cages, 1px hairlines) */}
           {isMobile && (() => {
-            const estTss = todayScheduled?.plannedLoad
-              ? Math.round(todayScheduled.plannedLoad)
-              : Math.round(totalMins * 1.44);
-            const primarySplitUnit = distanceUnit === 'mi'
-              ? formatPacePerUnit(primaryWorkPaceKm * 1.609344, 'mi')
-              : formatPacePerUnit(primaryWorkPaceKm, 'km');
-            const easySplitUnit = distanceUnit === 'mi'
-              ? formatPacePerUnit(easyPaceKm * 1.609344, 'mi')
-              : formatPacePerUnit(easyPaceKm, 'km');
+            const effortLabel = primaryWorkZone === 'z5' || primaryWorkZone === 'sprint' ? 'hard' : primaryWorkZone === 'z4' || primaryWorkZone === 'z3' ? 'moderate' : 'easy';
+            const primarySplitUnit = formatPacePerUnit(primaryWorkPaceKm * (distanceUnit === 'mi' ? 1.609344 : 1), distanceUnit);
+            const easySplitUnit = formatPacePerUnit(easyPaceKm * (distanceUnit === 'mi' ? 1.609344 : 1), distanceUnit);
             const pendingLatest =
               latestActivity &&
               isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds);
@@ -723,18 +737,18 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 <div
                   data-testid="today-plan-card"
                   data-tour-anchor="today-prescription"
-                  className="w-full px-4 py-3.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-2.5 bg-transparent"
+                  className="w-full px-4 py-5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-3.5 bg-transparent"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-sans text-[11px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
                         Today&apos;s Session
                       </div>
-                      <h2 className="font-display font-extrabold text-[23px] leading-[1.08] tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC] mt-0.5 truncate">
-                        {baseTitle} · {totalMins}m
+                      <h2 className="font-display font-extrabold text-[23px] leading-[1.1] tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC] mt-1 line-clamp-2">
+                        {baseTitle}
                       </h2>
-                      <div className="text-[11.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5">
-                        ~{estTss} TSS · {activeSport === 'Cycling' ? 'Easy cycling' : 'Track or road'}
+                      <div className="text-[12px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-1">
+                        ~{totalMins}m {effortLabel} · {activeSport === 'Cycling' ? 'Easy cycling' : 'Track or road'}
                         {timeBudget !== 'PLAN' ? ` · ${timeBudget}m fit` : ''}
                       </div>
                     </div>
@@ -743,13 +757,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       data-testid="today-more-options-btn"
                       aria-label="Workout options and customization"
                       onClick={() => setMobileMenuOpen(true)}
-                      className="min-w-[36px] min-h-[36px] rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] font-bold text-lg leading-none cursor-pointer shrink-0"
+                      className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] font-bold text-lg leading-none cursor-pointer shrink-0 -mr-1.5 -mt-1"
                     >
                       ⋯
                     </button>
                   </div>
 
-                  {/* Compact Skyline with Subtle Interval Paces */}
+                  {/* Compact Skyline with >=11px Axis Labels */}
                   <TodayWorkoutBlockEditor
                     blocks={blocks}
                     onChangeBlocks={setBlocks}
@@ -771,31 +785,25 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     }}
                   />
 
-                  {/* Crisp 1-Line Target Splits */}
+                  {/* Crisp Target Splits Row */}
                   {activeSport === 'Running' && (
-                    <div
-                      data-testid="today-target-splits"
-                      className="text-[11.5px] font-mono text-[#57544D] dark:text-[#A39E93] tabular-nums truncate text-center"
-                    >
-                      {WORKOUT_BLOCK_TYPES[primaryWorkZone].label.split(' ')[0]}{' '}
-                      <strong className="text-[#121413] dark:text-[#F6F3EC]">{primarySplitUnit}</strong>
-                      {' · '}400m{' '}
-                      <strong className="text-[#121413] dark:text-[#F6F3EC]">
-                        {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
-                      </strong>
-                      {' · '}Easy{' '}
-                      <strong className="text-[#121413] dark:text-[#F6F3EC]">{easySplitUnit}</strong>
+                    <div data-testid="today-target-splits" className="text-[11.5px] font-mono text-[#57544D] dark:text-[#A39E93] tabular-nums text-center flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+                      <span>{WORKOUT_BLOCK_TYPES[primaryWorkZone].label.split(' ')[0]} <strong className="text-[#121413] dark:text-[#F6F3EC]">{primarySplitUnit}</strong></span>
+                      <span aria-hidden="true">·</span>
+                      <span>400m <strong className="text-[#121413] dark:text-[#F6F3EC]">{formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}</strong></span>
+                      <span aria-hidden="true">·</span>
+                      <span>Easy <strong className="text-[#121413] dark:text-[#F6F3EC]">{easySplitUnit}</strong></span>
                     </div>
                   )}
 
-                  {/* Clean 2-Button Action Row */}
-                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  {/* Clean 2-Button Single-Line Action Row (>=44px touch targets) */}
+                  <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                     <button
                       type="button"
                       data-testid="hero-quick-fit-export-btn"
                       disabled={isExportingFit}
                       onClick={() => void handleSendToWatch()}
-                      className="ap-btn-primary !min-h-[42px] !text-[13px] font-bold cursor-pointer"
+                      className="ap-btn-primary !min-h-[44px] !text-[13px] font-bold whitespace-nowrap cursor-pointer"
                     >
                       {isExportingFit ? 'Building…' : 'Send to Watch'}
                     </button>
@@ -807,7 +815,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         else if (shouldOfferBikeAlternative) setLoadedBikeAlternative(true);
                         else handleSelectRxSport(activeSport === 'Running' ? 'Cycling' : 'Running');
                       }}
-                      className="min-h-[42px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[#121413] dark:text-[#F6F3EC] text-[13px] font-bold cursor-pointer transition-colors"
+                      className="min-h-[44px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[#121413] dark:text-[#F6F3EC] text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors"
                     >
                       {activeSport === 'Running' ? 'Switch to Bike' : 'Switch to Run'}
                     </button>
@@ -816,7 +824,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   {timeBudget !== 'PLAN' && (
                     <div
                       data-testid="today-adaptation-receipt"
-                      className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[#EDE9DF] dark:bg-[#1E2220] text-[11.5px] font-medium text-[#121413] dark:text-[#F6F3EC]"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-full bg-[#EDE9DF] dark:bg-[#1E2220] text-[12px] font-medium text-[#121413] dark:text-[#F6F3EC]"
                     >
                       <span className="truncate tabular-nums">
                         Adapted to <strong>{timeBudget}m window</strong> ({totalMins}m)
@@ -825,7 +833,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         type="button"
                         data-testid="today-adaptation-reset-btn"
                         onClick={() => handleSelectTimeBudget('PLAN')}
-                        className="rounded-full px-2.5 py-0.5 bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+                        className="min-h-[34px] rounded-full px-3 bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0 inline-flex items-center"
                       >
                         Reset
                       </button>
@@ -833,7 +841,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   )}
 
                   {rxToast && (
-                    <div className="rounded-full ap-status-prime px-3 py-1 text-[11.5px] font-medium">
+                    <div className="rounded-full ap-status-prime px-3.5 py-1.5 text-[12px] font-medium">
                       {rxToast}
                     </div>
                   )}
@@ -843,9 +851,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 {latestActivity && (
                   <div
                     data-testid="today-recent-sessions-ledger"
-                    className="w-full px-4 py-3.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-2"
+                    className="w-full px-4 py-5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] space-y-2.5"
                   >
-                    <div className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
+                    <div className="font-sans text-[11px] font-semibold tracking-[0.08em] text-[#57544D] dark:text-[#A39E93] uppercase">
                       Latest Run{latestWhen ? ` · ${latestWhen}` : ''}
                     </div>
                     <div className="flex items-center gap-3">
@@ -854,7 +862,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           type="button"
                           aria-label={`Open ${latestActivity.name}`}
                           onClick={() => onSelectActivity?.(latestActivity)}
-                          className="w-full flex items-center gap-3 text-left cursor-pointer"
+                          className="w-full min-h-[44px] flex items-center gap-3 text-left cursor-pointer"
                         >
                           <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#EDE9DF] dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] shrink-0">
                             <svg viewBox="0 0 56 56" className="w-full h-full block" aria-hidden="true">
@@ -864,27 +872,23 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             </svg>
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] truncate leading-tight">
+                            <div className="text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] leading-snug line-clamp-2">
                               {latestActivity.name}
                             </div>
-                            <div className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums whitespace-nowrap mt-0.5">
-                              {formatDistance(latestActivity.distanceMeters || 0, distanceUnit, 2)}
-                              {latestActivity.avgPaceSecsPerKm
-                                ? ` · ${formatPacePerUnit(
-                                    distanceUnit === 'mi'
-                                      ? latestActivity.avgPaceSecsPerKm * 1.609344
-                                      : latestActivity.avgPaceSecsPerKm,
-                                    distanceUnit
-                                  )}`
-                                : ''}
-                              {latestActivity.avgHr ? ` · ${Math.round(latestActivity.avgHr)} bpm` : ''}
-                            </div>
-                            {typeof latestActivity.aerobicDecouplingPct === 'number' &&
-                              Number.isFinite(latestActivity.aerobicDecouplingPct) && (
-                                <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[10px] font-bold tabular-nums">
-                                  {latestActivity.aerobicDecouplingPct.toFixed(1)}% drift
-                                </span>
+                            <div className="text-[11.5px] font-sans text-[#57544D] dark:text-[#A39E93] tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1">
+                              <span className="whitespace-nowrap">{formatDistance(latestActivity.distanceMeters || 0, distanceUnit, 2)}</span>
+                              {latestActivity.avgPaceSecsPerKm && (
+                                <span className="whitespace-nowrap">· {formatPacePerUnit(distanceUnit === 'mi' ? latestActivity.avgPaceSecsPerKm * 1.609344 : latestActivity.avgPaceSecsPerKm, distanceUnit)}</span>
                               )}
+                              {latestActivity.avgHr && (
+                                <span className="whitespace-nowrap">· {Math.round(latestActivity.avgHr)} bpm</span>
+                              )}
+                            </div>
+                            {typeof latestActivity.aerobicDecouplingPct === 'number' && Number.isFinite(latestActivity.aerobicDecouplingPct) && (
+                              <span className={`inline-flex mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${latestActivity.aerobicDecouplingPct > 5 ? 'bg-[#9A6414]/12 dark:bg-[#FBBF24]/15 text-[#9A6414] dark:text-[#FBBF24]' : 'bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC]'}`}>
+                                {latestActivity.aerobicDecouplingPct > 5 ? 'HR drifted slightly' : 'Steady HR'}
+                              </span>
+                            )}
                           </div>
                         </button>
                       </div>
@@ -925,7 +929,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         <button
                           type="button"
                           onClick={() => onSelectActivity?.(latestActivity)}
-                          className="min-h-[36px] px-3 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer shrink-0"
+                          className="min-h-[44px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#222624] text-[12.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer shrink-0 inline-flex items-center"
                         >
                           Open →
                         </button>
@@ -958,7 +962,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                               handleSelectTimeBudget(opt);
                               setMobileMenuOpen(false);
                             }}
-                            className="mr-pill-btn flex-1 !min-h-[40px] justify-center tabular-nums"
+                            className="mr-pill-btn flex-1 !min-h-[44px] justify-center tabular-nums"
                           >
                             {opt === 'PLAN' ? 'Planned' : `${opt}m`}
                           </button>
@@ -992,7 +996,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           type="button"
                           aria-pressed={!isHotWeather}
                           onClick={() => setIsHotWeather(false)}
-                          className="mr-pill-btn !min-h-[40px]"
+                          className="mr-pill-btn !min-h-[44px]"
                         >
                           64°F Optimal
                         </button>
@@ -1000,7 +1004,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           type="button"
                           aria-pressed={isHotWeather}
                           onClick={() => setIsHotWeather(true)}
-                          className="mr-pill-btn !min-h-[40px]"
+                          className="mr-pill-btn !min-h-[44px]"
                         >
                           84°F (+4%)
                         </button>

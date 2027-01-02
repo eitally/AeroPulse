@@ -89,9 +89,10 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
             <Gauge className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-            <span>5-Axis Track Progression &amp; Pace Calibration</span>
+            <span className="md:hidden">Track readiness</span>
+            <span className="hidden md:inline">5-Axis Track Progression &amp; Pace Calibration</span>
           </h2>
-          <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold uppercase">
+          <span className="hidden md:inline px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold uppercase">
             14d Decay Onset
           </span>
           {progression.partialCreditCount > 0 && (

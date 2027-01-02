@@ -392,7 +392,7 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                     </button>
                     <span role="cell">
                       <span
-                        className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                           isOff
                             ? 'border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC]'
                             : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93]'

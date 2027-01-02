@@ -143,7 +143,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
       Number.isFinite(activity.aerobicDecouplingPct) &&
       activity.aerobicDecouplingPct < 4
     ) {
-      return `Strong control · ${activity.aerobicDecouplingPct.toFixed(1)}% drift`;
+      return 'Strong control · Steady HR';
     }
     if ((activity.elevationGainMeters || 0) >= 180) {
       const gain =
@@ -226,7 +226,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
           type="button"
           data-testid="today-pending-checkin-open-sheet"
           onClick={() => setModalOpen(true)}
-          className="min-h-[36px] px-3.5 py-1 rounded-full bg-white dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[11.5px] font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer"
+          className="min-h-[44px] px-4 py-1.5 rounded-full bg-white dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[12.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
         >
           Check In →
         </button>
@@ -349,7 +349,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     data-testid={`checkin-map-backdrop-${opt.id.toLowerCase()}`}
                     aria-pressed={mapBackdrop === opt.id}
                     onClick={() => setMapBackdrop(opt.id)}
-                    className={`min-h-[28px] px-2.5 rounded-full font-mono text-[10.5px] font-bold cursor-pointer transition-colors ${
+                    className={`min-h-[32px] px-2.5 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors ${
                       mapBackdrop === opt.id
                         ? 'bg-[#D8FF2A] text-[#121413]'
                         : 'text-[#F6F3EC]/85 hover:bg-white/15'

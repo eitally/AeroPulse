@@ -195,21 +195,21 @@ export const MobileSamplePreviewStrip: React.FC<MobileSamplePreviewStripProps> =
     data-testid="mobile-sample-preview-strip"
     role="status"
     aria-live="polite"
-    className="md:hidden min-h-[44px] mx-2 mt-1 pl-3.5 pr-1 rounded-full bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 whitespace-nowrap overflow-hidden"
+    className="md:hidden min-h-[44px] px-3.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#EFEBE2] dark:bg-[#171A18] flex items-center justify-between gap-2 whitespace-nowrap overflow-hidden"
   >
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
+    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
       <span
         className="w-1.5 h-1.5 rounded-full shrink-0"
         style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
         aria-hidden="true"
       />
-      <span>Sample</span>
+      <span>Sample preview</span>
     </span>
     <div className="flex items-center gap-1 shrink-0">
       <button
         type="button"
         onClick={onConnect}
-        className="ap-btn-primary !min-h-[44px] !px-3.5 !py-1 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
+        className="min-h-[44px] px-3.5 rounded-full text-[12px] font-bold text-[#B83A24] dark:text-[#F07A65] whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
       >
         Start Free
       </button>
@@ -217,7 +217,7 @@ export const MobileSamplePreviewStrip: React.FC<MobileSamplePreviewStripProps> =
         type="button"
         aria-label="Exit Demo"
         onClick={onExit}
-        className="min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
+        className="min-h-[44px] min-w-[44px] px-2.5 rounded-full text-[12px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
       >
         Exit
       </button>

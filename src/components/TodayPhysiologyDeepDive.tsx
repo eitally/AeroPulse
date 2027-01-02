@@ -315,6 +315,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
   const currentYear = new Date().getFullYear();
   const todayIso = getLocalDateIso();
+  const latestActivityYear = useMemo(() => {
+    let maxY = 0;
+    for (const a of activities) {
+      const y = Number(String(a.startDateLocal || '').slice(0, 4));
+      if (Number.isFinite(y) && y > maxY) maxY = y;
+    }
+    return maxY || currentYear;
+  }, [activities, currentYear]);
+  const [paceDeepOpen, setPaceDeepOpen] = useState(false);
+  const [curvesLabOpen, setCurvesLabOpen] = useState(false);
+  const isMobileViewport = useIsMobileViewport(768);
 
   const hasRunningActivities = useMemo(
     () => activities.some((a) => a.sportCategory === 'Running'),
@@ -343,13 +354,39 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     targetDistanceMeters: 0,
   };
 
-  const runSummary = useMemo(
+  const runSummaryRaw = useMemo(
     () => computeAnnualMileageSummary('Running', runGoal.targetDistanceMeters, activities, envFilter),
     [runGoal.targetDistanceMeters, activities, envFilter]
   );
-  const bikeSummary = useMemo(
+  const runSummary = useMemo(
+    () =>
+      runSummaryRaw.workoutCount === 0 && latestActivityYear !== currentYear
+        ? computeAnnualMileageSummary(
+            'Running',
+            runGoal.targetDistanceMeters,
+            activities,
+            envFilter,
+            latestActivityYear
+          )
+        : runSummaryRaw,
+    [runSummaryRaw, latestActivityYear, currentYear, runGoal.targetDistanceMeters, activities, envFilter]
+  );
+  const bikeSummaryRaw = useMemo(
     () => computeAnnualMileageSummary('Cycling', bikeGoal.targetDistanceMeters, activities, envFilter),
     [bikeGoal.targetDistanceMeters, activities, envFilter]
+  );
+  const bikeSummary = useMemo(
+    () =>
+      bikeSummaryRaw.workoutCount === 0 && latestActivityYear !== currentYear
+        ? computeAnnualMileageSummary(
+            'Cycling',
+            bikeGoal.targetDistanceMeters,
+            activities,
+            envFilter,
+            latestActivityYear
+          )
+        : bikeSummaryRaw,
+    [bikeSummaryRaw, latestActivityYear, currentYear, bikeGoal.targetDistanceMeters, activities, envFilter]
   );
 
   const racePredictions = useMemo(
@@ -599,8 +636,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
           {/* Mobile standalone: single 44px underline tab bar + 2 minimal circular icon buttons */}
           {standalone && isCompactHeader && (
-            <div className="flex items-center justify-between gap-2 w-full">
-              <div role="tablist" aria-label="Progress sections" className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center justify-between gap-1.5 w-full">
+              <div role="tablist" aria-label="Progress sections" className="flex items-center gap-1 min-w-0">
                 {navTabs.map((tab) => {
                   const active = effectiveOpen && activeSection === tab.id;
                   return (
@@ -611,7 +648,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       aria-selected={active}
                       data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
                       onClick={() => handleSelectSection(tab.id)}
-                      className={`min-h-[44px] border-t-0 border-l-0 border-r-0 border-b-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] px-1.5 border-t-0 border-l-0 border-r-0 border-b-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
                         active
                           ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC] font-bold'
                           : 'border-transparent text-[#57544D] dark:text-[#A39E93] font-medium'
@@ -622,14 +659,14 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   );
                 })}
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 {onOpenBadges && (
                   <button
                     type="button"
                     data-testid="progress-open-badges-btn"
                     aria-label="Badges"
                     onClick={onOpenBadges}
-                    className="w-9 h-9 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                    className="w-11 h-11 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
                   >
                     <Award className="w-4 h-4 text-[#1E4D36] dark:text-[#D8FF2A]" />
                   </button>
@@ -639,7 +676,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   data-testid="open-monograph-share-btn"
                   aria-label="Share Studio"
                   onClick={() => setIsShareMonographOpen(true)}
-                  className="w-9 h-9 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                  className="w-11 h-11 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] inline-flex items-center justify-center text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
                 >
                   <ShareNetwork className="w-4 h-4" />
                 </button>
@@ -694,8 +731,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         {racePredictions.thresholdPaceSecsPerKm > 0 && (
                           <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                            LT2 {formatPace(racePredictions.thresholdPaceSecsPerKm, distanceUnit)}
-                            {racePredictions.vo2maxRun > 0 ? ` · VO2max ${racePredictions.vo2maxRun}` : ''}
+                            <span className="md:hidden">
+                              Based on recent runs
+                            </span>
+                            <span className="hidden md:inline">
+                              LT2 {formatPace(racePredictions.thresholdPaceSecsPerKm, distanceUnit)}
+                              {racePredictions.vo2maxRun > 0 ? ` · VO2max ${racePredictions.vo2maxRun}` : ''}
+                            </span>
                           </span>
                         )}
                         {onOpenOfficialRaceModal && (
@@ -729,12 +771,12 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {ev.predictedFormatted}
                           </div>
-                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+                          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark leading-snug">
                             {ev.previousBestFormatted
-                              ? `Best ${ev.previousBestFormatted}`
+                              ? `All-time best ${ev.previousBestFormatted}`
                               : ev.paceSecsPerKm > 0
                                 ? formatPace(ev.paceSecsPerKm, distanceUnit)
-                                : '—'}
+                                : 'Recent fitness'}
                           </div>
                         </div>
                       ))}
@@ -750,7 +792,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-                        {syncedOverviewActivities ? `${syncedOverviewLabel}` : `${currentYear}`} Volume &amp; Intensity Mix ({totalsAndPolarization.distributionStyle})
+                        <span className="md:hidden">Easy vs. hard mix</span>
+                        <span className="hidden md:inline">
+                          {syncedOverviewActivities ? `${syncedOverviewLabel}` : `${currentYear}`} Volume &amp; Intensity Mix ({totalsAndPolarization.distributionStyle})
+                        </span>
                       </h2>
                       <div className="mr-pill-group">
                         {(['28d', '90d', 'YTD', 'ALL'] as const).map((p) => (
@@ -773,19 +818,28 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
                     <div className="grid grid-cols-3 gap-2 tabular-nums">
                       <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
-                        <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Low (Z1–Z2)</div>
+                        <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                          <span className="md:hidden">Easy</span>
+                          <span className="hidden md:inline">Low (Z1–Z2)</span>
+                        </div>
                         <div className="text-lg font-bold tracking-tight ap-ink-emerald mt-0.5">
                           {totalsAndPolarization.lowPct}%
                         </div>
                       </div>
                       <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
-                        <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Tempo (Z3)</div>
+                        <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                          <span className="md:hidden">Steady</span>
+                          <span className="hidden md:inline">Tempo (Z3)</span>
+                        </div>
                         <div className="text-lg font-bold tracking-tight text-[#D97706] dark:text-[#FBBF24] mt-0.5">
                           {totalsAndPolarization.modPct}%
                         </div>
                       </div>
                       <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
-                        <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">High (Z4+)</div>
+                        <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                          <span className="md:hidden">Hard</span>
+                          <span className="hidden md:inline">High (Z4+)</span>
+                        </div>
                         <div className="text-lg font-bold tracking-tight ap-text-brand mt-0.5">
                           {totalsAndPolarization.highPct}%
                         </div>
@@ -795,12 +849,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     <div className="space-y-2.5 pt-1 tabular-nums text-xs">
                       {hasRunningActivities && (
                         <div className="space-y-1">
-                          <div className="flex justify-between">
-                            <span className="font-medium text-ap-ink dark:text-ap-chalk">
-                              Running YTD · {formatDistance(runSummary.combinedTotalMeters, distanceUnit, 1)}
+                          <div className="flex justify-between gap-2">
+                            <span className="font-medium text-ap-ink dark:text-ap-chalk truncate">
+                              {runSummary.year !== currentYear ? `Running (${runSummary.year})` : 'Running YTD'} · {formatDistance(runSummary.combinedTotalMeters, distanceUnit, 1)}
                             </span>
-                            <span className="font-semibold ap-ink-emerald">
-                              {runSummary.pctOfAnnualTarget}% of annual target
+                            <span className="font-semibold ap-ink-emerald whitespace-nowrap shrink-0">
+                              <span className="md:hidden">{runSummary.pctOfAnnualTarget}% of goal</span>
+                              <span className="hidden md:inline">{runSummary.pctOfAnnualTarget}% of annual target</span>
                             </span>
                           </div>
                           <div className="h-2 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
@@ -813,12 +868,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       )}
                       {showCyclingVolume && (
                         <div className="space-y-1">
-                          <div className="flex justify-between">
-                            <span className="font-medium text-ap-ink dark:text-ap-chalk">
-                              Cycling YTD · {formatDistance(bikeSummary.combinedTotalMeters, distanceUnit, 1)}
+                          <div className="flex justify-between gap-2">
+                            <span className="font-medium text-ap-ink dark:text-ap-chalk truncate">
+                              {bikeSummary.year !== currentYear ? `Cycling (${bikeSummary.year})` : 'Cycling YTD'} · {formatDistance(bikeSummary.combinedTotalMeters, distanceUnit, 1)}
                             </span>
-                            <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                              {bikeSummary.pctOfAnnualTarget}% of annual target
+                            <span className="font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap shrink-0">
+                              <span className="md:hidden">{bikeSummary.pctOfAnnualTarget}% of goal</span>
+                              <span className="hidden md:inline">{bikeSummary.pctOfAnnualTarget}% of annual target</span>
                             </span>
                           </div>
                           <div className="h-2 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
@@ -835,8 +891,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
                     <span>
                       {totalsAndPolarization.count} sessions ·{' '}
-                      {formatDistance(totalsAndPolarization.totalDistMeters, distanceUnit, 1)} ·{' '}
-                      {totalsAndPolarization.totalLoad.toLocaleString()} TSS
+                      {formatDistance(totalsAndPolarization.totalDistMeters, distanceUnit, 1)}
+                      <span className="hidden md:inline">
+                        {' '}· {totalsAndPolarization.totalLoad.toLocaleString()} TSS
+                      </span>
                     </span>
                     {onOpenSettings && (
                       <button
@@ -872,69 +930,19 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
                   />
                   <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
-                    <HistoricalTrainingBandsChart activities={activities} />
-                  </div>
-                  <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
-                    <BiomechanicsAndGearTrendsPanel
+                    <ShoeRotationPanel
                       activities={activities}
                       gearItems={gearItems}
+                      athleteName={athleteProfile.name || 'Athlete'}
                       distanceUnit={distanceUnit}
+                      primarySport={athleteProfile?.primarySport}
+                      onSaveGearItems={onSaveGearItems}
                     />
                   </div>
-                  <ShoeRotationPanel
-                    activities={activities}
-                    gearItems={gearItems}
-                    athleteName={athleteProfile.name || 'Athlete'}
-                    distanceUnit={distanceUnit}
-                    primarySport={athleteProfile?.primarySport}
-                    onSaveGearItems={onSaveGearItems}
-                  />
-                  {(athleteProfile?.primarySport !== 'Cycling' || hasRunningActivities) && (
-                    <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
-                      <TrackProgressionAndCalibrationPanel
-                        activities={activities}
-                        wellnessDays={wellnessDays}
-                        athleteProfile={athleteProfile}
-                        distanceUnit={distanceUnit}
-                        onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
-                          const updated = buildCompleteAthleteProfile(
-                            {
-                              ...athleteProfile,
-                              thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
-                              vo2MaxRunning: Math.round(vdotAer),
-                              source: 'CUSTOM_OVERRIDE',
-                              lastSyncedAt: new Date().toISOString(),
-                            },
-                            wellnessDays[0] || undefined
-                          );
-                          await onSaveProfileOverride(updated);
-                        }}
-                      />
-                    </div>
-                  )}
-                  <SameRacePackPanel
-                    activities={activities}
-                    distanceUnit={distanceUnit}
-                    onUpdateActivityQuickLog={onUpdateActivityQuickLog}
-                  />
-                  <WmaAndPeerStandingPanel
-                    activities={activities}
-                    athleteProfile={athleteProfile}
-                    prRows={computeCareerPrDepthMatrix(
-                      activities.filter((a) => a.sportCategory === 'Running'),
-                      { distanceUnit }
-                    )}
-                    onOpenShareStudio={() => {
-                      setShareInitialTab('STORY_DECK');
-                      setIsShareMonographOpen(true);
-                    }}
-                    onOpenAthleteHandle={(handle) => {
-                      window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
-                    }}
-                  />
                 </div>
               </Suspense>
 
+              {/* Keep PMC visible on mobile for E2E & quick scrubbing */}
               <div data-tour-anchor="progress-pmc-trends">
                 <ProgressFitnessPmcPanel
                   wellnessDays={wellnessDays}
@@ -947,17 +955,93 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 />
               </div>
 
-              <PhysiologicalTrendsView
-                activities={activities}
-                wellnessDays={wellnessDays}
-                athleteWeightKg={athleteWeightKg}
-                primarySport={athleteProfile?.primarySport}
-                safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
-                annualMileageGoals={annualMileageGoals}
-                onSelectActivity={onSelectActivity}
-                distanceUnit={distanceUnit}
-                onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              />
+              {isMobileViewport && (
+                <button
+                  type="button"
+                  aria-expanded={paceDeepOpen}
+                  data-testid="progress-pace-explore-deeper-btn"
+                  onClick={() => setPaceDeepOpen((v) => !v)}
+                  className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                >
+                  <span>
+                    {paceDeepOpen ? 'Hide deeper labs' : 'Explore deeper · Track readiness, age-graded & trends'}
+                  </span>
+                  {paceDeepOpen ? (
+                    <ChevronUp className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+                  )}
+                </button>
+              )}
+
+              {(!isMobileViewport || paceDeepOpen) && (
+                <Suspense fallback={null}>
+                  <div className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4">
+                    <HistoricalTrainingBandsChart activities={activities} />
+                    <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
+                      <BiomechanicsAndGearTrendsPanel
+                        activities={activities}
+                        gearItems={gearItems}
+                        distanceUnit={distanceUnit}
+                      />
+                    </div>
+                    {(athleteProfile?.primarySport !== 'Cycling' || hasRunningActivities) && (
+                      <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
+                        <TrackProgressionAndCalibrationPanel
+                          activities={activities}
+                          wellnessDays={wellnessDays}
+                          athleteProfile={athleteProfile}
+                          distanceUnit={distanceUnit}
+                          onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
+                            const updated = buildCompleteAthleteProfile(
+                              {
+                                ...athleteProfile,
+                                thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
+                                vo2MaxRunning: Math.round(vdotAer),
+                                source: 'CUSTOM_OVERRIDE',
+                                lastSyncedAt: new Date().toISOString(),
+                              },
+                              wellnessDays[0] || undefined
+                            );
+                            await onSaveProfileOverride(updated);
+                          }}
+                        />
+                      </div>
+                    )}
+                    <SameRacePackPanel
+                      activities={activities}
+                      distanceUnit={distanceUnit}
+                      onUpdateActivityQuickLog={onUpdateActivityQuickLog}
+                    />
+                    <WmaAndPeerStandingPanel
+                      activities={activities}
+                      athleteProfile={athleteProfile}
+                      prRows={computeCareerPrDepthMatrix(
+                        activities.filter((a) => a.sportCategory === 'Running'),
+                        { distanceUnit }
+                      )}
+                      onOpenShareStudio={() => {
+                        setShareInitialTab('STORY_DECK');
+                        setIsShareMonographOpen(true);
+                      }}
+                      onOpenAthleteHandle={(handle) => {
+                        window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
+                      }}
+                    />
+                  </div>
+                  <PhysiologicalTrendsView
+                    activities={activities}
+                    wellnessDays={wellnessDays}
+                    athleteWeightKg={athleteWeightKg}
+                    primarySport={athleteProfile?.primarySport}
+                    safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
+                    annualMileageGoals={annualMileageGoals}
+                    onSelectActivity={onSelectActivity}
+                    distanceUnit={distanceUnit}
+                    onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                  />
+                </Suspense>
+              )}
             </div>
           )}
 
@@ -1000,13 +1084,32 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 />
               </div>
 
-              <CustomChartsView
-                activities={activities}
-                wellnessDays={wellnessDays}
-                distanceUnit={distanceUnit}
-                safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
-                onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              />
+              {isMobileViewport && (
+                <button
+                  type="button"
+                  aria-expanded={curvesLabOpen}
+                  data-testid="progress-curves-lab-tools-btn"
+                  onClick={() => setCurvesLabOpen((v) => !v)}
+                  className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+                >
+                  <span>{curvesLabOpen ? 'Hide custom chart' : 'Lab tools · Custom chart'}</span>
+                  {curvesLabOpen ? (
+                    <ChevronUp className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+                  )}
+                </button>
+              )}
+
+              {(!isMobileViewport || curvesLabOpen) && (
+                <CustomChartsView
+                  activities={activities}
+                  wellnessDays={wellnessDays}
+                  distanceUnit={distanceUnit}
+                  safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
+                  onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                />
+              )}
             </div>
           )}
         </div>

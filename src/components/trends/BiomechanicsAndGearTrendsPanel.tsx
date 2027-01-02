@@ -157,7 +157,7 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
           <div className="overflow-x-auto">
             <table className="w-full text-[12px] border-collapse">
               <thead>
-                <tr className="text-left text-[10.5px] font-bold text-[#57544D] dark:text-[#A39E93] border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC]">
+                <tr className="text-left text-[11px] font-bold text-[#57544D] dark:text-[#A39E93] border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC]">
                   <th className="py-1.5 pr-3">Model</th>
                   <th className="py-1.5 pr-3">Wear</th>
                   <th className="py-1.5 pr-3 text-right">Runs</th>

@@ -8,6 +8,7 @@ import type {
 } from '../../types';
 import { computeDualLensPaceProgression } from '../../physiology/retrospectivePerformanceEngine';
 import { formatPace, formatStopwatch } from '../../utils/formatters';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface DualLensPaceProgressionPanelProps {
   activities: UnifiedActivity[];
@@ -29,6 +30,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
   distanceUnit,
   onInspectNinetyDayPeak,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const [lens, setLens] = useState<'DUAL' | 'PEAK' | 'AEROBIC'>('DUAL');
   const [adjustGrade, setAdjustGrade] = useState(true);
   const [adjustHeat, setAdjustHeat] = useState(true);
@@ -78,14 +80,15 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
   const minAero = aeroVals.length ? Math.floor((Math.min(...aeroVals) - 12) / 10) * 10 : 420;
   const maxAero = aeroVals.length ? Math.ceil((Math.max(...aeroVals) + 12) / 10) * 10 : 600;
 
-  const W = 980;
-  const H = 264;
-  const pL = 58;
-  const pR = 58;
-  const pT = 26;
-  const pB = 28;
+  const W = isMobile ? 360 : 980;
+  const H = isMobile ? 220 : 264;
+  const pL = isMobile ? 42 : 58;
+  const pR = isMobile ? 42 : 58;
+  const pT = isMobile ? 24 : 26;
+  const pB = isMobile ? 28 : 28;
   const pw = W - pL - pR;
   const ph = H - pT - pB;
+  const svgFont = isMobile ? 11.5 : 11;
 
   const xOfDate = (iso: string) =>
     pL + ((new Date(`${iso}T12:00:00Z`).getTime() - minMs) / spanMs) * pw;
@@ -159,8 +162,11 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
       {/* Hairline KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3 gap-y-3">
         <div className="pr-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
-          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Peak Frontier · Mile Eq</div>
-          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+            <span className="md:hidden">Speed trend</span>
+            <span className="hidden md:inline">Peak Frontier · Mile Eq</span>
+          </div>
+          <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.startMileEquivSecs && result.currentMileEquivSecs
               ? `${fmtMinSec(result.startMileEquivSecs)} → ${fmtMinSec(result.currentMileEquivSecs)}`
               : '—'}
@@ -168,7 +174,9 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           {result.peakSlopeSecsPer90d !== null && (
             <div className="text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] mt-1 tabular-nums">
               {result.peakSlopeSecsPer90d > 0 ? '+' : ''}{result.peakSlopeSecsPer90d}s / 90d
-              {result.peakRSquared !== null ? ` (r²=${result.peakRSquared})` : ''}
+              <span className="hidden md:inline">
+                {result.peakRSquared !== null ? ` (r²=${result.peakRSquared})` : ''}
+              </span>
             </div>
           )}
         </div>
@@ -176,18 +184,19 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
             {result.goalTargetLabel ? `${result.goalTargetLabel} Projection` : '5K Equivalent'}
           </div>
-          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+          <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.projectedGoalWindowLabel || (result.equiv5kSecs ? formatStopwatch(result.equiv5kSecs) : '—')}
           </div>
           <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1 tabular-nums">
-            {result.equiv10kSecs ? `10K eq ${formatStopwatch(result.equiv10kSecs)}` : 'Normalized VDOT curve'}
+            {result.equiv10kSecs ? `10K eq ${formatStopwatch(result.equiv10kSecs)}` : 'Current curve'}
           </div>
         </div>
         <div className="pr-4 lg:px-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
           <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
-            Aerobic Base · GAP @ {result.refHrBpm} bpm
+            <span className="md:hidden">Easy pace @ {result.refHrBpm}</span>
+            <span className="hidden md:inline">Aerobic Base · GAP @ {result.refHrBpm} bpm</span>
           </div>
-          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+          <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.aerobicStartGapSecsKm && result.aerobicCurrentGapSecsKm
               ? `${formatPace(result.aerobicStartGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')} → ${formatPace(result.aerobicCurrentGapSecsKm, distanceUnit).replace(`/${distanceUnit}`, '')}`
               : '—'}
@@ -199,21 +208,25 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           </div>
         </div>
         <div className="lg:pl-4">
-          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">Adjusted VDOT</div>
-          <div className="font-display font-extrabold text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
+          <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93]">
+            <span className="md:hidden">Race score</span>
+            <span className="hidden md:inline">Adjusted VDOT</span>
+          </div>
+          <div className="font-display font-extrabold text-[26px] sm:text-[32px] leading-none text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
             {result.currentVdot ? result.currentVdot.toFixed(1) : '—'}
           </div>
           <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1">
-            {peaks.filter((p) => p.isOfficialMeet).length} official marks included
+            {peaks.filter((p) => p.isOfficialMeet).length} official marks
           </div>
         </div>
       </div>
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-[12px]">
-          <strong className="text-[13.5px] font-extrabold text-[#121413] dark:text-[#F6F3EC]">
-            Normalized Progression
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          <strong className="text-[13.5px] font-extrabold text-[#121413] dark:text-[#F6F3EC] mr-1">
+            <span className="md:hidden">Speed &amp; easy pace</span>
+            <span className="hidden md:inline">Normalized Progression</span>
           </strong>
           {(['DUAL', 'PEAK', 'AEROBIC'] as const).map((mode) => (
             <button
@@ -221,13 +234,25 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
               type="button"
               aria-pressed={lens === mode}
               onClick={() => setLens(mode)}
-              className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[24px] min-w-[44px] px-3 rounded-full font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                 lens === mode
                   ? 'bg-[#B83A24] text-white'
                   : 'text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
               }`}
             >
-              {mode === 'DUAL' ? 'Dual' : mode === 'PEAK' ? 'Peak Frontier' : 'Aerobic Base'}
+              {mode === 'DUAL' ? (
+                'Both'
+              ) : mode === 'PEAK' ? (
+                <>
+                  <span className="md:hidden">Peak</span>
+                  <span className="hidden md:inline">Peak Frontier</span>
+                </>
+              ) : (
+                <>
+                  <span className="md:hidden">Base</span>
+                  <span className="hidden md:inline">Aerobic Base</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -237,13 +262,14 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             type="button"
             aria-pressed={adjustGrade}
             onClick={() => setAdjustGrade((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full border cursor-pointer font-semibold ${
+            className={`min-h-[44px] sm:min-h-[24px] px-3 rounded-full border whitespace-nowrap cursor-pointer font-semibold ${
               adjustGrade
                 ? 'border-[#1E4D36]/40 dark:border-[#34D399]/50 text-[#1E4D36] dark:text-[#86EFAC]'
                 : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] line-through'
             }`}
           >
-            Grade GAP
+            <span className="md:hidden">Hills</span>
+            <span className="hidden md:inline">Grade GAP</span>
           </button>
           <button
             type="button"
@@ -275,7 +301,9 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
       {/* Inline Line/Shape Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3.5 h-[2.5px] bg-[#B83A24] inline-block" /> Peak OLS trend
+          <span className="w-3.5 h-[2.5px] bg-[#B83A24] inline-block" />
+          <span className="md:hidden">Trend line</span>
+          <span className="hidden md:inline">Peak OLS trend</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="#B83A24" /></svg> GPS effort
@@ -284,7 +312,9 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="5,0 10,5 5,10 0,5" fill="#B83A24" /></svg> Official Meet
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3.5 h-[2.5px] bg-[#1E4D36] dark:bg-[#34D399] inline-block" /> GAP @ {result.refHrBpm} bpm
+          <span className="w-3.5 h-[2.5px] bg-[#1E4D36] dark:bg-[#34D399] inline-block" />
+          <span className="md:hidden">Easy pace</span>
+          <span className="hidden md:inline">GAP @ {result.refHrBpm} bpm</span>
         </span>
         {result.goalTargetLabel && (
           <span className="inline-flex items-center gap-1.5">
@@ -306,7 +336,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           setHoverAeroIdx(null);
         }}
       >
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+        {(isMobile ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => {
           const valL = minPeak + f * (maxPeak - minPeak);
           const y = yL(valL);
           const valR = minAero + f * (maxAero - minAero);
@@ -314,12 +344,12 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
             <g key={f}>
               <line x1={pL} y1={y} x2={W - pR} y2={y} stroke="currentColor" className="text-[#E2DDD1] dark:text-[#2C312E]" />
               {showPeak && (
-                <text x={pL - 8} y={y + 4} textAnchor="end" fontSize="11" className="fill-[#9E2E1A] dark:fill-[#F07A65] tabular-nums">
+                <text x={pL - 6} y={y + 4} textAnchor="end" fontSize={svgFont} className="fill-[#9E2E1A] dark:fill-[#F07A65] tabular-nums">
                   {fmtMinSec(valL)}
                 </text>
               )}
               {showAero && aero.length >= 2 && (
-                <text x={W - pR + 8} y={y + 4} textAnchor="start" fontSize="11" className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
+                <text x={W - pR + 6} y={y + 4} textAnchor="start" fontSize={svgFont} className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
                   {fmtMinSec(valR)}
                 </text>
               )}
@@ -327,13 +357,13 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           );
         })}
         {showPeak && (
-          <text x={pL - 8} y={pT - 10} textAnchor="end" fontSize="11" fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">
-            MILE EQ
+          <text x={pL - 6} y={pT - 9} textAnchor="end" fontSize={svgFont} fontWeight="700" className="fill-[#9E2E1A] dark:fill-[#F07A65]">
+            {isMobile ? 'PEAK' : 'MILE EQ'}
           </text>
         )}
         {showAero && aero.length >= 2 && (
-          <text x={W - pR + 8} y={pT - 10} textAnchor="start" fontSize="11" fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
-            GAP@{result.refHrBpm}
+          <text x={W - pR + 6} y={pT - 9} textAnchor="start" fontSize={svgFont} fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
+            {isMobile ? 'EASY' : `GAP@${result.refHrBpm}`}
           </text>
         )}
 
@@ -349,7 +379,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
               strokeWidth={1.2}
               strokeDasharray="6 4"
             />
-            <text x={pL + 8} y={yL(result.goalTargetMileSecs) - 6} fontSize="11" fontWeight="700" className="fill-[#121413] dark:fill-[#F6F3EC]">
+            <text x={pL + 8} y={yL(result.goalTargetMileSecs) - 6} fontSize={svgFont} fontWeight="700" className="fill-[#121413] dark:fill-[#F6F3EC]">
               Goal: {result.goalTargetLabel}
             </text>
           </g>
@@ -416,13 +446,13 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           })}
 
         {/* Deduplicated X-axis ticks */}
-        {xTicks.map((tk) => (
+        {(isMobile ? xTicks.filter((_, idx) => idx === 0 || idx === xTicks.length - 1 || idx === Math.floor(xTicks.length / 2)) : xTicks).map((tk) => (
           <text
             key={`${tk.f}-${tk.label}`}
             x={pL + tk.f * pw}
             y={H - 8}
             textAnchor={tk.f === 0 ? 'start' : tk.f === 1 ? 'end' : 'middle'}
-            fontSize="11"
+            fontSize={svgFont}
             className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums"
           >
             {tk.label}
