@@ -125,11 +125,16 @@ export function resolveRaceMetadata(act: UnifiedActivity): ResolvedRaceMetadata 
     };
   }
 
-  // Auto-detect likely race efforts from name & running parameters
+  // Auto-detect likely race efforts from name & running parameters (exclude structured workouts)
+  const actName = act.name || '';
+  const isStructuredWorkout =
+    /\b(easy|warmup|warm-up|cooldown|cool-down|recovery|jog|taper|shakeout|cruise|threshold|tempo|lt1|lt2|interval|intervals|repeat|repeats|fartlek|progression|strides|wu|cd)\b/i.test(
+      actName
+    ) || /\b\d+\s*[x×]\s*\d+/i.test(actName);
   const isKeywordMatch =
     act.sportCategory === 'Running' &&
-    RACE_KEYWORDS_RE.test(act.name || '') &&
-    !/\b(easy|warmup|warm-up|cooldown|cool-down|recovery|jog|taper|shakeout)\b/i.test(act.name || '');
+    RACE_KEYWORDS_RE.test(actName) &&
+    !isStructuredWorkout;
 
   if (isKeywordMatch && act.distanceMeters >= 750) {
     return {

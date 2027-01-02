@@ -13,6 +13,7 @@ export interface WmaAndPeerStandingPanelProps {
   prRows: CareerPrDepthRow[];
   podMembers?: TrainingPodMemberSnapshot[];
   isMinorU18?: boolean;
+  inBentoCard?: boolean;
   onOpenShareStudio?: () => void;
   onOpenAthleteHandle?: (handle: string) => void;
 }
@@ -30,6 +31,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
   prRows,
   podMembers,
   isMinorU18 = false,
+  inBentoCard = false,
   onOpenShareStudio,
   onOpenAthleteHandle,
 }) => {
@@ -45,21 +47,44 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
     [activities, athleteProfile, prRows, podMembers, isMinorU18]
   );
 
+  const pctToX = (pct: number) => Math.max(0, Math.min(100, ((pct - 50) / 50) * 100));
+
+  // Automatically stagger nearby marks into vertical tiers so pins never collide.
+  const staggeredMarks = useMemo(() => {
+    const base = result.marks.slice(0, 3).map((m, origIdx) => ({
+      mark: m,
+      origIdx,
+      leftPct: pctToX(m.pct),
+      tier: 0,
+    }));
+    base.sort((a, b) => a.leftPct - b.leftPct);
+    const tierLastX: number[] = [];
+    for (const item of base) {
+      let assigned = 0;
+      while (assigned < 3 && tierLastX[assigned] !== undefined && item.leftPct - tierLastX[assigned] < 28) {
+        assigned += 1;
+      }
+      item.tier = assigned;
+      tierLastX[assigned] = item.leftPct;
+    }
+    return base;
+  }, [result.marks]);
+
   if (result.marks.length === 0) return null;
 
-  const pctToX = (pct: number) => Math.max(0, Math.min(100, ((pct - 50) / 50) * 100));
+  const pinPalette = ['#B83A24', '#1E4D36', '#57544D'];
 
   return (
     <section
       data-testid="wma-peer-standing-panel"
-      className="pt-6 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-7"
+      className={inBentoCard ? 'space-y-6' : 'pt-6 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-7'}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h2 className="font-sans text-xl sm:text-2xl font-extrabold tracking-tight">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h2 className={inBentoCard ? 'font-sans text-lg font-extrabold tracking-tight' : 'font-sans text-xl sm:text-2xl font-extrabold tracking-tight'}>
             Age-graded &amp; peer standing
           </h2>
-          <span className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
+          <span className="font-mono text-[12px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
             <span className="md:hidden">{result.sex} {result.age} · Age-graded</span>
             <span className="hidden md:inline">{result.sex} {result.age} · WMA 2023</span>
           </span>
@@ -68,49 +93,83 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
           <button
             type="button"
             onClick={onOpenShareStudio}
-            className="min-h-[36px] text-xs font-bold text-[#121413] dark:text-[#D8FF2A] hover:underline cursor-pointer"
+            className="min-h-[36px] text-xs font-bold text-[#121413] dark:text-[#D8FF2A] hover:underline cursor-pointer whitespace-nowrap"
           >
-            Export in Share Studio →
+            Share Studio →
           </button>
         )}
       </div>
 
-      {/* Architectural 50%–100% WMA Ruler */}
+      {/* Architectural 50%–100% WMA Ruler with Non-Overlapping Staggered Callout Chips */}
       <div className="space-y-2">
-        <div className="relative h-20">
-          {result.marks.slice(0, 3).map((m, idx) => {
-            const leftPct = pctToX(m.pct);
-            const pinColor = idx === 0 ? '#B83A24' : idx === 1 ? '#1E4D36' : '#57544D';
+        <div className="relative h-32">
+          {/* Layer 1: Leader stems & baseline dots rendered strictly behind callout chips */}
+          {staggeredMarks.map(({ mark: m, origIdx, leftPct, tier }) => {
+            const pinColor = pinPalette[origIdx] || '#57544D';
+            const stemHeight = tier === 0 ? 18 : tier === 1 ? 54 : 90;
             return (
               <div
-                key={m.bracketKey}
-                className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
+                key={`stem-${m.bracketKey}`}
+                className="absolute bottom-0 z-0 -translate-x-1/2 flex flex-col items-center pointer-events-none"
                 style={{ left: `${leftPct}%` }}
               >
-                <span className="font-mono text-[11px] font-bold whitespace-nowrap mb-1 tabular-nums">
-                  {m.label} {m.displayTime} → {m.pct.toFixed(1)}%
-                </span>
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: pinColor }} />
                 <span
                   className="w-[2px]"
-                  style={{ height: idx === 0 ? 34 : 20, backgroundColor: pinColor }}
+                  style={{ height: stemHeight, backgroundColor: pinColor }}
                 />
+                <span
+                  className="w-3 h-3 rounded-full ring-2 ring-[#FDFCF9] dark:ring-[#171A18] -mt-1.5"
+                  style={{ backgroundColor: pinColor }}
+                />
+              </div>
+            );
+          })}
+
+          {/* Layer 2: Opaque callout chips rendered above all stems */}
+          {staggeredMarks.map(({ mark: m, origIdx, leftPct, tier }) => {
+            const pinColor = pinPalette[origIdx] || '#57544D';
+            const stemHeight = tier === 0 ? 18 : tier === 1 ? 54 : 90;
+            const translateClass =
+              leftPct < 14
+                ? 'translate-x-0 items-start'
+                : leftPct > 86
+                  ? '-translate-x-full items-end'
+                  : '-translate-x-1/2 items-center';
+            const chipAlign =
+              leftPct < 14
+                ? 'left-0'
+                : leftPct > 86
+                  ? 'right-0'
+                  : 'left-1/2 -translate-x-1/2';
+            return (
+              <div
+                key={`chip-${m.bracketKey}`}
+                data-testid={`wma-mark-chip-${origIdx}`}
+                className={`absolute z-10 flex flex-col ${translateClass}`}
+                style={{ left: `${leftPct}%`, bottom: `${stemHeight + 4}px` }}
+              >
+                <span
+                  className={`relative ${chipAlign} font-mono text-[13px] font-bold leading-none whitespace-nowrap px-2.5 py-1 rounded-md border bg-[#FDFCF9] dark:bg-[#1A1D1B] text-[#121413] dark:text-[#F6F3EC] tabular-nums shadow-xs`}
+                  style={{ borderColor: pinColor }}
+                >
+                  {m.label} {m.displayTime} · {m.pct.toFixed(1)}%
+                </span>
               </div>
             );
           })}
         </div>
 
         <div className="relative border-t-2 border-[#121413] dark:border-[#F6F3EC] pt-2">
-          <div className="flex justify-between font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-            <span>50%</span>
+          <div className="flex justify-between font-mono text-[12.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+            <span className="font-semibold">50%</span>
             {SCALE_TICKS.map((t) => (
-              <span key={t.pct} className="text-center">
+              <span key={t.pct} className="text-center leading-tight">
                 <strong className="text-[#121413] dark:text-[#F6F3EC]">{t.label}</strong>
                 <br />
                 {t.pct}%
               </span>
             ))}
-            <span>100%</span>
+            <span className="font-semibold">100%</span>
           </div>
         </div>
       </div>
@@ -178,30 +237,30 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
           {result.cohortDistributions.map((dist) => {
             const needleX = 20 + dist.needleFrac * 200;
             return (
-              <div key={dist.id} className="py-4 md:py-2 md:px-6 first:md:pl-0 last:md:pr-0 flex flex-col items-center text-center gap-1.5">
-                <div className="text-xs text-[#57544D] dark:text-[#A39E93]">{dist.title}</div>
+              <div key={dist.id} className="py-3 md:py-1.5 md:px-4 first:md:pl-0 last:md:pr-0 flex flex-col items-center text-center gap-1">
+                <div className="text-[13px] font-medium text-[#57544D] dark:text-[#A39E93]">{dist.title}</div>
                 <div className="font-sans text-2xl font-extrabold tracking-tight tabular-nums">
                   Top {dist.topPct}%
                 </div>
-                <svg viewBox="0 0 240 84" className="w-full max-w-[240px] h-auto" aria-hidden="true">
+                <svg viewBox="0 0 240 86" className="w-full max-w-[220px] h-auto" aria-hidden="true">
                   <path
-                    d="M12,72 C52,72 78,18 120,18 C162,18 188,72 228,72 Z"
+                    d="M12,74 C52,74 78,22 120,22 C162,22 188,74 228,74 Z"
                     className="fill-[#EDE9DF] dark:fill-[#1E2220] stroke-[#CFC9BC] dark:stroke-[#2C312E]"
                     strokeWidth="1.2"
                   />
                   <line
                     x1={needleX}
                     x2={needleX}
-                    y1={20}
-                    y2={72}
+                    y1={22}
+                    y2={74}
                     stroke="#B83A24"
                     strokeWidth="2.5"
                   />
                   <text
                     x={needleX}
-                    y={14}
+                    y={15}
                     textAnchor="middle"
-                    fontSize="12"
+                    fontSize="13.5"
                     fontWeight="700"
                     fontFamily="Archivo, sans-serif"
                     fill="#B83A24"
@@ -209,7 +268,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
                     You
                   </text>
                 </svg>
-                <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+                <div className="font-mono text-[12px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                   {dist.caption}
                 </div>
               </div>

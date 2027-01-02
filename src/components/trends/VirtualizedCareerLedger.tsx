@@ -335,7 +335,7 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
             <div
               role="row"
               aria-rowindex={1}
-              className="grid grid-cols-[44px_92px_1fr_96px_80px_112px_58px_58px_58px] items-center px-1 py-1.5 border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC] text-[11px] font-bold text-[#57544D] dark:text-[#A39E93]"
+              className="grid grid-cols-[44px_92px_1fr_112px_80px_112px_58px_58px_58px] items-center px-1 py-1.5 border-b-[1.5px] border-[#121413] dark:border-[#F6F3EC] text-[11px] font-bold text-[#57544D] dark:text-[#A39E93]"
             >
               <span role="columnheader" aria-label="Select" />
               <button role="columnheader" type="button" className="text-left cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('DATE_ASC', 'DATE_DESC')}>Date{sortArrow('DATE_ASC', 'DATE_DESC')}</button>
@@ -368,7 +368,7 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                     key={act.id}
                     role="row"
                     aria-rowindex={absIdx + 2}
-                    className={`grid grid-cols-[44px_92px_1fr_96px_80px_112px_58px_58px_58px] items-center px-1 border-b border-black/[0.07] dark:border-white/[0.07] text-[12px] ${
+                    className={`grid grid-cols-[44px_92px_1fr_112px_80px_112px_58px_58px_58px] items-center px-1 border-b border-black/[0.07] dark:border-white/[0.07] text-[12px] ${
                       isSel ? 'bg-[#E4EFE9]/75 dark:bg-[#1E4D36]/25' : ''
                     }`}
                     style={{
@@ -401,7 +401,7 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
                     </button>
                     <span role="cell">
                       <span
-                        className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
+                        className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                           isOff
                             ? 'border-[#A9CBB8] bg-[#E4EFE9] dark:bg-[#1E4D36]/35 text-[#1E4D36] dark:text-[#86EFAC]'
                             : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93]'

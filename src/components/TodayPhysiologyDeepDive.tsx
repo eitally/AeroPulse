@@ -114,13 +114,6 @@ const SameRacePackPanel = lazyWithRetry(
     })),
   { chunkKey: 'SameRacePackPanel', restoreTab: 'trends' }
 );
-const ShoeRotationPanel = lazyWithRetry(
-  () =>
-    import('./trends/ShoeRotationPanel').then((m) => ({
-      default: m.ShoeRotationPanel,
-    })),
-  { chunkKey: 'ShoeRotationPanel', restoreTab: 'trends' }
-);
 const TrackProgressionAndCalibrationPanel = lazyWithRetry(
   () =>
     import('./track/TrackProgressionAndCalibrationPanel').then((m) => ({
@@ -911,38 +904,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             </div>
           )}
 
-          {/* VIEW 2: PACE & FITNESS (WAVE 2 + PMC) */}
+          {/* VIEW 2: PACE & FITNESS (WAVE 2 + PMC — ATELIER BENTO GRID) */}
           {activeSection === 'TRENDS' && (
             <div className="space-y-4">
-              <Suspense
-                fallback={
-                  <div className="p-6 text-center text-xs font-mono text-ap-muted">
-                    Loading Dual-Lens Pace Progression…
-                  </div>
-                }
-              >
-                <div className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4">
-                  <DualLensPaceProgressionPanel
-                    activities={activities}
-                    athleteProfile={athleteProfile}
-                    targetGoals={targetGoals}
-                    distanceUnit={distanceUnit}
-                    onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
-                  />
-                  <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
-                    <ShoeRotationPanel
-                      activities={activities}
-                      gearItems={gearItems}
-                      athleteName={athleteProfile.name || 'Athlete'}
-                      distanceUnit={distanceUnit}
-                      primarySport={athleteProfile?.primarySport}
-                      onSaveGearItems={onSaveGearItems}
-                    />
-                  </div>
-                </div>
-              </Suspense>
-
-              {/* Keep PMC visible on mobile for E2E & quick scrubbing */}
+              {/* Row 1 (Hero): Full-feature Fitness, Fatigue & Freshness (PMC + Load Bars + Form + Ramp) */}
               <div data-tour-anchor="progress-pmc-trends">
                 <ProgressFitnessPmcPanel
                   wellnessDays={wellnessDays}
@@ -955,6 +920,25 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 />
               </div>
 
+              {/* Row 2 (Full-width): Normalized Dual-Lens Progression */}
+              <Suspense
+                fallback={
+                  <div className="p-6 text-center text-xs font-mono text-ap-muted">
+                    Loading Dual-Lens Pace Progression…
+                  </div>
+                }
+              >
+                <div className="mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5">
+                  <DualLensPaceProgressionPanel
+                    activities={activities}
+                    athleteProfile={athleteProfile}
+                    targetGoals={targetGoals}
+                    distanceUnit={distanceUnit}
+                    onInspectNinetyDayPeak={(id) => setBlueprintActivityId(id)}
+                  />
+                </div>
+              </Suspense>
+
               {isMobileViewport && (
                 <button
                   type="button"
@@ -964,7 +948,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
                 >
                   <span>
-                    {paceDeepOpen ? 'Hide deeper labs' : 'Explore deeper · Track readiness, age-graded & trends'}
+                    {paceDeepOpen ? 'Hide deeper labs' : 'Explore deeper · Bands, gear, age-graded & trends'}
                   </span>
                   {paceDeepOpen ? (
                     <ChevronUp className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
@@ -976,57 +960,90 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
               {(!isMobileViewport || paceDeepOpen) && (
                 <Suspense fallback={null}>
-                  <div className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4">
-                    <HistoricalTrainingBandsChart activities={activities} />
-                    <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
+                  {/* Row 3 (50/50 Bento): Training Bands | Footwear Efficiency + Manage Gear */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                    <div className="lg:col-span-6 mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5">
+                      <HistoricalTrainingBandsChart
+                        activities={activities}
+                        athleteProfile={athleteProfile}
+                        distanceUnit={distanceUnit}
+                        inBentoCard
+                      />
+                    </div>
+                    <div className="lg:col-span-6 mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5">
                       <BiomechanicsAndGearTrendsPanel
                         activities={activities}
                         gearItems={gearItems}
+                        athleteName={athleteProfile.name || 'Athlete'}
+                        primarySport={athleteProfile?.primarySport}
                         distanceUnit={distanceUnit}
+                        onSaveGearItems={onSaveGearItems}
+                        inBentoCard
                       />
                     </div>
-                    {(athleteProfile?.primarySport !== 'Cycling' || hasRunningActivities) && (
-                      <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
-                        <TrackProgressionAndCalibrationPanel
-                          activities={activities}
-                          wellnessDays={wellnessDays}
-                          athleteProfile={athleteProfile}
-                          distanceUnit={distanceUnit}
-                          onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
-                            const updated = buildCompleteAthleteProfile(
-                              {
-                                ...athleteProfile,
-                                thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
-                                vo2MaxRunning: Math.round(vdotAer),
-                                source: 'CUSTOM_OVERRIDE',
-                                lastSyncedAt: new Date().toISOString(),
-                              },
-                              wellnessDays[0] || undefined
-                            );
-                            await onSaveProfileOverride(updated);
-                          }}
-                        />
+                  </div>
+
+                  {/* Row 4 (50/50 Bento): Age-Graded & Peer Standing | 5-Axis Track Progression */}
+                  {(() => {
+                    const showTrackCalibration =
+                      athleteProfile?.primarySport !== 'Cycling' || hasRunningActivities;
+                    return (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                        <div
+                          className={`${
+                            showTrackCalibration ? 'lg:col-span-6' : 'lg:col-span-12'
+                          } mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5`}
+                        >
+                          <WmaAndPeerStandingPanel
+                            activities={activities}
+                            athleteProfile={athleteProfile}
+                            prRows={computeCareerPrDepthMatrix(
+                              activities.filter((a) => a.sportCategory === 'Running'),
+                              { distanceUnit }
+                            )}
+                            inBentoCard
+                            onOpenShareStudio={() => {
+                              setShareInitialTab('STORY_DECK');
+                              setIsShareMonographOpen(true);
+                            }}
+                            onOpenAthleteHandle={(handle) => {
+                              window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
+                            }}
+                          />
+                        </div>
+                        {showTrackCalibration && (
+                          <div className="lg:col-span-6 h-full">
+                            <TrackProgressionAndCalibrationPanel
+                              activities={activities}
+                              wellnessDays={wellnessDays}
+                              athleteProfile={athleteProfile}
+                              distanceUnit={distanceUnit}
+                              onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
+                                const updated = buildCompleteAthleteProfile(
+                                  {
+                                    ...athleteProfile,
+                                    thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
+                                    vo2MaxRunning: Math.round(vdotAer),
+                                    source: 'CUSTOM_OVERRIDE',
+                                    lastSyncedAt: new Date().toISOString(),
+                                  },
+                                  wellnessDays[0] || undefined
+                                );
+                                await onSaveProfileOverride(updated);
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
-                    )}
+                    );
+                  })()}
+
+                  {/* Row 5: Same-Race Pack & Long-Term Physio Trends */}
+                  <div className="mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5">
                     <SameRacePackPanel
                       activities={activities}
                       distanceUnit={distanceUnit}
                       onUpdateActivityQuickLog={onUpdateActivityQuickLog}
-                    />
-                    <WmaAndPeerStandingPanel
-                      activities={activities}
-                      athleteProfile={athleteProfile}
-                      prRows={computeCareerPrDepthMatrix(
-                        activities.filter((a) => a.sportCategory === 'Running'),
-                        { distanceUnit }
-                      )}
-                      onOpenShareStudio={() => {
-                        setShareInitialTab('STORY_DECK');
-                        setIsShareMonographOpen(true);
-                      }}
-                      onOpenAthleteHandle={(handle) => {
-                        window.location.assign(`/athlete/${encodeURIComponent(handle)}`);
-                      }}
                     />
                   </div>
                   <PhysiologicalTrendsView

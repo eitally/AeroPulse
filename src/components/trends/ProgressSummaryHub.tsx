@@ -90,14 +90,25 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     return Number.isFinite(m) && m >= 0 && m <= 11 ? m : new Date().getMonth();
   }, [latestActivity]);
 
-  const [horizon, setHorizon] = useState<RetrospectiveHorizonMode>('YEAR');
+  const initialYearCount = useMemo(
+    () =>
+      activities.filter((a) => Number(resolveActivityIsoDate(a).slice(0, 4)) === initialYear).length,
+    [activities, initialYear]
+  );
+  const sparseCurrentYear = initialYearCount < 3 && activities.length >= 3;
+
+  const [horizon, setHorizon] = useState<RetrospectiveHorizonMode>(
+    sparseCurrentYear ? 'ALL' : 'YEAR'
+  );
   const [selectedYear, setSelectedYear] = useState<number>(initialYear);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(initialMonth);
   const [selectedSeason, setSelectedSeason] = useState<CompetitiveSeasonKey | null>('FALL_XC');
   const [selectedSport, setSelectedSport] = useState<SportCategory | 'ALL'>('ALL');
   const [volumeMetric, setVolumeMetric] = useState<'DISTANCE' | 'LOAD'>('DISTANCE');
   const [ribbonMode, setRibbonMode] = useState<'RIBBON' | 'BARS'>('RIBBON');
-  const [windowDaysOverride, setWindowDaysOverride] = useState<TrailingWindowDays | null>(null);
+  const [windowDaysOverride, setWindowDaysOverride] = useState<TrailingWindowDays | null>(
+    sparseCurrentYear ? 90 : null
+  );
   const [showAllMosaicYears, setShowAllMosaicYears] = useState(false);
   const [scatterMode, setScatterMode] = useState<'PACE_DISTANCE' | 'EF_TIME' | 'LOAD_HR'>('PACE_DISTANCE');
   const [hoveredDotIdx, setHoveredDotIdx] = useState<number | null>(null);
@@ -318,10 +329,28 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     if (pts.length === 0) return null;
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    let minX = Math.min(...xs);
+    let maxX = Math.max(...xs);
+    let minY = Math.min(...ys);
+    let maxY = Math.max(...ys);
+    if (maxX - minX < 1) {
+      const midX = (minX + maxX) / 2;
+      minX = Math.max(0, midX - 0.5);
+      maxX = midX + 0.5;
+    }
+    if (scatterMode === 'PACE_DISTANCE' && maxY - minY < 24) {
+      const midY = (minY + maxY) / 2;
+      minY = Math.max(120, midY - 14);
+      maxY = midY + 14;
+    } else if (scatterMode === 'EF_TIME' && maxY - minY < 0.2) {
+      const midY = (minY + maxY) / 2;
+      minY = Math.max(0, midY - 0.12);
+      maxY = midY + 0.12;
+    } else if (scatterMode === 'LOAD_HR' && maxY - minY < 20) {
+      const midY = (minY + maxY) / 2;
+      minY = Math.max(0, midY - 12);
+      maxY = midY + 12;
+    }
     const spanX = Math.max(0.1, maxX - minX);
     const spanY = Math.max(0.1, maxY - minY);
     const W = 560;

@@ -1051,20 +1051,24 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
         {/* Rich Floating Tooltip (Desktop Only) */}
         {activeHoverDay && hoverPos && !dragSelection && !isCompactChartView && (
           <div
-            className="pointer-events-none absolute z-30 min-w-[245px] p-3 rounded-xl border shadow-xl text-2xs font-mono transition-opacity bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border-[var(--mr-wb-hairline-strong)]"
+            data-testid="pmc-hover-tooltip"
+            className="pointer-events-none absolute z-30 w-[272px] max-w-[272px] box-border overflow-hidden p-3 rounded-xl border shadow-xl text-2xs font-mono transition-opacity bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border-[var(--mr-wb-hairline-strong)]"
             style={{
-              left: `${Math.min(
-                hoverPos.x + 14,
-                (chartWrapperRef.current?.getBoundingClientRect().width || 800) - 275
+              left: `${Math.max(
+                8,
+                Math.min(
+                  hoverPos.x + 14,
+                  (chartWrapperRef.current?.getBoundingClientRect().width || 800) - 288
+                )
               )}px`,
               top: `${Math.min(Math.max(10, hoverPos.y - 40), 320)}px`,
             }}
           >
             {/* Header: Date + Ramp Rate */}
-            <div className="flex justify-between items-center pb-1.5 mb-1.5 border-b border-[var(--mr-wb-hairline)]">
-              <strong className="text-xs">{activeHoverDay.date}</strong>
+            <div className="flex justify-between items-center gap-2 pb-1.5 mb-1.5 border-b border-[var(--mr-wb-hairline)]">
+              <strong className="text-xs whitespace-nowrap">{activeHoverDay.date}</strong>
               <span
-                className={`font-bold ${
+                className={`font-bold whitespace-nowrap ${
                   activeHoverDay.rampRate > 7
                     ? 'text-rose-500'
                     : activeHoverDay.rampRate > 5
@@ -1075,25 +1079,25 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                 }`}
               >
                 Ramp {activeHoverDay.rampRate >= 0 ? '+' : ''}
-                {activeHoverDay.rampRate.toFixed(1)} CTL/wk
+                {activeHoverDay.rampRate.toFixed(1)} /wk
               </span>
             </div>
 
             {/* Grid Metrics */}
             <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
               <span className="text-[#0F766E] dark:text-[#2DD4BF]">● Fitness (CTL 42d)</span>
-              <strong className="text-[#0F766E] dark:text-[#2DD4BF] text-right">
+              <strong className="text-[#0F766E] dark:text-[#2DD4BF] text-right tabular-nums whitespace-nowrap">
                 {activeHoverDay.ctl.toFixed(1)}
               </strong>
 
               <span className="text-[#BE123C] dark:text-[#FB7185]">● Fatigue (ATL 7d)</span>
-              <strong className="text-[#BE123C] dark:text-[#FB7185] text-right">
+              <strong className="text-[#BE123C] dark:text-[#FB7185] text-right tabular-nums whitespace-nowrap">
                 {activeHoverDay.atl.toFixed(1)}
               </strong>
 
               <span className="text-amber-600 dark:text-amber-400">● Form (TSB)</span>
               <strong
-                className={`text-right ${
+                className={`text-right tabular-nums whitespace-nowrap ${
                   activeHoverDay.tsb >= 0
                     ? 'text-[#0F766E] dark:text-[#2DD4BF]'
                     : activeHoverDay.tsb >= -30
@@ -1106,39 +1110,51 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
               </strong>
 
               <span className="text-ap-muted dark:text-ap-muted-dark">● 7d Ramp Rate</span>
-              <strong className="text-right">
+              <strong className="text-right tabular-nums whitespace-nowrap">
                 {activeHoverDay.rampRate >= 0 ? '+' : ''}
                 {activeHoverDay.rampRate.toFixed(1)} /wk
               </strong>
 
               <span className="text-ap-muted dark:text-ap-muted-dark">● Daily Load</span>
-              <strong className="text-right">
-                {activeHoverDay.segments.length > 1 ? (
-                  <span>
-                    {Math.round(activeHoverDay.tss)} TSS (
-                    {activeHoverDay.segments
-                      .map((seg) => `${Math.round(seg.load)} ${seg.focus.shortLabel}`)
-                      .join(' + ')}
-                    )
-                  </span>
-                ) : activeHoverDay.segments.length === 1 ? (
-                  <span>
-                    {Math.round(activeHoverDay.tss)} TSS ({activeHoverDay.segments[0].focus.label})
-                  </span>
-                ) : (
-                  '0 TSS (Rest)'
-                )}
+              <strong className="text-right tabular-nums whitespace-nowrap">
+                {activeHoverDay.segments.length > 0
+                  ? `${Math.round(activeHoverDay.tss)} TSS`
+                  : '0 TSS (Rest)'}
               </strong>
 
               {allowCyclingPowerOverlay && showEftpOverlay && (
                 <>
                   <span className="text-amber-600 dark:text-amber-400">● Modeled eFTP</span>
-                  <strong className="text-amber-600 dark:text-amber-400 text-right">
+                  <strong className="text-amber-600 dark:text-amber-400 text-right tabular-nums whitespace-nowrap">
                     {Math.round(activeHoverDay.eftp)} W
                   </strong>
                 </>
               )}
             </div>
+
+            {/* Compact Focus Pill Row */}
+            {activeHoverDay.segments.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {activeHoverDay.segments.map((seg, pIdx) => (
+                  <span
+                    key={pIdx}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap border"
+                    style={{
+                      color: seg.focus.solidColor,
+                      borderColor: seg.focus.solidColor,
+                    }}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: seg.focus.solidColor }}
+                    />
+                    {activeHoverDay.segments.length === 1
+                      ? seg.focus.label
+                      : `${Math.round(seg.load)} ${seg.focus.shortLabel}`}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {/* Form Zone */}
             <div className="mt-1.5 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
@@ -1166,11 +1182,11 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                   .slice()
                   .reverse()
                   .map((seg, sIdx) => (
-                    <div key={sIdx} className="flex justify-between items-center text-ap-muted dark:text-ap-muted-dark py-0.5">
-                      <span className="truncate max-w-[150px]">
+                    <div key={sIdx} className="flex items-center justify-between gap-2 text-ap-muted dark:text-ap-muted-dark py-0.5 min-w-0">
+                      <span className="min-w-0 flex-1 truncate">
                         <span style={{ color: seg.focus.solidColor }}>●</span> {seg.activityName}
                       </span>
-                      <strong style={{ color: seg.focus.solidColor }}>
+                      <strong className="shrink-0 whitespace-nowrap tabular-nums" style={{ color: seg.focus.solidColor }}>
                         {Math.round(seg.load)} TSS ({seg.focus.shortLabel})
                       </strong>
                     </div>

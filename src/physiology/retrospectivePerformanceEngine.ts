@@ -13,6 +13,7 @@ import type {
   UnifiedActivity,
 } from '../types';
 import { formatStopwatch } from '../utils/formatters';
+import { readSavedActivityQuickLogs } from '../utils/gearClosetUtils';
 import {
   estimateVdotFromMark,
   isOfficialRaceActivity,
@@ -238,39 +239,52 @@ export function computeDualLensPaceProgression(
   const peakPoints = Array.from(mergedMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
   // Weighted OLS on Peak Frontier (official meets weighted 2×, more recent half 1.5×)
+  // Exclude slow non-official recovery outliers when faster efforts exist, and guard <21d slopes.
   let peakSlopeSecsPer90d: number | null = null;
   let peakRSquared: number | null = null;
   let startMileEquivSecs: number | null = null;
   let currentMileEquivSecs: number | null = null;
 
   if (peakPoints.length >= 2) {
-    const t0 = parseMs(peakPoints[0].date);
-    const xs = peakPoints.map((p) => (parseMs(p.date) - t0) / DAY_MS);
-    const ys = peakPoints.map((p) => p.adjustedMileEquivSecs);
-    const ws = peakPoints.map((p, idx) => (p.isOfficialMeet ? 2 : 1) * (idx >= peakPoints.length / 2 ? 1.5 : 1));
-    const wSum = ws.reduce((a, b) => a + b, 0);
-    const mx = xs.reduce((a, x, i) => a + ws[i] * x, 0) / wSum;
-    const my = ys.reduce((a, y, i) => a + ws[i] * y, 0) / wSum;
-    let num = 0;
-    let den = 0;
-    for (let i = 0; i < xs.length; i++) {
-      num += ws[i] * (xs[i] - mx) * (ys[i] - my);
-      den += ws[i] * (xs[i] - mx) * (xs[i] - mx);
-    }
-    if (den > 1e-3) {
-      const slopePerDay = num / den;
-      const intercept = my - slopePerDay * mx;
-      peakSlopeSecsPer90d = Math.round(slopePerDay * 90 * 10) / 10;
-      startMileEquivSecs = Math.round(intercept);
-      currentMileEquivSecs = Math.round(intercept + slopePerDay * xs[xs.length - 1]);
-      let ssRes = 0;
-      let ssTot = 0;
+    const bestMile = Math.min(...peakPoints.map((p) => p.adjustedMileEquivSecs));
+    const filteredPeak = peakPoints.filter(
+      (p) => p.isOfficialMeet || p.adjustedMileEquivSecs <= bestMile * 1.18
+    );
+    const olsPoints = filteredPeak.length >= 2 ? filteredPeak : peakPoints;
+    const t0 = parseMs(olsPoints[0].date);
+    const xs = olsPoints.map((p) => (parseMs(p.date) - t0) / DAY_MS);
+    const ys = olsPoints.map((p) => p.adjustedMileEquivSecs);
+    const spanDays = xs[xs.length - 1] - xs[0];
+
+    if (spanDays >= 21 && olsPoints.length >= 3) {
+      const ws = olsPoints.map((p, idx) => (p.isOfficialMeet ? 2 : 1) * (idx >= olsPoints.length / 2 ? 1.5 : 1));
+      const wSum = ws.reduce((a, b) => a + b, 0);
+      const mx = xs.reduce((a, x, i) => a + ws[i] * x, 0) / wSum;
+      const my = ys.reduce((a, y, i) => a + ws[i] * y, 0) / wSum;
+      let num = 0;
+      let den = 0;
       for (let i = 0; i < xs.length; i++) {
-        const pred = intercept + slopePerDay * xs[i];
-        ssRes += ws[i] * (ys[i] - pred) * (ys[i] - pred);
-        ssTot += ws[i] * (ys[i] - my) * (ys[i] - my);
+        num += ws[i] * (xs[i] - mx) * (ys[i] - my);
+        den += ws[i] * (xs[i] - mx) * (xs[i] - mx);
       }
-      peakRSquared = ssTot > 1e-6 ? Math.max(0, Math.round((1 - ssRes / ssTot) * 100) / 100) : null;
+      if (den > 1e-3) {
+        const slopePerDay = num / den;
+        const intercept = my - slopePerDay * mx;
+        peakSlopeSecsPer90d = Math.round(slopePerDay * 90 * 10) / 10;
+        startMileEquivSecs = Math.round(intercept);
+        currentMileEquivSecs = Math.round(intercept + slopePerDay * xs[xs.length - 1]);
+        let ssRes = 0;
+        let ssTot = 0;
+        for (let i = 0; i < xs.length; i++) {
+          const pred = intercept + slopePerDay * xs[i];
+          ssRes += ws[i] * (ys[i] - pred) * (ys[i] - pred);
+          ssTot += ws[i] * (ys[i] - my) * (ys[i] - my);
+        }
+        peakRSquared = ssTot > 1e-6 ? Math.max(0, Math.round((1 - ssRes / ssTot) * 100) / 100) : null;
+      }
+    } else {
+      startMileEquivSecs = Math.round(ys[0]);
+      currentMileEquivSecs = Math.round(ys[ys.length - 1]);
     }
   } else if (peakPoints.length === 1) {
     startMileEquivSecs = Math.round(peakPoints[0].adjustedMileEquivSecs);
@@ -498,12 +512,46 @@ export function computeNinetyDayPeakBlueprint(
 /** 100%-normalized Historical Stream Training Bands (Pace | HR | Grade) over weeks or months. */
 export function computeHistoricalTrainingBands(
   activities: UnifiedActivity[],
-  opts?: { granularity?: 'WEEKLY' | 'MONTHLY'; mode?: 'PACE' | 'HR' | 'GRADE'; maxBuckets?: number }
+  opts?: {
+    granularity?: 'WEEKLY' | 'MONTHLY';
+    mode?: 'PACE' | 'HR' | 'GRADE';
+    maxBuckets?: number;
+    athleteProfile?: AthleteProfile | null;
+  }
 ): HistoricalTrainingBandBucket[] {
   const mode = opts?.mode ?? 'PACE';
   const granularity = opts?.granularity ?? 'MONTHLY';
   const maxBuckets = opts?.maxBuckets ?? 18;
+  const ltPace = Math.max(150, opts?.athleteProfile?.thresholdPaceSecsPerKm || 245);
+  const lthr = Math.max(120, opts?.athleteProfile?.runLthr || 172);
   const running = activities.filter((a) => a.sportCategory === 'Running');
+  const anyHrData = running.some(
+    (a) =>
+      !isSyntheticWatchlessRace(a) &&
+      (Boolean(a.zoneSecs?.hr?.some((s) => s > 0)) ||
+        (Array.isArray(a.streams?.heartrate) && a.streams.heartrate.length >= 10) ||
+        a.avgHr > 60)
+  );
+
+  const paceZoneIndex = (paceSecsPerKm: number): number => {
+    const ratio = ltPace / Math.max(100, paceSecsPerKm);
+    if (ratio < 0.76) return 0;
+    if (ratio < 0.86) return 1;
+    if (ratio < 0.94) return 2;
+    if (ratio < 1.02) return 3;
+    if (ratio < 1.1) return 4;
+    return 5;
+  };
+
+  const hrZoneIndex = (bpm: number): number => {
+    const ratio = bpm / lthr;
+    if (ratio < 0.78) return 0;
+    if (ratio < 0.85) return 1;
+    if (ratio < 0.92) return 2;
+    if (ratio < 0.98) return 3;
+    if (ratio < 1.03) return 4;
+    return 5;
+  };
 
   const bucketMap = new Map<string, { label: string; zoneSecs: [number, number, number, number, number, number]; count: number }>();
 
@@ -567,21 +615,76 @@ export function computeHistoricalTrainingBands(
           cur.zoneSecs[5] += secs * 0.1;
         }
       }
-    } else {
-      const zArr =
-        mode === 'HR'
-          ? act.zoneSecs?.hr?.some((s) => s > 0)
-            ? act.zoneSecs.hr
-            : null
-          : act.zoneSecs?.pace?.some((s) => s > 0)
-            ? act.zoneSecs.pace
-            : act.zoneSecs?.hr?.some((s) => s > 0)
-              ? act.zoneSecs.hr
-              : null;
-      if (zArr) {
-        for (let i = 0; i < Math.min(zArr.length, 7); i++) {
-          cur.zoneSecs[Math.min(5, i)] += zArr[i] || 0;
+    } else if (mode === 'HR') {
+      const hrZones = act.zoneSecs?.hr?.some((s) => s > 0) ? act.zoneSecs.hr : null;
+      const hrStream = act.streams?.heartrate;
+      if (hrZones) {
+        for (let i = 0; i < Math.min(hrZones.length, 7); i++) {
+          cur.zoneSecs[Math.min(5, i)] += hrZones[i] || 0;
         }
+      } else if (Array.isArray(hrStream) && hrStream.length >= 10) {
+        const timeStream = act.streams?.time;
+        for (let i = 0; i < hrStream.length; i++) {
+          const bpm = hrStream[i];
+          if (!Number.isFinite(bpm) || bpm <= 40) continue;
+          const dt =
+            i > 0 && timeStream && timeStream[i] !== undefined && timeStream[i - 1] !== undefined
+              ? Math.max(0, Math.min(60, timeStream[i] - timeStream[i - 1]))
+              : secs / hrStream.length;
+          cur.zoneSecs[hrZoneIndex(bpm)] += dt;
+        }
+      } else if (!isSyntheticWatchlessRace(act) && act.avgHr > 60) {
+        cur.zoneSecs[hrZoneIndex(act.avgHr)] += secs;
+      } else if (!anyHrData) {
+        const ifv = act.intensityFactor || 0.72;
+        if (ifv < 0.66) cur.zoneSecs[0] += secs;
+        else if (ifv < 0.78) cur.zoneSecs[1] += secs;
+        else if (ifv < 0.88) cur.zoneSecs[2] += secs;
+        else if (ifv < 0.96) cur.zoneSecs[3] += secs;
+        else if (ifv < 1.04) cur.zoneSecs[4] += secs;
+        else cur.zoneSecs[5] += secs;
+      }
+    } else {
+      // STRICT PACE MODE: Never fall back to act.zoneSecs.hr
+      const paceZones = act.zoneSecs?.pace?.some((s) => s > 0) ? act.zoneSecs.pace : null;
+      const velStream = act.streams?.velocitySmooth;
+      const intervals = Array.isArray(act.intervals) && act.intervals.length > 0 ? act.intervals : null;
+      const avgPace = resolveActivityPaceSecsPerKm(act);
+      if (paceZones) {
+        for (let i = 0; i < Math.min(paceZones.length, 7); i++) {
+          cur.zoneSecs[Math.min(5, i)] += paceZones[i] || 0;
+        }
+      } else if (Array.isArray(velStream) && velStream.length >= 10) {
+        const timeStream = act.streams?.time;
+        for (let i = 0; i < velStream.length; i++) {
+          const v = velStream[i];
+          if (!Number.isFinite(v) || v <= 0.5) continue;
+          const dt =
+            i > 0 && timeStream && timeStream[i] !== undefined && timeStream[i - 1] !== undefined
+              ? Math.max(0, Math.min(60, timeStream[i] - timeStream[i - 1]))
+              : secs / velStream.length;
+          cur.zoneSecs[paceZoneIndex(1000 / Math.max(0.5, v))] += dt;
+        }
+      } else if (intervals) {
+        let handledAny = false;
+        for (const iv of intervals) {
+          const ivSecs = Number(iv.durationSecs || 0);
+          const ivPace =
+            iv.avgPaceSecsPerKm && iv.avgPaceSecsPerKm > 0
+              ? iv.avgPaceSecsPerKm
+              : iv.distanceMeters >= 50 && ivSecs >= 5
+                ? ivSecs / (iv.distanceMeters / 1000)
+                : 0;
+          if (ivPace > 0 && ivSecs >= 5) {
+            cur.zoneSecs[paceZoneIndex(ivPace)] += ivSecs;
+            handledAny = true;
+          }
+        }
+        if (!handledAny && avgPace && avgPace > 0) {
+          cur.zoneSecs[paceZoneIndex(avgPace)] += secs;
+        }
+      } else if (avgPace && avgPace > 0) {
+        cur.zoneSecs[paceZoneIndex(avgPace)] += secs;
       } else {
         const ifv = act.intensityFactor || 0.72;
         if (ifv < 0.66) cur.zoneSecs[0] += secs;
@@ -706,7 +809,18 @@ export function computeBiomechanicsAndGearTrends(
   const baselineEf = efVals.length >= 3 ? efVals[Math.floor(efVals.length / 2)] : 0;
 
   const shoes = gearItems.filter((g) => g.type === 'SHOE');
-  const gearMap = new Map<string, { name: string; dist: number; maxDist: number; cls?: string; retired?: boolean; runs: UnifiedActivity[] }>();
+  const savedQuickLogs = readSavedActivityQuickLogs();
+  const normGearName = (raw?: string) =>
+    String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  const primaryActiveShoe =
+    shoes.find((g) => !g.retired && g.primary) ||
+    shoes.find((g) => !g.retired) ||
+    null;
+
+  const gearMap = new Map<string, { name: string; dist: number; maxDist: number; cls?: string; retired?: boolean; hasBaselineOdo: boolean; runs: UnifiedActivity[] }>();
   for (const g of shoes) {
     gearMap.set(g.id, {
       name: g.name,
@@ -714,24 +828,51 @@ export function computeBiomechanicsAndGearTrends(
       maxDist: g.maxRecommendedMeters || 724205, // ~450 mi
       cls: g.footwearClass,
       retired: g.retired,
+      hasBaselineOdo: (g.distanceMeters || 0) > 0,
       runs: [],
     });
   }
+
   for (const act of running) {
-    if (!act.gearId && !act.gearName) continue;
-    const key = act.gearId || `name:${act.gearName}`;
+    const qlOverride = savedQuickLogs[act.id];
+    const hasExplicitOverrideId = qlOverride !== undefined && qlOverride.gearId !== undefined;
+    const explicitId = String(
+      hasExplicitOverrideId ? qlOverride.gearId : act.gearId || act.quickLog?.gearId || ''
+    ).trim();
+    const explicitName = normGearName(
+      qlOverride?.gearName !== undefined ? qlOverride.gearName : act.gearName || act.quickLog?.gearName
+    );
+
+    let key = '';
+    if (explicitId && gearMap.has(explicitId)) {
+      key = explicitId;
+    } else if (explicitName) {
+      const matched = shoes.find((s) => {
+        const sn = normGearName(s.name);
+        const sb = normGearName(s.brand);
+        return explicitName === sn || (sb && explicitName === `${sb} ${sn}`);
+      });
+      key = matched ? matched.id : `name:${explicitName}`;
+    } else if (explicitId) {
+      key = explicitId;
+    } else if (primaryActiveShoe && !isSyntheticWatchlessRace(act)) {
+      key = primaryActiveShoe.id;
+    }
+
+    if (!key) continue;
     if (!gearMap.has(key)) {
       gearMap.set(key, {
-        name: act.gearName || act.gearId || 'Shoe',
+        name: act.gearName || act.quickLog?.gearName || act.gearId || 'Shoe',
         dist: 0,
         maxDist: 724205,
         cls: act.footwearClass,
+        hasBaselineOdo: false,
         runs: [],
       });
     }
     const entry = gearMap.get(key)!;
     entry.runs.push(act);
-    if (!shoes.some((s) => s.id === key)) {
+    if (!entry.hasBaselineOdo) {
       entry.dist += resolveActivityDistanceMeters(act);
     }
   }

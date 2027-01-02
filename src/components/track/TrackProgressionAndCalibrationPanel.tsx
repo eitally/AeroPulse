@@ -83,7 +83,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
   return (
     <section
       data-testid="track-5axis-progression-panel"
-      className="rounded-2xl ap-card p-5 space-y-4"
+      className="mr-open-surface mr-mobile-flat-card rounded-xl border border-[#DDD8CC] dark:border-[#2A2F2D] bg-[#FDFCF9] dark:bg-[#171A18] p-3.5 sm:p-5 h-full space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3.5">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
@@ -127,20 +127,20 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
       </div>
 
       {/* Execution Score Highlight + Calibration Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono tabular-nums">
-        <div className="rounded-2xl ap-card-inset p-3.5 space-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono tabular-nums">
+        <div className="rounded-2xl ap-card-inset p-3.5 space-y-1 min-w-0">
           <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
             Interval Execution Score
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
               {progression.latestExecutionScore
                 ? `${progression.latestExecutionScore.totalScore.toFixed(1)} / 100`
                 : 'Awaiting Interval Splits'}
             </span>
             {progression.latestExecutionScore && (
               <span
-                className={`px-2 py-0.5 rounded-full text-2xs font-bold ${
+                className={`px-2 py-0.5 rounded-full text-2xs font-bold whitespace-nowrap ${
                   progression.latestExecutionScore.restCheatingFlag ||
                   progression.latestExecutionScore.workoutHeroFlag
                     ? 'ap-status-caution'
@@ -162,13 +162,13 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
         </div>
 
         <div
-          className="rounded-2xl ap-card-inset p-3.5 space-y-1"
+          className="rounded-2xl ap-card-inset p-3.5 space-y-1 min-w-0"
           title="Robust Huber-Kalman Bayesian critical speed estimate filtering outliers"
         >
           <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
             Estimated Critical Speed
           </div>
-          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
             {bayesian.posteriorCsMps.toFixed(2)} m/s · VDOT {bayesian.posteriorVdotAer.toFixed(1)}
           </div>
           <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
@@ -176,16 +176,18 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
           </div>
         </div>
 
-        <div className="rounded-2xl ap-card-inset p-3.5 flex items-center justify-between gap-2">
-          <div>
+        <div className="sm:col-span-2 rounded-2xl ap-card-inset p-3.5 flex flex-wrap items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0">
             <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
               Recommended Threshold Pace
             </div>
-            <div className="text-lg font-extrabold ap-text-brand">
-              {formatPace(bayesian.posteriorThresholdPaceSecsPerKm, distanceUnit)}
-            </div>
-            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-              Filters out &lt;3m sprints, high wind &amp; long rests
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="text-lg font-extrabold ap-text-brand whitespace-nowrap">
+                {formatPace(bayesian.posteriorThresholdPaceSecsPerKm, distanceUnit)}
+              </span>
+              <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                Filters out &lt;3m sprints, high wind &amp; long rests
+              </span>
             </div>
           </div>
           {onApplyPosteriorCalibration && (
@@ -201,7 +203,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
                   `Updated threshold pace (${formatPace(bayesian.posteriorThresholdPaceSecsPerKm, distanceUnit)} · VDOT ${bayesian.posteriorVdotAer.toFixed(1)}).`
                 );
               }}
-              className="ap-btn-primary rounded-full min-h-[44px] sm:min-h-[38px] px-3.5 text-2xs font-bold cursor-pointer shrink-0"
+              className="ap-btn-primary rounded-full min-h-[44px] sm:min-h-[38px] px-4 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
             >
               Update Pace Zones
             </button>

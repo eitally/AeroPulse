@@ -117,7 +117,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
     const lastYr = lastIso.slice(0, 4);
     if (rangeKey === 'YTD') {
       const ytd = sorted.filter((d) => d.date.startsWith(lastYr));
-      return ytd.length >= 2 ? ytd : sorted.slice(-90);
+      return ytd.length >= 7 ? ytd : sorted.slice(-90);
     }
     if (rangeKey === 'ALL') return sorted;
     const days = rangeDaysForKey(rangeKey);
@@ -266,11 +266,28 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
       .join(' ');
 
     const midTick = Math.round((minV + maxV) / 2);
-    const xLabels = [0, 0.5, 1].map((frac) => {
+    const firstMs = Date.parse(`${fitnessSeries[0].date}T12:00:00Z`);
+    const lastMs = Date.parse(`${fitnessSeries[fitnessSeries.length - 1].date}T12:00:00Z`);
+    const spanDays = Number.isFinite(firstMs) && Number.isFinite(lastMs) ? (lastMs - firstMs) / 86_400_000 : 90;
+    const xLabels: Array<{ frac: number; x: number; label: string }> = [];
+    const seenIdx = new Set<number>();
+    const seenLabels = new Set<string>();
+    for (const frac of [0, 0.5, 1]) {
       const idx = Math.round(frac * (fitnessSeries.length - 1));
+      if (seenIdx.has(idx)) continue;
       const iso = fitnessSeries[idx]?.date || '';
-      return { frac, x: xOf(idx), label: MONTH_SHORT[Math.max(0, Number(iso.slice(5, 7)) - 1)] || '' };
-    });
+      const label =
+        spanDays <= 45
+          ? formatShortMonDay(iso)
+          : MONTH_SHORT[Math.max(0, Number(iso.slice(5, 7)) - 1)] || '';
+      if (!label || seenLabels.has(label)) continue;
+      const x = xOf(idx);
+      const prev = xLabels[xLabels.length - 1];
+      if (prev && Math.abs(x - prev.x) < 56) continue;
+      seenIdx.add(idx);
+      seenLabels.add(label);
+      xLabels.push({ frac, x, label });
+    }
 
     return { minV, midTick, maxV, xOf, yOf, ctlPath, atlPath, ctlArea, tsbTop, tsbZero, tsbPath, xLabels };
   }, [fitnessSeries, pw]);

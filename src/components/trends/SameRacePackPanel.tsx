@@ -33,17 +33,24 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
 }) => {
   const isMobile = useIsMobileViewport(768);
   const raceCandidates = useMemo(() => {
-    const taggedOrDetected: UnifiedActivity[] = [];
+    const taggedEntries: Array<{ act: UnifiedActivity; priority: number }> = [];
     const recentRuns: UnifiedActivity[] = [];
     const sorted = [...activities]
       .filter((a) => a.sportCategory === 'Running')
       .sort((a, b) => (b.startDateLocal || '').localeCompare(a.startDateLocal || ''));
+    const priorityFor = (src: ReturnType<typeof resolveRaceMetadata>['source']) =>
+      src === 'OFFICIAL_FAT' ? 0 : src === 'USER_TAGGED' ? 1 : 2;
     for (const a of sorted) {
       const m = resolveRaceMetadata(a);
-      if (m.isRace) taggedOrDetected.push(a);
+      if (m.isRace) taggedEntries.push({ act: a, priority: priorityFor(m.source) });
       else if (recentRuns.length < 10) recentRuns.push(a);
     }
-    return { taggedOrDetected, recentRuns };
+    taggedEntries.sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        (b.act.startDateLocal || '').localeCompare(a.act.startDateLocal || '')
+    );
+    return { taggedOrDetected: taggedEntries.map((e) => e.act), recentRuns };
   }, [activities]);
 
   const [selectedRaceId, setSelectedRaceId] = useState<string>(
@@ -140,7 +147,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
   return (
     <section
       data-testid="same-race-pack-panel"
-      className="pt-6 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-6"
+      className="space-y-6"
     >
       {/* Open Broadsheet Race Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -150,7 +157,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
               {dossier.meta.eventName}
             </h2>
             <span
-              className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${
+              className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${
                 dossier.meta.source === 'OFFICIAL_FAT'
                   ? 'bg-[#1E4D36] text-white'
                   : dossier.meta.isRace

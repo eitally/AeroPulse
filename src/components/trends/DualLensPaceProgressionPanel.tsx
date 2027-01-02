@@ -96,8 +96,8 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
 
   const W = isMobile ? 360 : 980;
   const H = isMobile ? 220 : 264;
-  const pL = isMobile ? 42 : 58;
-  const pR = isMobile ? 42 : 58;
+  const pL = isMobile ? 44 : 60;
+  const pR = isMobile ? 54 : 78;
   const pT = isMobile ? 24 : 26;
   const pB = isMobile ? 28 : 28;
   const pw = W - pL - pR;
@@ -171,7 +171,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
   return (
     <section
       data-testid="dual-lens-pace-progression"
-      className="py-4 border-b border-[#CFC9BC] dark:border-[#2C312E] space-y-3"
+      className="space-y-3"
     >
       {/* Hairline KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-[#CFC9BC] dark:border-[#2C312E] pb-3 gap-y-3">
@@ -187,13 +187,21 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
                 : `${fmtMinSec(result.startMileEquivSecs)} → ${fmtMinSec(result.currentMileEquivSecs)}`
               : '—'}
           </div>
-          {result.peakSlopeSecsPer90d !== null && (
+          {result.peakSlopeSecsPer90d !== null ? (
             <div className="text-[11px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] mt-1 tabular-nums">
               {result.peakSlopeSecsPer90d > 0 ? '+' : ''}{result.peakSlopeSecsPer90d}s / 90d
               <span className="hidden md:inline">
                 {result.peakRSquared !== null ? ` (r²=${result.peakRSquared})` : ''}
               </span>
             </div>
+          ) : (
+            result.startMileEquivSecs &&
+            result.currentMileEquivSecs &&
+            peaks.length >= 2 && (
+              <div className="text-[11px] font-semibold text-[#57544D] dark:text-[#A39E93] mt-1 tabular-nums">
+                Observed · {peaks.length} efforts
+              </div>
+            )
           )}
         </div>
         <div className="lg:px-4 lg:border-r border-[#CFC9BC] dark:border-[#2C312E]">
@@ -373,7 +381,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
                 </text>
               )}
               {showAero && aero.length >= 2 && (
-                <text x={W - pR + 6} y={y + 4} textAnchor="start" fontSize={svgFont} className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
+                <text x={W - pR + 8} y={y + 4} textAnchor="start" fontSize={svgFont} className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums">
                   {fmtMinSec(valR)}
                 </text>
               )}
@@ -386,7 +394,7 @@ export const DualLensPaceProgressionPanel: React.FC<DualLensPaceProgressionPanel
           </text>
         )}
         {showAero && aero.length >= 2 && (
-          <text x={W - pR + 6} y={pT - 9} textAnchor="start" fontSize={svgFont} fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
+          <text x={W - 4} y={pT - 9} textAnchor="end" fontSize={svgFont} fontWeight="700" className="fill-[#1E4D36] dark:fill-[#86EFAC]">
             {isMobile ? 'EASY' : `GAP@${result.refHrBpm}`}
           </text>
         )}
