@@ -258,6 +258,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
     }, 60);
   };
 
+  const handleOpenSignInForRole = (role: 'COACH' | 'ATHLETE' | 'PARENT') => {
+    handleSelectAuthTab(role);
+    handleOpenSignInModal();
+  };
+
   const activeEdition = useMemo(
     () => getHomepageSeasonEdition(activeBrand ? 'track' : activeSeasonEdition),
     [activeBrand, activeSeasonEdition]
@@ -534,10 +539,30 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </span>
           </a>
 
-          <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0" aria-label="Primary actions">
+          <nav className="flex items-center gap-1 sm:gap-2 shrink-0" aria-label="Primary actions">
+            <div className="hidden lg:flex items-center gap-0.5 mr-1">
+              {[
+                { href: '#for-coaches', label: 'Coaches' },
+                { href: '#for-individual-athletes', label: 'Athletes' },
+                { href: '#for-parents-and-fans', label: 'Parents & Meets' },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={`inline-flex min-h-[36px] items-center px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
+                    isHeaderScrolled
+                      ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                      : 'text-[#F6F3EC]/92 hover:bg-white/[0.10] hover:text-[#D8FF2A]'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+
             <a
               href="/for-athletic-directors"
-              className={`hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
+              className={`hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2.5 lg:px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap transition-colors ${
                 isHeaderScrolled
                   ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                   : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
@@ -592,15 +617,15 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       </header>
 
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 flex flex-col focus:outline-none">
-        {/* STAGE 1: FULL-BLEED OPTION B HERO + ABOVE-THE-FOLD 4-SEASON HORIZON CHAPTER BAR */}
+        {/* STAGE 1: OPTION A ASYMMETRIC EDITORIAL HERO (~640px DESKTOP) + SEASON PROOF CARD */}
         <div
           id="top"
-          className="relative w-full min-h-[min(92svh,840px)] flex flex-col justify-between bg-[#121413] text-[#F6F3EC] overflow-hidden"
+          className="relative w-full min-h-[560px] lg:min-h-[640px] flex flex-col justify-between bg-[#121413] text-[#F6F3EC] overflow-hidden"
         >
           <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
 
           {/* Status / Alert Stack above fold (below fixed header) */}
-          <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-20 sm:pt-24 space-y-2.5">
+          <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-16 sm:pt-20 space-y-2">
             {(errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView) && (
               <>
                 {(errorMessage || joinError) && (
@@ -653,21 +678,21 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             )}
           </div>
 
-          {/* Option B Hero Editorial Stack */}
-          <div className="relative z-[5] max-w-[1400px] w-full mx-auto px-5 sm:px-8 xl:px-10 py-6 sm:py-10">
+          {/* Option A Asymmetric 12-Col Hero Grid */}
+          <div className="relative z-[5] max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-5 sm:py-7 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
             <section
               aria-label="MeetReady Track, Field and Cross Country Overview"
               data-season-edition={activeEdition.id}
-              className="max-w-[760px] space-y-4 sm:space-y-5"
+              className="lg:col-span-7 space-y-3.5 sm:space-y-4"
             >
-              <h1 className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.89] text-[46px] sm:text-[68px] xl:text-[86px] text-[#F6F3EC] max-w-[13ch]">
+              <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.91] text-[40px] sm:text-[58px] xl:text-[74px] text-[#F6F3EC] max-w-[18ch]">
                 {activeBrand ? (
                   `Join ${activeBrand.name} on MeetReady`
                 ) : (
                   <>
-                    Every event. Every mark.
+                    Time every lap.
                     <br />
-                    One team platform.
+                    Celebrate every PR.
                   </>
                 )}
               </h1>
@@ -680,7 +705,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 </div>
               )}
 
-              <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[48ch]">
+              <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[50ch]">
                 {activeBrand
                   ? `Sign in to confirm your spot on ${/^coach\b/i.test(activeBrand.coachDisplayName.trim()) ? activeBrand.coachDisplayName.trim() : `Coach ${activeBrand.coachDisplayName.trim()}`}'s roster. You'll finish setup on the next screen.`
                   : activeEdition.heroSubhead}
@@ -689,25 +714,25 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               {!activeBrand && (
                 <div
                   data-testid="hero-trust-strip"
-                  className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm sm:text-base font-extrabold tracking-tight"
+                  className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-sm font-extrabold tracking-tight"
                 >
                   <span className="text-[#D8FF2A]">
                     Always free for individual athletes &amp; parents.
                   </span>
                   <span className="text-[#F6F3EC]">
-                    Free founding season for coaches. Zero ads, ever.
+                    $0 Founding Season for teams. Zero ads, ever.
                   </span>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-3.5 pt-0.5">
                 <button
                   type="button"
                   data-testid="hero-get-started-btn"
                   onClick={handleOpenSignInModal}
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
+                  className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  Get Started Free →
+                  Start Free →
                 </button>
                 {onEnterSampleDemo && (
                   <button
@@ -716,21 +741,86 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     onClick={() => onEnterSampleDemo('COACH')}
                     className="min-h-[44px] px-2 py-2 rounded-full text-[#F6F3EC]/92 hover:text-[#D8FF2A] font-semibold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    Preview Coach Demo
+                    Try Live Coach Demo
                   </button>
                 )}
               </div>
             </section>
+
+            {/* Right 5 Cols: Season-Aware Live Proof Card (Merges Old Standalone Spotlight Strip) */}
+            {!activeBrand && (
+              <aside
+                data-testid="homepage-season-spotlight"
+                data-season-edition={activeEdition.id}
+                aria-label={`${activeEdition.label} highlights`}
+                style={{ borderTopColor: activeEdition.accentSwatchHex }}
+                className="lg:col-span-5 rounded-2xl bg-[#121413]/84 backdrop-blur-md border border-[#F6F3EC]/16 border-t-[3px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.4)]"
+              >
+                <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-b border-white/10 flex items-center justify-between gap-2">
+                  <span className="font-mono text-2xs font-bold uppercase tracking-[0.09em] text-[#D6D1C7]">
+                    {activeEdition.label} · {activeEdition.seasonTag}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold text-[#86EFAC]">
+                    <span className="w-2 h-2 rounded-full bg-[#34D399]" aria-hidden="true" />
+                    LIVE
+                  </span>
+                </div>
+
+                {/* Desktop 3-Row Detail Stack */}
+                <div className="hidden lg:block px-5 py-1.5 divide-y divide-white/10">
+                  {activeEdition.features.map((feat) => (
+                    <div key={feat.tag} className="py-3 space-y-0.5">
+                      <div className="text-sm font-extrabold text-[#F6F3EC] leading-snug">
+                        {feat.title}
+                      </div>
+                      <p className="text-xs text-[#C9C4B8] leading-relaxed">
+                        {feat.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mobile Compact Check Summary (keeps hero unclipped on 390x844) */}
+                <div className="lg:hidden px-4 py-2.5 space-y-1 text-xs font-semibold text-[#F6F3EC]">
+                  {activeEdition.features.map((feat) => (
+                    <div key={feat.tag} className="flex items-center gap-2 truncate">
+                      <span className="text-[#D8FF2A] shrink-0" aria-hidden="true">✓</span>
+                      <span className="truncate">{feat.title}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Live Telemetry Footer (Desktop) */}
+                <div className="hidden lg:grid grid-cols-2 divide-x divide-white/10 border-t border-white/10 bg-[#0D0F0E]/60 px-5 py-3">
+                  <div className="pr-4">
+                    <div className="font-mono text-2xl font-extrabold tabular-nums text-[#D8FF2A] leading-none">
+                      {activeEdition.proofMetricPrimary.value}
+                    </div>
+                    <div className="font-mono text-2xs uppercase tracking-wider text-[#A39E93] mt-1">
+                      {activeEdition.proofMetricPrimary.label}
+                    </div>
+                  </div>
+                  <div className="pl-4">
+                    <div className="font-mono text-2xl font-extrabold tabular-nums text-[#86EFAC] leading-none">
+                      {activeEdition.proofMetricSecondary.value}
+                    </div>
+                    <div className="font-mono text-2xs uppercase tracking-wider text-[#A39E93] mt-1">
+                      {activeEdition.proofMetricSecondary.label}
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            )}
           </div>
 
-          {/* Option B Horizon Chapter Bar: Interactive Above-the-Fold 4-Season Selector */}
+          {/* Compact Single-Row 4-Season Pill Bar (Zero Mobile 2x2 Clipping) */}
           {!activeBrand && (
-            <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pb-6 sm:pb-8">
+            <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pb-4 sm:pb-5">
               <div
                 data-testid="homepage-season-switcher"
                 role="group"
                 aria-label="Seasonal workflow previews"
-                className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl bg-[#121413]/92 border border-[#F6F3EC]/18 overflow-hidden divide-x divide-y lg:divide-y-0 divide-[#F6F3EC]/12"
+                className="flex items-center overflow-x-auto no-scrollbar rounded-xl bg-[#121413]/92 border border-[#F6F3EC]/16 p-1 gap-1"
               >
                 {HOMEPAGE_SEASON_EDITIONS.map((ed) => {
                   const active = activeEdition.id === ed.id;
@@ -741,23 +831,19 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       data-testid={`season-edition-${ed.id}`}
                       aria-pressed={active}
                       onClick={() => handleSelectSeasonEdition(ed.id)}
-                      className={`min-h-[68px] text-left px-4 sm:px-5 py-3.5 sm:py-4 border-t-[3px] flex flex-col justify-start gap-1 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] flex-1 min-w-0 whitespace-nowrap px-2 sm:px-4 rounded-lg border-t-2 inline-flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
                         active
-                          ? 'bg-[#F6F3EC]/12 border-t-[#D8FF2A]'
-                          : 'bg-transparent border-t-transparent hover:bg-[#F6F3EC]/[0.06]'
+                          ? 'bg-[#F6F3EC]/14 border-t-[#D8FF2A] text-[#F6F3EC]'
+                          : 'bg-transparent border-t-transparent text-[#D6D1C7] hover:bg-[#F6F3EC]/[0.07] hover:text-white'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-extrabold text-[#F6F3EC] leading-tight">
-                        <span
-                          aria-hidden="true"
-                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
-                          style={{ backgroundColor: ed.accentSwatchHex }}
-                        />
-                        <span>{ed.label}</span>
-                      </span>
-                      <span className="text-xs sm:text-[13px] leading-snug text-[#F6F3EC]/78">
-                        {ed.chapterCue}
-                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="w-2 h-2 rounded-full shrink-0 border border-white/40"
+                        style={{ backgroundColor: ed.accentSwatchHex }}
+                      />
+                      <span className="sm:hidden">{ed.shortLabel}</span>
+                      <span className="hidden sm:inline">{ed.label}</span>
                     </button>
                   );
                 })}
@@ -765,41 +851,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </div>
           )}
         </div>
-
-        {/* FULL-BLEED SEASON FEATURE SPOTLIGHT STRIP */}
-        {!activeBrand && (
-          <div
-            data-testid="homepage-season-spotlight"
-            data-season-edition={activeEdition.id}
-            className="w-full border-b border-ap-frame/20 dark:border-white/15 bg-[#EDE9DF] dark:bg-[#151816]"
-          >
-            <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-ap-frame/15 dark:divide-white/10">
-              {activeEdition.features.map((feat, idx) => (
-                <div
-                  key={feat.tag}
-                  className={`py-4 ${
-                    idx === 0 ? 'md:pr-6' : idx === 1 ? 'md:px-6' : 'md:pl-6'
-                  } space-y-1`}
-                >
-                  <div
-                    style={{
-                      color: isDark ? activeEdition.accentTextDark : activeEdition.accentTextLight,
-                    }}
-                    className="font-mono text-2xs font-bold uppercase tracking-wider"
-                  >
-                    {feat.tag}
-                  </div>
-                  <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
-                    {feat.title}
-                  </div>
-                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                    {feat.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* MODAL SIGN-IN / GET STARTED DRAWER (Triggered from Top-Bar Sign in, Get Started Free, or Invite Link) */}
         {isSignInModalOpen && (
@@ -832,10 +883,10 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       className="mt-1 text-xs sm:text-sm leading-snug text-[#524F48]"
                     >
                       {effectiveAuthTab === 'COACH'
-                        ? 'Sign in below to create your account and start Team Setup.'
+                        ? 'Sign in to set up your roster in 2 minutes. Free founding season, no card needed.'
                         : effectiveAuthTab === 'PARENT'
-                          ? 'Sign in with the email on your team roster for Family Hub, bus RSVPs, and alerts.'
-                          : 'Invited by your coach? Sign in with your school email to auto-join, or train solo.'}
+                          ? 'Use the email on your team roster for live meet alerts, bus calls, and PR updates.'
+                          : 'Joining a team? Use your school email to jump straight in, or sign up solo for free.'}
                     </p>
                   )}
                 </div>
@@ -1132,7 +1183,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 className="pt-3 border-t border-[#121413]/12 flex items-center justify-between gap-2 text-xs text-[#524F48]"
               >
                 <span>
-                  <strong className="text-[#121413]">No ads, ever.</strong> · Family-safe privacy
+                  <strong className="text-[#121413]">Zero ads, ever.</strong> · Student-safe privacy
                 </span>
                 <button
                   type="button"
@@ -1155,6 +1206,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
           onEnterSampleDemo={onEnterSampleDemo}
           onOpenFanView={onOpenFanView}
           onOpenMeetCompanion={onOpenMeetCompanion}
+          onOpenSignInForRole={handleOpenSignInForRole}
         />
       </main>
 
@@ -1165,7 +1217,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             <span className="font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight">
               MeetReady
             </span>
-            <span>· Track, Field &amp; Cross Country Platform</span>
+            <span>· Track, Field &amp; Cross Country</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-0 font-semibold -my-1.5 sm:my-0">
             <a

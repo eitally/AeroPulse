@@ -28,12 +28,12 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     }
     const sampleCard = page.getByTestId('splash-sample-card');
     await expect(sampleCard).toContainText('01:08.42');
-    await sampleCard.getByRole('tab', { name: /Visual Workout Planner & Pace Pods/i }).click();
+    await sampleCard.getByRole('tab', { name: /Shorthand Workouts, Custom Splits|Workouts/i }).first().click();
     await expect(sampleCard).toContainText('3:04');
-    await sampleCard.getByRole('tab', { name: /Offline Stopwatch & Field Sheets/i }).click();
+    await sampleCard.getByRole('tab', { name: /Rain-Proof Stopwatch|Stopwatch/i }).first().click();
     await expect(sampleCard).toContainText('01:08.42');
     await expect(
-      page.getByRole('heading', { name: /Every event\. Every mark\.\s*One team platform\./i })
+      page.getByRole('heading', { name: /Time every lap\.\s*Celebrate every PR\./i })
     ).toBeVisible();
     await expect(page.getByTestId('hero-trust-strip')).toContainText(
       'Always free for individual athletes & parents'
@@ -42,22 +42,22 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.getByTestId('hero-track-svg')).toBeVisible();
     await expect(page.getByTestId('hero-static-product-preview')).toBeVisible();
 
-    // Seasonal editions switcher toggles hero artwork + unique season-specific feature spotlight cleanly
+    // Seasonal editions switcher toggles hero artwork + unique right-hand Live Season Proof Card
     await expect(page.getByTestId('homepage-season-switcher')).toBeVisible();
     const spotlight = page.getByTestId('homepage-season-spotlight');
     await expect(spotlight).toBeVisible();
     await page.getByTestId('season-edition-xc').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'xc');
-    await expect(spotlight).toContainText('Offline Finish-Line Timing');
+    await expect(spotlight).toContainText('Chute Timing With Zero Signal');
     await page.getByTestId('season-edition-indoor').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'indoor');
-    await expect(spotlight).toContainText('Indoor & Outdoor Time Equivalents');
+    await expect(spotlight).toContainText('Flat, Banked & Outdoor Conversions');
     await page.getByTestId('season-edition-championship').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'championship');
-    await expect(spotlight).toContainText('State, Nationals & College Standards');
+    await expect(spotlight).toContainText('State & College Qualifying Cutoffs');
     await page.getByTestId('season-edition-track').click();
     await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'track');
-    await expect(spotlight).toContainText('Live Stopwatch & Field Event Sheets');
+    await expect(spotlight).toContainText('Jumps, Vault & Throws Live');
 
     // Ensure inline fake athlete telemetry preview is permanently gone from splash
     await expect(page.getByTestId('homepage-live-cockpit-preview')).toHaveCount(0);
@@ -68,37 +68,38 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     const bodyText = await page.evaluate(() => document.body.innerText);
     expect(bodyText).not.toContain('—');
 
-    // Hero copy & above-the-fold Option B Horizon Chapter Bar (1 primary CTA + 1 quiet link)
-    await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Preview Coach Demo');
+    // Hero copy & Option A single-row 4-Season pill bar (1 primary CTA + 1 quiet link)
+    await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Try Live Coach Demo');
     await expect(page.getByTestId('try-athlete-sample-btn')).toHaveCount(0);
-    await expect(page.getByTestId('hero-get-started-btn')).toContainText('Get Started Free');
+    await expect(page.getByTestId('hero-get-started-btn')).toContainText('Start Free');
     await expect(
       page.locator('section[aria-label="MeetReady Track, Field and Cross Country Overview"] button')
     ).toHaveCount(2);
     await expect(
       page.locator('#for-school-athletes').getByTestId('try-school-athlete-sample-btn')
-    ).toHaveText('School Athlete Sample');
-    await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Fan Stopwatch');
+    ).toHaveText("See an Athlete's View");
+    await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Bleacher Stopwatch');
 
-    // Option B Horizon Chapter Bar uses updated labels: Cross Country, Winter Indoor, Track & Field, Playoffs
+    // Option A 4-Season Pill Bar uses crisp season labels
     await expect(page.getByTestId('season-edition-indoor')).toContainText('Winter Indoor');
     await expect(page.getByTestId('season-edition-track')).toContainText('Track & Field');
     await expect(page.getByTestId('season-edition-championship')).toContainText('Playoffs');
 
-    // Four equal vertical-rail showcases (Coaches, Individual Athletes, School Athletes, Parents & Fans)
+    // Four showcases (Coaches, Individual Athletes, School Athletes, Parents & Fans) + universal closing CTA
     const matrix = page.getByTestId('splash-benefits-matrix');
     await expect(matrix).toContainText('For Coaches');
-    await expect(matrix).toContainText('Run full team practices');
+    await expect(matrix).toContainText('Less Saturday paperwork, more coaching');
     await expect(matrix).not.toContainText('80-athlete');
-    await expect(matrix).toContainText('Parent/Guardian CC');
+    await expect(matrix).toContainText('Parent CC');
     await expect(matrix).not.toContainText('two-adult');
-    await expect(matrix).toContainText('Hy-Tek, Athletic.net & FinishLynx Sync');
+    await expect(matrix).toContainText('Works With Hy-Tek, Athletic.net & FinishLynx');
     await expect(matrix).toContainText('For Individual Athletes');
-    await expect(matrix).toContainText('Fitness, Freshness & Impact Guardrails');
-    await expect(matrix).toContainText('112 Craft & PR Badges + Share Studio');
+    await expect(matrix).toContainText('Auto-Detected PRs, Evolving Medals & Share Cards');
+    await expect(matrix).not.toContainText('craft badges');
+    await expect(matrix).not.toContainText('Craft & PR Badges');
     await expect(matrix).toContainText('For School & Team Athletes');
-    await expect(matrix).toContainText('Built for Athletic Directors & District Safety');
     await expect(matrix).toContainText('For Parents & Fans');
+    await expect(matrix).toContainText('Ready for your next session or Saturday meet?');
     await expect(matrix).not.toContainText('Team OS');
     await expect(matrix).not.toContainText('60s');
 
@@ -110,7 +111,7 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     // Unified auth modal card: neutral Email address placeholder (zero .edu bias)
     const authCard = page.getByTestId('homepage-auth-card');
     await expect(authCard).toBeVisible();
-    await expect(authCard.getByTestId('no-ads-guarantee-card')).toContainText('No ads, ever. · Family-safe privacy');
+    await expect(authCard.getByTestId('no-ads-guarantee-card')).toContainText('Zero ads, ever. · Student-safe privacy');
     const emailInput = authCard.getByLabel('Email address');
     await expect(emailInput).toBeVisible();
     await expect(emailInput).toHaveAttribute('placeholder', 'Email address');
@@ -144,13 +145,13 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     }
 
     // Toggle Coach <-> Athlete <-> Parent role helper inside Sign-In modal
-    await expect(page.getByTestId('homepage-role-helper')).toContainText('Team Setup');
+    await expect(page.getByTestId('homepage-role-helper')).toContainText('set up your roster');
     await page.getByTestId('onboarding-role-athlete').click();
     await expect(page.getByRole('heading', { name: /Sign In or Get Started/i })).toBeVisible();
-    await expect(page.getByTestId('homepage-role-helper')).toContainText('auto-join');
+    await expect(page.getByTestId('homepage-role-helper')).toContainText('school email');
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toBeVisible();
     await page.getByTestId('onboarding-role-parent').click();
-    await expect(page.getByTestId('homepage-role-helper')).toContainText('Family Hub');
+    await expect(page.getByTestId('homepage-role-helper')).toContainText('live meet alerts');
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toHaveCount(0);
     await page.getByTestId('onboarding-role-coach').click();
 

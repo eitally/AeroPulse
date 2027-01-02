@@ -23,6 +23,8 @@ export interface HomepageSeasonEdition {
   seasonTag: string;
   chapterCue: string;
   heroSubhead: string;
+  proofMetricPrimary: { value: string; label: string };
+  proofMetricSecondary: { value: string; label: string };
   heroBackground: string;
   heroBorderColor: string;
   accentSwatchHex: string;
@@ -45,9 +47,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     shortLabel: 'XC',
     seasonWindow: 'Aug - Nov',
     seasonTag: '5K TRAIL CONTOUR',
-    chapterCue: 'Offline finish-line timing, park courses & soreness alerts.',
+    chapterCue: 'Park courses, muddy finishes & pack splits.',
     heroSubhead:
-      'Built for muddy 5K courses, park loops, and varsity pack running. Time every runner offline with no cell signal, adjust workouts for each group, and catch soreness early before championship season.',
+      'Muddy 5K courses, zero cell bars, and 40 finishers in 30 seconds. Time the chute offline, run tighter packs, and spot tired legs before league finals.',
+    proofMetricPrimary: { value: '16:12.4', label: 'CHUTE CLOCK' },
+    proofMetricSecondary: { value: '42', label: 'TIMED OFFLINE' },
     heroBackground: 'linear-gradient(135deg, #1E4D36 0%, #19422E 52%, #112E20 100%)',
     heroBorderColor: 'rgba(17, 46, 32, 0.55)',
     accentSwatchHex: '#1E4D36',
@@ -63,18 +67,18 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     features: [
       {
         tag: 'RACE TIMING',
-        title: 'Offline Finish-Line Timing',
-        desc: 'Tap once as every runner crosses the line even with zero cell service, then match names in order.',
+        title: 'Chute Timing With Zero Signal',
+        desc: 'Tap finishers as fast as they cross the mud, then match bib order once the dust settles.',
       },
       {
         tag: 'TEAM GROUPS',
-        title: 'Park Loops & Pace Groups',
-        desc: 'Schedule trail runs and scale Varsity, JV, and Frosh targets with no GPS watch required.',
+        title: 'Packs Built for Every Speed',
+        desc: 'Set Varsity, JV, and Frosh targets for any park loop. No GPS watch required.',
       },
       {
-        tag: 'WORKLOAD ALERTS',
-        title: 'Early Soreness & Load Checks',
-        desc: 'Spot sudden jumps in weekly mileage before shin splints or fatigue derail the season.',
+        tag: 'WORKLOAD',
+        title: 'Catch Shin Splints Early',
+        desc: 'Spot sudden mileage spikes and sore calves weeks before championship season.',
       },
     ],
   },
@@ -84,9 +88,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     shortLabel: 'Indoor',
     seasonWindow: 'Dec - Feb',
     seasonTag: 'INDOOR 200M TRACK',
-    chapterCue: 'Indoor time conversions, relay lineups & weather swaps.',
+    chapterCue: '200m ovals, fast heats & snow-day swaps.',
     heroSubhead:
-      'Built for 200m indoor tracks, fast 60m heats, and winter relays. Convert indoor times automatically, build relay lineups in seconds, and swap frozen track workouts indoors when weather hits.',
+      'Tight 200m turns, loud fieldhouses, and snowed-out Mondays. Convert flat-track marks, pick relay legs fast, and pivot workouts indoors in one tap.',
+    proofMetricPrimary: { value: '4:18.2', label: 'BANKED CONV.' },
+    proofMetricSecondary: { value: '4x800', label: 'RELAY READY' },
     heroBackground: 'linear-gradient(135deg, #182636 0%, #131F2D 52%, #0C1520 100%)',
     heroBorderColor: 'rgba(46, 70, 96, 0.55)',
     accentSwatchHex: '#1D3557',
@@ -101,19 +107,19 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     underlayColor: '#182636',
     features: [
       {
-        tag: 'TIME CONVERSIONS',
-        title: 'Indoor & Outdoor Time Equivalents',
-        desc: 'Convert flat indoor 200m marks to banked indoor, outdoor 400m, and altitude equivalents.',
+        tag: 'CONVERSIONS',
+        title: 'Flat, Banked & Outdoor Conversions',
+        desc: 'Compare flat 200m marks against banked tracks, outdoor 400m times, and altitude.',
       },
       {
         tag: 'RELAYS',
-        title: 'Relay Lineups & Live Splits',
-        desc: 'Build distance medley and 4x800m squads from recent times with easy lap-by-lap timing.',
+        title: 'Instant DMR & 4x800 Lineups',
+        desc: 'Build relays from recent splits and clock every handoff lap by lap.',
       },
       {
-        tag: 'WEATHER SWAPS',
-        title: 'Indoor Alternatives for Bad Weather',
-        desc: 'Swap frozen outdoor workouts for indoor bike or cross-training days while protecting recovery.',
+        tag: 'WEATHER',
+        title: 'Snow-Day Workout Swaps',
+        desc: 'Trade iced-over track sessions for indoor bike or treadmill efforts without losing fitness.',
       },
     ],
   },
@@ -123,9 +129,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     shortLabel: 'Track',
     seasonWindow: 'Mar - May',
     seasonTag: '400M MONDO CLAY',
-    chapterCue: 'Live stopwatch, field scorecards & easy meet entries.',
+    chapterCue: 'Track splits, field flights & Saturday meets.',
     heroSubhead:
-      'Every hundredth of a second, every personal best, and every athlete on your roster deserves better than soggy clipboards and scattered group chats. Time practices offline, score field events live, and run meet day from one home.',
+      'Ditch the soggy clipboard and 40-person group chats. Time heats offline, score jumps and throws live, and spot every new PR the second it happens.',
+    proofMetricPrimary: { value: '01:08.42', label: 'OFFLINE CLOCK' },
+    proofMetricSecondary: { value: '14', label: 'PRS DETECTED' },
     heroBackground: 'linear-gradient(135deg, #B83A24 0%, #A9311C 52%, #8D2513 100%)',
     heroBorderColor: 'rgba(138, 38, 20, 0.45)',
     accentSwatchHex: '#B83A24',
@@ -141,18 +149,18 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     features: [
       {
         tag: 'TRACK + FIELD',
-        title: 'Live Stopwatch & Field Event Sheets',
-        desc: 'Time running intervals alongside live jumps, vault (O/XO/X), and throws flights on any phone.',
+        title: 'Jumps, Vault & Throws Live',
+        desc: 'Score O/XO/X bar progressions and throwing rings from your phone alongside track splits.',
       },
       {
         tag: 'PACE GROUPS',
-        title: 'Shared Workouts & Auto-Scaled Paces',
-        desc: 'Write one workout and automatically set target splits for every event group on your team.',
+        title: "One Workout, Every Group's Splits",
+        desc: 'Type a session once and send each athlete their exact 200m, 400m, and mile targets.',
       },
       {
-        tag: 'MEET ENTRIES',
-        title: 'Easy Entries & Official Results Sync',
-        desc: 'Export clean meet entry sheets with injury checks and import official results afterward.',
+        tag: 'AUTO PRS',
+        title: 'PRs Detected the Second Results Drop',
+        desc: 'Auto-spot personal bests, unlock milestone medals, and hand families live results in one tap.',
       },
     ],
   },
@@ -162,9 +170,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     shortLabel: 'Playoffs',
     seasonWindow: 'May - Jun',
     seasonTag: 'CHAMPIONSHIP FINALS',
-    chapterCue: 'Official results, event limit checks & championship taper.',
+    chapterCue: 'Qualifying marks, finals & peak taper.',
     heroSubhead:
-      'Built for league finals, state qualifying meets, and evening races. Compare athletes against qualifying standards, import official photo-finish results, and spot tight back-to-back event schedules before check-in.',
+      'League finals, evening lights, and state cutoffs. Track every qualifying standard, import photo-finish times, and catch tight double-event conflicts before check-in.',
+    proofMetricPrimary: { value: '4:14.80', label: 'STATE CUT' },
+    proofMetricSecondary: { value: '3', label: 'QUALIFIERS' },
     heroBackground: 'linear-gradient(135deg, #1A1B19 0%, #131413 55%, #090A09 100%)',
     heroBorderColor: 'rgba(212, 175, 55, 0.48)',
     accentSwatchHex: '#D4AF37',
@@ -180,18 +190,18 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     features: [
       {
         tag: 'QUALIFYING',
-        title: 'State, Nationals & College Standards',
-        desc: 'See how every athlete stacks up against State, Nationals, and college qualifying marks.',
+        title: 'State & College Qualifying Cutoffs',
+        desc: 'See who is already qualified and who is one good race away from State or Nationals.',
       },
       {
-        tag: 'OFFICIAL RESULTS',
-        title: 'Photo-Finish Results & Live Scoreboard',
-        desc: 'Match official timing files with practice splits and share a simple results page with families.',
+        tag: 'RESULTS',
+        title: 'Official FAT Results in Seconds',
+        desc: 'Pull FinishLynx marks straight into athlete PR histories and live family scoreboards.',
       },
       {
-        tag: 'RACE-DAY PREP',
-        title: 'Schedule Conflict Checks & Taper',
-        desc: 'Spot tight back-to-back races early and ease training volume smoothly before finals.',
+        tag: 'RACE PREP',
+        title: 'Double-Event Checks & Smart Taper',
+        desc: 'Catch tight back-to-back calls early and dial back mileage cleanly for peak race day.',
       },
     ],
   },
@@ -220,8 +230,8 @@ const HERO_PHOTO_MEDIA: Record<
     srcSet: '/media/p2/home-track-scene-1920.webp 1920w, /media/p2/home-track-scene-3840.webp 3840w',
     fallbackImageSrc: '/media/hero-track.webp',
     scrim:
-      'linear-gradient(180deg, rgba(12, 16, 22, 0.72) 0%, rgba(12, 16, 22, 0.25) 30%, rgba(12, 16, 22, 0.45) 100%), linear-gradient(95deg, rgba(12, 16, 22, 0.78) 0%, rgba(12, 16, 22, 0.48) 46%, rgba(12, 16, 22, 0.16) 100%)',
-    objectPosition: 'center 56%',
+      'linear-gradient(180deg, rgba(12, 16, 22, 0.72) 0%, rgba(12, 16, 22, 0.25) 30%, rgba(12, 16, 22, 0.45) 100%), linear-gradient(95deg, rgba(12, 16, 22, 0.80) 0%, rgba(12, 16, 22, 0.50) 48%, rgba(12, 16, 22, 0.20) 100%)',
+    objectPosition: 'center 68%',
   },
   xc: {
     src: '/media/p2/home-xc-scene-1920.webp',

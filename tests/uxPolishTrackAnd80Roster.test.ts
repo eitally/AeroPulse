@@ -157,18 +157,18 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     expect(seasonalSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('80-athlete');
-    expect(landingSrc).toContain('Preview Coach Demo');
+    expect(landingSrc).toContain('Try Live Coach Demo');
     expect(landingSrc).toContain('explore-coach-sample-btn');
     expect(landingSrc).not.toContain('try-athlete-sample-btn');
     expect(landingSrc).not.toContain('try-school-athlete-sample-btn');
-    expect(pillarSrc).toContain('School Athlete Sample');
+    expect(pillarSrc).toContain("See an Athlete&apos;s View");
     expect(pillarSrc).toContain('try-school-athlete-sample-btn');
     expect(landingSrc).toContain('Always free for individual athletes &amp; parents');
     expect(pillarSrc).toContain('For Coaches');
     expect(pillarSrc).toContain('For Individual Athletes');
     expect(pillarSrc).toContain('For School &amp; Team Athletes');
     expect(pillarSrc).toContain('For Parents &amp; Fans');
-    expect(pillarSrc).toContain('Run full team practices');
+    expect(pillarSrc).toContain('Less Saturday paperwork, more coaching');
     expect(landingSrc).not.toContain('header-team-code-btn');
     expect(landingSrc).not.toContain('homepage-drawer-teamcode');
 
