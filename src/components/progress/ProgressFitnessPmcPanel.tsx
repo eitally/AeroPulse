@@ -713,15 +713,24 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: actFocus.solidColor }} />
                   <span className="truncate max-w-[140px] sm:max-w-[180px]">{act.name}</span>
                   <span className="text-ap-muted dark:text-ap-muted-dark">
-                    {actLoad} TSS{isMobileViewport ? '' : ` · ${actFocus.shortLabel}`}
+                    {isMobileViewport ? `${actLoad} effort` : `${actLoad} TSS · ${actFocus.shortLabel}`}
                   </span>
                 </button>
               );
             })
           ) : (
             <span className="text-ap-muted dark:text-ap-muted-dark">
-              Rest / Recovery Day · CTL {activePoint.ctl.toFixed(1)} · ATL {activePoint.atl.toFixed(1)} · Form{' '}
-              {activePoint.tsb > 0 ? `+${activePoint.tsb.toFixed(1)}` : activePoint.tsb.toFixed(1)}
+              {isMobileViewport ? (
+                <>
+                  Rest / Recovery Day · Fitness {activePoint.ctl.toFixed(1)} · Fatigue {activePoint.atl.toFixed(1)} · Freshness{' '}
+                  {activePoint.tsb > 0 ? `+${activePoint.tsb.toFixed(1)}` : activePoint.tsb.toFixed(1)}
+                </>
+              ) : (
+                <>
+                  Rest / Recovery Day · CTL {activePoint.ctl.toFixed(1)} · ATL {activePoint.atl.toFixed(1)} · Form{' '}
+                  {activePoint.tsb > 0 ? `+${activePoint.tsb.toFixed(1)}` : activePoint.tsb.toFixed(1)}
+                </>
+              )}
             </span>
           )}
         </div>
@@ -760,8 +769,17 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
               14-Day Readiness Ledger &amp; Biometrics
             </h2>
             <span className="text-xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
-              HRV {latestWithHrv.hrvRMSSD > 0 ? `${latestWithHrv.hrvRMSSD} ms` : '—'} · EF{' '}
-              {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
+              {isMobileViewport ? (
+                <>
+                  Recovery {latestWithHrv.hrvRMSSD > 0 ? `${latestWithHrv.hrvRMSSD} ms` : '—'} · Efficiency{' '}
+                  {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
+                </>
+              ) : (
+                <>
+                  HRV {latestWithHrv.hrvRMSSD > 0 ? `${latestWithHrv.hrvRMSSD} ms` : '—'} · EF{' '}
+                  {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
+                </>
+              )}
             </span>
           </div>
           <button

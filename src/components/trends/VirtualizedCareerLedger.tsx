@@ -233,7 +233,7 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
         <span><strong>{formatDistance(summary.totalDistanceMeters, distanceUnit, 1)}</strong></span>
         <span><strong>{(summary.totalMovingSecs / 3600).toFixed(1)}h</strong></span>
         <span><strong>{elevText}</strong></span>
-        <span>Avg GAP <strong>{summary.avgGapSecsPerKm ? formatPace(summary.avgGapSecsPerKm, distanceUnit) : '—'}</strong></span>
+        <span><span className="md:hidden">Avg pace</span><span className="hidden md:inline">Avg GAP</span> <strong>{summary.avgGapSecsPerKm ? formatPace(summary.avgGapSecsPerKm, distanceUnit) : '—'}</strong></span>
         <span>Avg HR <strong>{summary.avgHr ? `${summary.avgHr} bpm` : '—'}</strong></span>
         {summary.hasZoneData && (
           <span>Z1–2 / Z3–4 / Z5+: <strong>{summary.zoneLowPct}/{summary.zoneModPct}/{summary.zoneHighPct}%</strong></span>
@@ -335,8 +335,8 @@ export const VirtualizedCareerLedger: React.FC<VirtualizedCareerLedgerProps> = (
               <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('DIST_ASC', 'DIST_DESC')}>Dist{sortArrow('DIST_ASC', 'DIST_DESC')}</button>
               <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('PACE_ASC', 'PACE_DESC', false)}>Time / Pace{sortArrow('PACE_ASC', 'PACE_DESC')}</button>
               <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('HR_ASC', 'HR_DESC')}>HR{sortArrow('HR_ASC', 'HR_DESC')}</button>
-              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('EF_ASC', 'EF_DESC')}>EF{sortArrow('EF_ASC', 'EF_DESC')}</button>
-              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('TSS_ASC', 'TSS_DESC')}>TSS{sortArrow('TSS_ASC', 'TSS_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('EF_ASC', 'EF_DESC')}><span className="md:hidden">Eff.</span><span className="hidden md:inline">EF</span>{sortArrow('EF_ASC', 'EF_DESC')}</button>
+              <button role="columnheader" type="button" className="text-right cursor-pointer hover:text-[#121413] dark:hover:text-[#F6F3EC]" onClick={() => toggleSort('TSS_ASC', 'TSS_DESC')}><span className="md:hidden">Effort</span><span className="hidden md:inline">TSS</span>{sortArrow('TSS_ASC', 'TSS_DESC')}</button>
             </div>
           </div>
 

@@ -8,6 +8,7 @@ import type {
 } from '../../types';
 import { computeActivityCohortClusters } from '../../physiology/retrospectiveCohortsEngine';
 import { formatDistance, formatPace } from '../../utils/formatters';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface CohortClustersExplorerProps {
   activities: UnifiedActivity[];
@@ -45,6 +46,7 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
   distanceUnit,
   onSelectActivity,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const [groupBy, setGroupBy] = useState<CohortClusterDimension>('SEASON');
   const [colorBy, setColorBy] = useState<CohortClusterColorMode>('EF');
   const [hovDot, setHovDot] = useState<{ dot: CohortClusterDot; x: number; y: number; W: number; H: number } | null>(null);
@@ -201,7 +203,7 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
               fontWeight="700"
               className="fill-[#121413] dark:fill-[#F6F3EC] font-mono"
             >
-              {colorBy === 'EF' ? 'EF ↑' : colorBy === 'GAP' ? `/${distanceUnit} ↑` : 'Year ↑'}
+              {colorBy === 'EF' ? (isMobile ? 'Eff. ↑' : 'EF ↑') : colorBy === 'GAP' ? `/${distanceUnit} ↑` : 'Year ↑'}
             </text>
             {[0, 0.33, 0.66, 1].map((f) => {
               const v = padMin + f * (padMax - padMin);
@@ -365,7 +367,13 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
 
       {result.insightSummary && (
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-[11.5px] font-semibold text-[#1E4D36] dark:text-[#86EFAC] tabular-nums">
-          {result.insightSummary}
+          {isMobile
+            ? result.insightSummary
+                .replace(/^(.+?)\s+peak cohort\s*·\s*Median EF\s*([\d.]+)\s*\((\d+)\s*runs?\)$/i, '$1 runs showed your best efficiency ($2 across $3 runs).')
+                .replace(/\bMedian EF\b/gi, 'Efficiency')
+                .replace(/\bEF\b/g, 'efficiency')
+                .replace(/\bGAP\b/g, 'pace')
+            : result.insightSummary}
         </div>
       )}
     </section>

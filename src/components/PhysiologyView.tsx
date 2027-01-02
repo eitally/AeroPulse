@@ -729,7 +729,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     />
                     <text
                       x={plotRight - 4}
-                      y={csAsymptoteY - 5}
+                      y={csAsymptoteY - 9}
                       textAnchor="end"
                       fontSize={isMobile ? '12' : '11'}
                       className="fill-[#1E4D36] dark:fill-[#86EFAC] font-mono font-bold"
