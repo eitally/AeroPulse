@@ -160,7 +160,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
       className="px-3 sm:px-0 pt-2 sm:pt-0 space-y-4 sm:space-y-5 pb-20 md:pb-8"
     >
       {/* Editorial Masthead */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b-2 border-[#121413] dark:border-[#F6F3EC]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-[#DDD8CC] dark:border-[#2A2F2D] md:border-b-2 md:border-[#121413] md:dark:border-[#F6F3EC]">
         <div className="space-y-1">
           <h1 className="font-sans font-extrabold tracking-[-0.025em] text-2xl sm:text-[30px] leading-none text-[#121413] dark:text-[#F6F3EC]">
             Badges
