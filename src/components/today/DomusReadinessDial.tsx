@@ -14,6 +14,8 @@ export interface DomusReadinessDialProps {
   sleepScore?: number;
   rhrLatestBpm?: number;
   sizePx?: number;
+  /** Compact miniature horological dial (62–68px): shows bold centered score + two-tone rings only. */
+  compact?: boolean;
 }
 
 const CX = 140;
@@ -65,6 +67,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
   sleepScore,
   rhrLatestBpm,
   sizePx = 220,
+  compact = false,
 }) => {
   const [showInfo, setShowInfo] = useState(false);
 
@@ -300,18 +303,26 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
       </div>
 
       {/* 7. Crisp Centered HTML Readout (Zero Scaled SVG Text) */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-        <span
-          className={`text-[11px] font-semibold tracking-[0.14em] uppercase leading-none ${TONE_CLASS[tone]}`}
-        >
-          {kickerLabel}
-        </span>
-        <span className="font-display text-[58px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] mt-1">
-          {isCalibrating ? '—' : clampedScore}
-        </span>
-        <span className="text-[12.5px] font-medium tabular-nums text-[#524E46] dark:text-[#A39E93] mt-1.5 leading-none">
-          {subLabel}
-        </span>
+      <div className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center ${compact ? 'px-1' : 'px-6'}`}>
+        {compact ? (
+          <span className="font-display text-[20px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+            {isCalibrating ? '—' : clampedScore}
+          </span>
+        ) : (
+          <>
+            <span
+              className={`text-[11px] font-semibold tracking-[0.14em] uppercase leading-none ${TONE_CLASS[tone]}`}
+            >
+              {kickerLabel}
+            </span>
+            <span className="font-display text-[58px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] mt-1">
+              {isCalibrating ? '—' : clampedScore}
+            </span>
+            <span className="text-[12.5px] font-medium tabular-nums text-[#524E46] dark:text-[#A39E93] mt-1.5 leading-none">
+              {subLabel}
+            </span>
+          </>
+        )}
       </div>
 
       {/* Optional Tap/Focus Explanation Popover (Centered Below Dial, Never Clips on 390px) */}

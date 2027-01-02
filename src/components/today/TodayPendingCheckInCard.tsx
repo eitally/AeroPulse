@@ -27,6 +27,8 @@ export interface TodayPendingCheckInCardProps {
   autoOpenInLiveSession?: boolean;
   initialModalOpen?: boolean;
   compactTriggerOnly?: boolean;
+  /** Optional compact top-header pill label with clay dot (e.g., "Check in"). */
+  topPillLabel?: string;
   onSaveCheckIn: (
     payload: {
       activity: UnifiedActivity;
@@ -88,6 +90,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   autoOpenInLiveSession = false,
   initialModalOpen = false,
   compactTriggerOnly = false,
+  topPillLabel,
   onSaveCheckIn,
   onDismiss,
   onOpenStudio,
@@ -226,9 +229,20 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
           type="button"
           data-testid="today-pending-checkin-open-sheet"
           onClick={() => setModalOpen(true)}
-          className="min-h-[44px] px-4 py-1.5 rounded-full bg-white dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[12.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
+          className={
+            topPillLabel
+              ? 'min-h-[44px] sm:min-h-[30px] px-3 rounded-full bg-[#B83A24]/10 border border-[#B83A24]/30 text-[11.5px] font-semibold text-[#9E2E1A] dark:text-[#F07A65] hover:bg-[#B83A24]/16 whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 justify-center transition-colors'
+              : 'min-h-[44px] px-4 py-1.5 rounded-full bg-white dark:bg-[#1E2220] border border-[#DDD8CC] dark:border-[#2C312E] text-[12.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer inline-flex items-center justify-center'
+          }
         >
-          Check In →
+          {topPillLabel ? (
+            <>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B83A24] dark:bg-[#F07A65] shrink-0" aria-hidden="true" />
+              <span>{topPillLabel}</span>
+            </>
+          ) : (
+            'Check In →'
+          )}
         </button>
       ) : (
         /* Unified Slim 1-Row Check-In Ribbon (Desktop — zero giant top form) */

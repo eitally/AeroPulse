@@ -528,7 +528,7 @@ export const TrackMaterialZoneRibbon: React.FC<{
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-2 text-[13px] tabular-nums">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-2 text-[12.5px] tabular-nums">
         {zones.map((z, idx) => (
           <div
             key={z.code}

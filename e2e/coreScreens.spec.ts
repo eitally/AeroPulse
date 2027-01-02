@@ -70,15 +70,17 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify Today screen elements
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify Today v6 7/5 Action-Left / Readiness-Right layout on desktop
+      // Verify High-Density Desktop Today: Readiness strip at top, Fitness & Freshness left of Today's Prescription
       const actionCard = page.locator('[data-testid="today-plan-card"], [data-testid="today-post-session-card"]').first();
-      const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
+      const readinessPanel = page.getByTestId('today-readiness-panel');
+      const fitnessBand = page.getByTestId('today-fitness-freshness-band');
+      await expect(readinessPanel).toBeVisible({ timeout: 15000 });
       await expect(actionCard).toBeVisible({ timeout: 15000 });
-      await expect(readinessHeading).toBeVisible();
+      await expect(fitnessBand).toBeVisible({ timeout: 15000 });
+      const fitnessBox = await fitnessBand.boundingBox();
       const actionBox = await actionCard.boundingBox();
-      const readinessBox = await readinessHeading.boundingBox();
-      if (actionBox && readinessBox) {
-        expect(actionBox.x).toBeLessThan(readinessBox.x);
+      if (fitnessBox && actionBox) {
+        expect(fitnessBox.x).toBeLessThan(actionBox.x);
       }
 
       // Light mode capture
@@ -334,14 +336,12 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify mobile header & today content
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify Status-First Today Mobile layout: Morning Readiness broadsheet leads in viewport above Today's Prescription
+      // Verify Mobile Option A layout: Compact horological readiness leads above Fitness & Freshness and Today's Prescription
       const readinessPanel = page.getByTestId('today-readiness-panel');
-      const readinessHeading = page.getByRole('heading', {
-        name: /Smart recovery|Ready to roll|Calibrating/i,
-      });
+      const readinessVerdict = page.getByTestId('readiness-guardrail-reconciliation');
       const planCard = page.getByTestId('today-plan-card');
       await expect(readinessPanel).toBeInViewport();
-      await expect(readinessHeading).toBeVisible();
+      await expect(readinessVerdict).toBeVisible();
       await expect(planCard).toBeAttached();
       const readinessBox = await readinessPanel.boundingBox();
       const planBox = await planCard.boundingBox();
