@@ -16,6 +16,7 @@ import {
 import { formatDistance, formatPace } from '../../utils/formatters';
 import { TrailingMomentumGhostChart } from './TrailingMomentumGhostChart';
 import { WeeklyBroadsheetDigestCard } from './WeeklyBroadsheetDigestCard';
+import { buildWeeklyBroadsheetDigest } from '../../physiology/weeklyBroadsheetEngine';
 
 export type AtlasRangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
@@ -102,6 +103,12 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
     return map;
   }, [activities]);
 
+  // Canonical weekly digest so hero and Weekly Broadsheet ALWAYS agree
+  const weeklyDigest = useMemo(
+    () => buildWeeklyBroadsheetDigest({ activities, wellnessDays, plannedEvents }),
+    [activities, wellnessDays, plannedEvents]
+  );
+
   // Fitness & Freshness series sliced by active scrubber range
   const fitnessSeries = useMemo(() => {
     const sorted = [...wellnessDays].sort((a, b) => a.date.localeCompare(b.date));
@@ -118,14 +125,29 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
   }, [wellnessDays, rangeKey]);
 
   const latestFit = fitnessSeries[fitnessSeries.length - 1] || null;
-  const weekAgoFit =
-    fitnessSeries.length >= 8 ? fitnessSeries[fitnessSeries.length - 8] : fitnessSeries[0] || null;
-  const ctlVal = latestFit ? latestFit.ctl : 0;
+  const ctlVal = weeklyDigest.ctlEnd || (latestFit ? latestFit.ctl : 0);
   const atlVal = latestFit ? latestFit.atl : 0;
-  const tsbVal = latestFit ? ctlVal - atlVal : 0;
-  const ctlDelta7d = latestFit && weekAgoFit ? latestFit.ctl - weekAgoFit.ctl : 0;
-  const formTag =
-    tsbVal >= 12 ? 'Race Ready' : tsbVal >= 0 ? 'Fresh' : tsbVal >= -15 ? 'Productive' : 'Heavy';
+  const tsbVal = weeklyDigest.tsbEnd;
+  const ctlDelta7d = weeklyDigest.ctlDelta;
+  const formTag = weeklyDigest.formTag;
+  const plainFormTag =
+    formTag === 'Very Fresh'
+      ? 'Very fresh'
+      : formTag === 'Fresh'
+        ? 'Fresh'
+        : formTag === 'Neutral'
+          ? 'Balanced'
+          : formTag === 'Optimal Build'
+            ? 'Building'
+            : 'Heavy week';
+  const butlerSentence =
+    tsbVal >= 5
+      ? 'You look rested and ready for faster pacing this week.'
+      : ctlDelta7d >= 0.8
+        ? 'Your fitness is climbing smoothly—keep easy days truly easy.'
+        : tsbVal <= -12
+          ? 'You absorbed a big load recently—prioritize sleep and light recovery.'
+          : 'Your fitness is holding steady with balanced recovery.';
 
   // Scaled 12-week Monday–Sunday daily mosaic anchored to the latest activity date
   const mosaicData = useMemo(() => {
@@ -208,11 +230,11 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
 
   // Dual Fitness / Form SVG geometry
   const W = 360;
-  const topH = 112;
-  const gapH = 14;
-  const tsbH = 44;
-  const totalH = topH + gapH + tsbH + 18;
-  const pL = 26;
+  const topH = 118;
+  const gapH = 26;
+  const tsbH = 48;
+  const totalH = topH + gapH + tsbH + 22;
+  const pL = 32;
   const pR = 6;
   const pT = 14;
   const pw = W - pL - pR;
@@ -280,12 +302,15 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
       className="bg-transparent px-4 pt-3 pb-4 space-y-3"
     >
       {/* Hero Metric + Minimal Inline Fitness | Mileage Switcher */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2">
         {chartTab === 'FITNESS' ? (
           <div className="min-w-0">
-            <div className="flex items-baseline gap-2 tabular-nums">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+              Fitness
+            </div>
+            <div className="flex items-baseline gap-2 tabular-nums mt-0.5">
               <span className="font-display font-extrabold text-[36px] leading-none tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
-                CTL {(activePoint?.ctl ?? ctlVal).toFixed(1)}
+                {(activePoint?.ctl ?? ctlVal).toFixed(1)}
               </span>
               <span
                 className={`font-mono text-[11.5px] font-bold ${
@@ -296,18 +321,21 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
               </span>
             </div>
             <div className="font-mono text-[11.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-1">
-              ATL {(activePoint?.atl ?? atlVal).toFixed(1)} · Form{' '}
+              Fatigue {(activePoint?.atl ?? atlVal).toFixed(1)} · Freshness{' '}
               {((activePoint ? activePoint.ctl - activePoint.atl : tsbVal) >= 0 ? '+' : '')}
-              {(activePoint ? activePoint.ctl - activePoint.atl : tsbVal).toFixed(1)} {formTag}
+              {(activePoint ? activePoint.ctl - activePoint.atl : tsbVal).toFixed(1)} · {plainFormTag}
             </div>
           </div>
         ) : (
           <div className="min-w-0">
-            <div className="font-display font-extrabold text-[36px] leading-none tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A39E93]">
+              Distance
+            </div>
+            <div className="font-display font-extrabold text-[36px] leading-none tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC] tabular-nums mt-0.5">
               {formatDistance(kpis.dist, distanceUnit, 1)}
             </div>
             <div className="font-mono text-[11.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums mt-1">
-              {kpis.avgPace ? formatPace(kpis.avgPace, distanceUnit) : '—'} · {kpis.load} TSS · {kpis.count} runs
+              {kpis.avgPace ? formatPace(kpis.avgPace, distanceUnit) : '—'} · {kpis.count} runs
             </div>
           </div>
         )}
@@ -316,7 +344,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
         <div
           role="tablist"
           aria-label="Primary chart metric"
-          className="flex items-center gap-2.5 shrink-0 pt-1"
+          className="flex items-center gap-1 shrink-0"
         >
           <button
             type="button"
@@ -324,7 +352,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
             data-testid="atlas-toggle-fitness"
             aria-selected={chartTab === 'FITNESS'}
             onClick={() => setChartTab('FITNESS')}
-            className={`min-h-[30px] border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold cursor-pointer transition-colors ${
+            className={`min-h-[44px] min-w-[44px] px-2 border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
               chartTab === 'FITNESS'
                 ? 'border-[#121413] dark:border-[#F6F3EC] text-[#121413] dark:text-[#F6F3EC]'
                 : 'border-transparent text-[#57544D] dark:text-[#A39E93]'
@@ -338,7 +366,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
             data-testid="atlas-toggle-mileage"
             aria-selected={chartTab === 'MILEAGE'}
             onClick={() => setChartTab('MILEAGE')}
-            className={`min-h-[30px] border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold cursor-pointer transition-colors ${
+            className={`min-h-[44px] min-w-[44px] px-2 border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
               chartTab === 'MILEAGE'
                 ? 'border-[#121413] dark:border-[#F6F3EC] text-[#121413] dark:text-[#F6F3EC]'
                 : 'border-transparent text-[#57544D] dark:text-[#A39E93]'
@@ -348,6 +376,10 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
           </button>
         </div>
       </div>
+
+      <p className="text-[12.5px] leading-snug text-[#57544D] dark:text-[#A39E93]">
+        {butlerSentence}
+      </p>
 
       {/* Primary Chart Stage */}
       {chartTab === 'FITNESS' ? (
@@ -387,9 +419,9 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
                   />
                   <text
                     x={pL - 5}
-                    y={chartMath.yOf(tk.v) + 3}
+                    y={chartMath.yOf(tk.v) + 4}
                     textAnchor="end"
-                    fontSize="9.5"
+                    fontSize="11.5"
                     className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums"
                   >
                     {tk.lbl}
@@ -445,13 +477,13 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
               />
               <text
                 x={W - pR}
-                y={chartMath.tsbTop + 10}
+                y={chartMath.tsbTop - 5}
                 textAnchor="end"
-                fontSize="9"
+                fontSize="11.5"
                 fontWeight="700"
                 className="fill-[#1E4D36] dark:fill-[#86EFAC] tabular-nums"
               >
-                {`${tsbVal >= 0 ? '+' : ''}${tsbVal.toFixed(1)} ${formTag}`}
+                {`${tsbVal >= 0 ? '+' : ''}${tsbVal.toFixed(1)} ${plainFormTag}`}
               </text>
 
               {/* Active / Hover Endpoint & Crosshair */}
@@ -482,9 +514,9 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
                 <text
                   key={xl.frac}
                   x={xl.x}
-                  y={totalH - 3}
+                  y={totalH - 4}
                   textAnchor={xl.frac === 0 ? 'start' : xl.frac === 1 ? 'end' : 'middle'}
-                  fontSize="9.5"
+                  fontSize="11.5"
                   className="fill-[#57544D] dark:fill-[#A39E93]"
                 >
                   {xl.label}
@@ -510,8 +542,8 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
       )}
 
       {/* Minimal Robinhood-Style Scrubber Row + Single Filters Icon */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">
-        <div role="tablist" aria-label="Timeframe" className="flex items-center gap-3.5 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex items-center justify-between gap-1 pb-1.5 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">
+        <div role="tablist" aria-label="Timeframe" className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {rangeKeys.map((k) => {
             const active = rangeKey === k;
             return (
@@ -526,7 +558,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
                   setHoverIdx(null);
                   onSelectRange(k);
                 }}
-                className={`min-h-[34px] border-t-0 border-l-0 border-r-0 border-b-2 text-[11.5px] font-mono font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`min-h-[44px] min-w-[44px] px-2 border-t-0 border-l-0 border-r-0 border-b-2 text-[11.5px] font-mono font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   active
                     ? 'border-[#B83A24] text-[#B83A24] dark:text-[#F07A65]'
                     : 'border-transparent text-[#57544D] dark:text-[#A39E93]'
@@ -543,7 +575,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
           data-testid="progress-mobile-filters-btn"
           aria-label="Chart and sport filters"
           onClick={onOpenFilters}
-          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] shrink-0 cursor-pointer"
+          className="w-11 h-11 rounded-full inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] shrink-0 cursor-pointer"
         >
           <SlidersHorizontal className="w-4 h-4" />
         </button>
@@ -553,12 +585,12 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
       <div data-testid="progress-consistency-heatmap" className="space-y-1.5 pt-0.5 pb-3 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="font-mono font-semibold text-[#57544D] dark:text-[#A39E93]">
-            CONSISTENCY ·{' '}
+            Consistency ·{' '}
             <strong className="text-[#121413] dark:text-[#F6F3EC]">
               {mosaicData.runsPerWk.toFixed(1)}/wk
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#57544D] dark:text-[#A39E93]">
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
             <span>Less</span>
             {tierColors.map((cls, i) => (
               <span key={i} className={`w-2 h-2 rounded-[2px] inline-block ${cls}`} />
@@ -570,11 +602,9 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
         {/* Top Date Axis Markers */}
         <div className="grid grid-cols-[16px_1fr] gap-1.5 items-end">
           <span aria-hidden="true" />
-          <div className="flex items-center justify-between font-mono text-[9px] text-[#57544D] dark:text-[#A39E93] tabular-nums px-0.5">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums px-0.5">
             <span>{mosaicData.cols[0]?.monLabel}</span>
-            <span>{mosaicData.cols[3]?.monLabel}</span>
             <span>{mosaicData.cols[6]?.monLabel}</span>
-            <span>{mosaicData.cols[9]?.monLabel}</span>
             <span>{formatShortMonDay(mosaicData.anchorIso)}</span>
           </div>
         </div>
@@ -583,7 +613,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
         <div className="grid grid-cols-[16px_1fr] gap-1.5 items-stretch">
           <div
             data-testid="mosaic-day-prefixes"
-            className="grid grid-rows-7 gap-[3px] font-mono text-[9px] font-bold text-[#57544D] dark:text-[#A39E93] leading-none items-center text-center select-none"
+            className="grid grid-rows-7 gap-[3px] font-mono text-[11px] font-bold text-[#57544D] dark:text-[#A39E93] leading-none items-center text-center select-none"
           >
             {WEEKDAY_PREFIXES.map((lbl, idx) => (
               <span key={idx}>{lbl}</span>
@@ -613,7 +643,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
         </div>
 
         {selectedDayCell && (
-          <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[10.5px] text-[#121413] dark:text-[#F6F3EC] tabular-nums">
+          <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px] text-[#121413] dark:text-[#F6F3EC] tabular-nums">
             <span className="truncate">
               <strong>{formatShortMonDay(selectedDayCell.iso)}</strong> ·{' '}
               {selectedDayCell.count > 0
@@ -637,10 +667,10 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
 
       {/* Personal Records: ALL-TIME + YTD Columns */}
       <div data-testid="progress-pr-ladder" className="space-y-1">
-        <div className="grid grid-cols-[1fr_104px_64px] gap-3 items-center pb-1 border-b border-[#DDD8CC] dark:border-[#2A2F2D] font-mono text-[9.5px] font-bold tracking-[0.06em] text-[#57544D] dark:text-[#A39E93] uppercase">
+        <div className="grid grid-cols-[1fr_104px_64px] gap-3 items-center pb-1 border-b border-[#DDD8CC] dark:border-[#2A2F2D] font-mono text-[11px] font-bold tracking-[0.04em] text-[#57544D] dark:text-[#A39E93] uppercase">
           <span>Personal Records</span>
-          <span className="text-right pr-[34px]">All-Time</span>
-          <span className="text-right">YTD</span>
+          <span className="text-right pr-[34px]">Best</span>
+          <span className="text-right">Year</span>
         </div>
         {visiblePrRows.length === 0 ? (
           <p className="py-3 text-xs text-[#57544D] dark:text-[#A39E93]">
@@ -672,10 +702,10 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
                         >
                           {allTime.displayTime}
                         </button>
-                        <span className="w-[28px] shrink-0 flex justify-center">
+                        <span className="w-[34px] shrink-0 flex justify-center">
                           {allTime.isOfficial && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[8px] font-bold leading-none">
-                              FAT
+                            <span className="px-1.5 py-0.5 rounded bg-[#1E4D36]/12 dark:bg-[#86EFAC]/15 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[11px] font-bold leading-none">
+                              Race
                             </span>
                           )}
                         </span>
@@ -697,7 +727,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
           type="button"
           data-testid="progress-mobile-lab-trigger"
           onClick={onOpenLab}
-          className="mt-2 w-full min-h-[40px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#1E2220] text-[#121413] dark:text-[#F6F3EC] text-xs font-bold flex items-center justify-center cursor-pointer"
+          className="mt-2 w-full min-h-[44px] px-4 rounded-full bg-[#EDE9DF] dark:bg-[#1E2220] text-[#121413] dark:text-[#F6F3EC] text-xs font-bold flex items-center justify-center cursor-pointer"
         >
           Full mosaic, habits &amp; segments →
         </button>
@@ -709,6 +739,7 @@ export const MobileProgressAtlasView: React.FC<MobileProgressAtlasViewProps> = (
         plannedEvents={plannedEvents}
         athleteName={athleteName}
         distanceUnit={distanceUnit}
+        digestOverride={weeklyDigest}
         onSelectActivity={onSelectActivity}
       />
     </section>

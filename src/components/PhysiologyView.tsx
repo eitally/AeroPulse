@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { formatPace, formatStopwatch } from '../utils/formatters';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
+import { ChevronDown, ChevronUp } from './icons/PhosphorIcons';
 import { loadAllActivityStreamsMapFromDexie } from '../db/workoutStore';
 import { buildEmpiricalMmpSummary } from '../physiology/mmpCurves';
 import { computeFatigueSlicedDurability } from '../physiology/durabilityEngine';
@@ -68,6 +69,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
     athleteProfile?.primarySport === 'Cycling' ? 'Cycling' : 'Running'
   );
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [labSplitsOpen, setLabSplitsOpen] = useState(false);
+  const [labDurabilityOpen, setLabDurabilityOpen] = useState(false);
+  const [labRadarOpen, setLabRadarOpen] = useState(false);
   const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
     () => new Map()
   );
@@ -304,7 +308,12 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-              {curveDiscipline === 'Cycling' ? 'Power Duration Curve' : 'Pace Duration Curve'}
+              <span className="md:hidden">
+                {curveDiscipline === 'Cycling' ? 'Best efforts' : 'Best efforts'}
+              </span>
+              <span className="hidden md:inline">
+                {curveDiscipline === 'Cycling' ? 'Power Duration Curve' : 'Pace Duration Curve'}
+              </span>
             </h2>
             <ChartInfoTooltip
               title={
@@ -363,7 +372,12 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
+              <span className="md:hidden">
+                {curveDiscipline === 'Cycling' ? 'Hard power' : 'Hard pace'}
+              </span>
+              <span className="hidden md:inline">
+                {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
+              </span>
             </div>
             <div className="mt-0.5 text-lg font-bold tracking-tight tabular-nums text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
@@ -373,7 +387,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                 : empiricalSummary.criticalPaceSecsPerKm
                   ? `${formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm), distanceUnit)}${
                       athleteProfile?.thresholdPaceSecsPerKm
-                        ? ` · LT2 ${formatPace(Math.round(athleteProfile.thresholdPaceSecsPerKm), distanceUnit)}`
+                        ? ` · ${isMobile ? 'Threshold' : 'LT2'} ${formatPace(Math.round(athleteProfile.thresholdPaceSecsPerKm), distanceUnit)}`
                         : ''
                     }`
                   : '—'}
@@ -438,11 +452,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono tabular-nums">
             <span className="font-sans font-bold text-ap-ink dark:text-ap-chalk">
-              {curveDiscipline === 'Cycling'
-                ? 'Mean Maximal Power Curve (Outdoor Blue · Indoor Trainer Emerald · Season Best Amber)'
-                : hasAnyIndoorRunHeader
-                  ? 'Mean Maximal Running Velocity Curve (Outdoor Clay · Treadmill Emerald · Season Best Amber)'
-                  : 'Mean Maximal Running Velocity Curve (Outdoor Clay · Critical Speed)'}
+              <span className="md:hidden">Fastest pace by duration</span>
+              <span className="hidden md:inline">
+                {curveDiscipline === 'Cycling'
+                  ? 'Mean Maximal Power Curve (Outdoor Blue · Indoor Trainer Emerald · Season Best Amber)'
+                  : hasAnyIndoorRunHeader
+                    ? 'Mean Maximal Running Velocity Curve (Outdoor Clay · Treadmill Emerald · Season Best Amber)'
+                    : 'Mean Maximal Running Velocity Curve (Outdoor Clay · Critical Speed)'}
+              </span>
             </span>
             {activeCurveHover && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -685,7 +702,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         x={plotLeft - 6}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-[#57544D] dark:fill-[#A39E93] text-2xs font-mono"
+                        fontSize={isMobile ? '12' : '11'}
+                        className="fill-[#57544D] dark:fill-[#A39E93] font-mono"
                       >
                         {formatPace(snappedKmSecs, distanceUnit).replace(`/${distanceUnit}`, '')}
                       </text>
@@ -713,9 +731,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                       x={plotRight - 4}
                       y={csAsymptoteY - 5}
                       textAnchor="end"
-                      className="fill-[#1E4D36] dark:fill-[#86EFAC] text-[10px] font-mono font-bold"
+                      fontSize={isMobile ? '12' : '11'}
+                      className="fill-[#1E4D36] dark:fill-[#86EFAC] font-mono font-bold"
                     >
-                      CS {formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm!), distanceUnit)}
+                      {isMobile ? 'Hard' : 'CS'} {formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm!), distanceUnit)}
                     </text>
                   </g>
                 )}
@@ -755,7 +774,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         x={x}
                         y={plotBottom + 16}
                         textAnchor="middle"
-                        className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono font-semibold"
+                        fontSize={isMobile ? '12' : '11'}
+                        className="fill-ap-muted dark:fill-ap-muted-dark font-mono font-semibold"
                       >
                         {c.durationLabel}
                       </text>
@@ -772,16 +792,17 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   );
                 })}
 
-                <text
-                  x={plotLeft + plotW / 2}
-                  y={svgH - 6}
-                  textAnchor="middle"
-                  className="fill-ap-ink dark:fill-ap-chalk text-2xs sm:text-xs font-sans font-bold"
-                >
-                  {isMobile
-                    ? 'Effort Duration (5s → 2h)'
-                    : 'Effort Duration (Logarithmic Intervals: 5 sec → 2 hours)'}
-                </text>
+                {!isMobile && (
+                  <text
+                    x={plotLeft + plotW / 2}
+                    y={svgH - 6}
+                    textAnchor="middle"
+                    fontSize="11"
+                    className="fill-ap-ink dark:fill-ap-chalk font-sans font-bold"
+                  >
+                    Effort Duration (Logarithmic Intervals: 5 sec → 2 hours)
+                  </text>
+                )}
               </svg>
             );
           })()}
@@ -921,20 +942,37 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
           curveDiscipline === 'Cycling' ? p.bestWatts != null : p.bestGapSecsPerKm != null
         ) && (
           <div className="pt-4 border-t border-[var(--mr-wb-hairline)] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                  Empirical 1Hz Peak Efforts &amp; Workout PR Provenance
-                </h2>
-                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                  Exact sliding-window bests scanned from local 1Hz telemetry streams and synced workouts. Click any source workout to inspect its stream.
-                </p>
+            {isMobile ? (
+              <button
+                type="button"
+                aria-expanded={labSplitsOpen}
+                onClick={() => setLabSplitsOpen((v) => !v)}
+                className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              >
+                <span>{labSplitsOpen ? 'Hide all-time best splits' : 'Lab tools · All-time best splits'}</span>
+                {labSplitsOpen ? (
+                  <ChevronUp className="w-4 h-4 shrink-0 text-ap-muted" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 shrink-0 text-ap-muted" />
+                )}
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                    Empirical 1Hz Peak Efforts &amp; Workout PR Provenance
+                  </h2>
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                    Exact sliding-window bests scanned from local 1Hz telemetry streams and synced workouts. Click any source workout to inspect its stream.
+                  </p>
+                </div>
+                <span className="ap-status-info px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
+                  1s – 2h Prefix-Sum MMP
+                </span>
               </div>
-              <span className="ap-status-info px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
-                1s – 2h Prefix-Sum MMP
-              </span>
-            </div>
+            )}
 
+            {(!isMobile || labSplitsOpen) && (
             <div className="overflow-x-auto rounded-xl border border-[var(--mr-wb-hairline)]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1001,12 +1039,12 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onSelectActivity(matchedAct)}
-                                className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs ap-text-brand"
+                                className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs ap-text-brand whitespace-nowrap max-w-[240px] overflow-hidden"
                               >
-                                <span className="truncate max-w-[220px]">{srcName}</span>
+                                <span className="truncate block max-w-[170px]">{srcName}</span>
                                 {srcDate && (
-                                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                                    ({srcDate})
+                                  <span className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                                    ({srcDate.slice(5)})
                                   </span>
                                 )}
                               </button>
@@ -1024,18 +1062,44 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         )}
       </section>
 
       {/* 1B. Fatigue-Sliced Physiological Durability Engine */}
+      {isMobile && !labDurabilityOpen ? (
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setLabDurabilityOpen(true)}
+          className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+        >
+          <span>Lab tools · Late-run stamina</span>
+          <ChevronDown className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+        </button>
+      ) : (
       <section className="mr-open-surface p-5 space-y-4">
+        {isMobile && (
+          <button
+            type="button"
+            aria-expanded={true}
+            onClick={() => setLabDurabilityOpen(false)}
+            className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] border-b border-[#DDD8CC] dark:border-[#2A2F2D] pb-2 cursor-pointer"
+          >
+            <span>Hide late-run stamina</span>
+            <ChevronUp className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+          </button>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-              {curveDiscipline === 'Cycling'
-                ? 'Endurance Work Durability (0 → 40 kJ/kg Retention)'
-                : 'Endurance Pace Durability (0 → 2,000 kcal Retention)'}
+              <span className="md:hidden">Late-run stamina</span>
+              <span className="hidden md:inline">
+                {curveDiscipline === 'Cycling'
+                  ? 'Endurance Work Durability (0 → 40 kJ/kg Retention)'
+                  : 'Endurance Pace Durability (0 → 2,000 kcal Retention)'}
+              </span>
             </h2>
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
               Measures how much of your fresh 5-minute and 20-minute output survives deep into long runs and races.
@@ -1129,7 +1193,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
             <div className="font-semibold text-ap-ink dark:text-ap-chalk">
-              Late-Race Limiter · {durabilityReport.primaryLimiter.replace(/_/g, ' ')}
+              <span className="md:hidden">
+                {durabilityReport.primaryLimiter === 'NEUROMUSCULAR_DECAY'
+                  ? 'Legs faded slightly late'
+                  : 'Late-run fade check'}
+              </span>
+              <span className="hidden md:inline">
+                Late-Race Limiter · {durabilityReport.primaryLimiter.replace(/_/g, ' ')}
+              </span>
             </div>
             <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               {durabilityReport.limiterExplanation}
@@ -1145,10 +1216,33 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. Age-Graded Percentile Radar */}
       {athleteProfile && (
+        isMobile && !labRadarOpen ? (
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setLabRadarOpen(true)}
+            className="w-full min-h-[48px] px-4 py-3 border-y border-[#DDD8CC] dark:border-[#2A2F2D] flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+          >
+            <span>Lab tools · Strengths profile</span>
+            <ChevronDown className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+          </button>
+        ) : (
         <WorkspaceErrorBoundary fallbackTitle="Performance Radar" restoreTab="curves">
+          {isMobile && (
+            <button
+              type="button"
+              aria-expanded={true}
+              onClick={() => setLabRadarOpen(false)}
+              className="w-full min-h-[44px] px-4 flex items-center justify-between gap-2 text-left text-[13px] font-semibold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+            >
+              <span>Hide strengths profile</span>
+              <ChevronUp className="w-4 h-4 shrink-0 text-[#57544D] dark:text-[#A39E93]" />
+            </button>
+          )}
           <Suspense
             fallback={
               <div className="h-64 mr-open-surface flex items-center justify-center text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -1166,6 +1260,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             />
           </Suspense>
         </WorkspaceErrorBoundary>
+        )
       )}
     </div>
   );

@@ -18,6 +18,7 @@ import type {
 } from '../../types';
 import { resolveAthleteAgeTier } from '../../physiology/ageAndComplianceEngine';
 import { isValidExternalHttpsUrl } from '../../physiology/racePackEngine';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface TrainingPodsViewProps {
   activities: UnifiedActivity[];
@@ -188,6 +189,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
   onOpenAthleteHandle,
   onOpenAgeSettings,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const effectiveBirthMonthYear = verifiedBirthMonthYear || athleteProfile.birthMonthYear || '';
   const ageTier = useMemo(
     () =>
@@ -412,8 +414,8 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                   activePod.targetRaces[0]
                     ? ` · ${activePod.targetRaces[0].title} in ${daysUntil(activePod.targetRaces[0].dateIso)} days`
                     : ''
-                } · First-party telemetry`
-              : 'Private invite-only training crews (4–20 adult athletes) · zero noisy feed'}
+                }`
+              : 'Private invite-only training crews (4–20 adult athletes)'}
           </p>
         </div>
 
@@ -543,10 +545,10 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                 return (
                   <div
                     key={m.memberId}
-                    className="py-3 px-2 -mx-2 rounded-xl grid grid-cols-12 items-center gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
+                    className="py-2.5 px-2 grid grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-12 items-center gap-2.5 sm:gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
                   >
-                    <div className="col-span-5 sm:col-span-3 flex items-center gap-2.5 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                    <div className="sm:col-span-3 flex items-center gap-2.5 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
                         {m.initials}
                       </span>
                       {m.publicHandle ? (
@@ -559,7 +561,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                               onOpenAthleteHandle(m.publicHandle!);
                             }
                           }}
-                          className="text-sm font-semibold truncate hover:underline decoration-[#B83A24] underline-offset-2"
+                          className="min-h-[44px] inline-flex items-center text-sm font-semibold truncate hover:underline decoration-[#B83A24] underline-offset-2"
                         >
                           {m.displayName}
                         </a>
@@ -579,17 +581,17 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="col-span-3 sm:col-span-2 text-right font-mono text-xs font-bold tabular-nums">
+                    <div className="sm:col-span-2 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
                       {distDisp}
                     </div>
 
-                    <div className="col-span-4 sm:col-span-2 text-right relative">
+                    <div className="sm:col-span-2 text-right relative pr-1 sm:pr-0">
                       <button
                         type="button"
                         onClick={() =>
                           setStampPickerFor((cur) => (cur === m.memberId ? null : m.memberId))
                         }
-                        className="min-h-[36px] text-xs font-mono text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-mono text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] whitespace-nowrap cursor-pointer"
                       >
                         {m.latestStamp || '+ Stamp'}
                       </button>
@@ -621,10 +623,21 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
               <h2 className="text-sm font-extrabold">
                 {activePod.sharedWorkoutTitle || 'Shared workout splits'}
               </h2>
-              {splitMembers.length > 0 ? (
+              {splitMembers.length > 0 ? (() => {
+                const sW = isMobile ? 360 : 560;
+                const sH = isMobile ? 204 : 220;
+                const sL = isMobile ? 42 : 46;
+                const sR = sW - (isMobile ? 12 : 20);
+                const sPlotTop = 18;
+                const sPlotBottom = sH - 34;
+                const sPlotH = sPlotBottom - sPlotTop;
+                const sStart = sL + (isMobile ? 14 : 20);
+                const sSpan = Math.max(1, sR - sStart - (isMobile ? 8 : 20));
+                const sFont = isMobile ? 11.5 : 10;
+                return (
                 <svg
                   data-testid="pods-split-convergence-svg"
-                  viewBox="0 0 560 220"
+                  viewBox={`0 0 ${sW} ${sH}`}
                   className="w-full h-auto"
                   role="img"
                   aria-label="Split convergence plot across reps"
@@ -635,23 +648,23 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                       <stop offset="100%" stopColor="#B83A24" stopOpacity="0.01" />
                     </linearGradient>
                   </defs>
-                  {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-                    const y = 18 + t * 168;
+                  {(isMobile ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((t) => {
+                    const y = sPlotTop + t * sPlotH;
                     const paceVal = maxSplit - t * (maxSplit - minSplit);
                     return (
                       <g key={t}>
                         <line
-                          x1={46}
-                          x2={540}
+                          x1={sL}
+                          x2={sR}
                           y1={y}
                           y2={y}
                           className="stroke-[#E2DDD1] dark:stroke-[#2C312E]"
                         />
                         <text
-                          x={38}
+                          x={sL - 6}
                           y={y + 4}
                           textAnchor="end"
-                          fontSize="10"
+                          fontSize={sFont}
                           fontFamily="JetBrains Mono, monospace"
                           className="fill-[#57544D] dark:fill-[#A39E93]"
                         >
@@ -661,14 +674,14 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                     );
                   })}
                   {Array.from({ length: maxReps }, (_, r) => {
-                    const x = 66 + (r / Math.max(1, maxReps - 1)) * 454;
+                    const x = sStart + (r / Math.max(1, maxReps - 1)) * sSpan;
                     return (
                       <text
                         key={r}
                         x={x}
-                        y={208}
+                        y={sH - 10}
                         textAnchor="middle"
-                        fontSize="10"
+                        fontSize={sFont}
                         fontFamily="JetBrains Mono, monospace"
                         className="fill-[#57544D] dark:fill-[#A39E93]"
                       >
@@ -680,13 +693,13 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                     const color = SPLIT_COLORS[mi % SPLIT_COLORS.length];
                     const splits = m.sharedWorkoutSplitsSecs || [];
                     const pts = splits.map((s, ri) => ({
-                      x: 66 + (ri / Math.max(1, maxReps - 1)) * 454,
-                      y: 18 + ((maxSplit - s) / Math.max(1, maxSplit - minSplit)) * 168,
+                      x: sStart + (ri / Math.max(1, maxReps - 1)) * sSpan,
+                      y: sPlotTop + ((maxSplit - s) / Math.max(1, maxSplit - minSplit)) * sPlotH,
                     }));
                     const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
                     const areaD =
                       mi === 0 && pts.length >= 2
-                        ? `${d} L${pts[pts.length - 1].x},186 L${pts[0].x},186 Z`
+                        ? `${d} L${pts[pts.length - 1].x},${sPlotBottom} L${pts[0].x},${sPlotBottom} Z`
                         : '';
                     return (
                       <g key={m.memberId}>
@@ -703,7 +716,8 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                     );
                   })}
                 </svg>
-              ) : (
+                );
+              })() : (
                 <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93]">
                   Sync a shared workout to compare rep splits visually.
                 </p>
@@ -717,7 +731,7 @@ export const TrainingPodsView: React.FC<TrainingPodsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddRace((s) => !s)}
-                  className="min-h-[36px] inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#D8FF2A] cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-2 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#D8FF2A] whitespace-nowrap cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Race</span>

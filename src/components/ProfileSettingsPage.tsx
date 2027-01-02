@@ -544,10 +544,10 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
         label: 'Training Zones',
         summary:
           primarySport === 'Cycling'
-            ? `Cycling · FTP ${parsedFtp}W · LTHR ${parsedLthr}`
+            ? `Cycling · FTP ${parsedFtp}W · Threshold HR ${parsedLthr}`
             : primarySport === 'Swimming'
-              ? `Swimming · CSS ${swimCssInput} · LTHR ${parsedLthr}`
-              : `${primarySport} · ${ltPaceInput}/${distanceUnit} · LTHR ${parsedLthr}`,
+              ? `Swimming · CSS ${swimCssInput} · Threshold HR ${parsedLthr}`
+              : `${primarySport} · ${ltPaceInput}/${distanceUnit} · Threshold HR ${parsedLthr}`,
         icon: Trophy,
       },
       {
@@ -632,7 +632,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </p>
               </div>
               <span
-                className={`self-start sm:self-auto shrink-0 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                className={`self-start sm:self-auto shrink-0 px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                   isAgeVerified
                     ? ageCompliance.isMinorU18
                       ? 'border-[#E5CD8F] bg-[#FAF3DF] text-[#8A4A06] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]'
@@ -1555,7 +1555,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     <div className="min-w-0">
                       <div className="font-bold text-ap-ink dark:text-ap-chalk flex flex-wrap items-center gap-2">
                         <span>{team.brand.name}</span>
-                        <span className="font-mono text-[10px] uppercase text-ap-muted dark:text-ap-muted-dark">
+                        <span className="font-mono text-[11px] uppercase text-ap-muted dark:text-ap-muted-dark">
                           {team.myRole.replace(/_/g, ' ')}
                         </span>
                       </div>
@@ -1778,7 +1778,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               type="button"
               data-testid="settings-mobile-back-to-index"
               onClick={() => setMobileActiveSection(null)}
-              className="ap-btn-secondary !min-h-[42px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Settings</span>
@@ -1788,7 +1788,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               type="button"
               data-testid="settings-back-to-workspace-btn"
               onClick={() => (onBack ? onBack() : handleOpenTodayTab())}
-              className="ap-btn-secondary !min-h-[42px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{backLabel}</span>

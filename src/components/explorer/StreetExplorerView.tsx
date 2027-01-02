@@ -99,6 +99,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
   );
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [hoveredActivityId, setHoveredActivityId] = useState<string | null>(null);
+  const [mobileStyleDrawerOpen, setMobileStyleDrawerOpen] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const isDarkMap = baseMap === 'ASPHALT' || baseMap === 'DARK_TILES';
@@ -311,15 +312,27 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
     >
       {/* Slim Configurable Toolbar */}
       <div
-        className={`px-4 sm:px-6 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${
+        className={`px-4 sm:px-6 py-3 border-b flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 ${
           isDarkMap ? 'border-[#2C312E] bg-[#161917]' : 'border-[#CFC9BC] bg-[#FAF8F4]'
         }`}
       >
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center justify-between sm:justify-start gap-3">
           <h1 className="font-sans text-lg font-extrabold tracking-tight leading-none">
             Street Explorer
           </h1>
-          <div role="group" aria-label="Base map style" className="inline-flex flex-wrap gap-1">
+          <button
+            type="button"
+            aria-expanded={mobileStyleDrawerOpen}
+            onClick={() => setMobileStyleDrawerOpen((v) => !v)}
+            className={`sm:hidden min-h-[44px] px-3.5 rounded-full border text-xs font-bold whitespace-nowrap cursor-pointer ${
+              isDarkMap
+                ? 'border-[#2C312E] text-[#F6F3EC] bg-[#1E2220]'
+                : 'border-[#CFC9BC] text-[#121413] bg-[#EDE9DF]'
+            }`}
+          >
+            {mobileStyleDrawerOpen ? 'Done' : 'Map style'}
+          </button>
+          <div role="group" aria-label="Base map style" className="hidden sm:inline-flex flex-wrap gap-1">
             {BASE_MAP_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -327,7 +340,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 data-testid={`explorer-basemap-${opt.id.toLowerCase()}`}
                 aria-pressed={baseMap === opt.id}
                 onClick={() => setBaseMap(opt.id)}
-                className={`min-h-[38px] sm:min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors ${
+                className={`min-h-[38px] sm:min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   baseMap === opt.id
                     ? isDarkMap
                       ? 'bg-[#D8FF2A] text-[#121413]'
@@ -343,8 +356,29 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Track color mode" className="inline-flex flex-wrap gap-1">
+        <div className={`${mobileStyleDrawerOpen ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2`}>
+          <div role="group" aria-label="Base map style mobile" className="sm:hidden flex flex-wrap gap-1.5 w-full">
+            {BASE_MAP_OPTIONS.map((opt) => (
+              <button
+                key={`mob-${opt.id}`}
+                type="button"
+                aria-pressed={baseMap === opt.id}
+                onClick={() => setBaseMap(opt.id)}
+                className={`min-h-[44px] px-3.5 rounded-full font-mono text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  baseMap === opt.id
+                    ? isDarkMap
+                      ? 'bg-[#D8FF2A] text-[#121413]'
+                      : 'bg-[#121413] text-[#F6F3EC]'
+                    : isDarkMap
+                      ? 'text-[#A39E93] bg-[#202422]'
+                      : 'text-[#57544D] bg-[#EDE9DF]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Track color mode" className="inline-flex flex-wrap gap-1.5 sm:gap-1">
             {COLOR_MODE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -352,7 +386,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 data-testid={`explorer-color-${opt.id.toLowerCase()}`}
                 aria-pressed={colorMode === opt.id}
                 onClick={() => setColorMode(opt.id)}
-                className={`min-h-[38px] sm:min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[30px] px-3.5 sm:px-3 rounded-full font-mono text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   colorMode === opt.id
                     ? 'bg-[#B83A24] text-white'
                     : isDarkMap
@@ -365,14 +399,14 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
             ))}
           </div>
           {colorMode === 'SINGLE_COLOR' && (
-            <div className="inline-flex items-center gap-1">
+            <div className="inline-flex items-center gap-1.5">
               {SINGLE_SWATCHES.map((hex) => (
                 <button
                   key={hex}
                   type="button"
                   aria-label={`Color ${hex}`}
                   onClick={() => setSingleColor(hex)}
-                  className={`w-6 h-6 rounded-full border-2 cursor-pointer ${
+                  className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full border-2 cursor-pointer ${
                     singleColor === hex ? 'border-white scale-110' : 'border-transparent'
                   }`}
                   style={{ backgroundColor: hex }}
@@ -507,7 +541,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#D8FF2A]">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#D8FF2A]">
                     {selectedTrack.sportKey} · {resolveActivityIsoDate(selectedTrack.activity)}
                   </div>
                   <div className="text-sm font-extrabold leading-tight mt-0.5">
@@ -562,7 +596,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                   type="button"
                   onClick={() => toggleSport(sp)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[28px] px-2 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     active ? 'opacity-100' : 'opacity-40'
                   }`}
                 >
@@ -639,17 +673,8 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 </text>
               </svg>
             </div>
-            <div
-              className={`h-1.5 w-full rounded-full overflow-hidden ${
-                isDarkMap ? 'bg-[#262B28]' : 'bg-[#E2DDD1]'
-              }`}
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#B83A24] to-[#E05A40]"
-                style={{ width: `${Math.min(100, Math.max(4, completionPct))}%` }}
-              />
-            </div>
 
+            {areaRows.length > 1 && (
             <div className="space-y-3.5">
               {areaRows.map((row) => (
                 <div key={row.name} className="space-y-1">
@@ -668,6 +693,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                 </div>
               ))}
             </div>
+            )}
 
             {visibleTracks.length > 0 && (
               <div
@@ -705,7 +731,7 @@ export const StreetExplorerView: React.FC<StreetExplorerViewProps> = ({
                             <span className="block text-xs font-semibold truncate">
                               {tr.activity.name}
                             </span>
-                            <span className="block font-mono text-[10.5px] opacity-65 tabular-nums">
+                            <span className="block font-mono text-[11px] opacity-65 tabular-nums">
                               {resolveActivityIsoDate(tr.activity)}
                             </span>
                           </span>

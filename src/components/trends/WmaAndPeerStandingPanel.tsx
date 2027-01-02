@@ -60,7 +60,8 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
             Age-graded &amp; peer standing
           </h2>
           <span className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
-            {result.sex} {result.age} · WMA 2023
+            <span className="md:hidden">{result.sex} {result.age} · Age-graded</span>
+            <span className="hidden md:inline">{result.sex} {result.age} · WMA 2023</span>
           </span>
         </div>
         {onOpenShareStudio && (
@@ -130,7 +131,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
                   <span className="font-mono text-[#57544D] dark:text-[#A39E93] w-4">
                     #{f.rank}
                   </span>
-                  <span className="w-6 h-6 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[9px] font-bold inline-flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
                     {f.initials}
                   </span>
                   {!f.isSelf && f.publicHandle ? (
@@ -200,7 +201,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
                     x={needleX}
                     y={14}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="12"
                     fontWeight="700"
                     fontFamily="Archivo, sans-serif"
                     fill="#B83A24"

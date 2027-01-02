@@ -12,6 +12,7 @@ import {
   resolveRaceMetadata,
 } from '../../physiology/racePackEngine';
 import { formatDistance, formatDuration, formatPace } from '../../utils/formatters';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface SameRacePackPanelProps {
   activities: UnifiedActivity[];
@@ -30,6 +31,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
   podMembers,
   onUpdateActivityQuickLog,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const raceCandidates = useMemo(() => {
     const taggedOrDetected: UnifiedActivity[] = [];
     const recentRuns: UnifiedActivity[] = [];
@@ -124,12 +126,13 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
 
   const allDeltas = dossier.entries.flatMap((e) => e.cumulativeDeltaSecs);
   const absMax = Math.max(8, ...allDeltas.map((d) => Math.abs(d)));
-  const W = 540;
+  const W = isMobile ? 360 : 540;
   const H = 190;
-  const pL = 44;
-  const pR = 76;
+  const pL = isMobile ? 42 : 44;
+  const pR = isMobile ? 62 : 76;
   const pT = 18;
   const pB = 28;
+  const svgFont = isMobile ? 11.5 : 10;
   const yOf = (d: number) => pT + ((absMax - d) / (absMax * 2)) * (H - pT - pB);
   const xOf = (idx: number) =>
     pL + (idx / Math.max(1, dossier.checkpoints.length - 1)) * (W - pL - pR);
@@ -205,7 +208,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
             data-testid="race-pack-selector"
             value={activeRaceAct.id}
             onChange={(e) => setSelectedRaceId(e.target.value)}
-            className="min-h-[40px] max-w-[220px] px-2.5 rounded-lg bg-transparent border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-semibold"
+            className="min-h-[44px] sm:min-h-[40px] max-w-[220px] px-2.5 rounded-lg bg-transparent border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-semibold"
           >
             {raceCandidates.taggedOrDetected.length > 0 && (
               <optgroup label="Races">
@@ -233,7 +236,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
                 type="button"
                 data-testid="race-pack-tag-toggle-btn"
                 onClick={handleToggleTagAsRace}
-                className="min-h-[40px] px-3 rounded-lg border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
+                className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[#EDE9DF] dark:hover:bg-[#1E2220]"
               >
                 <Flag className="w-3.5 h-3.5" />
                 <span>{dossier.meta.isRace ? 'Unmark Race' : 'Tag as Race'}</span>
@@ -247,7 +250,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
                   setFormPlace(dossier.meta.officialPlaceFinish || '');
                   setEditingLink((v) => !v);
                 }}
-                className="min-h-[40px] px-3 rounded-lg border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full border border-[#121413] dark:border-[#CFC9BC] text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 Link Official Time
               </button>
@@ -314,7 +317,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
             <text
               x={pL + 4}
               y={yOf(0) - 5}
-              fontSize="10"
+              fontSize={svgFont}
               fontFamily="JetBrains Mono, monospace"
               className="fill-[#57544D] dark:fill-[#A39E93]"
             >
@@ -326,7 +329,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
                 x={pL - 6}
                 y={yOf(val) + 4}
                 textAnchor="end"
-                fontSize="10"
+                fontSize={svgFont}
                 fontFamily="JetBrains Mono, monospace"
                 className="fill-[#57544D] dark:fill-[#A39E93]"
               >
@@ -339,7 +342,7 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
                 x={xOf(i)}
                 y={H - 8}
                 textAnchor="middle"
-                fontSize="10"
+                fontSize={svgFont}
                 fontFamily="JetBrains Mono, monospace"
                 className="fill-[#57544D] dark:fill-[#A39E93]"
               >
@@ -361,9 +364,9 @@ export const SameRacePackPanel: React.FC<SameRacePackPanelProps> = ({
                     opacity={entry.isSelf ? 1 : 0.72}
                   />
                   <text
-                    x={W - pR + 8}
+                    x={W - pR + 6}
                     y={yOf(lastV) + 4}
-                    fontSize="10"
+                    fontSize={svgFont}
                     fontWeight={entry.isSelf ? '700' : '500'}
                     fontFamily="Archivo, sans-serif"
                     fill={entry.isSelf ? '#B83A24' : '#57544D'}

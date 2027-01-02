@@ -52,6 +52,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
   const [query, setQuery] = useState('');
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null);
   const [mobileDossierOpen, setMobileDossierOpen] = useState(false);
+  const [mobileCatsOpen, setMobileCatsOpen] = useState(false);
 
   const badges = useMemo(
     () =>
@@ -165,53 +166,72 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
             Badges
           </h1>
           <p className="font-mono text-xs text-[#57544D] dark:text-[#A39E93] tabular-nums">
-            <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> / {badges.length} earned ·{' '}
-            {hiddenDiscovered} / {hiddenTotal} hidden discovered · {inProgressBadges.length} in progress
+            <span className="md:hidden">
+              <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> earned · {inProgressBadges.length} close
+            </span>
+            <span className="hidden md:inline">
+              <strong className="text-[#1E4D36] dark:text-[#D8FF2A]">{earnedBadges.length}</strong> / {badges.length} earned ·{' '}
+              {hiddenDiscovered} / {hiddenTotal} hidden discovered · {inProgressBadges.length} in progress
+            </span>
           </p>
         </div>
 
-        <label className="relative flex items-center w-full md:w-[290px]">
-          <MagnifyingGlass className="w-4 h-4 text-[#57544D] dark:text-[#A39E93] absolute left-3 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search badges, criteria, or workouts..."
-            aria-label="Search badges"
-            data-testid="badges-search-input"
-            className="w-full min-h-[42px] md:min-h-[38px] pl-9 pr-8 rounded-lg bg-[#EDE9DF] dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#121413] dark:text-[#F6F3EC] placeholder:text-[#78736A]"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setQuery('')}
-              className="absolute right-2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </label>
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <label className="relative flex items-center flex-1 md:w-[290px]">
+            <MagnifyingGlass className="w-4 h-4 text-[#57544D] dark:text-[#A39E93] absolute left-3 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search badges..."
+              aria-label="Search badges"
+              data-testid="badges-search-input"
+              className="w-full min-h-[44px] md:min-h-[38px] pl-9 pr-8 rounded-full bg-[#EDE9DF] dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] text-xs text-[#121413] dark:text-[#F6F3EC] placeholder:text-[#78736A]"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+                className="absolute right-1.5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-[#57544D] dark:text-[#A39E93] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            aria-expanded={mobileCatsOpen}
+            onClick={() => setMobileCatsOpen((v) => !v)}
+            className={`md:hidden shrink-0 min-h-[44px] px-3.5 rounded-full border text-xs font-bold whitespace-nowrap cursor-pointer ${
+              categoryFilter !== 'ALL' || mobileCatsOpen
+                ? 'border-[#121413] bg-[#121413] text-[#F6F3EC] dark:border-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC]'
+            }`}
+          >
+            {categoryFilter === 'ALL' ? 'Categories' : CRAFT_BADGE_CATEGORY_LABELS[categoryFilter]}
+          </button>
+        </div>
       </div>
 
-      {/* 10-Category Craft Breakdown Strip */}
+      {/* 10-Category Craft Breakdown Strip (collapsible on mobile) */}
       <div
         role="group"
         aria-label="Filter by badge category"
-        className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+        className={`${mobileCatsOpen ? 'flex' : 'hidden'} md:flex gap-2 overflow-x-auto pb-1 -mx-1 px-1`}
       >
         <button
           type="button"
           aria-pressed={categoryFilter === 'ALL'}
           onClick={() => setCategoryFilter('ALL')}
-          className={`shrink-0 min-h-[44px] px-3 py-1.5 rounded-lg border text-left transition-colors cursor-pointer ${
+          className={`shrink-0 min-h-[44px] px-3.5 py-1.5 rounded-lg border text-left transition-colors whitespace-nowrap cursor-pointer ${
             categoryFilter === 'ALL'
               ? 'bg-[#121413] border-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:border-[#F6F3EC] dark:text-[#121413]'
               : 'bg-[#F6F3EC] dark:bg-[#171A18] border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#202422]'
           }`}
         >
           <div className="text-[11px] font-bold whitespace-nowrap">All Craft</div>
-          <div className="font-mono text-[10px] opacity-80 tabular-nums whitespace-nowrap">
+          <div className="font-mono text-[11px] opacity-80 tabular-nums whitespace-nowrap">
             {earnedBadges.length}/{badges.length}
           </div>
         </button>
@@ -225,7 +245,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
               type="button"
               aria-pressed={active}
               onClick={() => setCategoryFilter(active ? 'ALL' : c.cat)}
-              className={`shrink-0 min-h-[44px] min-w-[116px] px-3 py-1.5 rounded-lg border text-left transition-colors cursor-pointer space-y-1 ${
+              className={`shrink-0 min-h-[44px] min-w-[120px] px-3 py-1.5 rounded-lg border text-left transition-colors whitespace-nowrap cursor-pointer space-y-1 ${
                 active
                   ? 'bg-[#121413] border-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:border-[#F6F3EC] dark:text-[#121413]'
                   : 'bg-[#F6F3EC] dark:bg-[#171A18] border-[#CFC9BC] dark:border-[#2C312E] text-[#121413] dark:text-[#F6F3EC] hover:bg-[#EDE9DF] dark:hover:bg-[#202422]'
@@ -233,7 +253,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold whitespace-nowrap">{c.label}</span>
-                <span className="font-mono text-[10px] opacity-80 tabular-nums">
+                <span className="font-mono text-[11px] opacity-80 tabular-nums whitespace-nowrap">
                   {c.earned}/{c.total}
                 </span>
               </div>
@@ -251,10 +271,10 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
         })}
       </div>
 
-      {/* Almost There Next-Up Strip */}
+      {/* Almost There Next-Up Strip (desktop or when mobile Categories expanded) */}
       {almostThere.length > 0 && categoryFilter === 'ALL' && !query && (
-        <div className="flex flex-wrap items-center gap-2 py-2 border-y border-[#E2DDD1] dark:border-[#2C312E]">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#B83A24] dark:text-[#D8FF2A] pr-1">
+        <div className="hidden md:flex flex-wrap items-center gap-2 py-2 border-y border-[#E2DDD1] dark:border-[#2C312E]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#B83A24] dark:text-[#D8FF2A] pr-1">
             Almost There
           </span>
           {almostThere.map((b) => (
@@ -262,10 +282,10 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
               key={b.def.id}
               type="button"
               onClick={() => handleSelectCard(b.def.id)}
-              className="min-h-[36px] px-2.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] inline-flex items-center gap-2 text-xs hover:border-[#B83A24] dark:hover:border-[#D8FF2A] transition-colors cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#F6F3EC] dark:bg-[#171A18] inline-flex items-center gap-2 text-xs whitespace-nowrap hover:border-[#B83A24] dark:hover:border-[#D8FF2A] transition-colors cursor-pointer"
             >
               <span className="font-bold text-[#121413] dark:text-[#F6F3EC]">{b.def.name}</span>
-              <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+              <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
                 {b.progressLabel}
               </span>
             </button>
@@ -274,20 +294,20 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
       )}
 
       {/* Status Filter Tabs */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">
         <div
           role="group"
           aria-label="Badge status filter"
-          className="flex items-center gap-3 sm:gap-4 text-xs overflow-x-auto flex-nowrap whitespace-nowrap -mx-1 px-1"
+          className="flex items-center gap-1 sm:gap-4 text-xs overflow-x-auto flex-nowrap whitespace-nowrap [scrollbar-width:none]"
         >
           {(
             [
-              { id: 'EARNED', label: `Earned ${earnedBadges.length}` },
-              { id: 'ALL', label: `All ${badges.length}` },
-              { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}` },
-              { id: 'HIDDEN', label: `Hidden ${hiddenTotal}` },
-              { id: 'LOCKED', label: `Locked ${badges.length - earnedBadges.length}` },
-            ] as Array<{ id: FilterMode; label: string }>
+              { id: 'EARNED', label: `Earned ${earnedBadges.length}`, mobileLabel: `Earned ${earnedBadges.length}` },
+              { id: 'ALL', label: `All ${badges.length}`, mobileLabel: `All ${badges.length}` },
+              { id: 'IN_PROGRESS', label: `In progress ${inProgressBadges.length}`, mobileLabel: `Active ${inProgressBadges.length}` },
+              { id: 'HIDDEN', label: `Hidden ${hiddenTotal}`, mobileLabel: `Hidden ${hiddenTotal}` },
+              { id: 'LOCKED', label: `Locked ${badges.length - earnedBadges.length}`, mobileLabel: `Locked ${badges.length - earnedBadges.length}` },
+            ] as Array<{ id: FilterMode; label: string; mobileLabel: string }>
           ).map((f) => {
             const active = filterMode === f.id;
             return (
@@ -297,13 +317,14 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                 data-testid={`badges-filter-${f.id.toLowerCase()}`}
                 aria-pressed={active}
                 onClick={() => setFilterMode(f.id)}
-                className={`min-h-[36px] pb-1 font-semibold border-b-2 transition-colors cursor-pointer tabular-nums ${
+                className={`min-h-[44px] sm:min-h-[36px] px-1.5 sm:px-0 pb-1 font-semibold border-t-0 border-l-0 border-r-0 border-b-2 whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
                   active
                     ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC] dark:border-[#D8FF2A]'
                     : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC]'
                 }`}
               >
-                {f.label}
+                <span className="sm:hidden">{f.mobileLabel}</span>
+                <span className="hidden sm:inline">{f.label}</span>
               </button>
             );
           })}
@@ -362,7 +383,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                             {b.revealed ? b.def.name : 'Hidden Badge'}
                           </span>
                           <span
-                            className={`font-mono text-[10px] shrink-0 tabular-nums ${
+                            className={`font-mono text-[11px] shrink-0 tabular-nums ${
                               b.unlocked
                                 ? 'font-bold text-[#1E4D36] dark:text-[#86EFAC]'
                                 : 'text-[#57544D] dark:text-[#A39E93]'
@@ -376,19 +397,21 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] leading-snug text-[#57544D] dark:text-[#A39E93] truncate">
-                          {b.revealed ? b.def.criteriaShort : 'Keep training to reveal'}
+                          {b.revealed
+                            ? b.def.criteriaShort.replace(/drift/gi, 'variation')
+                            : 'Keep training to reveal'}
                         </div>
 
                         {b.unlocked ? (
                           <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
-                            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.04em] px-1.5 py-[1px] rounded bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/40 dark:text-[#86EFAC] shrink-0">
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.03em] px-1.5 py-[1px] rounded bg-[#E4EFE9] text-[#1E4D36] dark:bg-[#1E4D36]/40 dark:text-[#86EFAC] shrink-0">
                               {b.evidenceBasis === 'MULTI_ACTIVITY'
                                 ? 'Multi'
                                 : b.evidenceBasis === 'GEAR_OR_PROFILE'
                                   ? 'Log'
                                   : '1×'}
                             </span>
-                            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
+                            <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] truncate tabular-nums">
                               {b.evidenceSummary}
                             </span>
                           </div>
@@ -400,7 +423,7 @@ export const CraftBadgesView: React.FC<CraftBadgesViewProps> = ({
                                 style={{ width: `${b.progressPct}%` }}
                               />
                             </div>
-                            <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] tabular-nums shrink-0">
+                            <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums shrink-0">
                               {b.progressLabel}
                             </span>
                           </div>

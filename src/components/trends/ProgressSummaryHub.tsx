@@ -579,9 +579,9 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     />
                     <text
                       x={scatterData.pL - 6}
-                      y={y + 3}
+                      y={y + 4}
                       textAnchor="end"
-                      fontSize="9.5"
+                      fontSize="11.5"
                       fontFamily="JetBrains Mono, monospace"
                       className="fill-[#57544D] dark:fill-[#A39E93]"
                     >
