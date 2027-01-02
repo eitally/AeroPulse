@@ -350,8 +350,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-                <div className="hidden sm:block">{coachScopeControl}</div>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
+                {coachScopeControl && (
+                  <div className="order-last basis-full sm:order-first sm:basis-auto">
+                    {coachScopeControl}
+                  </div>
+                )}
                 <button
                   type="button"
                   data-testid="coach-today-time-practice-btn"
@@ -392,9 +396,6 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   </button>
                 )}
               </div>
-              {coachScopeControl && (
-                <div className="sm:hidden">{coachScopeControl}</div>
-              )}
             </div>
           );
         })()}

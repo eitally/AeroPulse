@@ -897,6 +897,15 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
                 {selectedMeet && (
                   <div className="space-y-1 text-xs text-ap-muted dark:text-ap-muted-dark px-0.5">
+                    {isXcOnlyTeam && (
+                      <span
+                        data-testid="meet-xc-only-pill"
+                        className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E4EFE9] dark:bg-[#1E4D36]/40 text-[#1E4D36] dark:text-[#86EFAC] font-mono text-[11px] font-bold"
+                      >
+                        Cross Country
+                        {selectedMeet.courseDistanceLabel ? ` · ${selectedMeet.courseDistanceLabel}` : ''}
+                      </span>
+                    )}
                     {selectedMeet.locationName && (
                       <div className="font-medium truncate">{selectedMeet.locationName}</div>
                     )}
