@@ -5,12 +5,14 @@ import type {
   OnThisWeekEcho,
 } from '../../types';
 import { formatDistance, formatPace } from '../../utils/formatters';
+import { ChartInfoTooltip } from '../ChartInfoTooltip';
 
 export interface HabitAutobiographyStripProps {
   profile: HabitAndCircadianProfile;
   echoes: OnThisWeekEcho[];
   distanceUnit: DistanceUnit;
   schoolMode?: boolean;
+  scopeLabel?: string;
   onOpenEchoActivity?: (activityId: string) => void;
 }
 
@@ -19,6 +21,7 @@ export const HabitAutobiographyStrip: React.FC<HabitAutobiographyStripProps> = (
   echoes,
   distanceUnit,
   schoolMode = false,
+  scopeLabel,
   onOpenEchoActivity,
 }) => {
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
@@ -39,10 +42,22 @@ export const HabitAutobiographyStrip: React.FC<HabitAutobiographyStripProps> = (
   return (
     <div data-testid="habit-autobiography-strip" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="text-[13.5px] font-extrabold tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC]">
             Rhythm &amp; Streaks
           </h3>
+          <ChartInfoTooltip
+            title="Rhythm & Streaks"
+            subtitle="Weekday habits, circadian timing & consistency"
+            whatItMeasures="Bars show how many sessions you start on each weekday (count above each bar, average distance below). Green highlights your most frequent day; clay marks your least frequent. Time of Day splits AM (<11am), Midday (11am–4pm), and PM (≥4pm)."
+            benchmarks="Weekly consistency tracks unbroken weeks meeting ≥4 active days. Longest Break counts your largest gap between logged sessions."
+            coachingAction="Anchor key workouts to your most consistent day and time of day for better aerobic efficiency."
+          />
+          {scopeLabel && (
+            <span className="px-2 py-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-[10.5px] font-semibold text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
+              {scopeLabel}
+            </span>
+          )}
           <span className="inline-flex items-center gap-3 text-[11px] font-mono text-[#57544D] dark:text-[#A39E93]">
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 inline-block rounded-[2px] bg-[#1E4D36] dark:bg-[#34D399]" /> Most
@@ -53,7 +68,7 @@ export const HabitAutobiographyStrip: React.FC<HabitAutobiographyStripProps> = (
           </span>
         </div>
         <span className="text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
-          {totalSessions.toLocaleString()} sessions · avg {distanceUnit}/day below bars
+          {totalSessions.toLocaleString()} sessions · count above, avg {distanceUnit} below
         </span>
       </div>
 

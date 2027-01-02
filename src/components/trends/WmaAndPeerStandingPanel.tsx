@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type {
   AthleteProfile,
   CareerPrDepthRow,
@@ -35,6 +35,8 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
   onOpenShareStudio,
   onOpenAthleteHandle,
 }) => {
+  const [scope, setScope] = useState<'ALL_TIME' | 'YTD'>('ALL_TIME');
+
   const result = useMemo(
     () =>
       computeAthleteWmaAndPeers({
@@ -49,9 +51,11 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
 
   const pctToX = (pct: number) => Math.max(0, Math.min(100, ((pct - 50) / 50) * 100));
 
+  const activeMarks = scope === 'YTD' ? result.ytdMarks : result.marks;
+
   // Automatically stagger nearby marks into vertical tiers so pins never collide.
   const staggeredMarks = useMemo(() => {
-    const base = result.marks.slice(0, 3).map((m, origIdx) => ({
+    const base = activeMarks.slice(0, 3).map((m, origIdx) => ({
       mark: m,
       origIdx,
       leftPct: pctToX(m.pct),
@@ -68,18 +72,18 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
       tierLastX[assigned] = item.leftPct;
     }
     return base;
-  }, [result.marks]);
+  }, [activeMarks]);
 
   if (result.marks.length === 0) return null;
 
-  const pinPalette = ['#B83A24', '#1E4D36', '#57544D'];
+  const pinPalette = ['#B83A24', '#1E4D36', '#57544D', '#0D9488'];
 
   return (
     <section
       data-testid="wma-peer-standing-panel"
-      className={inBentoCard ? 'space-y-6' : 'pt-6 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-7'}
+      className={inBentoCard ? 'space-y-5' : 'pt-6 border-t border-[#CFC9BC] dark:border-[#2C312E] space-y-6'}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2.5">
           <h2 className={inBentoCard ? 'font-sans text-lg font-extrabold tracking-tight' : 'font-sans text-xl sm:text-2xl font-extrabold tracking-tight'}>
             Age-graded &amp; peer standing
@@ -89,19 +93,58 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
             <span className="hidden md:inline">{result.sex} {result.age} · WMA 2023</span>
           </span>
         </div>
-        {onOpenShareStudio && (
-          <button
-            type="button"
-            onClick={onOpenShareStudio}
-            className="min-h-[36px] text-xs font-bold text-[#121413] dark:text-[#D8FF2A] hover:underline cursor-pointer whitespace-nowrap"
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Age-graded ruler timeframe"
+            className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px]"
           >
-            Share Studio →
-          </button>
-        )}
+            <button
+              type="button"
+              data-testid="wma-scope-alltime"
+              aria-pressed={scope === 'ALL_TIME'}
+              onClick={() => setScope('ALL_TIME')}
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full font-bold whitespace-nowrap cursor-pointer ${
+                scope === 'ALL_TIME'
+                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'text-[#57544D] dark:text-[#A39E93]'
+              }`}
+            >
+              All-Time
+            </button>
+            <button
+              type="button"
+              data-testid="wma-scope-ytd"
+              aria-pressed={scope === 'YTD'}
+              onClick={() => setScope('YTD')}
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full font-bold whitespace-nowrap cursor-pointer ${
+                scope === 'YTD'
+                  ? 'bg-[#B83A24] text-white'
+                  : 'text-[#57544D] dark:text-[#A39E93]'
+              }`}
+            >
+              YTD ({result.ytdMarks.length})
+            </button>
+          </div>
+          {onOpenShareStudio && (
+            <button
+              type="button"
+              onClick={onOpenShareStudio}
+              className="min-h-[36px] text-xs font-bold text-[#121413] dark:text-[#D8FF2A] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              Share Studio →
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Architectural 50%–100% WMA Ruler with Non-Overlapping Staggered Callout Chips */}
       <div className="space-y-2">
+        {scope === 'YTD' && result.ytdMarks.length === 0 ? (
+          <div className="h-24 flex items-center justify-center rounded-lg border border-dashed border-[#CFC9BC] dark:border-[#2C312E] px-4 text-center font-mono text-xs text-[#57544D] dark:text-[#A39E93]">
+            No YTD distance marks logged yet this calendar year.
+          </div>
+        ) : (
         <div className="relative h-32">
           {/* Layer 1: Leader stems & baseline dots rendered strictly behind callout chips */}
           {staggeredMarks.map(({ mark: m, origIdx, leftPct, tier }) => {
@@ -158,6 +201,7 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
             );
           })}
         </div>
+        )}
 
         <div className="relative border-t-2 border-[#121413] dark:border-[#F6F3EC] pt-2">
           <div className="flex justify-between font-mono text-[12.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
@@ -173,6 +217,65 @@ export const WmaAndPeerStandingPanel: React.FC<WmaAndPeerStandingPanelProps> = (
           </div>
         </div>
       </div>
+
+      {/* Completed Distances Ledger — Persistently Showing All-Time PR & YTD PR */}
+      {result.completedDistanceRows.length > 0 && (
+        <div data-testid="wma-distance-ledger" className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#57544D] dark:text-[#A39E93]">
+              Completed distances ({result.completedDistanceRows.length})
+            </h3>
+            <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93]">
+              All-Time vs. YTD
+            </span>
+          </div>
+          <div className="overflow-x-auto max-h-[220px] overflow-y-auto border-y border-[#CFC9BC] dark:border-[#2C312E]">
+            <table className="w-full text-[11.5px] border-collapse tabular-nums">
+              <thead className="sticky top-0 bg-[#FDFCF9] dark:bg-[#171A18] z-10">
+                <tr className="text-left text-[10.5px] font-bold text-[#57544D] dark:text-[#A39E93] border-b border-[#CFC9BC] dark:border-[#2C312E]">
+                  <th className="py-1.5 pr-2">Distance</th>
+                  <th className="py-1.5 pr-2 text-right">All-Time PR</th>
+                  <th className="py-1.5 text-right">YTD PR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.completedDistanceRows.map((row) => (
+                  <tr
+                    key={row.bracketKey}
+                    className="border-b border-black/[0.06] dark:border-white/[0.06] last:border-none"
+                  >
+                    <td className="py-1.5 pr-2 font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap">
+                      {row.label}
+                    </td>
+                    <td className="py-1.5 pr-2 text-right font-mono whitespace-nowrap">
+                      <span className="text-[#121413] dark:text-[#F6F3EC] font-semibold">
+                        {row.allTime.displayTime}
+                      </span>{' '}
+                      <span className="text-[#57544D] dark:text-[#A39E93]">
+                        ({row.allTime.pct.toFixed(1)}%)
+                      </span>
+                    </td>
+                    <td className="py-1.5 text-right font-mono whitespace-nowrap">
+                      {row.ytd ? (
+                        <>
+                          <span className="text-[#1E4D36] dark:text-[#86EFAC] font-semibold">
+                            {row.ytd.displayTime}
+                          </span>{' '}
+                          <span className="text-[#57544D] dark:text-[#A39E93]">
+                            ({row.ytd.pct.toFixed(1)}%)
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[#57544D] dark:text-[#A39E93]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Connected Friends Peer Standing (Adult 18+ First-Party Only) */}
       {!result.cohortSuppressedForMinor && result.friendsStanding.length > 0 && (

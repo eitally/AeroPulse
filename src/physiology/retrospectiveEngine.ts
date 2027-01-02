@@ -1117,8 +1117,8 @@ export function computeHabitAndCircadianProfile(
 }
 
 const PR_BRACKETS: Array<{ key: string; label: string; meters: number; schoolOnly?: boolean }> = [
-  { key: '400m', label: '400m', meters: 400, schoolOnly: true },
-  { key: '800m', label: '800m', meters: 800, schoolOnly: true },
+  { key: '400m', label: '400m', meters: 400 },
+  { key: '800m', label: '800m', meters: 800 },
   { key: '1600m', label: '1600m', meters: 1600, schoolOnly: true },
   { key: '1mi', label: '1 Mile', meters: 1609.344 },
   { key: '3k', label: '3K', meters: 3000 },
@@ -1129,7 +1129,12 @@ const PR_BRACKETS: Array<{ key: string; label: string; meters: number; schoolOnl
   { key: '10k', label: '10K', meters: 10000 },
   { key: '10mi', label: '10 Mile', meters: 16093.44 },
   { key: 'hm', label: 'Half', meters: 21097.5 },
+  { key: '20mi', label: '20 Mile', meters: 32186.88 },
   { key: 'mar', label: 'Marathon', meters: 42195 },
+  { key: '50k', label: '50K', meters: 50000 },
+  { key: '50mi', label: '50 Mile', meters: 80467.2 },
+  { key: '100k', label: '100K', meters: 100000 },
+  { key: '100mi', label: '100 Mile', meters: 160934.4 },
 ];
 
 function extractBestTimeForBracket(act: UnifiedActivity, targetMeters: number): number | null {
@@ -1186,6 +1191,7 @@ export function computeCareerPrDepthMatrix(
   );
   const anchorMs = opts?.nowMs && opts.nowMs > maxActMs - 365 * DAY_MS ? opts.nowMs : maxActMs || Date.now();
   const cutoff12MoIso = formatIsoFromMs(anchorMs - 365 * DAY_MS);
+  const currentYearPrefix = String(new Date(anchorMs).getUTCFullYear());
 
   const brackets = PR_BRACKETS.filter((b) =>
     schoolMode ? true : !b.schoolOnly
@@ -1195,6 +1201,7 @@ export function computeCareerPrDepthMatrix(
     let officialFatBest: PrMarkDetail | null = null;
     let gpsInterpolatedBest: PrMarkDetail | null = null;
     let trailing12MoBest: PrMarkDetail | null = null;
+    let ytdBest: PrMarkDetail | null = null;
     let lifetimeRunsAtOrAboveDistance = 0;
 
     for (const act of runningActs) {
@@ -1244,6 +1251,11 @@ export function computeCareerPrDepthMatrix(
           trailing12MoBest = detail;
         }
       }
+      if (iso.startsWith(currentYearPrefix)) {
+        if (!ytdBest || detail.timeSecs < ytdBest.timeSecs) {
+          ytdBest = detail;
+        }
+      }
     }
 
     const allTimeBest =
@@ -1269,6 +1281,7 @@ export function computeCareerPrDepthMatrix(
       officialFatBest,
       gpsInterpolatedBest,
       trailing12MoBest,
+      ytdBest,
       trailing12MoDeltaSecs,
       isMatchedIn12Mo,
       lifetimeRunsAtOrAboveDistance,

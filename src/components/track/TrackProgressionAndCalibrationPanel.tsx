@@ -10,6 +10,7 @@ import {
   type TrackProgressionAxisId,
 } from '../../physiology/trackProgressionAndKalmanEngine';
 import { formatPace } from '../../utils/formatters';
+import { ChartInfoTooltip } from '../ChartInfoTooltip';
 import {
   CaretDown,
   CaretUp,
@@ -34,6 +35,29 @@ const AXIS_BAR_CLASSES: Record<TrackProgressionAxisId, string> = {
   RACE_PACE_STAMINA: 'bg-amber-600 dark:bg-amber-400',
   GLYCOLYTIC_SPEED_ENDURANCE: 'bg-rose-600 dark:bg-rose-400',
   MAX_VELOCITY_NEUROMUSCULAR: 'bg-indigo-600 dark:bg-indigo-400',
+};
+
+const AXIS_SHORT_LABELS: Record<TrackProgressionAxisId, { label: string; tip: string }> = {
+  SUB_THRESHOLD_CV: {
+    label: 'Threshold & CV',
+    tip: 'Sustained sub-threshold and critical velocity aerobic capacity (tempo / cruise reps).',
+  },
+  VO2MAX_AEROBIC_POWER: {
+    label: 'VO2max Power',
+    tip: 'High aerobic power from 3–5 minute hard intervals (e.g., 1000m–1600m repeats).',
+  },
+  RACE_PACE_STAMINA: {
+    label: 'Race Stamina',
+    tip: 'Specific event-pace endurance bridging aerobic threshold and speed.',
+  },
+  GLYCOLYTIC_SPEED_ENDURANCE: {
+    label: 'Speed Endurance',
+    tip: 'Lactate tolerance and anaerobic D′ reserve from fast 200m–600m repeats.',
+  },
+  MAX_VELOCITY_NEUROMUSCULAR: {
+    label: 'Top-End Speed',
+    tip: 'Neuromuscular turnover, sprint mechanics, and stride elasticity (strides / flys).',
+  },
 };
 
 export const TrackProgressionAndCalibrationPanel: React.FC<
@@ -92,6 +116,13 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
             <span className="md:hidden">Track readiness</span>
             <span className="hidden md:inline">5-Axis Track Progression &amp; Pace Calibration</span>
           </h2>
+          <ChartInfoTooltip
+            title="5-Axis Track Progression (1.0 – 10.0 Scale)"
+            subtitle="Energy-System Readiness · 14d Decay Onset"
+            whatItMeasures="Scores your recent training stimulus across 5 running energy systems from 1.0 (base) to 10.0 (elite peak): Threshold & CV (cruise/tempo), VO2max Power (3–5m hard intervals), Race Stamina (goal-pace endurance), Speed Endurance (fast glycolytic repeats), and Top-End Speed (strides/flys)."
+            benchmarks="The vertical tick on each bar marks your target level for your current block. After 14 days without stimulating an energy system, that score begins decaying gently with its time constant (τ)."
+            coachingAction="Target whichever bar lags farthest below its vertical tick mark in your next key workout."
+          />
           <span className="hidden md:inline px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold uppercase">
             14d Decay Onset
           </span>
@@ -230,11 +261,11 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
             <div key={axis.axisId} className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="px-2 py-0.5 rounded-full ap-card-inset font-bold text-2xs text-ap-ink dark:text-ap-chalk">
-                    {axis.code}
-                  </span>
-                  <span className="font-sans font-semibold text-ap-ink dark:text-ap-chalk truncate">
-                    {axis.name}
+                  <span
+                    className="font-sans font-bold text-ap-ink dark:text-ap-chalk truncate"
+                    title={AXIS_SHORT_LABELS[axis.axisId]?.tip || axis.zoneFocus}
+                  >
+                    {AXIS_SHORT_LABELS[axis.axisId]?.label || axis.name}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

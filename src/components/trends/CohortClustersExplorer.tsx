@@ -49,8 +49,20 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
   const isMobile = useIsMobileViewport(768);
   const [groupBy, setGroupBy] = useState<CohortClusterDimension>('SEASON');
   const [colorBy, setColorBy] = useState<CohortClusterColorMode>('EF');
+  const [yearFilter, setYearFilter] = useState<number | 'ALL'>('ALL');
+  const [steadyAerobicOnly, setSteadyAerobicOnly] = useState<boolean>(false);
   const [hovDot, setHovDot] = useState<{ dot: CohortClusterDot; x: number; y: number; W: number; H: number } | null>(null);
   const [selectedDot, setSelectedDot] = useState<CohortClusterDot | null>(null);
+
+  const availableYears = useMemo(() => {
+    const yrs = new Set<number>();
+    for (const a of activities) {
+      if (a.sportCategory !== 'Running') continue;
+      const y = Number((a.startDateLocal || '').slice(0, 4));
+      if (Number.isFinite(y) && y >= 2005 && y <= 2100) yrs.add(y);
+    }
+    return Array.from(yrs).sort((a, b) => b - a);
+  }, [activities]);
 
   const sampleStratifiedDots = (dots: CohortClusterDot[], cap = 120): CohortClusterDot[] => {
     if (dots.length <= cap) return dots;
@@ -60,27 +72,40 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
   };
 
   const result = useMemo(
-    () => computeActivityCohortClusters(activities, { groupBy, colorBy, distanceUnit }),
-    [activities, groupBy, colorBy, distanceUnit]
+    () =>
+      computeActivityCohortClusters(activities, {
+        groupBy,
+        colorBy,
+        distanceUnit,
+        yearFilter,
+        steadyAerobicOnly,
+      }),
+    [activities, groupBy, colorBy, distanceUnit, yearFilter, steadyAerobicOnly]
   );
 
-  const allVals = result.buckets.flatMap((b) => b.dots.map((d) => d.metricValue));
-  const minV = allVals.length ? Math.min(...allVals) : 1;
-  const maxV = allVals.length ? Math.max(...allVals) : 2;
-  const padMin = minV - (maxV - minV) * 0.08;
-  const padMax = maxV + (maxV - minV) * 0.1;
+  // Clamp Y-axis to P5–P95 when >= 10 dots exist so outliers never flatten real 4–8% EF differences.
+  const allVals = result.buckets
+    .flatMap((b) => b.dots.map((d) => d.metricValue))
+    .sort((a, b) => a - b);
+  const p5 = allVals.length >= 10 ? allVals[Math.floor(allVals.length * 0.05)] : allVals[0] ?? 1;
+  const p95 = allVals.length >= 10 ? allVals[Math.min(allVals.length - 1, Math.floor(allVals.length * 0.95))] : allVals[allVals.length - 1] ?? 2;
+  const minV = allVals.length ? p5 : 1;
+  const maxV = allVals.length ? p95 : 2;
+  const spanV = Math.max(colorBy === 'EF' ? 0.06 : 1, maxV - minV);
+  const padMin = minV - spanV * 0.1;
+  const padMax = maxV + spanV * 0.12;
 
   const W = 980;
-  const H = 256;
+  const H = 266;
   const pL = 86;
   const pR = 20;
   const pT = 34;
-  const pB = 50;
+  const pB = 62;
   const pw = W - pL - pR;
   const ph = H - pT - pB;
 
   const yOf = (val: number) => {
-    const f = (val - padMin) / Math.max(0.01, padMax - padMin);
+    const f = Math.max(0, Math.min(1, (val - padMin) / Math.max(0.01, padMax - padMin)));
     return colorBy === 'GAP' ? pT + f * ph : pT + ph - f * ph; // faster/higher on top
   };
 
@@ -102,7 +127,12 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                 type="button"
                 data-testid={`cohort-group-${d.id.toLowerCase()}`}
                 aria-pressed={groupBy === d.id}
-                onClick={() => setGroupBy(d.id)}
+                onClick={() => {
+                  setGroupBy(d.id);
+                  if (d.id === 'YEAR' && yearFilter !== 'ALL') {
+                    setYearFilter('ALL');
+                  }
+                }}
                 className={`min-h-[44px] sm:min-h-[24px] px-2.5 rounded-full font-semibold cursor-pointer ${
                   groupBy === d.id
                     ? 'bg-[#B83A24] text-white'
@@ -115,7 +145,44 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {availableYears.length > 0 && (
+            <select
+              aria-label="Filter cohorts by year"
+              data-testid="cohort-year-filter"
+              value={yearFilter === 'ALL' ? 'ALL' : String(yearFilter)}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === 'ALL') {
+                  setYearFilter('ALL');
+                } else {
+                  setYearFilter(Number(raw));
+                  if (groupBy === 'YEAR') setGroupBy('SEASON');
+                }
+              }}
+              className="min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px] font-mono font-bold text-[#121413] dark:text-[#F6F3EC] cursor-pointer"
+            >
+              <option value="ALL">All Years</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={String(yr)}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            data-testid="cohort-steady-toggle"
+            aria-pressed={steadyAerobicOnly}
+            onClick={() => setSteadyAerobicOnly((v) => !v)}
+            className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full border text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+              steadyAerobicOnly
+                ? 'border-[#1E4D36] bg-[#1E4D36] text-white'
+                : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+            }`}
+          >
+            Steady ≥20m
+          </button>
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.04em] text-[#57544D] dark:text-[#A39E93]">
             <span className="md:hidden">Metric:</span>
             <span className="hidden md:inline">Y-Axis:</span>
@@ -159,9 +226,9 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
         <span>
           <strong className="text-[#121413] dark:text-[#F6F3EC]">Y-axis:</strong>{' '}
           {colorBy === 'EF'
-            ? 'Aerobic Efficiency (EF = speed / HR, higher is better)'
+            ? 'GAP-adjusted Aerobic Efficiency (GAP speed ÷ HR, P5–P95 range)'
             : colorBy === 'GAP'
-              ? `Grade-Adjusted Pace (min/${distanceUnit}, faster is higher)`
+              ? `Grade-Adjusted Pace (min/${distanceUnit}, faster is higher, P5–P95)`
               : 'Year (newer is higher)'}
         </span>
         {colorBy === 'EF' && (
@@ -297,7 +364,7 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                   </text>
                   <text
                     x={cx}
-                    y={H - 25}
+                    y={H - 36}
                     textAnchor="middle"
                     fontSize="19"
                     fontWeight="700"
@@ -305,8 +372,11 @@ export const CohortClustersExplorer: React.FC<CohortClustersExplorerProps> = ({
                   >
                     {b.label}
                   </text>
-                  <text x={cx} y={H - 4} textAnchor="middle" fontSize="18" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
+                  <text x={cx} y={H - 17} textAnchor="middle" fontSize="16" className="fill-[#57544D] dark:fill-[#A39E93] tabular-nums">
                     {b.count > 120 ? `120/${b.count}` : `n=${b.count}`}
+                    {typeof b.deltaVsOverallPct === 'number' && Math.abs(b.deltaVsOverallPct) >= 0.1
+                      ? ` · ${b.deltaVsOverallPct > 0 ? '+' : ''}${b.deltaVsOverallPct.toFixed(1)}%`
+                      : ''}
                   </text>
                 </g>
               );

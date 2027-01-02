@@ -378,6 +378,9 @@ export const BiomechanicsAndGearTrendsPanel: React.FC<BiomechanicsAndGearTrendsP
             data-testid="progress-manage-gear-panel"
             className="p-3.5 rounded-xl bg-[#EDE9DF]/70 dark:bg-[#1A1D1B] border border-[#CFC9BC] dark:border-[#2C312E] space-y-4"
           >
+            <p className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] bg-[#FDFCF9]/80 dark:bg-[#121413]/70 border border-[#CFC9BC] dark:border-[#2C312E] rounded-lg px-3 py-2">
+              Strava gear mileage syncs one-way into MeetReady. Shoes, spikes, and custom limits added here stay preserved across syncs.
+            </p>
             <ShoeSpikeClosetSection
               gearItems={gearItems}
               activities={activities}

@@ -8,7 +8,7 @@ import type {
 } from '../types';
 import { computeHabitAndCircadianProfile } from './retrospectiveEngine';
 
-// WMA 2023 road/track open standards (seconds) for Male / Female / Non-binary avg
+// WMA 2023 / IAU road, track & ultra open standards (seconds) for Male / Female / Non-binary avg
 const OPEN_STANDARDS_SECS: Array<{
   bracketKey: string;
   label: string;
@@ -16,6 +16,7 @@ const OPEN_STANDARDS_SECS: Array<{
   m: number;
   f: number;
 }> = [
+  { bracketKey: '400m', label: '400m', distanceMeters: 400, m: 43.03, f: 47.6 },
   { bracketKey: '800m', label: '800m', distanceMeters: 800, m: 100.91, f: 113.28 },
   { bracketKey: '1500m', label: '1500m', distanceMeters: 1500, m: 206.0, f: 229.0 },
   { bracketKey: '1600m', label: '1600m', distanceMeters: 1600, m: 221.5, f: 246.0 },
@@ -23,8 +24,14 @@ const OPEN_STANDARDS_SECS: Array<{
   { bracketKey: '3k', label: '3K', distanceMeters: 3000, m: 437.5, f: 486.1 },
   { bracketKey: '5k', label: '5K', distanceMeters: 5000, m: 755.36, f: 840.2 },
   { bracketKey: '10k', label: '10K', distanceMeters: 10000, m: 1571.0, f: 1738.0 },
+  { bracketKey: '10mi', label: '10 Mile', distanceMeters: 16093.44, m: 2639.0, f: 2955.0 },
   { bracketKey: 'half', label: 'Half Marathon', distanceMeters: 21097.5, m: 3451.0, f: 3772.0 },
+  { bracketKey: '20mi', label: '20 Mile', distanceMeters: 32186.88, m: 5470.0, f: 5980.0 },
   { bracketKey: 'marathon', label: 'Marathon', distanceMeters: 42195, m: 7235.0, f: 7796.0 },
+  { bracketKey: '50k', label: '50K', distanceMeters: 50000, m: 9480.0, f: 10540.0 },
+  { bracketKey: '50mi', label: '50 Mile', distanceMeters: 80467.2, m: 17100.0, f: 19800.0 },
+  { bracketKey: '100k', label: '100K', distanceMeters: 100000, m: 21900.0, f: 24800.0 },
+  { bracketKey: '100mi', label: '100 Mile', distanceMeters: 160934.4, m: 39300.0, f: 45400.0 },
 ];
 
 function computeWmaAgeFactor(age: number, distanceMeters: number, sex: 'M' | 'F' | 'X'): number {
@@ -102,10 +109,21 @@ export interface WmaCohortDistribution {
   caption: string;
 }
 
+export interface WmaCompletedDistanceRow {
+  bracketKey: string;
+  label: string;
+  distanceMeters: number;
+  allTime: WmaMarkResult;
+  ytd: WmaMarkResult | null;
+  ytdDeltaPct: number | null;
+}
+
 export interface WmaAndPeerStandingResult {
   age: number;
   sex: 'M' | 'F' | 'X';
   marks: WmaMarkResult[];
+  ytdMarks: WmaMarkResult[];
+  completedDistanceRows: WmaCompletedDistanceRow[];
   bestWmaMark: WmaMarkResult | null;
   consistencyWeeks: number;
   durabilityDriftPct: number | null;
@@ -128,6 +146,9 @@ export function computeAthleteWmaAndPeers(params: {
   const sex: 'M' | 'F' | 'X' = rawSex.startsWith('F') ? 'F' : rawSex.startsWith('X') ? 'X' : 'M';
 
   const marks: WmaMarkResult[] = [];
+  const ytdMarks: WmaMarkResult[] = [];
+  const completedDistanceRows: WmaCompletedDistanceRow[] = [];
+
   for (const row of params.prRows) {
     if (!row.allTimeBest || !row.allTimeBest.timeSecs || row.allTimeBest.timeSecs <= 0) continue;
     const wma = computeWmaAgeGrade({
@@ -136,7 +157,7 @@ export function computeAthleteWmaAndPeers(params: {
       age,
       sex,
     });
-    marks.push({
+    const allTimeMark: WmaMarkResult = {
       bracketKey: row.bracketKey,
       label: row.label,
       distanceMeters: row.targetMeters,
@@ -147,9 +168,44 @@ export function computeAthleteWmaAndPeers(params: {
       openStandardSecs: wma.openStandardSecs,
       ageGradedSecs: wma.ageGradedSecs,
       isOfficialFat: Boolean(row.allTimeBest.isOfficial),
+    };
+    marks.push(allTimeMark);
+
+    let ytdMark: WmaMarkResult | null = null;
+    if (row.ytdBest && row.ytdBest.timeSecs && row.ytdBest.timeSecs > 0) {
+      const ytdWma = computeWmaAgeGrade({
+        distanceMeters: row.targetMeters,
+        timeSecs: row.ytdBest.timeSecs,
+        age,
+        sex,
+      });
+      ytdMark = {
+        bracketKey: row.bracketKey,
+        label: row.label,
+        distanceMeters: row.targetMeters,
+        timeSecs: row.ytdBest.timeSecs,
+        displayTime: row.ytdBest.displayTime,
+        pct: ytdWma.pct,
+        classLabel: ytdWma.classLabel,
+        openStandardSecs: ytdWma.openStandardSecs,
+        ageGradedSecs: ytdWma.ageGradedSecs,
+        isOfficialFat: Boolean(row.ytdBest.isOfficial),
+      };
+      ytdMarks.push(ytdMark);
+    }
+
+    completedDistanceRows.push({
+      bracketKey: row.bracketKey,
+      label: row.label,
+      distanceMeters: row.targetMeters,
+      allTime: allTimeMark,
+      ytd: ytdMark,
+      ytdDeltaPct: ytdMark ? Math.round((ytdMark.pct - allTimeMark.pct) * 10) / 10 : null,
     });
   }
   marks.sort((a, b) => b.pct - a.pct);
+  ytdMarks.sort((a, b) => b.pct - a.pct);
+  completedDistanceRows.sort((a, b) => a.distanceMeters - b.distanceMeters);
   const bestWmaMark = marks[0] || null;
 
   const running = params.activities.filter((a) => a.sportCategory === 'Running');
@@ -179,6 +235,8 @@ export function computeAthleteWmaAndPeers(params: {
       age,
       sex,
       marks,
+      ytdMarks,
+      completedDistanceRows,
       bestWmaMark,
       consistencyWeeks,
       durabilityDriftPct,
@@ -277,6 +335,8 @@ export function computeAthleteWmaAndPeers(params: {
     age,
     sex,
     marks,
+    ytdMarks,
+    completedDistanceRows,
     bestWmaMark,
     consistencyWeeks,
     durabilityDriftPct,

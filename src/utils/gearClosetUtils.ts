@@ -306,3 +306,56 @@ export function upsertGearItem(
   }
   return updated;
 }
+
+/**
+ * Non-destructive merge for external gear syncs (Strava / Intervals.icu):
+ * - Matches by `id` (or normalized `type + name`).
+ * - Refreshes authoritative odometer `distanceMeters` and `primary` flag.
+ * - Preserves MeetReady-only metadata (`footwearClass`, custom `maxRecommendedMeters`,
+ *   `purchaseDate`, and manual `retired` status).
+ * - Preserves all local MeetReady-only shoes/spikes untouched across syncs.
+ */
+export function mergeExternalGearWithLocal(
+  localGear: AthleteGearItem[],
+  incomingGear: AthleteGearItem[]
+): AthleteGearItem[] {
+  if (!Array.isArray(incomingGear) || incomingGear.length === 0) {
+    return localGear || [];
+  }
+  const existing = Array.isArray(localGear) ? [...localGear] : [];
+  const merged = existing.map((item) => ({ ...item }));
+
+  for (const inc of incomingGear) {
+    if (!inc || !inc.id) continue;
+    const normIncName = normalizeGearName(inc.name);
+    let idx = merged.findIndex((m) => m.id === inc.id);
+    if (idx === -1 && normIncName) {
+      idx = merged.findIndex(
+        (m) => m.type === inc.type && normalizeGearName(m.name) === normIncName
+      );
+    }
+
+    if (idx >= 0) {
+      const prev = merged[idx];
+      const nextDist = Math.max(
+        Number(prev.distanceMeters || 0),
+        Number(inc.distanceMeters || 0)
+      );
+      merged[idx] = {
+        ...prev,
+        // Refresh Strava/external odometer & primary while preserving local metadata
+        distanceMeters: nextDist,
+        name: prev.name || inc.name,
+        brand: prev.brand || inc.brand,
+        primary: prev.retired ? false : Boolean(inc.primary || prev.primary),
+        footwearClass: prev.footwearClass || inc.footwearClass,
+        maxRecommendedMeters: prev.maxRecommendedMeters || inc.maxRecommendedMeters,
+        purchaseDate: prev.purchaseDate || inc.purchaseDate,
+      };
+    } else {
+      merged.push({ ...inc });
+    }
+  }
+
+  return merged;
+}

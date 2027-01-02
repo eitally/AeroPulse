@@ -62,9 +62,9 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       const progPanel = page.getByTestId('track-5axis-progression-panel');
       await progPanel.scrollIntoViewIfNeeded();
       await expect(progPanel).toBeVisible({ timeout: 15000 });
-      await expect(progPanel).toContainText('Sub-T / CV');
-      await expect(progPanel).toContainText('VO2max (I)');
-      await expect(progPanel).toContainText('Max-V / Neuro');
+      await expect(progPanel).toContainText('Threshold & CV');
+      await expect(progPanel).toContainText('VO2max Power');
+      await expect(progPanel).toContainText('Top-End Speed');
 
       await page.getByTestId('toggle-bayesian-quarantine-btn').click();
       const drawer = page.getByTestId('bayesian-quarantine-drawer');

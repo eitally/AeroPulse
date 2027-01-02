@@ -68,6 +68,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
   const [curveDiscipline, setCurveDiscipline] = useState<'Cycling' | 'Running'>(() =>
     athleteProfile?.primarySport === 'Cycling' ? 'Cycling' : 'Running'
   );
+  const [curveRange, setCurveRange] = useState<'42D' | '90D' | 'YTD' | '1Y' | 'ALL'>('90D');
+  const [compareMode, setCompareMode] = useState<'OFF' | 'ALL_TIME' | 'PRIOR_YEAR'>('ALL_TIME');
+  const [localEnvFilter, setLocalEnvFilter] = useState<EnvironmentFilter>(envFilter);
+  const [showModelCurve, setShowModelCurve] = useState<boolean>(true);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [labSplitsOpen, setLabSplitsOpen] = useState(false);
   const [labDurabilityOpen, setLabDurabilityOpen] = useState(false);
@@ -75,6 +79,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
   const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
     () => new Map()
   );
+
+  useEffect(() => {
+    setLocalEnvFilter(envFilter);
+  }, [envFilter]);
 
   useEffect(() => {
     let active = true;
@@ -92,26 +100,94 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
 
   const envFilteredActivities = useMemo(
     () =>
-      envFilter === 'COMBINED'
+      localEnvFilter === 'COMBINED'
         ? activities
-        : activities.filter((a) => a.environment === envFilter),
-    [activities, envFilter]
+        : activities.filter((a) => a.environment === localEnvFilter),
+    [activities, localEnvFilter]
   );
 
+  const activityById = useMemo(() => {
+    const map = new Map<string, UnifiedActivity>();
+    for (const a of activities) map.set(a.id, a);
+    return map;
+  }, [activities]);
+
+  const anchorDateIso = useMemo(() => {
+    let latest = '';
+    for (const a of envFilteredActivities) {
+      const iso = (a.startDateLocal || '').slice(0, 10);
+      if (iso > latest) latest = iso;
+    }
+    return latest || new Date().toISOString().slice(0, 10);
+  }, [envFilteredActivities]);
+
+  const rangeFilteredActivities = useMemo(() => {
+    if (curveRange === 'ALL') return envFilteredActivities;
+    const anchorMs = Date.parse(`${anchorDateIso}T12:00:00Z`);
+    const anchorYr = anchorDateIso.slice(0, 4);
+    const filtered = envFilteredActivities.filter((a) => {
+      const iso = (a.startDateLocal || '').slice(0, 10);
+      if (!iso) return false;
+      if (curveRange === 'YTD') return iso.startsWith(anchorYr);
+      const days = curveRange === '42D' ? 42 : curveRange === '90D' ? 90 : 365;
+      const ms = Date.parse(`${iso}T12:00:00Z`);
+      return Number.isFinite(ms) && anchorMs - ms <= days * 86_400_000;
+    });
+    return filtered;
+  }, [envFilteredActivities, curveRange, anchorDateIso]);
+
+  const compareActivities = useMemo(() => {
+    if (compareMode === 'OFF') return [];
+    if (compareMode === 'ALL_TIME') return envFilteredActivities;
+    const priorYr = String(Number(anchorDateIso.slice(0, 4)) - 1);
+    return envFilteredActivities.filter((a) => (a.startDateLocal || '').startsWith(priorYr));
+  }, [envFilteredActivities, compareMode, anchorDateIso]);
+
+  const effectiveActiveActivities =
+    rangeFilteredActivities.length > 0 ? rangeFilteredActivities : envFilteredActivities;
+  const effectiveRangeLabel =
+    curveRange === 'ALL'
+      ? 'All Time'
+      : rangeFilteredActivities.length === 0
+        ? `All Time (no ${curveRange} runs)`
+        : curveRange === '42D'
+          ? 'Last 42d'
+          : curveRange === '90D'
+            ? 'Last 90d'
+            : curveRange === 'YTD'
+              ? `YTD ${anchorDateIso.slice(0, 4)}`
+              : 'Last 1Y';
+
   const empiricalSummary = useMemo(
-    () => buildEmpiricalMmpSummary(envFilteredActivities, streamMap, athleteProfile),
-    [envFilteredActivities, streamMap, athleteProfile]
+    () => buildEmpiricalMmpSummary(effectiveActiveActivities, streamMap, athleteProfile),
+    [effectiveActiveActivities, streamMap, athleteProfile]
   );
+
+  const ghostSummary = useMemo(
+    () =>
+      compareActivities.length > 0 && curveRange !== 'ALL'
+        ? buildEmpiricalMmpSummary(compareActivities, streamMap, athleteProfile)
+        : null,
+    [compareActivities, curveRange, streamMap, athleteProfile]
+  );
+
+  const ghostByDuration = useMemo(() => {
+    const map = new Map<number, (typeof empiricalSummary.points)[number]>();
+    if (ghostSummary) {
+      for (const pt of ghostSummary.points) map.set(pt.durationSecs, pt);
+    }
+    return map;
+  }, [ghostSummary]);
 
   const durabilityReport = useMemo(
     () =>
       computeFatigueSlicedDurability({
         discipline: curveDiscipline,
-        activities: envFilteredActivities,
+        activities: effectiveActiveActivities,
         streamMap,
         athleteProfile,
       }),
-    [curveDiscipline, envFilteredActivities, streamMap, athleteProfile]
+    [curveDiscipline, effectiveActiveActivities, streamMap, athleteProfile]
   );
 
   const empiricalByDuration = useMemo(() => {
@@ -121,6 +197,52 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
     }
     return map;
   }, [empiricalSummary.points]);
+
+  const curveDiagnosis = useMemo(() => {
+    if (curveDiscipline === 'Running') {
+      const p5 = empiricalByDuration.get(300)?.bestGapSecsPerKm;
+      const p20 = empiricalByDuration.get(1200)?.bestGapSecsPerKm;
+      const g5 = ghostByDuration.get(300)?.bestGapSecsPerKm;
+      const g20 = ghostByDuration.get(1200)?.bestGapSecsPerKm;
+      if (p20 && g20 && curveRange !== 'ALL' && rangeFilteredActivities.length > 0) {
+        const deltaPct = ((p20 - g20) / g20) * 100;
+        if (Math.abs(deltaPct) < 1) {
+          return `${effectiveRangeLabel} 20m threshold pace matches your ${compareMode === 'PRIOR_YEAR' ? 'prior year' : 'all-time'} best.`;
+        }
+        if (deltaPct > 0) {
+          return `${effectiveRangeLabel} 20m pace sits ${deltaPct.toFixed(1)}% behind your ${compareMode === 'PRIOR_YEAR' ? 'prior year' : 'all-time'} peak — steady threshold work has the highest return.`;
+        }
+        return `${effectiveRangeLabel} 20m pace is ${Math.abs(deltaPct).toFixed(1)}% faster than your ${compareMode === 'PRIOR_YEAR' ? 'prior year' : 'baseline'} curve.`;
+      }
+      if (p5 && p20) {
+        const ratio = p20 / p5;
+        return ratio > 1.13
+          ? 'Strong short-end speed relative to 20m pace — extending steady tempo volume will lift your right side.'
+          : 'Well-balanced aerobic curve across 5m–20m efforts; add fast strides/repeats for extra top-end headroom.';
+      }
+      if (g5 && !p5 && curveRange !== 'ALL') {
+        return `No maximal 5m–20m efforts recorded in ${effectiveRangeLabel}. Comparing dashed ${compareMode === 'PRIOR_YEAR' ? 'prior year' : 'all-time'} baseline.`;
+      }
+      return `Showing ${effectiveRangeLabel} running efforts (${effectiveActiveActivities.length} sessions · ${localEnvFilter === 'COMBINED' ? 'All venues' : localEnvFilter}).`;
+    }
+    const w20 = empiricalByDuration.get(1200)?.bestWatts;
+    const gw20 = ghostByDuration.get(1200)?.bestWatts;
+    if (w20 && gw20 && curveRange !== 'ALL' && rangeFilteredActivities.length > 0) {
+      const deltaPct = ((w20 - gw20) / gw20) * 100;
+      return `${effectiveRangeLabel} 20m power is ${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}% vs. ${compareMode === 'PRIOR_YEAR' ? 'prior year' : 'all-time'} best (${gw20}W).`;
+    }
+    return `Showing ${effectiveRangeLabel} cycling power curve (${effectiveActiveActivities.length} sessions · ${localEnvFilter === 'COMBINED' ? 'All venues' : localEnvFilter}).`;
+  }, [
+    curveDiscipline,
+    curveRange,
+    compareMode,
+    effectiveRangeLabel,
+    effectiveActiveActivities.length,
+    rangeFilteredActivities.length,
+    localEnvFilter,
+    empiricalByDuration,
+    ghostByDuration,
+  ]);
 
   // Dynamically calibrate Power & Pace Duration Curves from athlete's real eFTP, W', Pmax & synced activities
   const { calibratedCurves, hasPowerCalibration, hasPaceCalibration } = useMemo(() => {
@@ -347,25 +469,149 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             />
           </div>
 
-          {hasCyclingActivities && (
-            <div className="mr-pill-group">
-              {(['Running', 'Cycling'] as const).map((disc) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {hasCyclingActivities ? (
+              <div className="mr-pill-group">
+                {(['Running', 'Cycling'] as const).map((disc) => (
+                  <button
+                    key={disc}
+                    type="button"
+                    aria-pressed={curveDiscipline === disc}
+                    onClick={() => setCurveDiscipline(disc)}
+                    className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
+                  >
+                    {disc === 'Cycling'
+                      ? validWeightKg > 0
+                        ? 'Cycling (W/kg)'
+                        : 'Cycling (W)'
+                      : `Running (/${distanceUnit})`}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span className="px-2.5 py-1 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-[11px] font-bold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap">
+                Running (/{distanceUnit})
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Always-Visible Curves Control Bar: Date Range, Ghost Overlay, Environment & Model Fit */}
+        <div
+          data-testid="curves-control-bar"
+          className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Curves date range"
+              className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px]"
+            >
+              {([
+                ['42D', '42d'],
+                ['90D', '90d'],
+                ['YTD', 'YTD'],
+                ['1Y', '1Y'],
+                ['ALL', 'All Time'],
+              ] as const).map(([id, lbl]) => (
                 <button
-                  key={disc}
+                  key={id}
                   type="button"
-                  aria-pressed={curveDiscipline === disc}
-                  onClick={() => setCurveDiscipline(disc)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                  data-testid={`curves-range-${id.toLowerCase()}`}
+                  aria-pressed={curveRange === id}
+                  onClick={() => setCurveRange(id)}
+                  className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full font-bold whitespace-nowrap cursor-pointer ${
+                    curveRange === id
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                      : 'text-[#57544D] dark:text-[#A39E93]'
+                  }`}
                 >
-                  {disc === 'Cycling'
-                    ? validWeightKg > 0
-                      ? 'Cycling (W/kg)'
-                      : 'Cycling (W)'
-                    : `Running (/${distanceUnit})`}
+                  {lbl}
                 </button>
               ))}
             </div>
-          )}
+
+            <div
+              role="group"
+              aria-label="Curves compare overlay"
+              className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px]"
+            >
+              {([
+                ['OFF', 'No Overlay'],
+                ['ALL_TIME', 'vs All-Time'],
+                ['PRIOR_YEAR', 'vs Prior Yr'],
+              ] as const).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`curves-compare-${id.toLowerCase()}`}
+                  aria-pressed={compareMode === id}
+                  onClick={() => setCompareMode(id)}
+                  className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full font-semibold whitespace-nowrap cursor-pointer ${
+                    compareMode === id
+                      ? 'bg-[#B83A24] text-white'
+                      : 'text-[#57544D] dark:text-[#A39E93]'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Curves venue filter"
+              className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] bg-[#EDE9DF] dark:bg-[#1A1D1B] text-[11px]"
+            >
+              {([
+                ['COMBINED', 'All'],
+                ['OUTDOOR', 'Outdoor'],
+                ['INDOOR', 'Indoor'],
+              ] as const).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`curves-env-${id.toLowerCase()}`}
+                  aria-pressed={localEnvFilter === id}
+                  onClick={() => setLocalEnvFilter(id)}
+                  className={`min-h-[44px] min-w-[44px] sm:min-h-[26px] sm:min-w-0 px-3 rounded-full font-semibold whitespace-nowrap cursor-pointer ${
+                    localEnvFilter === id
+                      ? 'bg-[#1E4D36] text-white'
+                      : 'text-[#57544D] dark:text-[#A39E93]'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              data-testid="curves-model-toggle"
+              aria-pressed={showModelCurve}
+              onClick={() => setShowModelCurve((v) => !v)}
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full border text-[11px] font-mono font-bold whitespace-nowrap cursor-pointer ${
+                showModelCurve
+                  ? 'border-[#1E4D36] bg-[#E4EFE9] dark:bg-[#1E4D36]/30 text-[#1E4D36] dark:text-[#86EFAC]'
+                  : 'border-[#CFC9BC] dark:border-[#2C312E] text-[#57544D] dark:text-[#A39E93]'
+              }`}
+            >
+              {curveDiscipline === 'Cycling' ? 'CP Model' : 'CS Model'}
+            </button>
+          </div>
+        </div>
+
+        {/* 1-Sentence Auto-Diagnosis Callout */}
+        <div
+          data-testid="curves-diagnosis"
+          className="text-xs font-medium text-[#121413] dark:text-[#F6F3EC] bg-[#EDE9DF]/55 dark:bg-[#1A1D1B] border border-[#DDD8CC] dark:border-[#2A2F2D] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>{curveDiagnosis}</span>
+          <span className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums whitespace-nowrap">
+            {effectiveRangeLabel} · n={effectiveActiveActivities.length}
+          </span>
         </div>
 
         {/* Clean 3-Metric Curve Summary Strip (1+2 compact hairline on mobile) */}
@@ -468,37 +714,53 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     : 'Mean Maximal Running Velocity Curve (Outdoor Clay · Critical Speed)'}
               </span>
             </span>
-            {activeCurveHover && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                  Duration: {activeCurveHover.durationLabel}
-                </span>
-                {curveDiscipline === 'Cycling' ? (
-                  <>
-                    <span className="text-blue-500 font-bold">
-                      Outdoor: {activeCurveHover.cyclingOutdoorWatts}W
-                    </span>
-                    <span className="text-emerald-500 font-bold">
-                      Trainer: {activeCurveHover.cyclingIndoorWatts}W
-                    </span>
-                    <span className="text-amber-500 font-bold">
-                      Best: {activeCurveHover.cyclingSeasonBestWatts}W
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-ap-clay dark:text-ap-volt font-bold">
-                      Outdoor: {formatPace(activeCurveHover.runningOutdoorPaceSecsKm, distanceUnit)}
-                    </span>
-                    {hasAnyIndoorRunHeader && activeCurveHover.runningIndoorPaceSecsKm > 0 && (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        Treadmill: {formatPace(activeCurveHover.runningIndoorPaceSecsKm, distanceUnit)}
+            {activeCurveHover && (() => {
+              const hovEmp = empiricalByDuration.get(activeCurveHover.durationSecs);
+              const hovGhost = ghostByDuration.get(activeCurveHover.durationSecs);
+              return (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                    {activeCurveHover.durationLabel}
+                  </span>
+                  {curveDiscipline === 'Cycling' ? (
+                    <>
+                      <span className="text-blue-500 font-bold">
+                        {hovEmp?.bestWatts ? `Actual ${hovEmp.bestWatts}W` : `Model ${activeCurveHover.cyclingOutdoorWatts}W`}
                       </span>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+                      {hovGhost?.bestWatts && (
+                        <span className="text-ap-muted dark:text-ap-muted-dark">
+                          Ghost {hovGhost.bestWatts}W
+                        </span>
+                      )}
+                      {hovEmp?.sourceActivityName && (
+                        <span className="text-ap-muted dark:text-ap-muted-dark truncate max-w-[200px]">
+                          · {hovEmp.sourceActivityName}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-ap-clay dark:text-ap-volt font-bold">
+                        {hovEmp?.bestGapSecsPerKm
+                          ? `Actual ${formatPace(Math.round(hovEmp.bestGapSecsPerKm), distanceUnit)}`
+                          : `Model ${formatPace(activeCurveHover.runningOutdoorPaceSecsKm, distanceUnit)}`}
+                      </span>
+                      {hovGhost?.bestGapSecsPerKm && curveRange !== 'ALL' && (
+                        <span className="text-ap-muted dark:text-ap-muted-dark">
+                          Ghost {formatPace(Math.round(hovGhost.bestGapSecsPerKm), distanceUnit)}
+                        </span>
+                      )}
+                      {hovEmp?.paceSourceActivityName && (
+                        <span className="text-ap-muted dark:text-ap-muted-dark truncate max-w-[220px]">
+                          · {hovEmp.paceSourceActivityName}
+                          {hovEmp.paceSourceActivityDate ? ` (${hovEmp.paceSourceActivityDate.slice(5)})` : ''}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {(() => {
@@ -719,10 +981,32 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                 })}
 
                 {/* Smooth Mondo Clay Hyperbolic Velocity Wash & Stroke */}
-                {areaOutPath && <path d={areaOutPath} fill="url(#mrRunCurveWash)" />}
+                {showModelCurve && areaOutPath && <path d={areaOutPath} fill="url(#mrRunCurveWash)" />}
+
+                {/* Dashed Ghost Compare Curve (All-Time / Prior Year) */}
+                {ghostSummary && curveRange !== 'ALL' && (() => {
+                  const ghostPts = calibratedCurves
+                    .map((c, i) => {
+                      const gp = ghostByDuration.get(c.durationSecs)?.bestGapSecsPerKm;
+                      return gp && gp > 60 && gp < 1200 ? `${xForIdx(i).toFixed(1)},${toY(gp).toFixed(1)}` : null;
+                    })
+                    .filter((s): s is string => Boolean(s));
+                  if (ghostPts.length < 2) return null;
+                  return (
+                    <polyline
+                      data-testid="curves-ghost-overlay"
+                      fill="none"
+                      stroke="#57544D"
+                      strokeWidth="1.75"
+                      strokeDasharray="4 4"
+                      opacity="0.7"
+                      points={ghostPts.join(' ')}
+                    />
+                  );
+                })()}
 
                 {/* Dashed Infield Pine Critical Speed (CS) Asymptote */}
-                {csAsymptoteY !== null && (
+                {showModelCurve && csAsymptoteY !== null && (
                   <g>
                     <line
                       x1={plotLeft}
@@ -746,30 +1030,38 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   </g>
                 )}
 
-                {hasAnyIndoorRun && (
+                {showModelCurve && hasAnyIndoorRun && (
                   <polyline fill="none" stroke="#1E4D36" strokeWidth="2.25" points={inPts} />
                 )}
-                <path
-                  d={smoothOutPath}
-                  fill="none"
-                  stroke="#B83A24"
-                  strokeWidth="2.75"
-                  strokeLinecap="round"
-                />
+                {showModelCurve && (
+                  <path
+                    d={smoothOutPath}
+                    fill="none"
+                    stroke="#B83A24"
+                    strokeWidth="2.75"
+                    strokeLinecap="round"
+                  />
+                )}
 
                 {calibratedCurves.map((c, i) => {
                   const x = xForIdx(i);
+                  const empPt = empiricalByDuration.get(c.durationSecs);
+                  const empPace = empPt?.bestGapSecsPerKm;
+                  const empActId = empPt?.paceSourceActivityId;
+                  const empAct = empActId ? activityById.get(empActId) : undefined;
+                  const dotPace = empPace && empPace > 60 && empPace < 1200 ? empPace : c.runningOutdoorPaceSecsKm;
+                  const isEmpirical = Boolean(empPace && empPace > 60 && empPace < 1200);
                   return (
                     <g key={c.durationLabel}>
                       <circle
                         cx={x}
-                        cy={toY(c.runningOutdoorPaceSecsKm)}
-                        r={4.5}
-                        fill="#B83A24"
-                        stroke="#F6F3EC"
-                        strokeWidth="1.5"
+                        cy={toY(dotPace)}
+                        r={isEmpirical ? 5.5 : 4}
+                        fill={isEmpirical ? '#B83A24' : '#FDFCF9'}
+                        stroke="#B83A24"
+                        strokeWidth={isEmpirical ? '1.8' : '1.5'}
                       />
-                      {hasAnyIndoorRun && c.runningIndoorPaceSecsKm > 0 && (
+                      {hasAnyIndoorRun && c.runningIndoorPaceSecsKm > 0 && showModelCurve && (
                         <circle
                           cx={x}
                           cy={toY(c.runningIndoorPaceSecsKm)}
@@ -794,6 +1086,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         fill="transparent"
                         className="cursor-pointer"
                         onMouseEnter={() => setHoverIdx(i)}
+                        onClick={() => {
+                          if (empAct && onSelectActivity) onSelectActivity(empAct);
+                        }}
                       />
                     </g>
                   );

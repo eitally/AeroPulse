@@ -226,6 +226,13 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     [allMosaicRows, showAllMosaicYears]
   );
 
+  const usedHabitFallback = scopedActivities.length < 6 && sportFilteredAll.length > scopedActivities.length;
+  const sportScopeTag = selectedSport === 'ALL' ? 'All Sports' : selectedSport;
+  const activeScopeLabel = `${trailingSeries.horizonLabel} · ${sportScopeTag}`;
+  const habitScopeLabel = usedHabitFallback
+    ? `All Time · ${sportScopeTag} (<6 in scope)`
+    : activeScopeLabel;
+
   const habitProfile = useMemo(
     () =>
       computeHabitAndCircadianProfile(
@@ -547,9 +554,14 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         className="lg:col-span-7 space-y-2.5 min-w-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[13.5px] font-extrabold tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC]">
-            Session Distribution
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[13.5px] font-extrabold tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC]">
+              Session Distribution
+            </h3>
+            <span className="px-2 py-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-[10.5px] font-semibold text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
+              {activeScopeLabel}
+            </span>
+          </div>
           <div className="inline-flex p-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] text-[10.5px] font-mono">
             {(
               [
@@ -723,7 +735,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             Repeated Segments ({repeatedSegments.length})
           </h3>
           <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93]">
-            Local only
+            All Time · {sportScopeTag} · Local
           </span>
         </div>
         {repeatedSegments.length === 0 ? (
@@ -892,6 +904,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
               echoes={echoes}
               distanceUnit={distanceUnit}
               schoolMode={schoolMode}
+              scopeLabel={habitScopeLabel}
               onOpenEchoActivity={(id) => {
                 const found = activityById.get(id);
                 if (found) onSelectActivity?.(found);
@@ -982,6 +995,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           echoes={echoes}
           distanceUnit={distanceUnit}
           schoolMode={schoolMode}
+          scopeLabel={habitScopeLabel}
           onOpenEchoActivity={(id) => {
             const found = activityById.get(id);
             if (found) onSelectActivity?.(found);

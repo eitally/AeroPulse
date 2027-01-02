@@ -119,10 +119,13 @@ export const CareerWeeklyMosaic: React.FC<CareerWeeklyMosaicProps> = ({
   return (
     <div data-testid="progress-consistency-heatmap" className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="text-[13.5px] font-extrabold tracking-[-0.015em] text-[#121413] dark:text-[#F6F3EC]">
             Weekly Mosaic ({visibleRows[visibleRows.length - 1]?.year}–{visibleRows[0]?.year})
           </h3>
+          <span className="px-2 py-0.5 rounded-full border border-[#CFC9BC] dark:border-[#2C312E] font-mono text-[10.5px] font-semibold text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
+            All Time
+          </span>
           <span className="text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
             Hover to preview · Click to drill in
           </span>

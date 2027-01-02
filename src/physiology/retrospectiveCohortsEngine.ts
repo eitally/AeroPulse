@@ -54,10 +54,28 @@ export function computeActivityCohortClusters(
     groupBy: CohortClusterDimension;
     colorBy: CohortClusterColorMode;
     distanceUnit?: DistanceUnit;
+    yearFilter?: number | 'ALL';
+    steadyAerobicOnly?: boolean;
   }
 ): CohortClusterResult {
   const unit = opts.distanceUnit ?? 'mi';
-  const running = activities.filter((a) => a.sportCategory === 'Running');
+  const yearFilter = opts.yearFilter ?? 'ALL';
+  const steadyOnly = Boolean(opts.steadyAerobicOnly);
+  const running = activities.filter((a) => {
+    if (a.sportCategory !== 'Running') return false;
+    if (yearFilter !== 'ALL') {
+      const yr = Number(resolveActivityIsoDate(a).slice(0, 4));
+      if (yr !== yearFilter) return false;
+    }
+    if (steadyOnly) {
+      if (isOfficialRaceActivity(a) || isSyntheticWatchlessRace(a)) return false;
+      if (resolveActivityDurationSecs(a) < 1200) return false;
+      if (/\b(interval|intervals|repeat|repeats|cruise|threshold|lt2|vo2|fartlek|strides)\b|\b\d+\s*[x×]\s*\d+/i.test(a.name || '')) {
+        return false;
+      }
+    }
+    return true;
+  });
   const map = new Map<string, { label: string; order: number; dots: CohortClusterDot[] }>();
 
   const metricLabel =
@@ -69,7 +87,12 @@ export function computeActivityCohortClusters(
     const dist = resolveActivityDistanceMeters(act);
     const pace = resolveActivityPaceSecsPerKm(act);
     const gap = act.gapPaceSecsPerKm && act.gapPaceSecsPerKm > 0 ? act.gapPaceSecsPerKm : pace;
-    const ef = act.efficiencyFactor > 0.4 && act.efficiencyFactor < 4 ? act.efficiencyFactor : 0;
+    const gapEf =
+      gap && gap > 120 && act.avgHr > 60
+        ? Math.round((((1000 / gap) * 60) / act.avgHr) * 100) / 100
+        : 0;
+    const rawEf = act.efficiencyFactor > 0.4 && act.efficiencyFactor < 4 ? act.efficiencyFactor : 0;
+    const ef = gapEf > 0.4 && gapEf < 4 ? gapEf : rawEf;
 
     let metricValue = 0;
     if (opts.colorBy === 'EF') {
@@ -192,14 +215,30 @@ export function computeActivityCohortClusters(
   const rawBuckets =
     opts.groupBy === 'YEAR' ? sortedEntries.slice(-8) : sortedEntries.slice(0, 8);
 
+  const allPlottedVals = rawBuckets
+    .flatMap(([, b]) => b.dots.map((d) => d.metricValue))
+    .sort((a, c) => a - c);
+  const overallMedian = allPlottedVals.length
+    ? allPlottedVals[Math.floor(allPlottedVals.length / 2)]
+    : 0;
+
   const buckets: CohortClusterBucket[] = rawBuckets.map(([key, b]) => {
     const vals = b.dots.map((d) => d.metricValue).sort((a, c) => a - c);
     const median = vals[Math.floor(vals.length / 2)] || 0;
+    const deltaVsOverallPct =
+      opts.colorBy !== 'RECENCY' && overallMedian > 0 && median > 0
+        ? Math.round(
+            (opts.colorBy === 'EF'
+              ? ((median - overallMedian) / overallMedian) * 100
+              : ((overallMedian - median) / overallMedian) * 100) * 10
+          ) / 10
+        : null;
     return {
       key,
       label: b.label,
       count: b.dots.length,
       medianMetric: Math.round(median * 100) / 100,
+      deltaVsOverallPct,
       isPeak: false,
       dots: b.dots,
     };

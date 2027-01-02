@@ -9,6 +9,7 @@ import type {
   UnifiedWellnessDay,
 } from '../../types';
 import { loadWorkoutStore } from '../../db/lazyWorkoutStore';
+import { mergeExternalGearWithLocal } from '../../utils/gearClosetUtils';
 import {
   areActivityTimestampsClose,
   resolveActivityStartEpochMs,
@@ -196,7 +197,10 @@ export async function runLiveTelemetrySync(
             Array.isArray(intData.athleteProfile.gearItems) &&
             intData.athleteProfile.gearItems.length > 0
           ) {
-            nextGearItems = intData.athleteProfile.gearItems;
+            nextGearItems = mergeExternalGearWithLocal(
+              gearItemsRef.current || nextGearItems,
+              intData.athleteProfile.gearItems
+            );
             setGearItems(nextGearItems);
           }
         }
@@ -531,7 +535,10 @@ export async function runLiveTelemetrySync(
               stravaData.gearItems.length > 0 &&
               statusData.stravaSyncPolicy?.importProfileAndGear !== false
             ) {
-              nextGearItems = stravaData.gearItems;
+              nextGearItems = mergeExternalGearWithLocal(
+                gearItemsRef.current || nextGearItems,
+                stravaData.gearItems
+              );
               setGearItems(nextGearItems);
             }
           } else {
@@ -617,9 +624,12 @@ export async function runLiveTelemetrySync(
             if (
               Array.isArray(stravaData.gearItems) &&
               stravaData.gearItems.length > 0 &&
-              nextGearItems.length === 0
+              statusData.stravaSyncPolicy?.importProfileAndGear !== false
             ) {
-              nextGearItems = stravaData.gearItems;
+              nextGearItems = mergeExternalGearWithLocal(
+                gearItemsRef.current || nextGearItems,
+                stravaData.gearItems
+              );
               setGearItems(nextGearItems);
             }
           }

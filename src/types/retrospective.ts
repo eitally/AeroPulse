@@ -175,6 +175,7 @@ export interface CareerPrDepthRow {
   officialFatBest: PrMarkDetail | null;
   gpsInterpolatedBest: PrMarkDetail | null;
   trailing12MoBest: PrMarkDetail | null;
+  ytdBest?: PrMarkDetail | null;
   trailing12MoDeltaSecs: number | null;
   isMatchedIn12Mo: boolean;
   lifetimeRunsAtOrAboveDistance: number;
@@ -383,6 +384,7 @@ export interface CohortClusterBucket {
   label: string;
   count: number;
   medianMetric: number;
+  deltaVsOverallPct?: number | null;
   isPeak: boolean;
   dots: CohortClusterDot[];
 }

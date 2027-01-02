@@ -203,7 +203,12 @@ function parseStartHour(iso: string): number | null {
 const CANONICAL_PR_ORDER = ['mile', '1600m', '5k', '10k', 'half', 'marathon', '800m', '3k'];
 
 function selectTopPrLines(prRows: CareerPrDepthRow[]): CuratedPrLine[] {
-  const withMarks = prRows.filter((r) => r.allTimeBest && r.allTimeBest.displayTime);
+  const withMarks = prRows.filter(
+    (r) =>
+      r.allTimeBest &&
+      r.allTimeBest.displayTime &&
+      (r.targetMeters >= 1000 || r.allTimeBest.isOfficial)
+  );
   if (withMarks.length === 0) return [];
   const ranked = [...withMarks].sort((a, b) => {
     const idxA = CANONICAL_PR_ORDER.indexOf(a.bracketKey);

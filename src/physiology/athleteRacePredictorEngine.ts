@@ -55,6 +55,8 @@ export interface AthleteRacePredictionsReport {
   vo2maxRun: number;
   predictions: PredictedRaceEntry[];
   previouslyRunCount: number;
+  detrainingAdjusted?: boolean;
+  confidenceNote?: string;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -135,6 +137,7 @@ export function computeAthleteRacePredictions(params: {
   wellnessDays?: UnifiedWellnessDay[];
   targetGoals?: TargetGoal[];
   includeBaselineDefaultShort?: boolean;
+  nowMs?: number;
 }): AthleteRacePredictionsReport {
   const {
     activities,
@@ -142,11 +145,32 @@ export function computeAthleteRacePredictions(params: {
     wellnessDays = [],
     targetGoals = [],
     includeBaselineDefaultShort = false,
+    nowMs,
   } = params;
+
+  const parseActivityMs = (iso?: string): number => {
+    if (!iso || iso.length < 10) return 0;
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return 0;
+    return Date.UTC(y, m - 1, d, 12, 0, 0);
+  };
+
+  const runningActs = activities.filter((a) => a.sportCategory === 'Running');
+  const maxRunMs = runningActs.reduce((mx, a) => Math.max(mx, parseActivityMs(a.startDateLocal)), 0);
+  const sortedWellness = [...wellnessDays].sort((a, b) => a.date.localeCompare(b.date));
+  const latestWellnessDay = sortedWellness[sortedWellness.length - 1] || null;
+  const latestWellnessMs = latestWellnessDay ? parseActivityMs(latestWellnessDay.date) : 0;
+  const referenceMs =
+    typeof nowMs === 'number' && Number.isFinite(nowMs)
+      ? nowMs
+      : latestWellnessMs || maxRunMs || Date.now();
+  const DAY_MS = 86_400_000;
 
   const prevBestByDistId = new Map<string, number>();
   const prevRunDistIds = new Set<string>();
   const goalDistIds = new Set<string>();
+  const recentEnduranceVdots: Array<{ vdot: number; weight: number }> = [];
+  let recent28dMeters = 0;
 
   const recordBest = (distId: string, timeSecs?: number) => {
     prevRunDistIds.add(distId);
@@ -160,6 +184,25 @@ export function computeAthleteRacePredictions(params: {
 
   for (const act of activities) {
     if (act.sportCategory !== 'Running') continue;
+    const actMs = parseActivityMs(act.startDateLocal);
+    const ageDays = actMs > 0 ? Math.max(0, (referenceMs - actMs) / DAY_MS) : 0;
+    if (actMs > 0 && ageDays <= 28) {
+      recent28dMeters += Math.max(0, Number(act.distanceMeters || 0));
+    }
+    if (
+      actMs > 0 &&
+      ageDays <= 180 &&
+      act.distanceMeters >= 1500 &&
+      act.movingTimeSecs > 180
+    ) {
+      const empVdot = computeRawMarkVdot(act.distanceMeters, act.movingTimeSecs);
+      if (Number.isFinite(empVdot) && empVdot >= 20 && empVdot <= 88) {
+        recentEnduranceVdots.push({
+          vdot: empVdot,
+          weight: Math.exp(-ageDays / 90),
+        });
+      }
+    }
     const lowerName = (act.name || '').toLowerCase();
     const looksLikeRaceKeyword =
       Boolean(act.officialRaceData) ||
@@ -221,12 +264,25 @@ export function computeAthleteRacePredictions(params: {
     }
   }
 
-  // Calibrate aerobic VDOT from LT2 pace, VO2max, or best previously run distance mark >= 1500m
+  // Calibrate aerobic VDOT conservatively from recent running data + explicit overrides.
+  // Prevents stale/hardcoded 6:07/mi LT2 or years-old PRs from inflating current race outlook.
+  const hasExplicitLtOverride =
+    athleteProfile?.source === 'CUSTOM_OVERRIDE' &&
+    typeof athleteProfile.thresholdPaceSecsPerKm === 'number' &&
+    athleteProfile.thresholdPaceSecsPerKm >= 130 &&
+    athleteProfile.thresholdPaceSecsPerKm <= 540;
   const rawLt = athleteProfile?.thresholdPaceSecsPerKm;
-  const lt2PaceSecsPerKm =
-    typeof rawLt === 'number' && rawLt >= 130 && rawLt <= 540 ? rawLt : 228;
-  const ltVelMpm = 60000 / lt2PaceSecsPerKm;
-  const vdotFromLt2 = vo2AtVelocityMpm(ltVelMpm) / 0.865;
+  const hasProfileLt = typeof rawLt === 'number' && rawLt >= 130 && rawLt <= 540;
+
+  let bestRecentMarkVdot = 0;
+  let weightedRecentVdot = 0;
+  if (recentEnduranceVdots.length > 0) {
+    recentEnduranceVdots.sort((a, b) => b.vdot - a.vdot);
+    bestRecentMarkVdot = Math.max(...recentEnduranceVdots.map((r) => r.vdot));
+    const topSlice = recentEnduranceVdots.slice(0, Math.min(5, recentEnduranceVdots.length));
+    const wSum = topSlice.reduce((s, r) => s + r.weight, 0);
+    weightedRecentVdot = wSum > 0 ? topSlice.reduce((s, r) => s + r.vdot * r.weight, 0) / wSum : bestRecentMarkVdot;
+  }
 
   let bestEnduranceMarkVdot = 0;
   for (const entry of RACE_DISTANCE_CATALOG) {
@@ -239,13 +295,58 @@ export function computeAthleteRacePredictions(params: {
     }
   }
 
+  // Only fall back to default 228s/km when no real empirical running history exists
+  const derivedFallbackLt =
+    weightedRecentVdot > 0
+      ? Math.round(60000 / solveVelocityMpmForTargetVo2(weightedRecentVdot * 0.865))
+      : 228;
+  const lt2PaceSecsPerKm = hasExplicitLtOverride
+    ? rawLt!
+    : hasProfileLt && (runningActs.length < 3 || rawLt !== 228)
+      ? rawLt!
+      : derivedFallbackLt;
+  const ltVelMpm = 60000 / lt2PaceSecsPerKm;
+  const vdotFromLt2 = vo2AtVelocityMpm(ltVelMpm) / 0.865;
+
   const latestWellness = [...wellnessDays].reverse().find((w) => (w.vo2MaxRunning || 0) > 0);
   const vo2maxRun = athleteProfile?.vo2MaxRunning || latestWellness?.vo2MaxRunning || 0;
 
-  const baseVdot =
-    bestEnduranceMarkVdot > 0
-      ? clamp(vdotFromLt2 * 0.45 + bestEnduranceMarkVdot * 0.55, 25, 88)
-      : clamp(vdotFromLt2, 25, 88);
+  let baseVdot =
+    weightedRecentVdot > 0
+      ? clamp(
+          hasExplicitLtOverride
+            ? vdotFromLt2 * 0.45 + Math.max(weightedRecentVdot, bestRecentMarkVdot) * 0.55
+            : runningActs.length >= 3
+              ? weightedRecentVdot * 0.72 + Math.min(vdotFromLt2, weightedRecentVdot * 1.06) * 0.28
+              : vdotFromLt2 * 0.45 + bestEnduranceMarkVdot * 0.55,
+          25,
+          88
+        )
+      : bestEnduranceMarkVdot > 0
+        ? clamp(vdotFromLt2 * 0.45 + bestEnduranceMarkVdot * 0.55, 25, 88)
+        : clamp(vdotFromLt2, 25, 88);
+
+  // Smooth detraining dampener when recent 28-day volume or CTL is low
+  let detrainingAdjusted = false;
+  let confidenceNote: string | undefined;
+  const hasLongWellnessHistory = wellnessDays.length >= 14;
+  const currentCtl = Number(latestWellnessDay?.ctl || 0);
+  const isLowVolume = runningActs.length > 0 && recent28dMeters < 25000;
+  const isLowCtl = hasLongWellnessHistory && currentCtl < 18;
+  if (hasLongWellnessHistory && (isLowVolume || isLowCtl)) {
+    const volDeficit = isLowVolume ? clamp((25000 - recent28dMeters) / 25000, 0, 1) : 0;
+    const ctlDeficit = isLowCtl ? clamp((18 - currentCtl) / 18, 0, 1) : 0;
+    const dampPct = clamp(Math.max(volDeficit, ctlDeficit) * 0.12, 0.02, 0.12);
+    baseVdot = clamp(baseVdot * (1 - dampPct), 25, 88);
+    // Keep untrained predictions grounded against best actual recent sustained effort
+    if (bestRecentMarkVdot > 0 && bestRecentMarkVdot < baseVdot) {
+      baseVdot = clamp(baseVdot * 0.35 + bestRecentMarkVdot * 0.65, 25, 88);
+    }
+    detrainingAdjusted = true;
+    confidenceNote = 'Low recent volume · detraining adjusted';
+  } else if (recentEnduranceVdots.length === 0 && bestEnduranceMarkVdot > 0) {
+    confidenceNote = 'Anchored to older mark — log recent runs to recalibrate';
+  }
 
   // Calibrate Maximum Sprint Speed (MSS) for 100m-800m Speed Reserve
   const secs1500 = solveDanielsDurationSecs(baseVdot, 1500);
@@ -330,5 +431,7 @@ export function computeAthleteRacePredictions(params: {
     vo2maxRun: vo2maxRun > 0 ? Math.round(vo2maxRun) : Math.round(baseVdot),
     predictions,
     previouslyRunCount: prevRunDistIds.size,
+    ...(detrainingAdjusted ? { detrainingAdjusted } : {}),
+    ...(confidenceNote ? { confidenceNote } : {}),
   };
 }
