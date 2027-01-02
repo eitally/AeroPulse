@@ -71,10 +71,36 @@ const TRACK_ARCS_SVG = (stroke = 'rgba(246,243,236,0.16)') => `
 </svg>`;
 
 /**
+ * Editorial firework / starburst geometry for celebration creatives.
+ * Crisp watchmaker radial hairlines + diamond sparks (no cartoon confetti).
+ */
+function sparkBurstSvg({ cx = 50, cy = 50, size = 320, color = '#D8FF2A', alt = '#F2D078', rays = 16, style = '' }) {
+  const parts = [];
+  for (let i = 0; i < rays; i++) {
+    const angle = (i * 360) / rays;
+    const rad = (angle * Math.PI) / 180;
+    const r1 = i % 2 === 0 ? 18 : 24;
+    const r2 = i % 2 === 0 ? 48 : 38;
+    const x1 = cx + Math.cos(rad) * r1;
+    const y1 = cy + Math.sin(rad) * r1;
+    const x2 = cx + Math.cos(rad) * r2;
+    const y2 = cy + Math.sin(rad) * r2;
+    const c = i % 3 === 0 ? alt : color;
+    parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${i % 2 === 0 ? 1.5 : 0.9}" stroke-linecap="round" opacity="${i % 2 === 0 ? 0.78 : 0.45}"/>`);
+    if (i % 4 === 0) {
+      const dx = cx + Math.cos(rad) * (r2 + 4);
+      const dy = cy + Math.sin(rad) * (r2 + 4);
+      parts.push(`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="1.8" fill="${c}" opacity="0.9"/>`);
+    }
+  }
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" fill="none" style="pointer-events:none;${style}">${parts.join('')}</svg>`;
+}
+
+/**
  * High-craft Haute Horlogerie 5-Tier Heraldic Crest SVG for marketing cards.
  * Tiers: 1 Satin Steel, 2 Rhodium Silver, 3 18K Gold, 4 Bi-Metal Platinum, 5 Black PVD Obsidian Volt
  */
-function medalSvg({ tier = 1, motif = 'trophy', size = 112, accent = '#D8FF2A', label = '' }) {
+function medalSvg({ tier = 1, motif = 'trophy', size = 112, accent = '#D8FF2A', label = '', sublabel = '' }) {
   const uid = `m_${tier}_${motif}_${size}_${Math.random().toString(36).slice(2, 6)}`;
   const palettes = {
     1: { rim1: '#D9DFE4', rim2: '#7F8A94', face1: '#23282D', face2: '#131618', filet: '#9CA6AF', glyph: '#F6F3EC', roman: '', wing: false },
@@ -131,7 +157,8 @@ function medalSvg({ tier = 1, motif = 'trophy', size = 112, accent = '#D8FF2A', 
       ${star}
       ${romanBadge}
     </svg>
-    ${label ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#F6F3EC;">${label}</span>` : ''}
+    ${label ? `<span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#F6F3EC;text-align:center;">${label}</span>` : ''}
+    ${sublabel ? `<span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:#A39E93;text-align:center;margin-top:-2px;">${sublabel}</span>` : ''}
   </div>`;
 }
 
@@ -166,7 +193,6 @@ const SLIDE_BADGE = (txt, color = '#D8FF2A', border = 'rgba(216,255,42,0.5)') =>
 const CTA_PILL = (txt, bg = '#D8FF2A', fg = '#121413') =>
   `<div class="mono" style="display:inline-flex;align-items:center;padding:12px 22px;border-radius:8px;background:${bg};color:${fg};font-size:16px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">${txt}</div>`;
 
-// Build all asset specs
 function buildSpecs() {
   const specs = [];
 
@@ -181,26 +207,26 @@ function buildSpecs() {
       1350,
       '#121413',
       `
-      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.28;filter:saturate(0.75);"/>
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,19,0.88) 0%,rgba(18,20,19,0.72) 45%,rgba(18,20,19,0.96) 100%);"></div>
+      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;opacity:0.32;filter:saturate(0.8);"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,19,0.88) 0%,rgba(18,20,19,0.68) 45%,rgba(18,20,19,0.96) 100%);"></div>
       <div style="position:relative;z-index:2;height:100%;padding:68px 72px 64px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('01 / 05 · INDIVIDUAL')}
+          ${SLIDE_BADGE('01 / 05 · FOR RUNNERS')}
         </div>
-        <div style="max-width:900px;">
-          <div class="display" style="font-size:122px;color:#F6F3EC;">
-            FREE FOREVER.<br/>
-            <span style="color:#D8FF2A;">BETTER THAN PAID</span><br/>
-            RUNNING APPS.
+        <div style="max-width:920px;">
+          <div class="display" style="font-size:118px;color:#F6F3EC;">
+            BETTER THAN PAID<br/>
+            <span style="color:#D8FF2A;">RUNNING APPS.</span><br/>
+            FREE FOREVER.
           </div>
-          <p style="margin-top:34px;font-size:31px;line-height:1.38;color:#DDD7CB;max-width:780px;font-weight:500;">
-            Fitness &amp; freshness trends, 112 evolving metallic medals, 9:16 PR share cards, hometown street explorer, and private training pods.
+          <p style="margin-top:32px;font-size:30px;line-height:1.38;color:#DDD7CB;max-width:800px;font-weight:500;">
+            Fitness &amp; freshness trends, auto-detected PRs with evolving metallic medals, story PR cards, hometown street maps, and small training crews.
           </p>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:28px;display:flex;align-items:center;justify-content:space-between;">
           <div style="font-size:22px;font-weight:700;color:#F6F3EC;">
-            <span style="color:#D8FF2A;">Always Free</span> · Zero Ads · Strava &amp; Watch Sync
+            <span style="color:#D8FF2A;">$0 Forever</span> · Zero Ads · Strava &amp; Watch Sync
           </div>
           ${CTA_PILL('SWIPE →')}
         </div>
@@ -222,21 +248,21 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:68px 72px 64px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('02 / 05 · FITNESS & LOAD')}
+          ${SLIDE_BADGE('02 / 05 · FITNESS & FRESHNESS')}
         </div>
         <div>
-          <div class="display" style="font-size:94px;color:#F6F3EC;">
+          <div class="display" style="font-size:92px;color:#F6F3EC;">
             FITNESS, FRESHNESS<br/>
-            <span style="color:#D8FF2A;">&amp; BONE IMPACT</span><br/>
-            IN ONE COCKPIT.
+            <span style="color:#D8FF2A;">&amp; STRESS-FRACTURE</span><br/>
+            ALERTS.
           </div>
-          <p style="margin-top:22px;font-size:27px;line-height:1.38;color:#C9C4B8;max-width:820px;">
-            Track aerobic CTL, Form (TSB), ramp bars, and a 7-day orthopedic impact guardrail so you catch shin splints before they sideline you.
+          <p style="margin-top:22px;font-size:27px;line-height:1.38;color:#C9C4B8;max-width:840px;">
+            Your lungs bounce back faster than your shins. Track aerobic fitness alongside 7-day bone impact spikes so you catch overdoing it before you lose a month.
           </p>
         </div>
         <div style="background:#191C1A;border:1.5px solid rgba(246,243,236,0.14);border-radius:20px;padding:34px 36px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
-            <span class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;letter-spacing:0.06em;">CARDIO CTL / FORM + 7D IMPACT</span>
+            <span class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;letter-spacing:0.06em;">FITNESS / FORM + 7D BONE IMPACT</span>
             <span class="mono" style="padding:7px 14px;border-radius:6px;background:rgba(184,58,36,0.34);color:#FCA5A5;font-size:15px;font-weight:800;">1.92x IMPACT SPIKE</span>
           </div>
           <svg viewBox="0 0 860 280" style="width:100%;height:auto;display:block;">
@@ -244,8 +270,8 @@ function buildSpecs() {
               <line x1="0" y1="45" x2="860" y2="45"/><line x1="0" y1="115" x2="860" y2="115"/><line x1="0" y1="185" x2="860" y2="185"/><line x1="0" y1="245" x2="860" y2="245"/>
             </g>
             ${[36,68,52,84,42,96,112,78,128,90,64,138,154,116,88,162,130,104,174,148].map((h, i) => `<rect x="${20 + i * 42}" y="${245 - h}" width="22" height="${h}" rx="3" fill="${i > 15 ? 'rgba(240,122,101,0.45)' : 'rgba(52,211,153,0.22)'}"/>`).join('')}
-            <rect x="540" y="18" width="320" height="62" rx="8" fill="rgba(184,58,36,0.22)"/>
-            <text x="560" y="56" fill="#FCA5A5" font-family="'JetBrains Mono',monospace" font-size="18" font-weight="700">GUARDRAIL (&gt;1.6x)</text>
+            <rect x="20" y="18" width="318" height="50" rx="8" fill="rgba(184,58,36,0.24)"/>
+            <text x="40" y="50" fill="#FCA5A5" font-family="'JetBrains Mono',monospace" font-size="17" font-weight="700">HIGH IMPACT ZONE (&gt;1.6x)</text>
             <path d="M 10 210 C 190 198, 390 170, 560 148 C 680 132, 765 120, 850 112" stroke="#34D399" stroke-width="5" fill="none"/>
             <path d="M 10 172 C 180 156, 370 184, 560 158 C 680 144, 770 138, 850 148" stroke="#D8FF2A" stroke-width="3.5" stroke-dasharray="9 6" fill="none"/>
             <path d="M 10 226 C 210 218, 390 202, 535 170 C 610 140, 670 68, 745 50 C 795 38, 825 60, 850 56" stroke="#F07A65" stroke-width="6.5" fill="none"/>
@@ -267,8 +293,8 @@ function buildSpecs() {
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:26px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;color:#C9C4B8;">Plus All-Time vs. YTD age-graded PRs across 13+ distances</span>
-          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: 112 BADGES →</span>
+          <span style="font-size:21px;color:#C9C4B8;">Plus All-Time vs. YTD age-graded PRs across 13 distances</span>
+          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: PRS &amp; MEDALS →</span>
         </div>
       </div>`
     ),
@@ -289,34 +315,35 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:68px 72px 64px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('03 / 05 · BADGES 2.2')}
+          ${SLIDE_BADGE('03 / 05 · PRS & MEDALS')}
         </div>
         <div>
-          <div class="display" style="font-size:98px;color:#F6F3EC;">
-            112 CRAFT &amp; PR<br/>
-            <span style="color:#D8FF2A;">BADGES. 5 METAL</span><br/>
-            TIERS.
+          <div class="display" style="font-size:96px;color:#F6F3EC;">
+            AUTO-DETECTED PRS<br/>
+            <span style="color:#D8FF2A;">&amp; EVOLVING</span><br/>
+            MEDALS.
           </div>
-          <p style="margin-top:22px;font-size:27px;line-height:1.38;color:#C9C4B8;max-width:820px;">
-            Watchmaking-grade heraldic crests that evolve as you log streaks, tracks, trails, and PRs. Complete with 5-tier unlock fireworks and your Signature 4 Trophy Case.
+          <p style="margin-top:22px;font-size:27px;line-height:1.38;color:#C9C4B8;max-width:830px;">
+            Every distance breakthrough, track milestone, and training streak upgrades your heraldic medals through 5 distinct metallic tiers. Works with or without a GPS watch.
           </p>
         </div>
-        <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.14);border-radius:22px;padding:42px 24px;">
-          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end;justify-items:center;">
-            ${medalSvg({ tier: 1, motif: 'sun', size: 128, accent: '#F07A65', label: 'Base · Steel' })}
+        <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.14);border-radius:22px;padding:42px 24px;position:relative;overflow:hidden;">
+          ${sparkBurstSvg({ size: 280, style: 'position:absolute;right:20px;top:-40px;opacity:0.35;' })}
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end;justify-items:center;position:relative;z-index:2;">
+            ${medalSvg({ tier: 1, motif: 'sun', size: 126, accent: '#F07A65', label: 'Steel' })}
             ${medalSvg({ tier: 2, motif: 'oval', size: 136, accent: '#34D399', label: 'Silver II' })}
             ${medalSvg({ tier: 3, motif: 'peak', size: 146, accent: '#F2D078', label: 'Gold III' })}
             ${medalSvg({ tier: 4, motif: 'bolt', size: 152, accent: '#D8FF2A', label: 'Platinum IV' })}
             ${medalSvg({ tier: 5, motif: 'trophy', size: 162, accent: '#D8FF2A', label: 'Obsidian V' })}
           </div>
           <div style="margin-top:34px;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;">
-            <span class="mono" style="font-size:16px;color:#A39E93;">15 HIDDEN SURPRISE MEDALS · 12 BREAKTHROUGHS &amp; PRS</span>
+            <span class="mono" style="font-size:15px;color:#A39E93;">SIGNATURE 4 TROPHY CASE · HIDDEN SURPRISES</span>
             <span class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;">ZERO PAY-TO-WIN</span>
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:26px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;color:#C9C4B8;">Every badge links to the exact workout where you earned it</span>
-          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: SHARE STUDIO →</span>
+          <span style="font-size:21px;color:#C9C4B8;">Every medal opens the exact run or race where you earned it</span>
+          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: MAPS &amp; CARDS →</span>
         </div>
       </div>`
     ),
@@ -336,22 +363,22 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:68px 72px 64px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('04 / 05 · EXPLORE & SHARE')}
+          ${SLIDE_BADGE('04 / 05 · STREETS & PR CARDS')}
         </div>
         <div>
           <div class="display" style="font-size:94px;color:#F6F3EC;">
-            STREET EXPLORER<br/>
-            <span style="color:#D8FF2A;">+ 9:16 SHARE</span><br/>
-            STUDIO.
+            HOMETOWN STREET MAP<br/>
+            <span style="color:#D8FF2A;">+ STORY PR</span><br/>
+            CARDS.
           </div>
-          <p style="margin-top:20px;font-size:26px;line-height:1.38;color:#C9C4B8;max-width:820px;">
-            Map every hometown street you cover, track your 52-week mosaic, and export customizable 9:16 PR cards straight to Instagram Stories.
+          <p style="margin-top:20px;font-size:26px;line-height:1.38;color:#C9C4B8;max-width:840px;">
+            See every local block you cover on a custom light-table map, track your 52-week streak mosaic, and export crisp 9:16 PR cards straight to Instagram Stories.
           </p>
         </div>
         <div style="display:grid;grid-template-columns:1.25fr 0.85fr;gap:24px;align-items:stretch;">
           <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.14);border-radius:20px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="mono" style="font-size:15px;font-weight:800;color:#34D399;">STREET LIGHT-TABLE</span>
+              <span class="mono" style="font-size:15px;font-weight:800;color:#34D399;">SEATTLE STREET MAP</span>
               <span class="mono" style="font-size:14px;color:#D8FF2A;font-weight:700;">142.8 NEW MI</span>
             </div>
             <svg viewBox="0 0 480 280" style="width:100%;height:auto;margin:12px 0;">
@@ -368,7 +395,7 @@ function buildSpecs() {
             </div>
           </div>
           <div style="background:linear-gradient(155deg,#B83A24 0%,#7E2414 58%,#121413 100%);border:2px solid rgba(246,243,236,0.22);border-radius:20px;padding:28px 24px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
-            <div class="mono" style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:rgba(246,243,236,0.85);">SHARE STUDIO · 9:16</div>
+            <div class="mono" style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:rgba(246,243,236,0.85);">STORY PR CARD · 9:16</div>
             <div>
               <div class="display" style="font-size:108px;color:#D8FF2A;">17:58</div>
               <div class="mono" style="font-size:16px;font-weight:800;color:#FFFFFF;margin-top:6px;">5K · NEW PR</div>
@@ -381,8 +408,8 @@ function buildSpecs() {
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:26px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;color:#C9C4B8;">Public /athlete/you profile + optional map privacy blur</span>
-          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: PODS &amp; FREE →</span>
+          <span style="font-size:21px;color:#C9C4B8;">Public /athlete/you page + optional map privacy blur</span>
+          <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: CREWS &amp; FREE →</span>
         </div>
       </div>`
     ),
@@ -405,32 +432,32 @@ function buildSpecs() {
           ${SLIDE_BADGE('05 / 05 · START FREE')}
         </div>
         <div style="text-align:center;">
-          <div class="display" style="font-size:112px;color:#F6F3EC;">
-            PRIVATE PODS.<br/>
-            AUTO-SCALED<br/>
+          <div class="display" style="font-size:108px;color:#F6F3EC;">
+            SMALL TRAINING CREWS<br/>
+            &amp; SHARED WORKOUTS.<br/>
             <span style="color:#D8FF2A;">ALWAYS FREE.</span>
           </div>
-          <p style="margin:24px auto 0;font-size:27px;line-height:1.4;color:#C9C4B8;max-width:780px;">
-            Train with 4 to 20 friends, share <span class="mono" style="color:#D8FF2A;">/w/mona-fartlek</span> workout links, and sync Strava, Garmin, Wahoo, Polar, or COROS.
+          <p style="margin:24px auto 0;font-size:27px;line-height:1.4;color:#C9C4B8;max-width:800px;">
+            Train with 4 to 20 friends without a bloated feed. Drop <span class="mono" style="color:#D8FF2A;">/w/mona-fartlek</span> so everyone gets their own paces, and sync Strava, Garmin, Wahoo, Polar, or COROS.
           </p>
         </div>
         <div style="background:#FFFFFF;color:#121413;border-radius:24px;padding:34px 42px;display:flex;align-items:center;gap:38px;margin:0 auto;max-width:820px;box-shadow:0 24px 60px rgba(0,0,0,0.45);">
           <div style="flex-shrink:0;">${qrSvg('https://meetready.app/?demo=1&sample=independent', 210, 3)}</div>
           <div>
-            <div class="mono" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#D8FF2A;color:#121413;font-size:14px;font-weight:800;letter-spacing:0.06em;">INTERACTIVE SAMPLE</div>
-            <div style="font-size:38px;font-weight:800;letter-spacing:-0.02em;margin-top:12px;line-height:1.05;">Try Individual Cockpit</div>
+            <div class="mono" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#D8FF2A;color:#121413;font-size:14px;font-weight:800;letter-spacing:0.06em;">LIVE SAMPLE</div>
+            <div style="font-size:38px;font-weight:800;letter-spacing:-0.02em;margin-top:12px;line-height:1.05;">Open Your Running Hub</div>
             <div class="mono" style="font-size:20px;color:#57544D;margin-top:10px;font-weight:700;">meetready.app</div>
             <div style="font-size:18px;color:#57544D;margin-top:8px;">No login required · Zero ads, ever</div>
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:26px;text-align:center;font-size:20px;color:#A39E93;">
-          Always Free for Individual Athletes · Tag <strong style="color:#D8FF2A;">@meetready.app</strong> on your PR card
+          $0 Forever for Individual Athletes · Tag <strong style="color:#D8FF2A;">@meetready.app</strong> on your PR card
         </div>
       </div>`
     ),
   });
 
-  // ── 6. NEW: ig-solo-badges-share-studio.png (1080x1350) ────────────
+  // ── 6. ig-solo-badges-share-studio.png (1080x1350) ─────────────────
   specs.push({
     file: 'ig-solo-badges-share-studio.png',
     w: 1080,
@@ -446,7 +473,7 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:66px 68px 60px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('BADGES + SHARE STUDIO')}
+          ${SLIDE_BADGE('PRS & EVOLVING MEDALS')}
         </div>
         <div>
           <div class="display" style="font-size:108px;color:#F6F3EC;">
@@ -454,7 +481,7 @@ function buildSpecs() {
             <span style="color:#D8FF2A;">SHARE THE PR.</span>
           </div>
           <p style="margin-top:20px;font-size:27px;line-height:1.36;color:#C9C4B8;max-width:820px;">
-            112 badges across 5 metallic watchmaking tiers. Pin your Signature 4 Trophy Case to your public profile and export 9:16 PR cards in one tap.
+            Auto-detected PRs and evolving metallic crests across 5 tiers. Pin your Signature 4 Trophy Case to your public page and drop 9:16 PR cards in one tap.
           </p>
         </div>
         <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:28px;align-items:center;">
@@ -465,10 +492,10 @@ function buildSpecs() {
             ${medalSvg({ tier: 2, motif: 'peak', size: 170, accent: '#34D399', label: 'Vert · Silver II' })}
           </div>
           <div style="background:linear-gradient(155deg,#B83A24 0%,#7A2213 55%,#121413 100%);border:2px solid rgba(216,255,42,0.45);border-radius:24px;padding:34px 26px;height:520px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.45);">
-            <div class="mono" style="font-size:14px;font-weight:700;letter-spacing:0.1em;color:rgba(246,243,236,0.9);">2027 PR CARD</div>
+            <div class="mono" style="font-size:14px;font-weight:700;letter-spacing:0.1em;color:rgba(246,243,236,0.9);">2027 STORY PR CARD</div>
             <div>
               <div class="display" style="font-size:128px;color:#D8FF2A;">17:58</div>
-              <div class="mono" style="font-size:18px;font-weight:800;color:#FFFFFF;margin-top:8px;">5K BREAKTHROUGH</div>
+              <div class="mono" style="font-size:18px;font-weight:800;color:#FFFFFF;margin-top:8px;">5K · NEW PR (-14s)</div>
               <div class="mono" style="font-size:14px;color:rgba(246,243,236,0.84);margin-top:8px;">Age-Graded 78.4% · Valley Classic</div>
             </div>
             <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
@@ -481,14 +508,14 @@ function buildSpecs() {
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;font-weight:700;"><span style="color:#D8FF2A;">Always Free</span> · Zero Ads · Tag @meetready.app</span>
+          <span style="font-size:21px;font-weight:700;"><span style="color:#D8FF2A;">$0 Forever</span> · Zero Ads · Tag @meetready.app</span>
           ${CTA_PILL('TRY FREE →')}
         </div>
       </div>`
     ),
   });
 
-  // ── 7. NEW: ig-solo-street-explorer-pods.png (1080x1350) ───────────
+  // ── 7. ig-solo-street-explorer-pods.png (1080x1350) ────────────────
   specs.push({
     file: 'ig-solo-street-explorer-pods.png',
     w: 1080,
@@ -502,22 +529,22 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:66px 68px 60px;display:flex;flex-direction:column;justify-content:space-between;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
-          ${SLIDE_BADGE('EXPLORER + PODS', '#34D399', 'rgba(52,211,153,0.45)')}
+          ${SLIDE_BADGE('STREETS & TRAINING CREWS', '#34D399', 'rgba(52,211,153,0.45)')}
         </div>
         <div>
-          <div class="display" style="font-size:102px;color:#F6F3EC;">
-            MAP EVERY STREET.<br/>
-            <span style="color:#34D399;">TRAIN WITH YOUR</span><br/>
-            <span style="color:#D8FF2A;">CREW.</span>
+          <div class="display" style="font-size:100px;color:#F6F3EC;">
+            HOMETOWN STREET MAP.<br/>
+            <span style="color:#34D399;">PRIVATE TRAINING</span><br/>
+            <span style="color:#D8FF2A;">CREWS.</span>
           </div>
           <p style="margin-top:20px;font-size:27px;line-height:1.36;color:#C9C4B8;max-width:840px;">
-            Interactive hometown street coverage, private 4 to 20 friend Training Pods, and shareable workout links that auto-scale splits for every runner.
+            Map every local block you run, ride, or walk, train with 4 to 20 friends in a quiet crew, and drop shared workout links that pace everyone automatically.
           </p>
         </div>
         <div style="display:flex;flex-direction:column;gap:22px;">
           <div style="background:#181B19;border:1.5px solid rgba(52,211,153,0.28);border-radius:20px;padding:30px 32px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-              <span class="mono" style="font-size:15px;font-weight:800;color:#34D399;">HOMETOWN STREET EXPLORER · SEATTLE</span>
+              <span class="mono" style="font-size:15px;font-weight:800;color:#34D399;">HOMETOWN STREET MAP · SEATTLE</span>
               <span class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;">64.2% COVERED · 142.8 NEW MI</span>
             </div>
             <svg viewBox="0 0 860 220" style="width:100%;height:auto;display:block;">
@@ -532,7 +559,7 @@ function buildSpecs() {
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
             <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.14);border-radius:18px;padding:26px;">
-              <div class="mono" style="font-size:14px;font-weight:800;color:#D8FF2A;">PRIVATE TRAINING PODS (18+)</div>
+              <div class="mono" style="font-size:14px;font-weight:800;color:#D8FF2A;">SMALL TRAINING CREW (4 TO 20)</div>
               <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px;" class="mono">
                 <div style="display:flex;justify-content:space-between;font-size:18px;"><span>Elliot T.</span><span style="color:#34D399;font-weight:700;">78.4% AG · 18w</span></div>
                 <div style="display:flex;justify-content:space-between;font-size:18px;"><span>Claire M.</span><span style="color:#34D399;font-weight:700;">76.1% AG · 14w</span></div>
@@ -541,7 +568,7 @@ function buildSpecs() {
             </div>
             <div style="background:rgba(216,255,42,0.1);border:1.5px solid rgba(216,255,42,0.38);border-radius:18px;padding:26px;display:flex;flex-direction:column;justify-content:space-between;">
               <div>
-                <div class="mono" style="font-size:14px;font-weight:800;color:#D8FF2A;">WORKOUT RECIPE LINK</div>
+                <div class="mono" style="font-size:14px;font-weight:800;color:#D8FF2A;">SHARED WORKOUT LINK</div>
                 <div style="font-size:28px;font-weight:800;color:#F6F3EC;margin-top:10px;">Mona Fartlek</div>
                 <div style="font-size:18px;color:#DDD7CB;margin-top:6px;">2x90s, 4x60s, 4x30s, 4x15s equal float</div>
               </div>
@@ -550,14 +577,14 @@ function buildSpecs() {
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;font-weight:700;">Click any route to open the full activity record</span>
+          <span style="font-size:21px;font-weight:700;">Tap any route line to open that run's full splits</span>
           ${CTA_PILL('EXPLORE FREE →')}
         </div>
       </div>`
     ),
   });
 
-  // ── 8. NEW: ig-story-badges-share-studio.png (1080x1920) ───────────
+  // ── 8. ig-story-badges-share-studio.png (1080x1920) ────────────────
   specs.push({
     file: 'ig-story-badges-share-studio.png',
     w: 1080,
@@ -572,13 +599,13 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:110px 72px 120px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
         <div style="display:flex;flex-direction:column;align-items:center;gap:22px;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 42)}
-          ${SLIDE_BADGE('NEW · BADGES 2.2 + SHARE STUDIO')}
+          ${SLIDE_BADGE('PRS & EVOLVING MEDALS')}
         </div>
         <div>
           <div class="display" style="font-size:132px;color:#F6F3EC;">
-            112 MEDALS.<br/>
-            <span style="color:#D8FF2A;">5 METAL</span><br/>
-            TIERS.
+            EVERY PR<br/>
+            <span style="color:#D8FF2A;">SPOTTED.</span><br/>
+            5 METAL TIERS.
           </div>
           <p style="margin:28px auto 0;font-size:32px;line-height:1.38;color:#C9C4B8;max-width:820px;">
             Unlock evolving heraldic crests for PRs, streaks, track laps, and trails. Then share a custom 9:16 PR card in one tap.
@@ -591,7 +618,7 @@ function buildSpecs() {
         </div>
         <div style="background:linear-gradient(155deg,#B83A24 0%,#7F2414 55%,#181B19 100%);border:2px solid rgba(216,255,42,0.5);border-radius:26px;padding:38px 42px;display:flex;align-items:center;justify-content:space-between;text-align:left;max-width:880px;margin:0 auto;width:100%;">
           <div>
-            <div class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;">ALWAYS FREE · ZERO ADS</div>
+            <div class="mono" style="font-size:16px;font-weight:800;color:#D8FF2A;">$0 FOREVER · ZERO ADS</div>
             <div style="font-size:38px;font-weight:800;color:#FFFFFF;margin-top:8px;">Build your Trophy Case</div>
             <div class="mono" style="font-size:20px;color:rgba(246,243,236,0.88);margin-top:8px;">meetready.app · @meetready.app</div>
           </div>
@@ -604,7 +631,7 @@ function buildSpecs() {
     ),
   });
 
-  // ── 9. NEW: ig-coach-team-recap-card.png (1080x1350) ───────────────
+  // ── 9. ig-coach-team-recap-card.png (1080x1350) ────────────────────
   specs.push({
     file: 'ig-coach-team-recap-card.png',
     w: 1080,
@@ -634,7 +661,7 @@ function buildSpecs() {
         <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;align-items:stretch;">
           <div style="background:#F6F3EC;color:#121413;border-radius:20px;padding:30px;display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div class="mono" style="font-size:14px;font-weight:800;color:#B83A24;">3-ZONE TEAM DOSSIER</div>
+              <div class="mono" style="font-size:14px;font-weight:800;color:#B83A24;">FULL-TEAM ATHLETE PROFILES</div>
               <div style="font-size:30px;font-weight:800;margin-top:6px;">Every runner at a glance</div>
               <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px;">
                 ${[
@@ -672,7 +699,7 @@ function buildSpecs() {
     ),
   });
 
-  // ── 10. NEW: ig-school-athlete-medals.png (1080x1350) ──────────────
+  // ── 10. ig-school-athlete-medals.png (1080x1350) ───────────────────
   specs.push({
     file: 'ig-school-athlete-medals.png',
     w: 1080,
@@ -686,7 +713,7 @@ function buildSpecs() {
       <div style="position:relative;height:100%;padding:66px 68px 60px;display:flex;flex-direction:column;justify-content:space-between;color:#121413;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           ${LOCKUP('#B83A24', '#121413', 34)}
-          ${SLIDE_BADGE('SCHOOL ATHLETES · $0', '#B83A24', 'rgba(184,58,36,0.45)')}
+          ${SLIDE_BADGE('STUDENT ATHLETES · $0', '#B83A24', 'rgba(184,58,36,0.45)')}
         </div>
         <div>
           <div class="display" style="font-size:108px;color:#121413;">
@@ -695,7 +722,7 @@ function buildSpecs() {
             EVERY MEDAL.
           </div>
           <p style="margin-top:20px;font-size:27px;line-height:1.36;color:#524F48;max-width:820px;">
-            Built for high school Track &amp; XC student-athletes: daily pace pods, bus times, 1-tap RSVPs, official PR ledgers, and watchless Milestone Medals.
+            Built for Track &amp; XC student-athletes: daily pace groups, bus times, 1-tap RSVPs, official PR ledgers, and watchless Milestone Medals.
           </p>
         </div>
         <div style="background:#121413;color:#F6F3EC;border-radius:24px;padding:38px 34px;">
@@ -709,7 +736,7 @@ function buildSpecs() {
             ${medalSvg({ tier: 1, motif: 'sun', size: 158, accent: '#F07A65', label: 'Full Week Check-In' })}
           </div>
           <div style="margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.12);display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;" class="mono">
-            <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:14px;"><div style="font-size:12px;color:#A39E93;">POD A</div><div style="font-size:24px;font-weight:800;color:#D8FF2A;margin-top:4px;">6:05/mi</div></div>
+            <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:14px;"><div style="font-size:12px;color:#A39E93;">GROUP A</div><div style="font-size:24px;font-weight:800;color:#D8FF2A;margin-top:4px;">6:05/mi</div></div>
             <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:14px;"><div style="font-size:12px;color:#A39E93;">BUS OUT</div><div style="font-size:24px;font-weight:800;color:#F6F3EC;margin-top:4px;">1:30 PM</div></div>
             <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:14px;"><div style="font-size:12px;color:#A39E93;">RSVP</div><div style="font-size:24px;font-weight:800;color:#86EFAC;margin-top:4px;">GOING</div></div>
           </div>
@@ -770,7 +797,7 @@ function buildSpecs() {
           </div>
         </div>
         <div style="border-top:1px solid rgba(246,243,236,0.28);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:21px;font-weight:700;">52/48 Desktop Split-Screen + One-Handed Phone Mode</span>
+          <span style="font-size:21px;font-weight:700;">Less Saturday paperwork, more coaching.</span>
           <span class="mono" style="font-size:17px;font-weight:800;color:#D8FF2A;">NEXT: PACE PODS →</span>
         </div>
       </div>`,
@@ -796,17 +823,17 @@ function buildSpecs() {
         </div>
         <div>
           <div class="display" style="font-size:90px;color:#F6F3EC;">
-            3-ZONE DOSSIERS.<br/>
+            ATHLETE PROFILES.<br/>
             <span style="color:#D8FF2A;">FERPA RECAPS.</span><br/>
             HY-TEK SYNC.
           </div>
           <p style="margin-top:20px;font-size:26px;line-height:1.38;color:#C9C4B8;max-width:840px;">
-            Manage full team rosters, export branded 9:16 meet recap cards (auto-filtering photo opt-outs), and sync Hy-Tek, Athletic.net, and FinishLynx.
+            Less Saturday paperwork, more coaching. Manage full team rosters, export branded 9:16 meet recap cards, and sync Hy-Tek, Athletic.net, and FinishLynx.
           </p>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
           ${[
-            ['01 · DOSSIERS', '3-Zone Athlete Dossiers', 'See readiness, events, PRs, earned team medals, and guardian CC in one clean side pane.'],
+            ['01 · ROSTER PROFILES', 'Full Athlete Profiles', 'See readiness, events, PRs, earned team medals, and guardian CC in one clean side pane.'],
             ['02 · RECAP CARDS', 'FERPA-Safe 9:16 Cards', 'Branded team meet recap & PR share cards with automatic photoReleaseOptOut protection.'],
             ['03 · INTEROP', 'Hy-Tek & FinishLynx', 'Import heat sheets, export .HY3/.EV3 entries, and reconcile .LIF FAT marks cleanly.'],
             ['04 · COMPLIANCE', 'District Ready in Code', 'COPPA 13+ hard gate, U18 weight shield, Athletic Trainer RBAC, and CA SDPC NDPA.'],
@@ -840,12 +867,12 @@ function buildSpecs() {
           </div>
           <div>
             <div class="display" style="font-size:70px;color:#F6F3EC;">
-              EVERY EVENT.<br/>
-              EVERY MARK.<br/>
-              <span style="color:#D8FF2A;">ZERO WATCHES.</span>
+              TIME EVERY LAP.<br/>
+              <span style="color:#D8FF2A;">CELEBRATE</span><br/>
+              EVERY PR.
             </div>
             <p style="margin-top:16px;font-size:20px;line-height:1.4;color:rgba(246,243,236,0.92);max-width:540px;">
-              Offline 0.01s timing, 3-Zone Athlete Dossiers, FERPA-safe 9:16 Meet Recap Cards, and Hy-Tek / FinishLynx sync.
+              Less Saturday paperwork, more coaching. Offline 0.01s timing, FERPA-safe 9:16 Meet Recap Cards, and Hy-Tek / FinishLynx sync.
             </p>
           </div>
           <div style="display:flex;align-items:center;gap:16px;">
@@ -854,11 +881,11 @@ function buildSpecs() {
           </div>
         </div>
         <div style="background:#121413;border-radius:16px;padding:24px;border:1.5px solid rgba(255,255,255,0.16);">
-          <div class="mono" style="font-size:12px;color:#A39E93;">TRACKSIDE STOPWATCH · OFFLINE</div>
+          <div class="mono" style="font-size:12px;color:#A39E93;">OFFLINE CLOCK · RUNNING</div>
           <div class="mono" style="font-size:58px;font-weight:800;color:#D8FF2A;line-height:1;margin:8px 0 16px;">01:08.42</div>
           <div style="display:flex;flex-direction:column;gap:9px;font-size:15px;" class="mono">
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);"><span>Pod A · 400m</span><span style="color:#86EFAC;font-weight:700;">01:05.33</span></div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);"><span>3-Zone Dossier</span><span style="color:#D8FF2A;font-weight:700;">READY</span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);"><span>Auto PRs</span><span style="color:#D8FF2A;font-weight:700;">14 DETECTED</span></div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);"><span>9:16 Recap Card</span><span style="color:#86EFAC;font-weight:700;">FERPA SAFE</span></div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);"><span>School PO</span><span style="color:#F6F3EC;font-weight:700;">$250 / YR FLAT</span></div>
           </div>
@@ -879,23 +906,23 @@ function buildSpecs() {
       628,
       '#121413',
       `
-      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.22;"/>
+      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;opacity:0.26;"/>
       <div style="position:absolute;inset:0;background:linear-gradient(95deg,rgba(18,20,19,0.95) 0%,rgba(18,20,19,0.78) 65%,rgba(18,20,19,0.92) 100%);"></div>
       <div style="position:relative;z-index:2;height:100%;padding:48px 56px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:34px;align-items:center;">
         <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 30)}
           <div>
             <div class="display" style="font-size:66px;color:#F6F3EC;">
-              FITNESS. BADGES.<br/>
-              <span style="color:#D8FF2A;">STREET EXPLORER.</span><br/>
-              ONE FREE APP.
+              BETTER THAN PAID<br/>
+              <span style="color:#D8FF2A;">RUNNING APPS.</span><br/>
+              FREE FOREVER.
             </div>
             <p style="margin-top:14px;font-size:19px;line-height:1.4;color:#D6D1C7;max-width:520px;">
-              CTL/Form + bone impact guardrails, 112 5-tier metallic medals, 9:16 PR Share Studio, and Private Training Pods.
+              Fitness &amp; freshness, auto-detected PRs with evolving metallic medals, hometown street maps, and small training crews.
             </p>
           </div>
           <div style="display:flex;align-items:center;gap:16px;">
-            ${CTA_PILL('ALWAYS FREE · ZERO ADS')}
+            ${CTA_PILL('$0 FOREVER · ZERO ADS')}
             <span class="mono" style="font-size:15px;font-weight:700;color:#F6F3EC;">meetready.app</span>
           </div>
         </div>
@@ -904,7 +931,7 @@ function buildSpecs() {
           ${medalSvg({ tier: 4, motif: 'bolt', size: 112, accent: '#D8FF2A', label: 'Platinum IV' })}
           ${medalSvg({ tier: 3, motif: 'oval', size: 112, accent: '#F2D078', label: 'Gold III' })}
           <div style="grid-column:1 / -1;width:100%;margin-top:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;" class="mono">
-            <div><div style="font-size:11px;color:#A39E93;">MEDALS</div><div style="font-size:20px;font-weight:800;color:#D8FF2A;">112</div></div>
+            <div><div style="font-size:11px;color:#A39E93;">MEDALS</div><div style="font-size:20px;font-weight:800;color:#D8FF2A;">5 TIERS</div></div>
             <div><div style="font-size:11px;color:#A39E93;">STREETS</div><div style="font-size:20px;font-weight:800;color:#34D399;">MAPPED</div></div>
             <div><div style="font-size:11px;color:#A39E93;">PRICE</div><div style="font-size:20px;font-weight:800;color:#F6F3EC;">$0</div></div>
           </div>
@@ -932,20 +959,20 @@ function buildSpecs() {
             <div class="mono" style="padding:14px 26px;border-radius:10px;border:2px solid rgba(246,243,236,0.45);font-size:22px;font-weight:800;letter-spacing:0.08em;">SPRING TRACK 2027</div>
           </div>
           <div class="display" style="font-size:172px;margin-top:68px;line-height:0.88;">
-            EVERY EVENT.<br/>
-            EVERY MARK.<br/>
-            <span style="color:#D8FF2A;">ZERO WATCHES.</span>
+            TIME EVERY LAP.<br/>
+            <span style="color:#D8FF2A;">CELEBRATE</span><br/>
+            EVERY PR.
           </div>
           <p style="margin-top:34px;font-size:38px;line-height:1.35;color:rgba(246,243,236,0.94);max-width:1280px;">
-            The offline Track, Field &amp; Cross Country platform built for high school coaches, watchless student-athletes, parents, and Athletic Directors.
+            Less Saturday paperwork, more coaching. The offline Track, Field &amp; Cross Country platform built for high school coaches, watchless student-athletes, parents, and Athletic Directors.
           </p>
         </div>
       </div>
       <div style="padding:72px 104px 0;color:#121413;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;">
           ${[
-            ['01 · TRACKSIDE TIMING', 'Offline 0.01s Splits & Practice Cockpit', '52/48 Split-Screen desktop practice view, multi-runner oval stopwatch, and live Jumps, Vault & Throws sheets in Airplane Mode.'],
-            ['02 · TEAM & ATHLETES', '3-Zone Dossiers & Watchless Medals', 'Auto-scaled Varsity, JV & Frosh pace pods, 4-up clipboards, and student Milestone Medals with zero GPS watch required.'],
+            ['01 · TRACKSIDE TIMING', 'Offline 0.01s Splits & Practice Cockpit', 'Split-screen desktop practice view, multi-runner oval stopwatch, and live Jumps, Vault & Throws sheets in Airplane Mode.'],
+            ['02 · TEAM & ATHLETES', 'Athlete Profiles & Watchless Medals', 'Varsity, JV & Frosh pace groups built in seconds, 4-up clipboards, and student Milestone Medals with zero GPS watch required.'],
             ['03 · MEET DAY & SHARE', 'FERPA-Safe 9:16 Recaps & Hy-Tek Sync', 'Turn any lynx.evt into a zero-login Meet Companion, sync Athletic.net/Hy-Tek, and export branded 9:16 recap cards with opt-out filtering.'],
             ['04 · DISTRICT READY', 'SafeSport CC, FERPA & CA SDPC NDPA', 'Zero ads or student trackers, COPPA 13+ hard gate, U18 weight shield, Athletic Trainer RBAC, and automatic Guardian CC.'],
           ].map(([k, t, d]) => `<div style="background:#FFFFFF;border:2px solid rgba(18,20,19,0.12);border-top:7px solid #B83A24;border-radius:18px;padding:42px 38px;"><div class="mono" style="font-size:20px;font-weight:800;color:#B83A24;">${k}</div><div style="font-size:38px;font-weight:800;margin-top:14px;line-height:1.12;">${t}</div><p style="font-size:25px;color:#524F48;margin-top:16px;line-height:1.42;">${d}</p></div>`).join('')}
@@ -985,32 +1012,36 @@ function buildSpecs() {
       630,
       '#121413',
       `
-      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.42;"/>
-      <div style="position:absolute;inset:0;background:linear-gradient(95deg,rgba(18,20,19,0.96) 0%,rgba(18,20,19,0.78) 58%,rgba(18,20,19,0.62) 100%);"></div>
+      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;opacity:0.46;"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(95deg,rgba(18,20,19,0.96) 0%,rgba(18,20,19,0.74) 58%,rgba(18,20,19,0.56) 100%);"></div>
       <div style="position:relative;z-index:2;height:100%;padding:54px 60px;display:grid;grid-template-columns:1.18fr 0.82fr;gap:36px;align-items:center;">
         <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;">
           ${LOCKUP('#D8FF2A', '#F6F3EC', 42)}
           <div>
-            <div class="display" style="font-size:80px;line-height:0.89;color:#FFFFFF;">
-              EVERY EVENT.<br/>
-              EVERY MARK.<br/>
-              ONE PLATFORM.
+            <div class="display" style="font-size:84px;line-height:0.89;color:#FFFFFF;">
+              TIME EVERY LAP.<br/>
+              <span style="color:#D8FF2A;">CELEBRATE</span><br/>
+              EVERY PR.
             </div>
             <p style="margin-top:18px;font-size:21px;line-height:1.38;color:#E6E1D7;max-width:560px;">
-              Offline 0.01s team splits, field sheets, FERPA-safe recaps, plus 112 metallic medals &amp; fitness trends for solo athletes.
+              Offline team timing &amp; live meet sheets for coaches. Auto-detected PRs, evolving medals, street maps &amp; crews for runners.
             </p>
           </div>
           <div style="font-size:19px;font-weight:800;color:#D8FF2A;">
-            Always free for athletes &amp; parents · $0 Founding Season
+            $0 forever for runners &amp; parents · Zero ads
           </div>
         </div>
-        <div style="background:rgba(18,20,19,0.92);border:1.5px solid rgba(255,255,255,0.2);border-top:4px solid #B83A24;border-radius:16px;padding:24px 26px;">
-          <div class="mono" style="font-size:12px;color:#A39E93;letter-spacing:0.06em;">TRACKSIDE STOPWATCH · RUNNING</div>
-          <div class="mono" style="font-size:62px;font-weight:800;color:#D8FF2A;line-height:1;margin:8px 0 18px;">01:08.42</div>
+        <div style="background:rgba(18,20,19,0.88);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,0.22);border-top:4px solid #D8FF2A;border-radius:18px;padding:24px 26px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="mono" style="font-size:12px;color:#A39E93;letter-spacing:0.06em;">LIVE SEASON PROOF</span>
+            <span class="mono" style="font-size:11px;font-weight:800;color:#86EFAC;">SPRING TRACK</span>
+          </div>
+          <div class="mono" style="font-size:62px;font-weight:800;color:#D8FF2A;line-height:1;margin:10px 0 4px;">01:08.42</div>
+          <div class="mono" style="font-size:12px;color:#C9C4B8;margin-bottom:18px;">OFFLINE CLOCK · 400M REP 4 OF 6</div>
           <div class="mono" style="font-size:14px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>Pod A · 400m</span><span style="color:#86EFAC;font-weight:700;">01:05.33 (-0.67s)</span></div>
-            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>112 Craft &amp; PR Badges</span><span style="color:#D8FF2A;font-weight:700;">5 METAL TIERS</span></div>
-            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>SafeSport Shield</span><span style="color:#86EFAC;font-weight:700;">FERPA + COPPA 13+</span></div>
+            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>Auto PRs</span><span style="color:#D8FF2A;font-weight:700;">14 PRS DETECTED</span></div>
+            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>Evolving Medals</span><span style="color:#F2D078;font-weight:700;">5 METAL TIERS</span></div>
+            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);"><span>Individual App</span><span style="color:#86EFAC;font-weight:700;">$0 · ZERO ADS</span></div>
           </div>
         </div>
       </div>`,
@@ -1064,6 +1095,462 @@ function buildSpecs() {
         </div>
       </div>`,
       '#1E4D36'
+    ),
+  });
+
+  // ── 18. NEW: ig-homepage-hero-showcase.png (1080x1350) ─────────────
+  specs.push({
+    file: 'ig-homepage-hero-showcase.png',
+    w: 1080,
+    h: 1350,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1350,
+      '#121413',
+      `
+      <img src="${PHOTO_TRACK_DARK}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;opacity:0.42;filter:saturate(0.92);"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,19,0.84) 0%,rgba(18,20,19,0.58) 42%,rgba(18,20,19,0.96) 100%);"></div>
+      <div style="position:relative;z-index:2;height:100%;padding:64px 66px 58px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 36)}
+          <div style="display:flex;gap:8px;">
+            ${['XC', 'INDOOR', 'TRACK', 'PLAYOFFS'].map((s, idx) => `<span class="mono" style="padding:7px 12px;border-radius:99px;font-size:12px;font-weight:800;${idx === 2 ? 'background:#D8FF2A;color:#121413;' : 'background:rgba(18,20,19,0.72);color:#DDD7CB;border:1px solid rgba(255,255,255,0.2);'}">${s}</span>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="display" style="font-size:124px;color:#FFFFFF;line-height:0.88;">
+            TIME EVERY LAP.<br/>
+            <span style="color:#D8FF2A;">CELEBRATE</span><br/>
+            EVERY PR.
+          </div>
+          <p style="margin-top:24px;font-size:28px;line-height:1.36;color:#E6E1D7;max-width:820px;font-weight:500;">
+            Better than paid running apps. Free forever for solo runners and parents, and built for the full Track &amp; XC season.
+          </p>
+        </div>
+        <div style="background:rgba(18,20,19,0.86);backdrop-filter:blur(10px);border:1.5px solid rgba(246,243,236,0.22);border-top:4px solid #D8FF2A;border-radius:22px;padding:30px 32px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.12);">
+            <div>
+              <div class="mono" style="font-size:13px;color:#A39E93;letter-spacing:0.06em;">LIVE SEASON PROOF · TRACK</div>
+              <div class="mono" style="font-size:74px;font-weight:800;color:#D8FF2A;line-height:1;margin-top:6px;">01:08.42</div>
+              <div class="mono" style="font-size:13px;color:#C9C4B8;margin-top:4px;">OFFLINE CLOCK · ZERO SIGNAL NEEDED</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono" style="font-size:48px;font-weight:800;color:#FFFFFF;line-height:1;">14</div>
+              <div class="mono" style="font-size:13px;font-weight:800;color:#86EFAC;margin-top:4px;">PRS DETECTED</div>
+              <div class="mono" style="font-size:12px;color:#A39E93;margin-top:2px;">5-TIER MEDALS</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;">
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#F07A65;">COACHES</div>
+              <div style="font-size:17px;font-weight:700;color:#F6F3EC;margin-top:6px;line-height:1.25;">Less Saturday paperwork, more coaching.</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(216,255,42,0.28);border-radius:14px;padding:16px;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#D8FF2A;">RUNNERS</div>
+              <div style="font-size:17px;font-weight:700;color:#F6F3EC;margin-top:6px;line-height:1.25;">PRs, medals, street maps &amp; small crews.</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(134,239,172,0.28);border-radius:14px;padding:16px;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#86EFAC;">PARENTS</div>
+              <div style="font-size:17px;font-weight:700;color:#F6F3EC;margin-top:6px;line-height:1.25;">Live heats, delays &amp; bleacher splits.</div>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(246,243,236,0.2);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:21px;font-weight:700;"><span style="color:#D8FF2A;">$0 Forever</span> for runners &amp; parents · Zero ads</span>
+          ${CTA_PILL('MEETREADY.APP →')}
+        </div>
+      </div>`,
+      '#B83A24'
+    ),
+  });
+
+  // ── 19. NEW: ig-social-pr-medals-evolution.png (1080x1350) ─────────
+  specs.push({
+    file: 'ig-social-pr-medals-evolution.png',
+    w: 1080,
+    h: 1350,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1350,
+      '#121413',
+      `
+      <div style="position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:780px;height:780px;border-radius:50%;background:radial-gradient(circle,rgba(242,208,120,0.14) 0%,rgba(216,255,42,0.06) 40%,transparent 72%);pointer-events:none;"></div>
+      <div style="position:relative;z-index:2;height:100%;padding:64px 66px 58px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
+          ${SLIDE_BADGE('PR & MEDAL EVOLUTION')}
+        </div>
+        <div style="text-align:center;">
+          <div class="display" style="font-size:108px;color:#F6F3EC;line-height:0.89;">
+            EVERY PR SPOTTED.<br/>
+            <span style="color:#D8FF2A;">EVERY MEDAL EVOLVES.</span>
+          </div>
+          <p style="margin:20px auto 0;font-size:26px;line-height:1.38;color:#C9C4B8;max-width:800px;">
+            Start at brushed Satin Steel. Climb through Silver, 18K Gold, Bi-Metal Platinum, and Black PVD Obsidian V as your streaks and breakthroughs pile up.
+          </p>
+        </div>
+        <div style="background:rgba(24,27,25,0.92);border:1.5px solid rgba(242,208,120,0.28);border-radius:24px;padding:42px 24px 36px;position:relative;overflow:hidden;">
+          ${sparkBurstSvg({ size: 380, color: '#D8FF2A', alt: '#F2D078', rays: 24, style: 'position:absolute;right:-60px;top:-80px;opacity:0.28;' })}
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;justify-items:center;position:relative;z-index:2;">
+            ${medalSvg({ tier: 1, motif: 'trophy', size: 132, accent: '#9CA6AF', label: 'Tier 1', sublabel: 'Satin Steel' })}
+            ${medalSvg({ tier: 2, motif: 'trophy', size: 142, accent: '#DCE3E9', label: 'Silver II', sublabel: 'Rhodium' })}
+            ${medalSvg({ tier: 3, motif: 'trophy', size: 152, accent: '#F2D078', label: 'Gold III', sublabel: '18K Gold' })}
+            ${medalSvg({ tier: 4, motif: 'trophy', size: 162, accent: '#E8C56E', label: 'Platinum IV', sublabel: 'Bi-Metal' })}
+            ${medalSvg({ tier: 5, motif: 'trophy', size: 176, accent: '#D8FF2A', label: 'Obsidian V', sublabel: 'Black PVD' })}
+          </div>
+          <div style="margin-top:34px;background:rgba(216,255,42,0.1);border:1.5px solid rgba(216,255,42,0.42);border-radius:16px;padding:20px 26px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:16px;">
+              <span style="width:12px;height:12px;border-radius:50%;background:#D8FF2A;display:inline-block;"></span>
+              <div class="mono" style="font-size:21px;font-weight:800;color:#F6F3EC;">5K · 17:58</div>
+              <span class="mono" style="font-size:15px;font-weight:800;color:#D8FF2A;background:rgba(18,20,19,0.72);padding:5px 12px;border-radius:6px;">NEW PR DETECTED (-14s)</span>
+            </div>
+            <span class="mono" style="font-size:14px;color:#86EFAC;font-weight:700;">AGE-GRADED 78.4%</span>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:20px;font-weight:700;color:#DDD7CB;">Solo runners, student-athletes &amp; watchless track PRs · <span style="color:#D8FF2A;">$0 Forever</span></span>
+          ${CTA_PILL('UNLOCK YOURS →')}
+        </div>
+      </div>`
+    ),
+  });
+
+  // ── 20. NEW: ig-social-pr-card-fireworks.png (1080x1350) ───────────
+  specs.push({
+    file: 'ig-social-pr-card-fireworks.png',
+    w: 1080,
+    h: 1350,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1350,
+      '#121413',
+      `
+      ${sparkBurstSvg({ size: 360, color: '#D8FF2A', alt: '#F2D078', rays: 20, style: 'position:absolute;right:-80px;top:60px;opacity:0.26;' })}
+      ${sparkBurstSvg({ size: 360, color: '#F07A65', alt: '#D8FF2A', rays: 18, style: 'position:absolute;right:-70px;bottom:140px;opacity:0.32;' })}
+      <div style="position:relative;z-index:2;height:100%;padding:64px 66px 58px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
+          ${SLIDE_BADGE('INSTANT PR SHARE CARD')}
+        </div>
+        <div>
+          <div class="display" style="font-size:112px;color:#F6F3EC;line-height:0.88;">
+            DROP A PR.<br/>
+            <span style="color:#D8FF2A;">SHARE THE MOMENT.</span>
+          </div>
+          <p style="margin-top:18px;font-size:26px;line-height:1.36;color:#C9C4B8;max-width:820px;">
+            Add your race name, custom caption, and verified results link. Export a crisp 9:16 PR card built for Instagram Stories in one tap.
+          </p>
+        </div>
+        <div style="display:grid;grid-template-columns:1.08fr 0.92fr;gap:28px;align-items:center;">
+          <div style="background:linear-gradient(155deg,#B83A24 0%,#7F2312 52%,#141615 100%);border:2px solid rgba(216,255,42,0.55);border-radius:26px;padding:38px 34px;height:575px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:0 28px 70px rgba(0,0,0,0.5);position:relative;overflow:hidden;">
+            ${sparkBurstSvg({ size: 220, color: '#D8FF2A', alt: '#FFFFFF', rays: 16, style: 'position:absolute;right:-60px;top:-60px;opacity:0.35;' })}
+            <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;">
+              <span class="mono" style="font-size:13px;font-weight:800;letter-spacing:0.1em;color:rgba(246,243,236,0.9);">PERSONAL RECORD</span>
+              <span class="mono" style="padding:5px 10px;border-radius:6px;background:rgba(18,20,19,0.5);color:#D8FF2A;font-size:12px;font-weight:800;">-14 SEC</span>
+            </div>
+            <div style="position:relative;z-index:2;">
+              <div class="display" style="font-size:152px;color:#D8FF2A;line-height:0.86;">17:58</div>
+              <div style="font-size:30px;font-weight:800;color:#FFFFFF;margin-top:12px;">5K · Valley Classic</div>
+              <div class="mono" style="font-size:16px;color:rgba(246,243,236,0.88);margin-top:8px;">Age-Graded 78.4% · 5:47 / mi</div>
+              <div style="margin-top:14px;display:inline-block;padding:8px 16px;border-radius:99px;background:rgba(18,20,19,0.45);border:1px solid rgba(255,255,255,0.22);font-size:14px;color:#F6F3EC;">"Closed the last 400 in 69s."</div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:18px;border-top:1px solid rgba(255,255,255,0.18);position:relative;z-index:2;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="padding:7px;background:#FFFFFF;border-radius:8px;display:inline-flex;">${qrSvg('https://meetready.app/athlete/demo', 74, 2)}</div>
+                <div style="text-align:left;" class="mono">
+                  <div style="font-size:12px;font-weight:800;color:#D8FF2A;">QR VERIFIED</div>
+                  <div style="font-size:12px;color:#F6F3EC;margin-top:2px;">Official Result</div>
+                </div>
+              </div>
+              <span class="mono" style="font-size:13px;font-weight:700;color:rgba(246,243,236,0.92);">@meetready.app</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.16);border-radius:22px;padding:28px 24px;">
+              <div class="mono" style="font-size:13px;font-weight:800;color:#D8FF2A;letter-spacing:0.06em;margin-bottom:18px;text-align:center;">SIGNATURE 4 TROPHY CASE</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;justify-items:center;">
+                ${medalSvg({ tier: 5, motif: 'trophy', size: 126, accent: '#D8FF2A', label: '5K PR' })}
+                ${medalSvg({ tier: 4, motif: 'bolt', size: 126, accent: '#D8FF2A', label: '18w Streak' })}
+                ${medalSvg({ tier: 3, motif: 'oval', size: 126, accent: '#F2D078', label: '100 Laps' })}
+                ${medalSvg({ tier: 2, motif: 'peak', size: 126, accent: '#34D399', label: '10K Vert' })}
+              </div>
+            </div>
+            <div style="background:rgba(24,27,25,0.9);border:1px solid rgba(216,255,42,0.3);border-radius:16px;padding:18px 22px;" class="mono">
+              <div style="font-size:12px;color:#A39E93;">PUBLIC PROFILE</div>
+              <div style="font-size:19px;font-weight:800;color:#F6F3EC;margin-top:4px;">meetready.app/athlete/you</div>
+              <div style="font-size:12px;color:#86EFAC;margin-top:6px;">Pin your 4 favorites · Link official times</div>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:21px;font-weight:700;">Tag <span style="color:#D8FF2A;">@meetready.app</span> on your next PR story</span>
+          ${CTA_PILL('FREE FOREVER →')}
+        </div>
+      </div>`
+    ),
+  });
+
+  // ── 21. NEW: ig-story-pr-medals-drop.png (1080x1920) ───────────────
+  specs.push({
+    file: 'ig-story-pr-medals-drop.png',
+    w: 1080,
+    h: 1920,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1920,
+      '#121413',
+      `
+      <div style="position:absolute;top:560px;left:50%;transform:translate(-50%,-50%);width:780px;height:780px;border-radius:50%;background:radial-gradient(circle,rgba(216,255,42,0.18) 0%,rgba(184,58,36,0.22) 38%,transparent 70%);"></div>
+      <div style="position:relative;z-index:2;height:100%;padding:106px 70px 116px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 42)}
+          ${SLIDE_BADGE('NEW PR DETECTED · OBSIDIAN V')}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;position:relative;">
+          ${sparkBurstSvg({ size: 600, color: '#D8FF2A', alt: '#F2D078', rays: 24, style: 'position:absolute;left:50%;top:210px;transform:translate(-50%,-50%);opacity:0.38;' })}
+          <div style="position:relative;z-index:2;">${medalSvg({ tier: 5, motif: 'trophy', size: 420, accent: '#D8FF2A' })}</div>
+          <div class="mono" style="position:relative;z-index:2;margin-top:20px;padding:10px 22px;border-radius:99px;background:#121413;border:1.5px solid rgba(216,255,42,0.65);font-size:22px;font-weight:800;color:#D8FF2A;letter-spacing:0.06em;">
+            5K · 17:58 · (-14 SEC)
+          </div>
+        </div>
+        <div>
+          <div class="display" style="font-size:128px;color:#FFFFFF;line-height:0.88;">
+            EVERY PR.<br/>
+            <span style="color:#D8FF2A;">WORTH CELEBRATING.</span>
+          </div>
+          <p style="margin:24px auto 0;font-size:30px;line-height:1.38;color:#DDD7CB;max-width:780px;">
+            5 metallic watchmaking tiers. Full-screen unlock fireworks. One-tap 9:16 PR share cards. Free forever.
+          </p>
+        </div>
+        <div style="background:#FFFFFF;color:#121413;border-radius:26px;padding:34px 40px;display:flex;align-items:center;justify-content:space-between;gap:28px;text-align:left;max-width:860px;margin:0 auto;width:100%;">
+          <div>
+            <div class="mono" style="font-size:15px;font-weight:800;color:#B83A24;letter-spacing:0.06em;">SCAN TO TRY FREE</div>
+            <div style="font-size:38px;font-weight:800;margin-top:6px;line-height:1.05;">See your auto PRs &amp; medals</div>
+            <div class="mono" style="font-size:20px;color:#57544D;margin-top:8px;font-weight:700;">meetready.app</div>
+          </div>
+          <div style="flex-shrink:0;">${qrSvg('https://meetready.app/?demo=1&sample=independent', 152, 2)}</div>
+        </div>
+        <div class="mono" style="font-size:19px;color:#A39E93;letter-spacing:0.06em;">
+          ZERO ADS · WORKS WITH OR WITHOUT A GPS WATCH
+        </div>
+      </div>`
+    ),
+  });
+
+  // ── 22. NEW: ig-social-pods-crew-board.png (1080x1350) ─────────────
+  specs.push({
+    file: 'ig-social-pods-crew-board.png',
+    w: 1080,
+    h: 1350,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1350,
+      '#121413',
+      `
+      <div style="position:absolute;right:-160px;bottom:-120px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,0.16) 0%,transparent 70%);pointer-events:none;"></div>
+      <div style="position:relative;z-index:2;height:100%;padding:64px 66px 58px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
+          ${SLIDE_BADGE('PRIVATE TRAINING PODS', '#34D399', 'rgba(52,211,153,0.45)')}
+        </div>
+        <div>
+          <div class="display" style="font-size:108px;color:#F6F3EC;line-height:0.88;">
+            TRAIN WITH YOUR CREW.<br/>
+            <span style="color:#34D399;">SKIP THE NOISE.</span>
+          </div>
+          <p style="margin-top:20px;font-size:27px;line-height:1.38;color:#C9C4B8;max-width:840px;">
+            Invite 4 to 20 friends into a quiet Training Pod. Compare Age-Graded peer standing, keep streaks alive, and link directly to each friend&apos;s athlete page.
+          </p>
+        </div>
+        <div style="background:#181B19;border:1.5px solid rgba(52,211,153,0.32);border-radius:24px;padding:34px 36px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:22px;border-bottom:1px solid rgba(255,255,255,0.12);">
+            <div>
+              <div class="mono" style="font-size:13px;font-weight:800;color:#34D399;letter-spacing:0.08em;">INVITE-ONLY CREW · 18+</div>
+              <div style="font-size:38px;font-weight:800;color:#FFFFFF;margin-top:6px;">Seattle Fall Marathon Crew</div>
+            </div>
+            <div class="mono" style="text-align:right;">
+              <div style="font-size:26px;font-weight:800;color:#D8FF2A;">8 Friends</div>
+              <div style="font-size:12px;color:#A39E93;margin-top:2px;">PEER STANDING</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:22px;">
+            ${[
+              ['01', 'Elliot T.', '@elliott · 18w streak', '78.4% AG', '5K · 17:58', 5, '#D8FF2A', '100%'],
+              ['02', 'Claire M.', '@clairem · 14w streak', '76.1% AG', '5K · 20:12', 4, '#34D399', '93%'],
+              ['03', 'Devon R.', '@devonr · 11w streak', '74.8% AG', '10K · 39:40', 3, '#F2D078', '87%'],
+              ['04', 'Priya K.', '@priyak · 9w streak', '72.5% AG', 'Half · 1:34', 2, '#9CA6AF', '79%'],
+            ].map(([rank, name, sub, ag, pr, tier, col, wPct]) => `
+              <div style="background:#111312;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px 20px;display:grid;grid-template-columns:46px 64px 1.2fr 0.9fr;gap:14px;align-items:center;">
+                <span class="mono" style="font-size:20px;font-weight:800;color:${rank === '01' ? '#D8FF2A' : '#A39E93'};">${rank}</span>
+                <div style="display:flex;justify-content:center;">${medalSvg({ tier, motif: rank === '01' ? 'trophy' : 'oval', size: 54, accent: col })}</div>
+                <div>
+                  <div style="font-size:22px;font-weight:800;color:#F6F3EC;">${name}</div>
+                  <div class="mono" style="font-size:13px;color:#A39E93;margin-top:2px;">${sub} · ${pr}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="mono" style="font-size:24px;font-weight:800;color:${col};">${ag}</div>
+                  <div style="margin-top:6px;width:100%;height:7px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
+                    <div style="width:${wPct};height:100%;background:${col};border-radius:99px;"></div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;" class="mono">
+            <span style="font-size:14px;color:#C9C4B8;">Next Crew Race: <strong style="color:#FFFFFF;">Eugene 5K · May 18</strong></span>
+            <span style="font-size:14px;color:#86EFAC;font-weight:700;">4 REGISTERED</span>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:21px;font-weight:700;">No algorithms · No giant public feed · <span style="color:#D8FF2A;">$0 Forever</span></span>
+          ${CTA_PILL('START A CREW →')}
+        </div>
+      </div>`
+    ),
+  });
+
+  // ── 23. NEW: ig-social-pods-shared-workout.png (1080x1350) ─────────
+  specs.push({
+    file: 'ig-social-pods-shared-workout.png',
+    w: 1080,
+    h: 1350,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1350,
+      '#121413',
+      `
+      <div style="position:relative;z-index:2;height:100%;padding:64px 66px 58px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 34)}
+          ${SLIDE_BADGE('WORKOUT LINKS + RACE PACK')}
+        </div>
+        <div>
+          <div class="display" style="font-size:98px;color:#F6F3EC;line-height:0.89;">
+            ONE WORKOUT LINK.<br/>
+            <span style="color:#D8FF2A;">EVERY FRIEND&apos;S SPLITS.</span>
+          </div>
+          <p style="margin-top:20px;font-size:26px;line-height:1.38;color:#C9C4B8;max-width:840px;">
+            Drop a single workout URL in your crew chat. Everyone immediately sees their own target paces, then compare side by side after race day.
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          <div style="background:#181B19;border:1.5px solid rgba(216,255,42,0.42);border-radius:22px;padding:30px 32px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+              <div>
+                <div class="mono" style="font-size:13px;font-weight:800;color:#D8FF2A;">SHARED WORKOUT RECIPE</div>
+                <div style="font-size:36px;font-weight:800;color:#FFFFFF;margin-top:4px;">Mona Fartlek · 20:00</div>
+              </div>
+              <div class="mono" style="padding:10px 16px;border-radius:10px;background:rgba(216,255,42,0.14);border:1px solid rgba(216,255,42,0.45);color:#D8FF2A;font-size:17px;font-weight:800;">
+                meetready.app/w/mona-fartlek
+              </div>
+            </div>
+            <div class="mono" style="font-size:15px;color:#C9C4B8;margin-bottom:20px;">
+              2x90s, 4x60s, 4x30s, 4x15s on equal float recovery
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+              ${[
+                ['Elliot T.', '5:45 / mi', 'Float 6:55', '#D8FF2A'],
+                ['Claire M.', '6:20 / mi', 'Float 7:35', '#34D399'],
+                ['Devon R.', '7:05 / mi', 'Float 8:20', '#F2D078'],
+              ].map(([name, onPace, floatPace, col]) => `
+                <div style="background:#111312;border:1px solid rgba(255,255,255,0.1);border-top:4px solid ${col};border-radius:14px;padding:20px 18px;">
+                  <div style="font-size:20px;font-weight:800;color:#F6F3EC;">${name}</div>
+                  <div class="mono" style="font-size:30px;font-weight:800;color:${col};margin-top:8px;">${onPace}</div>
+                  <div class="mono" style="font-size:14px;color:#A39E93;margin-top:6px;">${floatPace}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div style="background:#181B19;border:1.5px solid rgba(246,243,236,0.16);border-radius:22px;padding:28px 32px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <span class="mono" style="font-size:14px;font-weight:800;color:#F07A65;letter-spacing:0.06em;">SAME-RACE PACK · EUGENE 5K</span>
+              <span class="mono" style="font-size:14px;font-weight:700;color:#86EFAC;">3 FRIENDS RACED TOGETHER</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;" class="mono">
+              ${[
+                ['Elliot T.', '17:58', '5:47/mi', 'Chip + Watch'],
+                ['Claire M.', '20:12', '6:30/mi', 'Official Timing'],
+                ['Devon R.', '21:44', '6:59/mi', 'Watch Tagged Race'],
+              ].map(([n, t, p, src]) => `
+                <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr 1fr;font-size:18px;padding:12px 0;border-top:1px solid rgba(255,255,255,0.08);align-items:center;">
+                  <span style="font-family:'Archivo',sans-serif;font-weight:800;color:#F6F3EC;">${n}</span>
+                  <span style="font-weight:800;color:#D8FF2A;">${t}</span>
+                  <span style="color:#DDD7CB;">${p}</span>
+                  <span style="text-align:right;font-size:13px;color:#86EFAC;">${src}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(246,243,236,0.18);padding-top:24px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:21px;font-weight:700;">Tag any watch run as a race or link official timing</span>
+          ${CTA_PILL('TRY /W/MONA-FARTLEK →')}
+        </div>
+      </div>`
+    ),
+  });
+
+  // ── 24. NEW: ig-story-pods-friends.png (1080x1920) ─────────────────
+  specs.push({
+    file: 'ig-story-pods-friends.png',
+    w: 1080,
+    h: 1920,
+    mirrorPublic: true,
+    html: pageShell(
+      1080,
+      1920,
+      '#121413',
+      `
+      <div style="position:absolute;top:240px;left:50%;transform:translateX(-50%);width:820px;height:820px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,0.16) 0%,rgba(216,255,42,0.06) 45%,transparent 72%);"></div>
+      <div style="position:relative;z-index:2;height:100%;padding:106px 70px 116px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+          ${LOCKUP('#D8FF2A', '#F6F3EC', 42)}
+          ${SLIDE_BADGE('PRIVATE TRAINING PODS · $0', '#34D399', 'rgba(52,211,153,0.45)')}
+        </div>
+        <div>
+          <div class="display" style="font-size:122px;color:#FFFFFF;line-height:0.88;">
+            DITCH THE<br/>
+            GIANT FEED.<br/>
+            <span style="color:#34D399;">TRAIN WITH</span><br/>
+            <span style="color:#D8FF2A;">YOUR CREW.</span>
+          </div>
+          <p style="margin:24px auto 0;font-size:30px;line-height:1.38;color:#DDD7CB;max-width:780px;">
+            Small crews of 4 to 20 friends. Peer Age-Graded standing. One-link workouts everyone runs at their own pace.
+          </p>
+        </div>
+        <div style="background:#181B19;border:1.5px solid rgba(52,211,153,0.34);border-radius:26px;padding:34px 36px;text-align:left;max-width:900px;margin:0 auto;width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,0.12);">
+            <span style="font-size:28px;font-weight:800;color:#FFFFFF;">Seattle Fall Marathon Crew</span>
+            <span class="mono" style="font-size:16px;font-weight:800;color:#34D399;">8 FRIENDS</span>
+          </div>
+          <div style="margin-top:18px;display:flex;flex-direction:column;gap:14px;" class="mono">
+            <div style="display:flex;justify-content:space-between;font-size:22px;"><span>1. Elliot T.</span><span style="color:#D8FF2A;font-weight:800;">78.4% AG · 18w</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:22px;"><span>2. Claire M.</span><span style="color:#34D399;font-weight:800;">76.1% AG · 14w</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:22px;"><span>3. Devon R.</span><span style="color:#F2D078;font-weight:800;">74.8% AG · 11w</span></div>
+          </div>
+          <div style="margin-top:22px;padding:16px 20px;border-radius:14px;background:rgba(216,255,42,0.12);border:1px solid rgba(216,255,42,0.4);display:flex;justify-content:space-between;align-items:center;" class="mono">
+            <span style="font-size:16px;color:#F6F3EC;font-weight:700;">Mona Fartlek</span>
+            <span style="font-size:16px;color:#D8FF2A;font-weight:800;">/w/mona-fartlek</span>
+          </div>
+        </div>
+        <div style="background:#FFFFFF;color:#121413;border-radius:26px;padding:34px 40px;display:flex;align-items:center;justify-content:space-between;gap:28px;text-align:left;max-width:860px;margin:0 auto;width:100%;">
+          <div>
+            <div class="mono" style="font-size:15px;font-weight:800;color:#1E4D36;letter-spacing:0.06em;">SCAN TO TRY WORKOUT LINK</div>
+            <div style="font-size:36px;font-weight:800;margin-top:6px;line-height:1.05;">Open Mona Fartlek live</div>
+            <div class="mono" style="font-size:20px;color:#57544D;margin-top:8px;font-weight:700;">meetready.app/w/mona-fartlek</div>
+          </div>
+          <div style="flex-shrink:0;">${qrSvg('https://meetready.app/w/mona-fartlek', 152, 2)}</div>
+        </div>
+        <div class="mono" style="font-size:19px;color:#A39E93;letter-spacing:0.06em;">
+          $0 FOREVER · ZERO ADS · NO CHALLENGES SPAM
+        </div>
+      </div>`
     ),
   });
 
