@@ -58,7 +58,7 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       await enterSampleDemoMode(page, '#totals');
 
       // Select Track Oval category & 1500m / Mile Track Architect
-      await page.getByRole('button', { name: 'Track Oval', exact: true }).click();
+      await page.getByRole('tab', { name: 'Track Oval', exact: true }).click();
       await page.getByRole('button', { name: /1500m \/ Mile Track Architect/i }).click();
 
       const reservePanel = page.getByTestId('track-speed-reserve-panel');
@@ -131,7 +131,7 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
     }) => {
       await enterSampleDemoMode(page, '#totals');
 
-      await page.getByRole('button', { name: 'Track Oval', exact: true }).click();
+      await page.getByRole('tab', { name: 'Track Oval', exact: true }).click();
       await page.getByRole('button', { name: /1500m \/ Mile Track Architect/i }).click();
 
       const seedInput = page.getByTestId('track-seed-input');

@@ -8,6 +8,17 @@ import {
   TrackMaterialZoneRibbon,
 } from './AtelierPhysiologyCharts';
 import { TodayFitnessFreshnessBand } from './TodayFitnessFreshnessBand';
+import { TodayBentoThisWeekTile } from './bento/TodayBentoThisWeekTile';
+import {
+  TodayBentoBestEffortsShoeTile,
+  TodayBentoConsistencyTile,
+  TodayBentoRaceOutlookTile,
+  TodayBentoTrainingLogTile,
+  TodayBentoWeeklyEffortTile,
+  TodayBentoWeeklyGoalTile,
+  TodayBentoZonesTile,
+} from './bento/TodayBentoMicroTiles';
+import type { BentoSportFilter, TodayBentoSnapshot } from '../../physiology/todayBentoEngine';
 import {
   computeLargestRemainderZoneMix,
   formatCanonicalPmcSnapshot,
@@ -41,9 +52,14 @@ export interface TodayStatusBroadsheetProps {
   topCheckInControl?: React.ReactNode;
   desktopRightColumn?: React.ReactNode;
   butlerLine?: string | null;
+  bentoSnapshot?: TodayBentoSnapshot | null;
+  sportFilter?: BentoSportFilter;
+  onChangeSportFilter?: (sport: BentoSportFilter) => void;
+  onSelectActivityById?: (id: string) => void;
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
   onOpenProgress?: () => void;
+  onOpenCalendar?: () => void;
 }
 
 /**
@@ -67,9 +83,14 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   topCheckInControl = null,
   desktopRightColumn = null,
   butlerLine = null,
+  bentoSnapshot = null,
+  sportFilter = 'ALL',
+  onChangeSportFilter,
+  onSelectActivityById,
   onOpenDataSources,
   onOpenProfile,
   onOpenProgress,
+  onOpenCalendar,
 }) => {
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState<boolean>(false);
 
@@ -598,182 +619,13 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   return (
     <section
       data-testid="today-readiness-panel"
-      className="px-4 sm:px-5 pt-4 pb-2 bg-[var(--mr-wb-surface)] rounded-none sm:rounded-2xl border-y sm:border border-[#DDD8CC] dark:border-[#2A2F2D] overflow-hidden text-[#121413] dark:text-[#F6F3EC]"
+      className="space-y-3 text-[#121413] dark:text-[#F6F3EC]"
     >
-      <div className="mr-horizon-light-pipe" data-tone={horizonTone} aria-hidden="true" />
-
-      {/* Band 1: High-Density 6-Column Horological Readiness & Calibration Strip (mirrors Mobile Option A!) */}
-      <div
-        data-tour-anchor="today-morning-readiness"
-        className="grid grid-cols-1 lg:grid-cols-[1.65fr_repeat(5,minmax(0,1fr))] items-center border-b border-[#DDD8CC] dark:border-[#2A2F2D] pb-3.5 gap-y-3 lg:gap-y-0 tabular-nums"
-      >
-        {/* Col 1: 62px Two-Tone Horological Micro-Dial + Verdict */}
-        <div
-          aria-label="Morning Readiness"
-          className="flex items-center gap-3.5 lg:pr-4 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D] min-w-0"
-        >
-          <DomusReadinessDial
-            compact
-            readinessScore={productivity.readinessScore}
-            legFreshnessPct={legFreshnessPct}
-            impactAcwr={impactAcwr > 0 ? impactAcwr : null}
-            isCalibrating={isCalibrating}
-            isHighImpact={isHighImpact}
-            hrvLatestMs={productivity.hrvLatestMs}
-            hrv7dAvgMs={productivity.hrv7dAvgMs}
-            sleepHours={productivity.sleepHoursLatest}
-            sleepScore={productivity.sleepScoreLatest}
-            rhrLatestBpm={productivity.rhrLatestBpm}
-            sizePx={62}
-          />
-          <div className="min-w-0 space-y-0.5">
-            <span
-              data-testid="morning-readiness-state-badge"
-              className={`inline-flex items-center gap-1.5 text-[12px] font-bold ${
-                isHighImpact
-                  ? 'text-[#8F2414] dark:text-[#F07A65]'
-                  : 'text-[#1E4D36] dark:text-[#86EFAC]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  isHighImpact
-                    ? 'bg-[#B83A24] dark:bg-[#F07A65]'
-                    : 'bg-[#1E4D36] dark:bg-[#86EFAC]'
-                }`}
-              />
-              {isCalibrating
-                ? 'Calibrating'
-                : isHighImpact
-                  ? `High impact · Legs ${legFreshnessPct ?? '—'}%${impactAcwr > 0 ? ` (${impactAcwr.toFixed(2)}×)` : ''}`
-                  : `READY · Legs ${legFreshnessPct ?? '—'}%`}
-            </span>
-            <p
-              data-testid="readiness-guardrail-reconciliation"
-              className="text-[12px] leading-snug text-[#524E46] dark:text-[#C8C2B6] line-clamp-2"
-            >
-              {isCalibrating
-                ? 'Calibrating baseline — keep today light.'
-                : isHighImpact
-                  ? 'Strong engine, heavy legs — favor an easy spin.'
-                  : productivity.headlineWhy || 'Recovery and load are aligned.'}
-            </p>
-          </div>
-        </div>
-
-        {hasWearableBiometrics ? (
-          <>
-            <div className="lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D]">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">Overnight HRV</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
-              </div>
-              <div
-                data-testid="today-hrv-normal-corridor"
-                className="text-[11px] text-[#1E4D36] dark:text-[#86EFAC] whitespace-nowrap"
-              >
-                {hrvCorridorLow > 0 && hrvCorridorHigh > 0 ? `Normal ${hrvCorridorLow}–${hrvCorridorHigh}` : 'Baseline'}
-              </div>
-            </div>
-
-            <div className="lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D]">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">Resting HR</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm} bpm` : '—'}
-              </div>
-              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
-                {productivity.rhrDeltaBpm === 0
-                  ? 'At baseline'
-                  : `${productivity.rhrDeltaBpm > 0 ? '+' : ''}${productivity.rhrDeltaBpm} vs base`}
-              </div>
-            </div>
-
-            <div className="lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D]">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">Sleep</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {sleepFormatted}
-              </div>
-              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
-                {productivity.sleepScoreLatest > 0 ? `Score ${productivity.sleepScoreLatest}` : 'Logged'}
-              </div>
-            </div>
-          </>
-        ) : (
-          <div
-            data-testid="strava-only-readiness-summary"
-            className="lg:col-span-3 lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D] flex flex-col justify-center gap-1"
-          >
-            <div className="text-[12px] text-[#524E46] dark:text-[#A39E93]">
-              Aerobic EF: <strong className="text-[#121413] dark:text-[#F6F3EC]">{durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}</strong>
-              {' · '}Drift: <strong className="text-[#121413] dark:text-[#F6F3EC]">{durabilityStats.avgDrift != null ? `${durabilityStats.avgDrift.toFixed(1)}%` : '< 5%'}</strong>
-            </div>
-            {(onOpenDataSources || onOpenProfile) && (
-              <button
-                type="button"
-                data-testid="circadian-link-wearable-btn"
-                onClick={onOpenDataSources || onOpenProfile}
-                className="self-start rounded-full px-2.5 py-0.5 bg-[#B83A24]/10 text-[11px] font-semibold text-[#B83A24] dark:text-[#F07A65] cursor-pointer"
-              >
-                + Link sleep &amp; HRV wearable
-              </button>
-            )}
-          </div>
-        )}
-
-        {!plainLanguageMode ? (
-          <div
-            data-testid="today-pro-calibration-anchors"
-            className="lg:col-span-2 grid grid-cols-2 items-center"
-          >
-            <div className="lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D]">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">Threshold</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {lt2Formatted}
-              </div>
-              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
-                LTHR {athleteProfile?.runLthr || athleteProfile?.lthr || 175} bpm
-              </div>
-            </div>
-            <div className="lg:pl-3.5">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">
-                {showCyclingFtpAnchor ? 'Cycling FTP' : '7d Load & EF'}
-              </div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {showCyclingFtpAnchor
-                  ? athleteProfile?.ftp ? `${athleteProfile.ftp} W` : '—'
-                  : weeklyDistanceLabel}
-              </div>
-              <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] whitespace-nowrap">
-                {productivity.acuteLoad7d} TSS · EF {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div
-            data-testid="today-simple-threshold-summary"
-            className="lg:col-span-2 grid grid-cols-2 items-center"
-          >
-            <div className="lg:px-3.5 lg:border-r border-[#DDD8CC] dark:border-[#2A2F2D]">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">Threshold pace</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {lt2Formatted}
-              </div>
-            </div>
-            <div className="lg:pl-3.5">
-              <div className="text-[11px] font-medium text-[#57544D] dark:text-[#A39E93]">7d Volume</div>
-              <div className="font-display text-[22px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
-                {weeklyDistanceLabel}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Band 2: High-Density 62% / 38% Command Workbench */}
-      <div className={desktopRightColumn ? 'grid grid-cols-1 xl:grid-cols-[1.58fr_1fr] items-stretch' : ''}>
-        <div className={desktopRightColumn ? 'min-w-0 xl:pr-6 xl:border-r border-[#DDD8CC] dark:border-[#2A2F2D]' : 'min-w-0'}>
-          <div className="py-4">
+      {/* Desktop 3-Column Asymmetric Bento Command Center (~42% | 31% | 27%) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1.52fr_1.12fr_1fr] gap-3 items-start">
+        {/* Column 1 (Left ~42%): Full Interactive Fitness & Freshness + 2-up Volume & Effort Corridor */}
+        <div className="min-w-0 space-y-3">
+          <div className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-4">
             <TodayFitnessFreshnessBand
               wellnessDays={wellnessDays}
               activities={activities}
@@ -788,14 +640,220 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             />
           </div>
 
-          <div
-            data-tour-anchor="today-zone-mix"
-            className="grid grid-cols-1 md:grid-cols-2 gap-5 py-4 border-t border-[#DDD8CC] dark:border-[#2A2F2D]"
+          {bentoSnapshot && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <TodayBentoThisWeekTile
+                thisWeek={bentoSnapshot.thisWeek}
+                distanceUnit={distanceUnit}
+                sportFilter={sportFilter}
+                availableSports={bentoSnapshot.availableSports}
+                onChangeSportFilter={onChangeSportFilter || (() => undefined)}
+                compact
+                onOpenProgress={onOpenProgress}
+              />
+              <TodayBentoWeeklyEffortTile
+                weeklyEffort={bentoSnapshot.weeklyEffort}
+                compact
+                onOpenProgress={onOpenProgress}
+              />
+            </div>
+          )}
+
+          {bentoSnapshot && (
+            <TodayBentoRaceOutlookTile
+              raceOutlook={bentoSnapshot.raceOutlook}
+              onOpenProgress={onOpenProgress}
+            />
+          )}
+        </div>
+
+        {/* Column 2 (Middle ~31%): Morning Readiness, Streak/Goal, Training Log, Zones & Impact, Race Predictions */}
+        <div className="min-w-0 space-y-3">
+          <article
+            data-tour-anchor="today-morning-readiness"
+            aria-label="Morning Readiness"
+            className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-4 space-y-3 tabular-nums"
           >
-            {!plainLanguageMode && strainChannels.length > 0 && (
-              <LinearAcwrStrainCorridor channels={strainChannels} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-sans font-semibold tracking-[-0.01em] text-[14px] text-[#121413] dark:text-[#F6F3EC]">
+                Morning Readiness
+              </h2>
+              <span
+                data-testid="morning-readiness-state-badge"
+                className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${
+                  isHighImpact
+                    ? 'text-[#8F2414] dark:text-[#F07A65]'
+                    : 'text-[#1E4D36] dark:text-[#86EFAC]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    isHighImpact
+                      ? 'bg-[#B83A24] dark:bg-[#F07A65]'
+                      : 'bg-[#1E4D36] dark:bg-[#86EFAC]'
+                  }`}
+                />
+                {isCalibrating
+                  ? 'Calibrating'
+                  : isHighImpact
+                    ? `High impact · Legs ${legFreshnessPct ?? '—'}%`
+                    : `READY · Legs ${legFreshnessPct ?? '—'}%`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <DomusReadinessDial
+                compact
+                readinessScore={productivity.readinessScore}
+                legFreshnessPct={legFreshnessPct}
+                impactAcwr={impactAcwr > 0 ? impactAcwr : null}
+                isCalibrating={isCalibrating}
+                isHighImpact={isHighImpact}
+                hrvLatestMs={productivity.hrvLatestMs}
+                hrv7dAvgMs={productivity.hrv7dAvgMs}
+                sleepHours={productivity.sleepHoursLatest}
+                sleepScore={productivity.sleepScoreLatest}
+                rhrLatestBpm={productivity.rhrLatestBpm}
+                sizePx={56}
+              />
+              <p
+                data-testid="readiness-guardrail-reconciliation"
+                className="min-w-0 flex-1 text-[12px] leading-snug text-[#524E46] dark:text-[#C8C2B6] line-clamp-3"
+              >
+                {isCalibrating
+                  ? 'Calibrating baseline — keep today light.'
+                  : isHighImpact
+                    ? 'Strong engine, heavy legs — favor an easy spin.'
+                    : productivity.headlineWhy || 'Recovery and load are aligned.'}
+              </p>
+            </div>
+
+            {hasWearableBiometrics ? (
+              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#E6E1D6] dark:border-[#262B28]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-medium text-[#57544D] dark:text-[#A39E93]">HRV</div>
+                  <div className="font-mono text-[13.5px] font-bold whitespace-nowrap">
+                    {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
+                  </div>
+                  <div
+                    data-testid="today-hrv-normal-corridor"
+                    className="text-[10px] text-[#1E4D36] dark:text-[#86EFAC] truncate"
+                  >
+                    {hrvCorridorLow > 0 && hrvCorridorHigh > 0 ? `${hrvCorridorLow}–${hrvCorridorHigh}` : 'Base'}
+                  </div>
+                </div>
+                <div className="min-w-0 pl-2 border-l border-[#E6E1D6] dark:border-[#262B28]">
+                  <div className="text-[10.5px] font-medium text-[#57544D] dark:text-[#A39E93]">RHR</div>
+                  <div className="font-mono text-[13.5px] font-bold whitespace-nowrap">
+                    {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm} bpm` : '—'}
+                  </div>
+                  <div className="text-[10px] text-[#57544D] dark:text-[#A39E93] truncate">
+                    {productivity.rhrDeltaBpm === 0
+                      ? 'Base'
+                      : `${productivity.rhrDeltaBpm > 0 ? '+' : ''}${productivity.rhrDeltaBpm}`}
+                  </div>
+                </div>
+                <div className="min-w-0 pl-2 border-l border-[#E6E1D6] dark:border-[#262B28]">
+                  <div className="text-[10.5px] font-medium text-[#57544D] dark:text-[#A39E93]">Sleep</div>
+                  <div className="font-mono text-[13.5px] font-bold whitespace-nowrap">
+                    {sleepFormatted}
+                  </div>
+                  <div className="text-[10px] text-[#57544D] dark:text-[#A39E93] truncate">
+                    {productivity.sleepScoreLatest > 0 ? `Score ${productivity.sleepScoreLatest}` : 'Logged'}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                data-testid="strava-only-readiness-summary"
+                className="pt-2.5 border-t border-[#E6E1D6] dark:border-[#262B28] flex items-center justify-between gap-2 text-[11.5px]"
+              >
+                <span className="text-[#524E46] dark:text-[#A39E93]">
+                  EF <strong className="text-[#121413] dark:text-[#F6F3EC]">{durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}</strong>
+                </span>
+                {(onOpenDataSources || onOpenProfile) && (
+                  <button
+                    type="button"
+                    data-testid="circadian-link-wearable-btn"
+                    onClick={onOpenDataSources || onOpenProfile}
+                    className="rounded-full px-2.5 py-0.5 bg-[#B83A24]/10 text-[10.5px] font-semibold text-[#B83A24] dark:text-[#F07A65] cursor-pointer whitespace-nowrap"
+                  >
+                    + Sleep &amp; HRV
+                  </button>
+                )}
+              </div>
             )}
-            <div className={plainLanguageMode || strainChannels.length === 0 ? 'md:col-span-2' : ''}>
+
+            {!plainLanguageMode ? (
+              <div
+                data-testid="today-pro-calibration-anchors"
+                className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E6E1D6] dark:border-[#262B28] text-[11px]"
+              >
+                <div className="min-w-0">
+                  <div className="text-[10px] text-[#57544D] dark:text-[#A39E93]">LT2 pace</div>
+                  <div className="font-mono font-bold whitespace-nowrap">{lt2Formatted}</div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] text-[#57544D] dark:text-[#A39E93]">LTHR</div>
+                  <div className="font-mono font-bold whitespace-nowrap">
+                    {athleteProfile?.runLthr || athleteProfile?.lthr || 175} bpm
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] text-[#57544D] dark:text-[#A39E93]">
+                    {showCyclingFtpAnchor ? 'FTP' : 'Aerobic EF'}
+                  </div>
+                  <div className="font-mono font-bold whitespace-nowrap">
+                    {showCyclingFtpAnchor
+                      ? athleteProfile?.ftp ? `${athleteProfile.ftp} W` : '—'
+                      : durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                data-testid="today-simple-threshold-summary"
+                className="pt-2 border-t border-[#E6E1D6] dark:border-[#262B28] flex items-center justify-between text-[11.5px]"
+              >
+                <span className="text-[#57544D] dark:text-[#A39E93]">Threshold pace</span>
+                <strong className="font-mono text-[#121413] dark:text-[#F6F3EC]">{lt2Formatted}</strong>
+              </div>
+            )}
+          </article>
+
+          {bentoSnapshot && (
+            <div className="grid grid-cols-2 gap-3">
+              <TodayBentoConsistencyTile
+                consistency={bentoSnapshot.consistency}
+                onOpenProgress={onOpenProgress}
+              />
+              <TodayBentoWeeklyGoalTile
+                weeklyGoal={bentoSnapshot.weeklyGoal}
+                onOpenGoals={onOpenProgress}
+              />
+            </div>
+          )}
+
+          {bentoSnapshot && (
+            <TodayBentoTrainingLogTile
+              trainingLog={bentoSnapshot.trainingLog}
+              onSelectActivityById={onSelectActivityById}
+              onOpenCalendar={onOpenCalendar}
+            />
+          )}
+
+          <article
+            data-tour-anchor="today-zone-mix"
+            className="rounded-2xl bg-[#FDFCF9] dark:bg-[#1A1D1B] border border-[#E2DDD1] dark:border-[#2A2F2D] p-3.5 space-y-3"
+          >
+            {bentoSnapshot ? (
+              <TodayBentoZonesTile
+                trainingZones={bentoSnapshot.trainingZones}
+                horizontalBars
+                onOpenProgress={onOpenProgress}
+              />
+            ) : (
               <TrackMaterialZoneRibbon
                 zones={zoneMixData.zones}
                 easyPct={zoneMixData.easyPct}
@@ -804,28 +862,27 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 totalMins={zoneMixData.totalMins}
                 plainLanguageMode={plainLanguageMode}
               />
-            </div>
-          </div>
-
-          <div className="py-4 border-t border-[#DDD8CC] dark:border-[#2A2F2D]">
-            <SpeedReservePaceRuler
-              halfLabel={baselineHalf}
-              tenKLabel={baseline10k}
-              fiveKLabel={baseline5k}
-              lt2Label={lt2Formatted}
-              vdot={raceReport.vdot}
-              weeklyMiles={weeklyMiles}
-              weeklyVolumeText={weeklyDistanceLabel}
-              plainLanguageMode={plainLanguageMode}
-            />
-          </div>
+            )}
+            {!plainLanguageMode && strainChannels.length > 0 && (
+              <div className="pt-2 border-t border-[#E6E1D6] dark:border-[#262B28]">
+                <LinearAcwrStrainCorridor channels={strainChannels} />
+              </div>
+            )}
+          </article>
         </div>
 
-        {desktopRightColumn && (
-          <div className="min-w-0 xl:pl-6 py-4 border-t xl:border-t-0 border-[#DDD8CC] dark:border-[#2A2F2D] flex flex-col gap-4">
-            {desktopRightColumn}
-          </div>
-        )}
+        {/* Column 3 (Right ~27%): Today's Session, Recent Sessions, Best Efforts & Shoes */}
+        <div className="min-w-0 space-y-3">
+          {desktopRightColumn}
+          {bentoSnapshot && (
+            <TodayBentoBestEffortsShoeTile
+              bestEfforts={bentoSnapshot.bestEfforts}
+              primaryShoe={bentoSnapshot.primaryShoe}
+              onSelectActivityById={onSelectActivityById}
+              onOpenProgress={onOpenProgress}
+            />
+          )}
+        </div>
       </div>
     </section>
   );

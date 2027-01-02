@@ -150,15 +150,24 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
   const needleOuter = polarToCartesian(122, targetDeg);
   const jewelPos = polarToCartesian(121, targetDeg);
 
-  const legTrackPath = useMemo(
-    () => describeArc(96, START_DEG, START_DEG + SWEEP_DEG),
+  const engineTrackPath = useMemo(
+    () => describeArc(114, START_DEG, START_DEG + SWEEP_DEG),
     []
+  );
+  const engineValuePath = useMemo(() => {
+    if (isCalibrating || clampedScore <= 0) return '';
+    return describeArc(114, START_DEG, START_DEG + Math.max(4, (clampedScore / 100) * SWEEP_DEG));
+  }, [isCalibrating, clampedScore]);
+
+  const legTrackPath = useMemo(
+    () => describeArc(compact ? 93 : 96, START_DEG, START_DEG + SWEEP_DEG),
+    [compact]
   );
   const legValuePath = useMemo(() => {
     if (clampedLegs === null || clampedLegs <= 0) return '';
     const endDeg = START_DEG + Math.max(4, (clampedLegs / 100) * SWEEP_DEG);
-    return describeArc(96, START_DEG, endDeg);
-  }, [clampedLegs]);
+    return describeArc(compact ? 93 : 96, START_DEG, endDeg);
+  }, [clampedLegs, compact]);
 
   return (
     <div
@@ -228,31 +237,67 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
             strokeWidth="1"
           />
 
-          {/* 3. 55 Fine Radial Ticks (-135° to +135°) */}
-          <g>
-            {ticks.map((t) => (
-              <line
-                key={t.idx}
-                x1={t.x1.toFixed(2)}
-                y1={t.y1.toFixed(2)}
-                x2={t.x2.toFixed(2)}
-                y2={t.y2.toFixed(2)}
-                strokeWidth={t.isMajor ? 1.8 : 1.15}
+          {/* 3. Outer Energy Ring (bold arc when compact, 55 fine radial ticks when full-size) */}
+          {compact ? (
+            <g>
+              <path
+                d={engineTrackPath}
+                fill="none"
+                style={{ stroke: 'var(--mr-dial-track-stroke)' }}
+                strokeWidth="12"
                 strokeLinecap="round"
-                className={t.active ? TONE_STROKE_CLASS[engineTone] : undefined}
-                style={t.active ? undefined : { stroke: 'var(--mr-dial-tick-idle)' }}
               />
-            ))}
-          </g>
+              {engineValuePath && (
+                <path
+                  d={engineValuePath}
+                  fill="none"
+                  className={TONE_STROKE_CLASS[engineTone]}
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+              )}
+              {ticks
+                .filter((t) => t.isMajor)
+                .map((t) => (
+                  <line
+                    key={t.idx}
+                    x1={t.x1.toFixed(2)}
+                    y1={t.y1.toFixed(2)}
+                    x2={t.x2.toFixed(2)}
+                    y2={t.y2.toFixed(2)}
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    className={t.active ? TONE_STROKE_CLASS[engineTone] : undefined}
+                    style={t.active ? { opacity: 0.45 } : { stroke: 'var(--mr-dial-tick-idle)', opacity: 0.55 }}
+                  />
+                ))}
+            </g>
+          ) : (
+            <g>
+              {ticks.map((t) => (
+                <line
+                  key={t.idx}
+                  x1={t.x1.toFixed(2)}
+                  y1={t.y1.toFixed(2)}
+                  x2={t.x2.toFixed(2)}
+                  y2={t.y2.toFixed(2)}
+                  strokeWidth={t.isMajor ? 1.8 : 1.15}
+                  strokeLinecap="round"
+                  className={t.active ? TONE_STROKE_CLASS[engineTone] : undefined}
+                  style={t.active ? undefined : { stroke: 'var(--mr-dial-tick-idle)' }}
+                />
+              ))}
+            </g>
+          )}
 
-          {/* 4. Same-Polarity Leg Freshness Inner Hairline Arc */}
+          {/* 4. Same-Polarity Leg Freshness Inner Arc */}
           {clampedLegs !== null && (
             <g>
               <path
                 d={legTrackPath}
                 fill="none"
                 style={{ stroke: 'var(--mr-dial-track-stroke)' }}
-                strokeWidth="3.5"
+                strokeWidth={compact ? 11 : 3.5}
                 strokeLinecap="round"
               />
               {legValuePath && (
@@ -260,7 +305,7 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
                   d={legValuePath}
                   fill="none"
                   className={TONE_STROKE_CLASS[legTone]}
-                  strokeWidth="3.5"
+                  strokeWidth={compact ? 11 : 3.5}
                   strokeLinecap="round"
                 />
               )}
@@ -305,7 +350,9 @@ export const DomusReadinessDial: React.FC<DomusReadinessDialProps> = ({
       {/* 7. Crisp Centered HTML Readout (Zero Scaled SVG Text) */}
       <div className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center ${compact ? 'px-1' : 'px-6'}`}>
         {compact ? (
-          <span className="font-display text-[20px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]">
+          <span
+            className={`font-display ${sizePx <= 48 ? 'text-[17px]' : 'text-[20px]'} font-bold leading-none tabular-nums tracking-[-0.02em] text-[#121413] dark:text-[#F6F3EC]`}
+          >
             {isCalibrating ? '—' : clampedScore}
           </span>
         ) : (

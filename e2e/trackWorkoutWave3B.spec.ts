@@ -168,7 +168,12 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       page,
     }) => {
       await enterSampleDemoMode(page, '#trends');
+      const exploreDeeperBtn = page.getByTestId('progress-pace-explore-deeper-btn');
       const toggleBtn = page.getByTestId('toggle-bayesian-quarantine-btn');
+      await expect(exploreDeeperBtn.or(toggleBtn)).toBeVisible({ timeout: 15000 });
+      if (await exploreDeeperBtn.isVisible()) {
+        await exploreDeeperBtn.click();
+      }
       await toggleBtn.scrollIntoViewIfNeeded();
       await expect(toggleBtn).toBeVisible({ timeout: 15000 });
       expect((await toggleBtn.boundingBox())?.height || 0).toBeGreaterThanOrEqual(44);
