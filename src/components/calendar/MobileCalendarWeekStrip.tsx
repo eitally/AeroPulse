@@ -79,8 +79,9 @@ export const MobileCalendarWeekStrip: React.FC<MobileCalendarWeekStripProps> = (
           {formatDistance(summary.doneMeters, distanceUnit, 1)}
         </strong>
         <span className="text-[#57544D] dark:text-[#A39E93] truncate">
-          · {summary.doneTss}
-          {summary.targetTss > 0 ? `/${summary.targetTss}` : ''} TSS
+          {summary.targetTss > 0 && summary.doneTss >= summary.targetTss
+            ? '· Week goal met'
+            : `· ${summary.doneCount} ${summary.doneCount === 1 ? 'session' : 'sessions'} done`}
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">

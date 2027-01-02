@@ -776,6 +776,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
           : 'CTL'
   );
   const [newNotes, setNewNotes] = useState('');
+  const [mobileAddGoalOpen, setMobileAddGoalOpen] = useState(false);
 
   const handleAddGoalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1069,7 +1070,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       key={arch.id}
                       type="button"
                       onClick={() => handleSelectArchetype(arch)}
-                      className={`mr-card-lift min-w-[240px] max-w-[260px] shrink-0 snap-start sm:min-w-0 sm:max-w-none text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer border ${
+                      className={`mr-card-lift min-w-[272px] max-w-[288px] shrink-0 snap-start sm:min-w-0 sm:max-w-none text-left rounded-2xl overflow-hidden transition-all flex flex-col justify-between cursor-pointer border ${
                         active
                           ? 'border-ap-clay/45 dark:border-ap-volt/45 bg-ap-clay/[0.06] dark:bg-ap-volt/[0.08] ring-2 ring-ap-clay dark:ring-ap-volt shadow-sm'
                           : 'border-[#E6E1D6] dark:border-[#2A2F2D] bg-[var(--mr-wb-surface)] hover:shadow-md'
@@ -1095,7 +1096,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-1.5">
-                            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+                            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
                               {arch.title}
                             </div>
                             <ArchetypeProgressionSparkline
@@ -1113,9 +1114,9 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             {arch.subtitle}
                           </p>
                         </div>
-                        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex items-center justify-between text-xs font-mono">
+                        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] font-mono">
                           <span className="text-ap-muted dark:text-ap-muted-dark">Focus</span>
-                          <span className="font-bold ap-text-brand">{arch.targetLabel}</span>
+                          <span className="font-bold ap-text-brand text-right">{arch.targetLabel}</span>
                         </div>
                       </div>
                     </button>
@@ -1134,7 +1135,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                     <strong>Endurance Base Guardrail:</strong>{' '}
                     {isYouthOrHsTeam
                       ? 'Half and Full Marathon blocks carry elevated bone-stress risk for high school athletes. We recommend 5K / 10K or Track builds unless cleared by your coach.'
-                      : `Your current fitness (CTL ${Math.round(currentCtl)}) is below 25 — consider an 8-week 5K or 10K foundation block before stepping up to ${selectedArchetypeId === 'ROAD_MARATHON' ? 'Marathon' : 'Half Marathon'} mileage.`}
+                      : `Your current fitness score (${Math.round(currentCtl)}) is below 25 — consider an 8-week 5K or 10K foundation block before stepping up to ${selectedArchetypeId === 'ROAD_MARATHON' ? 'Marathon' : 'Half Marathon'} mileage.`}
                   </div>
                 )}
             </div>
@@ -1296,7 +1297,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                     onChange={(e) => setVolumeTier(e.target.value as PlanVolumeTier)}
                     className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
-                    <option value="AUTO">Recommended for Your Fitness (CTL {Math.round(currentCtl)})</option>
+                    <option value="AUTO">Recommended for Your Fitness ({Math.round(currentCtl)})</option>
                     <option value="STARTER">Starter (~3–5 hrs/wk)</option>
                     <option value="INTERMEDIATE">Intermediate (~6–9 hrs/wk)</option>
                     <option value="COMPETITIVE">Competitive (~9–13 hrs/wk)</option>
@@ -1470,7 +1471,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         {blockWeeks}-Week Load Arc (Click Week to Inspect)
                       </div>
                       <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                        Deload every 4th week (-30%) + crisp race-week taper (-50% TSS)
+                        Deload every 4th week (-30%) + crisp race-week taper (-50% volume)
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
@@ -1545,7 +1546,8 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                     <span>
                       Volume:{' '}
                       <strong className="text-ap-cobalt dark:text-ap-volt">
-                        {activePreviewWeek.targetHours} hrs · ~{activePreviewWeek.targetTss} TSS
+                        {activePreviewWeek.targetHours} hrs
+                        <span className="hidden md:inline"> · ~{activePreviewWeek.targetTss} TSS</span>
                       </strong>
                     </span>
                   </div>
@@ -1890,7 +1892,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                     </span>
                     {goal.targetCtl && (
                       <span className="ap-text-brand font-semibold">
-                        Req Ramp: +{reqWeeklyRamp} CTL/wk
+                        <span className="md:hidden">
+                          {Number(reqWeeklyRamp) >= 2.5
+                            ? 'Big jump needed'
+                            : Number(reqWeeklyRamp) >= 1.2
+                              ? 'Steady build'
+                              : 'Manageable build'}
+                        </span>
+                        <span className="hidden md:inline">Req Ramp: +{reqWeeklyRamp} CTL/wk</span>
                       </span>
                     )}
                   </div>
@@ -1904,9 +1913,21 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
           </div>
         )}
 
+        <div className="md:hidden pt-1">
+          <button
+            type="button"
+            aria-expanded={mobileAddGoalOpen}
+            onClick={() => setMobileAddGoalOpen((v) => !v)}
+            className="w-full min-h-[44px] rounded-full ap-btn-secondary inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{mobileAddGoalOpen ? 'Hide goal form' : 'Add Goal'}</span>
+          </button>
+        </div>
+
         <form
           onSubmit={handleAddGoalSubmit}
-          className="md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-3 space-y-3"
+          className={`${mobileAddGoalOpen ? 'block' : 'hidden md:block'} md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-3 space-y-3`}
         >
           <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
             Add Target Race or Performance Goal

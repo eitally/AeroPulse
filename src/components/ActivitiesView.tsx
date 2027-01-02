@@ -778,6 +778,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               </div>
             )}
 
+            {activeWorkspace === 'LOG' && (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -810,6 +811,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 <span>Actions</span>
               </button>
             </div>
+            )}
           </div>
 
           {/* Desktop (md+): Full Activities header & view switcher preserved */}
@@ -1404,12 +1406,22 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </span>
           </div>
           <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
-            <span className="text-ap-muted dark:text-ap-muted-dark block">Load</span>
+            <span className="text-ap-muted dark:text-ap-muted-dark block">
+              <span className="md:hidden">Effort</span>
+              <span className="hidden md:inline">Load</span>
+            </span>
             <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
-              {summaryStats.totalLoad.toLocaleString()} TSS
+              <span className="md:hidden">
+                {summaryStats.totalLoad >= 400
+                  ? 'Big week'
+                  : summaryStats.totalLoad >= 180
+                    ? 'Steady'
+                    : 'Easy'}
+              </span>
+              <span className="hidden md:inline">{summaryStats.totalLoad.toLocaleString()} TSS</span>
             </span>
           </div>
-          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 col-span-2 sm:col-span-1">
+          <div className="hidden md:block rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 col-span-2 sm:col-span-1">
             <span className="text-ap-muted dark:text-ap-muted-dark block">Avg EF</span>
             <span className="text-lg font-bold ap-ink-emerald">
               {summaryStats.avgEf}
@@ -1706,6 +1718,12 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                     : act.sportCategory === 'Cycling'
                       ? 'Ride'
                       : act.sportCategory;
+                const effortLabel =
+                  (act.trainingLoad || 0) >= 85
+                    ? 'Hard'
+                    : (act.trainingLoad || 0) >= 50
+                      ? 'Steady'
+                      : 'Easy';
                 return (
                   <button
                     key={`mob-${act.id}`}
@@ -1715,7 +1733,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       setActiveWorkspace('STUDIO');
                       onSelectActivity(act);
                     }}
-                    className={`mr-cv-row mr-mobile-divider-row w-full pl-3 pr-3.5 py-2.5 text-left hover:bg-[var(--mr-wb-inset)]/60 border-l-[3px] border-b border-b-[#DDD8CC] dark:border-b-[#2A2F2D] cursor-pointer ${
+                    className={`mr-cv-row mr-mobile-divider-row w-full pl-3 pr-3.5 py-3 text-left hover:bg-[var(--mr-wb-inset)]/60 border-l-[3px] border-b border-b-[#DDD8CC] dark:border-b-[#2A2F2D] cursor-pointer ${
                       act.quickLog?.excludeFromMetrics
                         ? 'border-l-[#B4AEA2] dark:border-l-[#484C49] opacity-70'
                         : act.quickLog?.isRace || act.officialRaceData || (act.trainingLoad || 0) >= 85
@@ -1725,35 +1743,33 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                             : 'border-l-[#8A8478] dark:border-l-[#6B726E]'
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[13.5px] font-semibold text-[#121413] dark:text-[#F6F3EC] truncate leading-snug">
+                    <div className="min-w-0 flex-1 pr-2">
+                      <div className="flex items-start gap-1.5 min-w-0">
+                        <span className="text-[14px] font-semibold text-[#121413] dark:text-[#F6F3EC] line-clamp-2 leading-snug">
                           {act.name}
                         </span>
                         {act.quickLog?.excludeFromMetrics && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#EDE9DF] dark:bg-[#262B28] font-mono text-[9px] font-bold text-[#57544D] dark:text-[#A39E93] shrink-0">
-                            EXCL
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#EDE9DF] dark:bg-[#262B28] font-mono text-[11px] font-bold text-[#57544D] dark:text-[#A39E93] shrink-0">
+                            Excluded
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-[#57544D] dark:text-[#A39E93] truncate mt-0.5">
+                      <div className="text-[11px] font-sans tabular-nums text-[#57544D] dark:text-[#A39E93] mt-1">
                         {act.startDateLocal.slice(5, 10)} · {sportShort}
                         {act.environment === 'INDOOR' ? ' · Indoor' : ''}
                         {act.avgHr > 0 && (isPaceSport || act.normalizedPower)
                           ? ` · ${act.avgHr} bpm`
                           : ''}
-                        {act.officialRaceData
-                          ? ` · ${formatRaceTimingBadgeLabel(act.officialRaceData, act)}`
-                          : ''}
+                        {act.officialRaceData ? ' · Official' : ''}
                       </div>
                     </div>
 
                     <div className="shrink-0 text-right font-mono tabular-nums">
-                      <div className="text-[13.5px] font-bold text-[#121413] dark:text-[#F6F3EC] leading-snug">
+                      <div className="text-[14px] font-bold text-[#121413] dark:text-[#F6F3EC] leading-snug">
                         {primaryMeasure}
                       </div>
-                      <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
-                        {outputSummary} · {Math.round(act.trainingLoad)} TSS
+                      <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] mt-1">
+                        {outputSummary} · {effortLabel}
                       </div>
                     </div>
 

@@ -143,6 +143,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   // Sidebar state (collapsible via `[` on >=1280px; slide-over drawer at 768-1279px)
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState<boolean>(false);
   const [sidebarTab, setSidebarTab] = useState<'SESSIONS' | 'SQUAD'>('SESSIONS');
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'RACES' | 'TRACK' | 'ROAD' | 'EXCLUDED'>('ALL');
   const [sidebarSearch, setSidebarSearch] = useState<string>('');
@@ -991,16 +992,16 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     type="button"
                     data-testid="studio-open-drawer-btn"
                     onClick={() => setDrawerOpen(true)}
-                    className="xl:hidden ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 font-mono !text-xs font-bold inline-flex items-center gap-1"
+                    className="hidden md:inline-flex xl:hidden ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 font-mono !text-xs font-bold items-center gap-1"
                   >
                     <SlidersHorizontal className="w-3 h-3" />
                     <span>Sessions</span>
                   </button>
 
-                  {/* Timing / Source Provenance Badge */}
+                  {/* Timing / Source Provenance Badge (desktop/tablet; tucked on <768px) */}
                   <span
                     data-testid="studio-provenance-badge"
-                    className={`px-2 py-0.5 rounded-full font-mono text-xs font-bold uppercase ${
+                    className={`hidden md:inline-flex px-2 py-0.5 rounded-full font-mono text-xs font-bold uppercase ${
                       provenance.tone === 'pine'
                         ? 'bg-[#1E4D36] text-white'
                         : provenance.tone === 'clay'
@@ -1011,7 +1012,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     {provenance.label}
                   </span>
 
-                  <h1 className="text-sm font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate max-w-[340px] 2xl:max-w-[520px]">
+                  <h1 className="text-[15px] md:text-sm font-bold tracking-tight text-ap-ink dark:text-ap-chalk line-clamp-2 md:truncate md:max-w-[340px] 2xl:max-w-[520px] leading-snug">
                     {activeActivity.quickLog?.customTitle || activeActivity.name}
                   </h1>
 
@@ -1038,7 +1039,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                   {isMinorSafeguarded && (
                     <span
                       data-testid="studio-safesport-shield-pill"
-                      className="px-1.5 py-0.5 rounded bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#34D399] font-mono text-[11px] font-bold"
+                      className="hidden md:inline-flex px-1.5 py-0.5 rounded bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#34D399] font-mono text-[11px] font-bold"
                     >
                       {isNonOwnerView ? 'SafeSport · Guardian CC' : 'SafeSport Shield'}
                     </span>
@@ -1047,10 +1048,20 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
 
                 {/* Right Action Cluster */}
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-expanded={mobileMoreOpen}
+                    aria-label="More session actions"
+                    onClick={() => setMobileMoreOpen((v) => !v)}
+                    className="md:hidden min-h-[44px] min-w-[44px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer whitespace-nowrap"
+                  >
+                    More
+                  </button>
+
                   {sevenDayImpactRatio != null && sevenDayImpactRatio >= 1.35 && (
                     <span
                       data-testid="studio-7d-impact-pill"
-                      className="px-2 py-0.5 rounded bg-[#D8FF2A] text-[#121413] font-mono text-[11px] font-extrabold"
+                      className="hidden md:inline-flex px-2 py-0.5 rounded bg-[#D8FF2A] text-[#121413] font-mono text-[11px] font-extrabold"
                       title="7-day mechanical running impact vs 28-day rolling baseline (ACWR)"
                     >
                       7D IMPACT {sevenDayImpactRatio.toFixed(2)}×
@@ -1058,7 +1069,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                   )}
 
                   {!isNonOwnerView && provenance.isStrava && (
-                    <span className="font-mono text-[11px] text-[#FC4C02] font-bold">
+                    <span className="hidden md:inline font-mono text-[11px] text-[#FC4C02] font-bold">
                       Powered by Strava
                     </span>
                   )}
@@ -1069,7 +1080,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                       type="button"
                       data-testid="studio-compare-btn"
                       onClick={onOpenCompare}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 font-mono !text-xs font-bold"
+                      className="hidden md:inline-flex ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 font-mono !text-xs font-bold"
                       title="Compare against a prior session from the same athlete"
                     >
                       Compare
@@ -1094,7 +1105,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                         });
                       }}
                       title="Keep workout visible while excluding bad GPS, stroller, or glitch runs from PRs and totals"
-                      className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`hidden md:inline-flex min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                         activeActivity.quickLog?.excludeFromMetrics
                           ? 'bg-[#D97706]/18 text-[#92400E] dark:text-[#FBBF24]'
                           : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -1137,36 +1148,205 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                 </div>
               </div>
 
-              {/* Single-Row Dense KPI Ribbon (6 cells in Simple, 9 in Pro; Hover Glossaries) */}
+              {/* Mobile More Sheet Strip (<768px): keeps Sessions, Compare, Exclude tucked calmly */}
+              {mobileMoreOpen && (
+                <div className="md:hidden flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      setDrawerOpen(true);
+                    }}
+                    className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold"
+                  >
+                    Sessions
+                  </button>
+                  {onOpenCompare && !(isNonOwnerView && provenance.isStrava) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMoreOpen(false);
+                        onOpenCompare();
+                      }}
+                      className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold"
+                    >
+                      Compare
+                    </button>
+                  )}
+                  {!isNonOwnerView && wsCtx?.handleUpdateActivityQuickLog && (
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(activeActivity.quickLog?.excludeFromMetrics)}
+                      onClick={() => {
+                        const prev = activeActivity.quickLog;
+                        const nextExcluded = !Boolean(prev?.excludeFromMetrics);
+                        wsCtx.handleUpdateActivityQuickLog?.(activeActivity.id, {
+                          rpe: prev?.rpe ?? 5,
+                          feelRating: prev?.feelRating ?? 'NORMAL',
+                          ...(prev || {}),
+                          loggedAt: prev?.loggedAt || new Date().toISOString(),
+                          excludeFromMetrics: nextExcluded,
+                          excludeReason: nextExcluded ? 'Flagged in Studio' : undefined,
+                        });
+                        setMobileMoreOpen(false);
+                      }}
+                      className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold"
+                    >
+                      {activeActivity.quickLog?.excludeFromMetrics ? 'Restore run' : 'Exclude run'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Single-Row Dense KPI Ribbon (Desktop 6/9 cells; Mobile 4 serene full-label Domus stats + Pro disclosure) */}
               <div
                 data-testid="studio-kpi-ribbon"
                 data-tour-anchor="activities-kpi-ribbon"
-                className="mr-wb-kpi-ribbon shrink-0"
+                className="shrink-0"
               >
-                {kpiCells.map((cell) => (
-                  <div key={cell.k} className="mr-wb-kpi-cell">
-                    <span className="mr-wb-kpi-k inline-flex items-center gap-1">
-                      <span className="truncate">{cell.k}</span>
-                      <ChartInfoTooltip
-                        title={cell.k}
-                        whatItMeasures={cell.tip}
-                        benchmarks="Grounded directly in your synced workout telemetry."
-                        coachingAction="Click any interval row below to inspect split-level values."
-                      />
-                    </span>
-                    <span
-                      className={`mr-wb-kpi-v ${
-                        cell.tone === 'clay'
-                          ? 'text-[#B83A24] dark:text-[#E05238]'
-                          : cell.tone === 'pine'
-                            ? 'text-[#1E4D36] dark:text-[#34D399]'
-                            : 'text-ap-ink dark:text-ap-chalk'
-                      }`}
-                    >
-                      {cell.v}
-                    </span>
+                {/* Mobile (<768px): 4 serene full-label Domus stats + 1 calm takeaway + collapsed Pro metrics */}
+                <div className="md:hidden px-3.5 py-3.5 border-b border-[var(--mr-wb-hairline)] space-y-3 bg-[var(--mr-wb-surface)]">
+                  {(() => {
+                    const isTrackOrRace = provenance.isTrackOrRace;
+                    const primaryStats = [
+                      {
+                        label: 'Distance',
+                        value: formatTrackExactDistance(
+                          activeActivity.distanceMeters || 0,
+                          distanceUnit,
+                          isTrackOrRace
+                        ),
+                      },
+                      {
+                        label: 'Time',
+                        value: formatStopwatch(activeActivity.movingTimeSecs || 0),
+                      },
+                      {
+                        label: activeActivity.sportCategory === 'Cycling' ? 'Avg Speed' : 'Pace',
+                        value:
+                          activeActivity.sportCategory === 'Cycling'
+                            ? formatCyclingSpeed(activeActivity.avgPaceSecsPerKm, distanceUnit)
+                            : formatSplitPaceForUnit(
+                                activeActivity.avgPaceSecsPerKm,
+                                isTrackOrRace ? '400m' : distanceUnit === 'mi' ? 'mi' : 'km'
+                              ),
+                      },
+                      physiology.hasRealHr
+                        ? {
+                            label: 'Avg HR',
+                            value: `${Math.round(activeActivity.avgHr)} bpm`,
+                          }
+                        : {
+                            label: 'Effort',
+                            value:
+                              (activeActivity.trainingLoad || 0) >= 85
+                                ? 'Hard'
+                                : (activeActivity.trainingLoad || 0) >= 50
+                                  ? 'Steady'
+                                  : 'Easy',
+                          },
+                    ];
+                    const calmTakeaway =
+                      physiology.paHrValid && physiology.paHrPct !== undefined
+                        ? physiology.paHrPct <= 5
+                          ? 'Steady heart rate from start to finish.'
+                          : 'Heart rate rose slightly in the second half.'
+                        : intervalSummary.repDriftLabel
+                          ? 'Even pacing across your hard efforts today.'
+                          : activeActivity.trainingLoad >= 85
+                            ? 'A strong, demanding session—prioritize recovery.'
+                            : 'Smooth, controlled effort logged.';
+                    const elevText =
+                      !isTrackOrRace && physiology.hasRealElev
+                        ? `+${Math.round(
+                            distanceUnit === 'mi'
+                              ? (activeActivity.elevationGainMeters || 0) * 3.28084
+                              : activeActivity.elevationGainMeters || 0
+                          )} ${distanceUnit === 'mi' ? 'ft' : 'm'} climb`
+                        : null;
+                    const proCells = kpiCells.filter(
+                      (c) =>
+                        c.k !== 'Distance' &&
+                        c.k !== 'Moving' &&
+                        c.k !== 'Time' &&
+                        c.k !== 'Official Time'
+                    );
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-3.5 tabular-nums">
+                          {primaryStats.map((st) => (
+                            <div key={st.label} className="min-w-0">
+                              <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                                {st.label}
+                              </div>
+                              <div className="font-display font-bold text-[22px] leading-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                                {st.value}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-[12.5px] text-ap-muted dark:text-ap-muted-dark leading-snug pt-2 border-t border-[var(--mr-wb-hairline)]">
+                          {calmTakeaway}
+                          {elevText ? ` · ${elevText}` : ''}
+                          {physiology.hasRealCadence
+                            ? ` · ${Math.round(activeActivity.avgCadence || 0)} steps/min`
+                            : ''}
+                        </p>
+                        {proCells.length > 0 && (
+                          <details className="group pt-1">
+                            <summary className="min-h-[44px] flex items-center justify-between text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer list-none select-none">
+                              <span>Pro metrics</span>
+                              <span className="font-mono text-[11px] text-ap-muted group-open:hidden">Show</span>
+                              <span className="font-mono text-[11px] text-ap-muted hidden group-open:inline">Hide</span>
+                            </summary>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 pb-1 pt-2 border-t border-[var(--mr-wb-hairline)] tabular-nums">
+                              {proCells.map((cell) => (
+                                <div key={`pro-${cell.k}`} className="min-w-0">
+                                  <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                                    {cell.k}
+                                  </div>
+                                  <div className="font-mono text-[13px] font-bold text-ap-ink dark:text-ap-chalk">
+                                    {cell.v}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* Desktop (>=768px): Full granular KPI ribbon preserved (outer wrapper avoids .mr-wb-kpi-ribbon display:grid override) */}
+                <div className="hidden md:block">
+                  <div className="mr-wb-kpi-ribbon">
+                    {kpiCells.map((cell) => (
+                      <div key={cell.k} className="mr-wb-kpi-cell">
+                        <span className="mr-wb-kpi-k inline-flex items-center gap-1">
+                          <span className="truncate">{cell.k}</span>
+                          <ChartInfoTooltip
+                            title={cell.k}
+                            whatItMeasures={cell.tip}
+                            benchmarks="Grounded directly in your synced workout telemetry."
+                            coachingAction="Click any interval row below to inspect split-level values."
+                          />
+                        </span>
+                        <span
+                          className={`mr-wb-kpi-v ${
+                            cell.tone === 'clay'
+                              ? 'text-[#B83A24] dark:text-[#E05238]'
+                              : cell.tone === 'pine'
+                                ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                : 'text-ap-ink dark:text-ap-chalk'
+                          }`}
+                        >
+                          {cell.v}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
 
               {/* Synchronized Multi-Stream Telemetry Chart (or Discrete Lap Step-Timeline) */}
@@ -1592,7 +1772,11 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                           {physiology.hasRealCadence && (
                             <div className="flex justify-between">
                               <span className="text-ap-muted">Avg Cadence</span>
-                              <strong>{Math.round(activeActivity.avgCadence || 0)} spm</strong>
+                              <strong>
+                                {Math.round(activeActivity.avgCadence || 0)}{' '}
+                                <span className="md:hidden">steps/min</span>
+                                <span className="hidden md:inline">spm</span>
+                              </strong>
                             </div>
                           )}
                           {intervalSummary.workAvgPaceSecsPerKm && (

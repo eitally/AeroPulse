@@ -485,7 +485,14 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                   </div>
                   <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Cadence: {selectedActivity.avgCadence || '—'}{' '}
-                    {selectedActivity.sportCategory === 'Running' ? 'spm' : 'rpm'}
+                    {selectedActivity.sportCategory === 'Running' ? (
+                      <>
+                        <span className="md:hidden">steps/min</span>
+                        <span className="hidden md:inline">spm</span>
+                      </>
+                    ) : (
+                      'rpm'
+                    )}
                   </div>
                 </div>
               </div>
@@ -678,7 +685,10 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                           />
                         </div>
                         <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk mt-1.5">
-                          Aerobic Efficiency (EF) &amp; Cardiac Decoupling Performance Quality Audit
+                          <span className="md:hidden">Efficiency &amp; Pacing Summary</span>
+                          <span className="hidden md:inline">
+                            Aerobic Efficiency (EF) &amp; Cardiac Decoupling Performance Quality Audit
+                          </span>
                         </h3>
                       </div>
 

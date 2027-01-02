@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import type {
   AthleteProfile,
   DistanceUnit,
@@ -80,6 +80,18 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
   const [taperWeeks, setTaperWeeks] = useState<1 | 2 | 3>(2);
   const [taperReductionPct, setTaperReductionPct] = useState<number>(35);
   const [hoverWeekIdx, setHoverWeekIdx] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const result = useMemo(
     () =>
@@ -111,15 +123,16 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
       ? result.weeks[hoverWeekIdx]
       : result.weeks[result.weeks.length - 1];
 
-  // SVG chart layout
-  const W = 540;
-  const topH = 128;
-  const botH = 62;
-  const gapY = 16;
-  const totalH = topH + gapY + botH + 22;
-  const pL = 32;
-  const pR = 14;
+  // SVG chart layout (native 360px viewBox on mobile <768px so SVG text >= 11px actual CSS px)
+  const W = isMobile ? 360 : 540;
+  const topH = isMobile ? 112 : 128;
+  const botH = isMobile ? 58 : 62;
+  const gapY = isMobile ? 22 : 16;
+  const totalH = topH + gapY + botH + (isMobile ? 28 : 22);
+  const pL = isMobile ? 34 : 32;
+  const pR = isMobile ? 10 : 14;
   const plotW = W - pL - pR;
+  const svgFontSize = isMobile ? 11.5 : 9;
 
   const chartMath = useMemo(() => {
     const maxVol = Math.max(...result.weeks.map((w) => w.plannedMeters), 16000) * 1.15;
@@ -147,7 +160,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
       .join(' ');
 
     return { maxVol, minLoad, maxLoad, minTsb, maxTsb, xDay, yLoad, yTsb, ctlPath, atlPath, tsbPath, botTop };
-  }, [result, plotW]);
+  }, [result, plotW, topH, botH, gapY, pL]);
 
   const riskColor =
     result.boneStressRisk === 'HIGH'
@@ -178,14 +191,14 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
       {/* Header + Underline Distance Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DDD8CC] dark:border-[#2A2F2D]">
         <div>
-          <div className="font-mono text-[10px] font-bold tracking-[0.08em] uppercase text-[#57544D] dark:text-[#A39E93]">
+          <div className="font-mono text-[11px] font-bold tracking-[0.06em] uppercase text-[#57544D] dark:text-[#A39E93]">
             Race Taper &amp; Volume Simulator
           </div>
           <div className="text-[12px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
             Project race-day fitness, freshness &amp; ramp risk
           </div>
         </div>
-        <div role="tablist" aria-label="Target race distance" className="flex items-center gap-3.5">
+        <div role="tablist" aria-label="Target race distance" className="flex items-center gap-1 md:gap-3.5">
           {DISTANCE_TABS.map((t) => {
             const active = distanceId === t.id;
             return (
@@ -196,7 +209,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
                 aria-selected={active}
                 data-testid={`taper-dist-${t.id}`}
                 onClick={() => setDistanceId(t.id)}
-                className={`min-h-[34px] border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] min-w-[44px] px-2 md:min-h-[34px] md:min-w-0 md:px-0 border-t-0 border-l-0 border-r-0 border-b-2 text-[12px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                   active
                     ? 'border-[#B83A24] text-[#121413] dark:text-[#F6F3EC]'
                     : 'border-transparent text-[#57544D] dark:text-[#A39E93]'
@@ -212,17 +225,18 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
       {/* 3-Column Canonical Hairline KPI Readout */}
       <div className="grid grid-cols-3 divide-x divide-[#DDD8CC] dark:divide-[#2A2F2D] pb-3 border-b border-[#E6E1D6] dark:border-[#252A28] tabular-nums">
         <div className="pr-2.5">
-          <div className="font-mono text-[9.5px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
-            Projected Finish
+          <div className="font-mono text-[11px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
+            <span className="md:hidden">Finish</span>
+            <span className="hidden md:inline">Projected Finish</span>
           </div>
           <div
             data-testid="taper-projected-finish"
-            className="font-display font-extrabold text-[28px] sm:text-[34px] leading-none text-[#121413] dark:text-[#F6F3EC] mt-0.5"
+            className="font-display font-extrabold text-[26px] sm:text-[34px] leading-none text-[#121413] dark:text-[#F6F3EC] mt-0.5"
           >
             {result.predictedRaceFormatted}
           </div>
           <div
-            className={`font-mono text-[10px] font-semibold mt-0.5 ${
+            className={`font-mono text-[11px] font-semibold mt-0.5 ${
               result.deltaSecsVsCurrent <= 0
                 ? 'text-[#1E4D36] dark:text-[#86EFAC]'
                 : 'text-[#B83A24] dark:text-[#F07A65]'
@@ -232,31 +246,34 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
           </div>
         </div>
         <div className="px-2.5">
-          <div className="font-mono text-[9.5px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
-            Race-Day Form
+          <div className="font-mono text-[11px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
+            <span className="md:hidden">Freshness</span>
+            <span className="hidden md:inline">Race-Day Form</span>
           </div>
-          <div className="font-display font-extrabold text-[28px] sm:text-[34px] leading-none text-[#1E4D36] dark:text-[#86EFAC] mt-0.5">
+          <div className="font-display font-extrabold text-[26px] sm:text-[34px] leading-none text-[#1E4D36] dark:text-[#86EFAC] mt-0.5">
             {result.raceDayTsb >= 0 ? '+' : ''}
             {result.raceDayTsb.toFixed(1)}
           </div>
-          <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] mt-0.5 truncate">
+          <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] mt-0.5 truncate">
             {result.readinessLabel}
             <span className="hidden sm:inline"> · CTL {result.raceDayCtl.toFixed(0)}</span>
           </div>
         </div>
         <div className="pl-2.5">
-          <div className="font-mono text-[9.5px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
-            Bone Risk
+          <div className="font-mono text-[11px] font-bold uppercase text-[#57544D] dark:text-[#A39E93]">
+            <span className="md:hidden">Build Caution</span>
+            <span className="hidden md:inline">Bone Risk</span>
           </div>
-          <div className={`font-display font-extrabold text-[28px] sm:text-[34px] leading-none mt-0.5 ${riskColor}`}>
+          <div className={`font-display font-extrabold text-[26px] sm:text-[34px] leading-none mt-0.5 ${riskColor}`}>
             {result.boneStressRisk === 'LOW'
               ? 'Low'
               : result.boneStressRisk === 'MODERATE'
                 ? 'Mod'
                 : 'High'}
           </div>
-          <div className="font-mono text-[10px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
-            Max +{result.maxWeeklyRampPct.toFixed(1)}%/wk
+          <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] mt-0.5">
+            <span className="md:hidden">+{Math.round(result.maxWeeklyRampPct)}%/wk jump</span>
+            <span className="hidden md:inline">Max +{result.maxWeeklyRampPct.toFixed(1)}%/wk</span>
           </div>
         </div>
       </div>
@@ -287,7 +304,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
               if (taperWeeks >= next) setTaperWeeks(Math.max(1, next - 1) as 1 | 2 | 3);
             }}
             style={sliderStyle(weeksToRace, 2, 16)}
-            className="mr-range-slider"
+            className="mr-range-slider min-h-[44px] md:min-h-0"
           />
         </div>
 
@@ -311,7 +328,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
             aria-valuetext={`${peakVolumeUnits} ${distanceUnit} per week peak volume`}
             onChange={(e) => setPeakVolumeUnits(Number(e.target.value))}
             style={sliderStyle(peakVolumeUnits, minPeakUnits, maxPeakUnits)}
-            className="mr-range-slider"
+            className="mr-range-slider min-h-[44px] md:min-h-0"
           />
         </div>
 
@@ -335,7 +352,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
             aria-valuetext={`${taperReductionPct} percent taper reduction`}
             onChange={(e) => setTaperReductionPct(Number(e.target.value))}
             style={sliderStyle(taperReductionPct, 20, 55)}
-            className="mr-range-slider"
+            className="mr-range-slider min-h-[44px] md:min-h-0"
           />
         </div>
       </div>
@@ -343,7 +360,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
       {/* Taper Length Pill Selector + Live Scrubber Readout */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5">
-          <span className="font-mono uppercase text-[9.5px] font-bold text-[#57544D] dark:text-[#A39E93] mr-1">
+          <span className="font-mono uppercase text-[11px] font-bold text-[#57544D] dark:text-[#A39E93] mr-1">
             Taper Length
           </span>
           {([1, 2, 3] as const).map((tw) => {
@@ -356,7 +373,7 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setTaperWeeks(tw)}
-                className={`min-h-[30px] px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-35 ${
+                className={`min-h-[44px] min-w-[44px] md:min-h-[30px] md:min-w-0 px-3 rounded-full font-mono text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-35 ${
                   active
                     ? 'bg-[#121413] dark:bg-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413]'
                     : 'bg-[#EDE9DF] dark:bg-[#1E2220] text-[#57544D] dark:text-[#A39E93]'
@@ -369,12 +386,15 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
         </div>
 
         {activeWeek && (
-          <div className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
+          <div className="font-mono text-[11px] text-[#57544D] dark:text-[#A39E93] tabular-nums">
             <strong className="text-[#121413] dark:text-[#F6F3EC]">
               W{activeWeek.weekNum} ({activeWeek.phase})
             </strong>{' '}
-            · {(activeWeek.plannedMeters / metersPerUnit).toFixed(1)} {distanceUnit} · CTL{' '}
-            {activeWeek.endCtl.toFixed(1)} · Form{' '}
+            · {(activeWeek.plannedMeters / metersPerUnit).toFixed(1)} {distanceUnit} ·{' '}
+            <span className="md:hidden">Fitness</span>
+            <span className="hidden md:inline">CTL</span> {activeWeek.endCtl.toFixed(1)} ·{' '}
+            <span className="md:hidden">Fresh</span>
+            <span className="hidden md:inline">Form</span>{' '}
             {activeWeek.endTsb >= 0 ? '+' : ''}
             {activeWeek.endTsb.toFixed(1)}
           </div>
@@ -405,9 +425,10 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
               />
               <text
                 x={pL - 5}
-                y={chartMath.yLoad(v) + 3}
+                y={chartMath.yLoad(v) + 4}
                 textAnchor="end"
-                className="fill-[#57544D] dark:fill-[#A39E93] font-mono text-[9px]"
+                fontSize={svgFontSize}
+                className="fill-[#57544D] dark:fill-[#A39E93] font-mono"
               >
                 {v}
               </text>
@@ -443,18 +464,25 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
                   fill={fill}
                   opacity={hoverWeekIdx === idx ? 0.65 : wk.phase === 'TAPER' ? 0.28 : 0.42}
                 />
-                <text
-                  x={x + barW / 2}
-                  y={totalH - 5}
-                  textAnchor="middle"
-                  className={`font-mono text-[8.5px] ${
-                    idx === result.weeks.length - 1
-                      ? 'fill-[#B83A24] dark:fill-[#F07A65] font-bold'
-                      : 'fill-[#57544D] dark:fill-[#A39E93]'
-                  }`}
-                >
-                  {idx === result.weeks.length - 1 ? 'RACE' : `W${wk.weekNum}`}
-                </text>
+                {(!isMobile ||
+                  idx === 0 ||
+                  idx === result.weeks.length - 1 ||
+                  result.weeks.length <= 7 ||
+                  idx % 2 === 0) && (
+                  <text
+                    x={x + barW / 2}
+                    y={totalH - 6}
+                    textAnchor="middle"
+                    fontSize={svgFontSize}
+                    className={`font-mono ${
+                      idx === result.weeks.length - 1
+                        ? 'fill-[#B83A24] dark:fill-[#F07A65] font-bold'
+                        : 'fill-[#57544D] dark:fill-[#A39E93]'
+                    }`}
+                  >
+                    {idx === result.weeks.length - 1 ? 'RACE' : `W${wk.weekNum}`}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -490,9 +518,10 @@ export const InteractiveTaperSimulatorPanel: React.FC<InteractiveTaperSimulatorP
           />
           <text
             x={pL - 5}
-            y={chartMath.yTsb(0) + 3}
+            y={chartMath.yTsb(0) + 4}
             textAnchor="end"
-            className="fill-[#57544D] dark:fill-[#A39E93] font-mono text-[8.5px]"
+            fontSize={svgFontSize}
+            className="fill-[#57544D] dark:fill-[#A39E93] font-mono"
           >
             0
           </text>

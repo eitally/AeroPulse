@@ -379,6 +379,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                       fontSize="10"
                       fontWeight="700"
                       fill="currentColor"
+                      className="hidden md:inline"
                     >
                       {formatPrimaryMotion(iv.paceSecsPerKm)}
                     </text>
@@ -386,13 +387,17 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                 </g>
               );
             })}
-            <text x={6} y={24} fontFamily="JetBrains Mono, monospace" fontSize="10" fill="currentColor" opacity="0.65">
+            <text x={6} y={24} fontFamily="JetBrains Mono, monospace" fontSize="10" fill="currentColor" opacity="0.65" className="hidden md:inline">
               Fast
             </text>
-            <text x={6} y={152} fontFamily="JetBrains Mono, monospace" fontSize="10" fill="currentColor" opacity="0.65">
+            <text x={6} y={152} fontFamily="JetBrains Mono, monospace" fontSize="10" fill="currentColor" opacity="0.65" className="hidden md:inline">
               Easy
             </text>
           </svg>
+          <div className="md:hidden flex items-center justify-between text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark pt-1">
+            <span>Fast top</span>
+            <span>Easy bottom</span>
+          </div>
         </div>
       </div>
     );
@@ -526,13 +531,21 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
           {physiology.hasRealCadence && (
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-cad)' }} />
-              <strong ref={roCadRef}>{Math.round(activity.avgCadence || 0)} spm</strong>
+              <strong ref={roCadRef}>
+                {Math.round(activity.avgCadence || 0)}{' '}
+                <span className="md:hidden">steps/min</span>
+                <span className="hidden md:inline">spm</span>
+              </strong>
             </span>
           )}
           {physiology.hasRealElev && (
             <span>
-              <span className="text-ap-muted dark:text-ap-muted-dark mr-1">EL</span>
-              <strong ref={roElevRef}>+{Math.round(distanceUnit === 'mi' ? (activity.elevationGainMeters || 0) * 3.28084 : activity.elevationGainMeters || 0)} {distanceUnit === 'mi' ? 'ft' : 'm'}</strong>
+              <span className="hidden md:inline text-ap-muted dark:text-ap-muted-dark mr-1">EL</span>
+              <strong ref={roElevRef}>
+                +{Math.round(distanceUnit === 'mi' ? (activity.elevationGainMeters || 0) * 3.28084 : activity.elevationGainMeters || 0)}{' '}
+                {distanceUnit === 'mi' ? 'ft' : 'm'}
+              </strong>
+              <span className="md:hidden text-ap-muted dark:text-ap-muted-dark ml-1">climb</span>
             </span>
           )}
         </div>
@@ -695,6 +708,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                       fontSize="9.5"
                       fontWeight="700"
                       fill={isSelected ? '#FFFFFF' : 'currentColor'}
+                      className="hidden md:inline"
                     >
                       W{k + 1} · {formatPrimaryMotion(iv.paceSecsPerKm)}
                     </text>
@@ -756,8 +770,8 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                 <path d={hrPath} fill="none" stroke="var(--mr-stream-hr)" strokeWidth="1.8" />
               )}
 
-              {/* Left Y-Axis (HR or Power) & Right Y-Axis (Inverted Pace) */}
-              <g fontFamily="JetBrains Mono, monospace" fontSize="9.5" fill="currentColor" opacity="0.62">
+              {/* Left Y-Axis (HR or Power) & Right Y-Axis (Inverted Pace) — Desktop SVG, Mobile HTML overlay below */}
+              <g fontFamily="JetBrains Mono, monospace" fontSize="9.5" fill="currentColor" opacity="0.62" className="hidden md:inline">
                 {physiology.hasRealHr && (
                   <>
                     <text x={padL - 5} y={padT + 4} textAnchor="end">{Math.round(bounds.maxHr)}</text>
@@ -783,13 +797,13 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
               return (
                 <g key={tr.key}>
                   <line x1={0} x2={W} y1={y0 + laneH} y2={y0 + laneH} stroke="var(--mr-wb-hairline)" strokeWidth="1" />
-                  <text x={4} y={y0 + 13} fontFamily="JetBrains Mono, monospace" fontSize="9.5" fontWeight="700" fill={tr.color}>
+                  <text x={4} y={y0 + 13} fontFamily="JetBrains Mono, monospace" fontSize="9.5" fontWeight="700" fill={tr.color} className="hidden md:inline">
                     {tr.label}
                   </text>
-                  <text x={padL + plotW + 4} y={y0 + 11} fontFamily="JetBrains Mono, monospace" fontSize="9" fill="currentColor" opacity="0.6">
+                  <text x={padL + plotW + 4} y={y0 + 11} fontFamily="JetBrains Mono, monospace" fontSize="9" fill="currentColor" opacity="0.6" className="hidden md:inline">
                     {tr.topLbl}
                   </text>
-                  <text x={padL + plotW + 4} y={y0 + laneH - 4} fontFamily="JetBrains Mono, monospace" fontSize="9" fill="currentColor" opacity="0.6">
+                  <text x={padL + plotW + 4} y={y0 + laneH - 4} fontFamily="JetBrains Mono, monospace" fontSize="9" fill="currentColor" opacity="0.6" className="hidden md:inline">
                     {tr.botLbl}
                   </text>
                   {d && <path d={d} fill="none" stroke={tr.color} strokeWidth="1.65" />}
@@ -802,7 +816,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
           {showCadSubLane && subH > 0 && (
             <g>
               <line x1={0} x2={W} y1={mainH} y2={mainH} stroke="var(--mr-wb-hairline-strong)" strokeWidth="1" />
-              <text x={6} y={subTopY + 12} fontFamily="JetBrains Mono, monospace" fontSize="9" fontWeight="700" fill="var(--mr-stream-cad)">
+              <text x={6} y={subTopY + 12} fontFamily="JetBrains Mono, monospace" fontSize="9" fontWeight="700" fill="var(--mr-stream-cad)" className="hidden md:inline">
                 CAD/EL
               </text>
               {elevSubArea && <path d={elevSubArea} fill="var(--mr-stream-elev-fill)" />}
@@ -813,8 +827,8 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
             </g>
           )}
 
-          {/* X-Axis Ticks */}
-          <g fontFamily="JetBrains Mono, monospace" fontSize="9.5" fill="currentColor" opacity="0.6">
+          {/* X-Axis Ticks (Desktop SVG; Mobile uses crisp HTML row below) */}
+          <g fontFamily="JetBrains Mono, monospace" fontSize="9.5" fill="currentColor" opacity="0.6" className="hidden md:inline">
             {[0, 0.2, 0.4, 0.6, 0.8, 1].map((frac) => {
               const v = totalX * frac;
               const lbl =
@@ -842,6 +856,34 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
             opacity="0"
           />
         </svg>
+
+        {/* Mobile (<768px): Crisp HTML Y-axis corner badges & X-axis rail (>=11px native text) */}
+        {layoutMode === 'OVERLAY' && (
+          <>
+            {physiology.hasRealHr && (
+              <div className="md:hidden pointer-events-none absolute top-1 left-2 text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark bg-[var(--mr-wb-surface)]/90 px-1 rounded">
+                {Math.round(bounds.maxHr)} bpm
+              </div>
+            )}
+            {showPace && (
+              <div className="md:hidden pointer-events-none absolute top-1 right-2 text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark bg-[var(--mr-wb-surface)]/90 px-1 rounded">
+                {formatPrimaryMotion(bounds.minPace)}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <div className="md:hidden flex items-center justify-between px-3 py-1 border-t border-[var(--mr-wb-hairline)] text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+        {[0, 0.33, 0.67, 1].map((frac) => {
+          const v = totalX * frac;
+          return (
+            <span key={frac}>
+              {xAxisMode === 'DISTANCE'
+                ? formatDistance(v, distanceUnit)
+                : formatStopwatch(Math.round(v))}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

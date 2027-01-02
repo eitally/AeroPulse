@@ -1134,7 +1134,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
 
           return (
             <>
-              <div className="absolute top-2 right-2 z-[20] inline-flex items-center gap-0.5 rounded-full bg-[#121413]/88 backdrop-blur-md text-[#F6F3EC] p-1 text-xs font-mono font-bold shadow-lg">
+              <div className="absolute top-2 right-2 z-[20] inline-flex items-center gap-0.5 rounded-full bg-[#121413]/95 border border-[#F6F3EC]/15 text-[#F6F3EC] p-1 text-xs font-mono font-bold shadow-lg">
                 {(
                   [
                     { id: 'HR', label: 'HR' },
@@ -1196,7 +1196,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
 
         {/* Legend Overlay Pill in Bottom-Left */}
         {!isCompact && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[15] flex flex-wrap items-center gap-2.5 rounded-full bg-[#121413]/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-mono text-[#F6F3EC] shadow-lg">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[15] flex flex-wrap items-center gap-2.5 rounded-full bg-[#121413]/95 border border-[#F6F3EC]/15 px-3.5 py-1.5 text-xs font-mono text-[#F6F3EC] shadow-lg">
           {props.mode === 'SINGLE' ? (
             <>
               <span className="inline-flex items-center gap-1.5">

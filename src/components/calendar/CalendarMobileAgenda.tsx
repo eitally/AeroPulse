@@ -186,10 +186,15 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
               >
                 ‹
               </button>
-              <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
-                {isSimpleReadOnlyMode
-                  ? `W${focusedWeek.isoWeekNum}`
-                  : `W${focusedWeek.isoWeekNum} · ${formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}`}
+              <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
+                {focusedWeek.days.some((d) => d.dateStr === todayIso)
+                  ? 'This week'
+                  : formatHeaderDate(focusedWeek.days[0]?.dateStr || todayIso)}
+                {!isSimpleReadOnlyMode && (
+                  <span className="font-medium text-ap-muted dark:text-ap-muted-dark">
+                    {' '}· {formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -239,7 +244,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                         : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
                   }`}
                 >
-                  <span className="text-[10px] opacity-75">{dayLetter}</span>
+                  <span className="text-[11px] opacity-75">{dayLetter}</span>
                   <span className="text-xs font-bold tabular-nums">{dayNum}</span>
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
@@ -298,43 +303,48 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                 <div className="px-3 py-2.5 border-b border-[var(--mr-wb-hairline)] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2.5 py-0.5 rounded-full bg-ap-ink dark:bg-ap-chalk text-ap-chalk dark:text-ap-ink text-xs font-extrabold font-mono shrink-0">
-                        W{week.isoWeekNum}
+                      <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk shrink-0">
+                        {week.days.some((d) => d.dateStr === todayIso) ? 'This week' : `Week of ${formatHeaderDate(week.days[0]?.dateStr || todayIso)}`}
                       </span>
-                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
+                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
                         {formatHeaderDate(week.days[0]?.dateStr || todayIso)} –{' '}
                         {formatHeaderDate(week.days[week.days.length - 1]?.dateStr || todayIso)}
                       </span>
                     </div>
                     {!suppressProMetrics && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {onBatchCreatePlannedEvents && (
+                      <details className="relative shrink-0">
+                        <summary className="list-none cursor-pointer select-none min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] inline-flex items-center justify-center text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                          Week ▾
+                        </summary>
+                        <div className="absolute right-0 top-full mt-1 z-30 w-44 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 space-y-1">
+                          {onBatchCreatePlannedEvents && (
+                            <button
+                              type="button"
+                              data-testid={`mobile-copy-week-btn-w${week.isoWeekNum}`}
+                              onClick={() =>
+                                setCopyWeekIndex((prev) =>
+                                  prev === week.weekIndex ? null : week.weekIndex
+                                )
+                              }
+                              className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold cursor-pointer"
+                            >
+                              <Copy className="w-3.5 h-3.5 shrink-0" />
+                              <span>Copy Week</span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            data-testid={`mobile-copy-week-btn-w${week.isoWeekNum}`}
                             onClick={() =>
-                              setCopyWeekIndex((prev) =>
-                                prev === week.weekIndex ? null : week.weekIndex
+                              onOpenCoachWithPrompt?.(
+                                `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                               )
                             }
-                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs whitespace-nowrap shrink-0 cursor-pointer"
+                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold ap-text-brand cursor-pointer"
                           >
-                            <Copy className="w-3.5 h-3.5 shrink-0" />
-                            <span>Copy Week</span>
+                            AI Coach
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenCoachWithPrompt?.(
-                              `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
-                            )
-                          }
-                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          AI Coach
-                        </button>
-                      </div>
+                        </div>
+                      </details>
                     )}
                   </div>
                   {!isSimpleReadOnlyMode && copyWeekIndex === week.weekIndex && onBatchCreatePlannedEvents && (
@@ -352,9 +362,9 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                     />
                   )}
                   {!suppressProMetrics && (
-                    <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] pt-2 border-t border-[var(--mr-wb-hairline)] text-2xs font-mono tabular-nums">
+                    <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] pt-2 border-t border-[var(--mr-wb-hairline)] text-[11px] font-mono tabular-nums">
                       <div className="pr-2">
-                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
+                        <span className="text-[11px] uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
                         <strong className="text-ap-ink dark:text-ap-chalk">
                           {week.totalDurationSecs > 0
                             ? formatCompactDuration(week.totalDurationSecs)
@@ -362,17 +372,17 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                         </strong>
                       </div>
                       <div className="px-2">
-                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Load</span>
+                        <span className="text-[11px] uppercase text-ap-muted dark:text-ap-muted-dark block">Effort</span>
                         <strong className="text-ap-ink dark:text-ap-chalk">{week.totalLoad}</strong>
                       </div>
                       <div className="px-2">
-                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">CTL</span>
+                        <span className="text-[11px] uppercase text-ap-muted dark:text-ap-muted-dark block">Fitness</span>
                         <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
                           {eow ? Math.round(eow.ctl) : '—'}
                         </strong>
                       </div>
                       <div className="pl-2">
-                        <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Form</span>
+                        <span className="text-[11px] uppercase text-ap-muted dark:text-ap-muted-dark block">Fresh</span>
                         <strong className="ap-ink-emerald">
                           {tsbVal !== null ? (tsbVal > 0 ? `+${tsbVal}` : tsbVal) : '—'}
                         </strong>
@@ -509,10 +519,10 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                   {getSportIcon(act.sportCategory, 'w-3.5 h-3.5 shrink-0')}
                                   <span className="truncate">{act.name}</span>
                                 </div>
-                                <span className="text-2xs font-mono font-extrabold shrink-0">
+                                <span className="text-[11px] font-mono font-extrabold shrink-0">
                                   {isSimpleReadOnlyMode
                                     ? formatCompactDuration(act.movingTimeSecs)
-                                    : `${formatCompactDuration(act.movingTimeSecs)} · Load ${act.trainingLoad}`}
+                                    : `${formatCompactDuration(act.movingTimeSecs)} · ${act.trainingLoad} effort`}
                                 </span>
                               </div>
                               <div className="p-2 flex items-center justify-between gap-3 text-2xs font-mono text-ap-ink dark:text-ap-chalk">
@@ -588,22 +598,26 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                               className="rounded-xl bg-[var(--mr-wb-inset)] p-2.5 flex flex-col gap-2"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
+                                <button
+                                  type="button"
+                                  data-testid="calendar-edit-planned-workout"
+                                  onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
+                                  className="min-w-0 flex-1 text-left cursor-pointer"
+                                >
+                                  <div className="text-[13px] font-bold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
                                     {ev.name}
                                   </div>
-                                  <div className="mt-0.5 text-2xs font-mono ap-text-brand font-semibold">
+                                  <div className="mt-0.5 text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark font-medium">
                                     Planned · {ev.sportCategory} ·{' '}
-                                    {formatCompactDuration(ev.plannedDurationSecs)} · ~{ev.plannedLoad}{' '}
-                                    TSS
+                                    {formatCompactDuration(ev.plannedDurationSecs)}
                                   </div>
                                   {formatSessionLogisticsLine(ev) && (
-                                    <div className="mt-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1 truncate">
+                                    <div className="mt-0.5 text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1 truncate max-w-full">
                                       <Clock className="w-3 h-3 shrink-0" />
                                       <span className="truncate">{formatSessionLogisticsLine(ev)}</span>
                                     </div>
                                   )}
-                                </div>
+                                </button>
                                 {pendingDeletePlannedId === ev.id ? (
                                   <div className="flex items-center gap-1 shrink-0">
                                     <button
@@ -612,76 +626,46 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                         void onDeletePlannedEvent?.(ev.id);
                                         setPendingDeletePlannedId(null);
                                       }}
-                                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-2xs"
+                                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-xs"
                                     >
                                       Delete
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setPendingDeletePlannedId(null)}
-                                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-2xs"
+                                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-xs"
                                     >
                                       Keep
                                     </button>
                                   </div>
                                 ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setPendingDeletePlannedId(ev.id)}
-                                    aria-label={`Delete planned workout ${ev.name}`}
-                                    className="mr-action-quiet !min-h-[44px] !min-w-[44px] !p-0 text-rose-700/75 dark:text-rose-300/75 hover:text-rose-600 dark:hover:text-rose-300"
-                                    title="Delete planned workout"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
-                              {(trackSpec || Boolean(ev.workoutSyntax) || Boolean(onUpdatePlannedEvent)) && (
-                                <div className="space-y-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {trackSpec && (
-                                      <button
-                                        type="button"
-                                        data-testid="calendar-launch-stopwatch"
-                                        onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                        className="ap-btn-primary !min-h-[44px] !px-3 !py-1 text-2xs font-mono cursor-pointer"
-                                      >
-                                        <Timer className="w-3.5 h-3.5" weight="bold" />
-                                        <span>Time on Track</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      data-testid="calendar-edit-planned-workout"
-                                      onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
-                                      className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
+                                  <details className="relative shrink-0">
+                                    <summary
+                                      aria-label={`More options for ${ev.name}`}
+                                      className="list-none cursor-pointer select-none min-h-[44px] min-w-[44px] px-2.5 rounded-full inline-flex items-center justify-center text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk"
                                     >
-                                      <span>Edit</span>
-                                    </button>
-                                    {onUpdatePlannedEvent && (
-                                      <button
-                                        type="button"
-                                        data-testid={`mobile-move-planned-btn-${ev.id}`}
-                                        aria-label={`Move ${ev.name} to another date`}
-                                        onClick={() => {
-                                          setMovingEventId((prev) =>
-                                            prev === ev.id ? null : ev.id
-                                          );
-                                          setMoveTargetDate(ev.date.slice(0, 10));
-                                        }}
-                                        className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
-                                      >
-                                        <ArrowsLeftRight className="w-3.5 h-3.5" />
-                                        <span>Move</span>
-                                      </button>
-                                    )}
-                                    {ev.workoutSyntax && (
-                                      <details className="relative inline-block">
-                                        <summary className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] list-none text-2xs font-mono cursor-pointer select-none">
-                                          <Download className="w-3.5 h-3.5" weight="bold" />
-                                          <span>Export ▾</span>
-                                        </summary>
-                                        <div className="absolute right-0 bottom-full mb-1 z-30 w-52 rounded-2xl bg-[var(--mr-wb-surface)] p-1.5 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
+                                      More
+                                    </summary>
+                                    <div className="absolute right-0 top-full mt-1 z-30 w-52 rounded-2xl bg-[var(--mr-wb-surface)] p-1.5 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
+                                      {onUpdatePlannedEvent && (
+                                        <button
+                                          type="button"
+                                          data-testid={`mobile-move-planned-btn-${ev.id}`}
+                                          aria-label={`Move ${ev.name} to another date`}
+                                          onClick={() => {
+                                            setMovingEventId((prev) =>
+                                              prev === ev.id ? null : ev.id
+                                            );
+                                            setMoveTargetDate(ev.date.slice(0, 10));
+                                          }}
+                                          className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
+                                        >
+                                          <ArrowsLeftRight className="w-3.5 h-3.5" />
+                                          <span>Move date</span>
+                                        </button>
+                                      )}
+                                      {ev.workoutSyntax && (
+                                        <>
                                           <CalendarWatchPushItems
                                             options={{
                                               name: ev.name,
@@ -695,51 +679,75 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                               dateIso: ev.date.slice(0, 10),
                                             }}
                                             onPushResult={emitPushResult}
-                                            itemClassName="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
+                                            itemClassName="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
                                           />
-                                          <div className="border-t border-[var(--mr-wb-hairline)] my-0.5" />
                                           <button
                                             type="button"
                                             data-testid="calendar-export-fit"
                                             onClick={() => handleExportPlannedFit(ev)}
-                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
                                           >
                                             <Download className="w-3.5 h-3.5" weight="bold" />
-                                            <span>.FIT</span>
+                                            <span>Export .FIT</span>
                                           </button>
                                           <button
                                             type="button"
                                             data-testid="calendar-export-zwo"
                                             onClick={() => handleExportPlannedZwo(ev)}
-                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
                                           >
                                             <Download className="w-3.5 h-3.5" weight="bold" />
-                                            <span>.ZWO</span>
+                                            <span>Export .ZWO</span>
                                           </button>
                                           {ev.sportCategory === 'Cycling' && (
                                             <button
                                               type="button"
                                               data-testid="calendar-export-erg"
                                               onClick={() => handleExportPlannedErg(ev)}
-                                              className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
+                                              className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
                                             >
                                               <Download className="w-3.5 h-3.5" weight="bold" />
-                                              <span>.ERG</span>
+                                              <span>Export .ERG</span>
                                             </button>
                                           )}
                                           <button
                                             type="button"
                                             data-testid="calendar-share-workout"
                                             onClick={() => handleSharePlannedWorkout(ev)}
-                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold"
                                           >
                                             <ShareNetwork className="w-3.5 h-3.5" weight="bold" />
                                             <span>Share</span>
                                           </button>
-                                        </div>
-                                      </details>
-                                    )}
-                                  </div>
+                                        </>
+                                      )}
+                                      <div className="border-t border-[var(--mr-wb-hairline)] my-0.5" />
+                                      <button
+                                        type="button"
+                                        onClick={() => setPendingDeletePlannedId(ev.id)}
+                                        aria-label={`Delete planned workout ${ev.name}`}
+                                        className="mr-action-quiet !w-full !justify-start !min-h-[44px] !px-3 text-left text-xs font-semibold text-rose-700 dark:text-rose-300"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>Delete</span>
+                                      </button>
+                                    </div>
+                                  </details>
+                                )}
+                              </div>
+                              {(trackSpec || movingEventId === ev.id) && (
+                                <div className="space-y-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
+                                  {trackSpec && (
+                                    <button
+                                      type="button"
+                                      data-testid="calendar-launch-stopwatch"
+                                      onClick={() => handleLaunchPlannedInStopwatch(ev)}
+                                      className="ap-btn-primary !min-h-[44px] !px-3.5 !py-1 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                                    >
+                                      <Timer className="w-3.5 h-3.5" weight="bold" />
+                                      <span>Time on Track</span>
+                                    </button>
+                                  )}
                                   {movingEventId === ev.id && onUpdatePlannedEvent && (
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <input
